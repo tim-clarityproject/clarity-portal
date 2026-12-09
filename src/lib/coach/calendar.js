@@ -1302,6 +1302,23 @@ export function nudgeTo(e, { minutes = 0, days = 0 }, coachZone) {
   return { day: addDays(w.date, days), startMin: w.hour * 60 + w.minute };
 }
 
+/** How long the arrow keys rest before their moves are asked as one (NEXT.md 8 Dec 14:22 §2: "about 1 second"). */
+export const KEY_SETTLE_MS = 1000;
+
+/** One more arrow press on a run of presses: `run` { entry, minutes, days }, `step` { minutes?, days? }. */
+export function addKeyStep(run, step) {
+  return { entry: run.entry, minutes: (run.minutes || 0) + (step.minutes || 0), days: (run.days || 0) + (step.days || 0) };
+}
+
+/** Where a run of arrow presses puts its tile meanwhile, as withPending's `pending`: { key, startsAt, endsAt }, or null when it hasn't moved. */
+export function keyRunPending(run, coachZone) {
+  if (!run?.entry?.startsAt || (!run.minutes && !run.days)) return null;
+  const to = nudgeTo(run.entry, run, coachZone);
+  const { starts_at: s } = timesAt({ day: to.day, startMin: to.startMin, minutes: run.entry.minutes || 15, coachZone });
+  const startsAt = new Date(s);
+  return { key: run.entry.key, startsAt, endsAt: new Date(startsAt.getTime() + (run.entry.endsAt - run.entry.startsAt)) };
+}
+
 /** An arrow key on a chosen entry: 15 minutes earlier or later (`minutes`), or a day back or on (`days`). */
 export function nudgeEntry(e, step, ctx) {
   return moveEntry(e, nudgeTo(e, step, ctx.coachZone), ctx);
@@ -2892,6 +2909,18 @@ export function coachFreeStarts({ minutes, zone, coachZone, settings = null, dat
     settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], todos: data.todos || [],
     noticeHours: 0, aheadWeeks: 520, earlyAndLate: true,
   });
+}
+
+/**
+ * Of a day's free starts ('HH:MM' on the coach's clock), the ones whose whole call sits inside the coach's working hours
+ * that day (NEXT.md 8 Dec 14:22 §2): the time picker lists them first and the rest under "Other times", greyed, as
+ * Google Calendar shows working hours. A day with no working hours has none inside.
+ */
+export function startsInHours(times, { day, settings = null, minutes = 60 }) {
+  const h = day ? bookingHoursOn(settings, day) : null;
+  if (!h) return [];
+  const spans = h.spans.map((s) => [minutesOfTime(s.from), minutesOfTime(s.to)]).filter(([a, b]) => a != null && b != null);
+  return (times || []).filter((t) => { const m = minutesOfTime(t); return m != null && spans.some(([a, b]) => m >= a && m + minutes <= b); });
 }
 
 /** Free starts by the coach's own day: Map of day key -> ['HH:MM', …] on the coach's clock. */

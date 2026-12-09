@@ -156,7 +156,7 @@ export function questionWords(key, t, ctx = {}) {
     case 'where': case 'oplace': return { question: 'Where will you meet?' };
     case 'tz': return { question: `Where is ${first} based?`, hint: `Type a city or country. Session times show in ${first}’s own time.` };
     case 'rsess': return isPerSession(t)
-      ? { question: 'How long are the sessions?', hint: `${first === 'your client' ? 'They book' : `${first} books`} when they like, with no fixed term. Either of you can end it with 30 days’ notice.` }
+      ? { question: 'How long are the sessions?', hint: 'Books sessions when they like, invoiced after each one. Either of you can end it with 30 days’ notice.' } // NEXT.md 8 Dec 14:22 §6
       : { question: 'How many coaching sessions a month?', hint: 'It runs in 6-month terms, renewing unless either of you says otherwise.' };
     case 'tsess': return { question: 'How many coaching sessions each?' };
     case 'fee': {

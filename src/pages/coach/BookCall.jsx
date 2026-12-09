@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
@@ -253,7 +253,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           />
           {!known && <p className="cc-quiet" role="status">{CHECKING_CALENDAR}</p>}
           {known && ownDay && (dayTimes.length > 0
-            ? <TimePick label="Starts" value={ownTime} times={dayTimes} onChange={(v) => typeOwn(ownDay, v)} />
+            ? <TimePick label="Starts" value={ownTime} times={dayTimes} inHours={startsInHours(dayTimes, { day: ownDay, settings, minutes })} onChange={(v) => typeOwn(ownDay, v)} />
             : <p className="cc-quiet">There are no free times on this day. Choose another day.</p>)}
           {d.own && <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null, ownDay: null })}>Show suggested times</TextLink></div>}
         </div>

@@ -27,6 +27,12 @@
 }
 .ui-root .ds-tp-option:last-child { border-bottom: 0; }
 .ui-root .ds-tp-option--none { color: var(--text-2); }
+/* 14:22 §2: times outside working hours, under "Other times", greyed as Google Calendar greys them (still 4.5 to 1). */
+.ui-root .ds-tp-option--other { color: var(--text-2); }
+.ui-root .ds-tp-group {
+  padding: var(--space-3) var(--space-px18) var(--space-2);
+  border-bottom: var(--line-w) solid var(--line-soft);
+}
 .ui-root .ds-tp-option--on { background: var(--raised); }
 @media (forced-colors: active) {
   .ui-root .ds-tp-option--on { outline: var(--line-w) solid CanvasText; outline-offset: calc(-1 * var(--line-w)); }

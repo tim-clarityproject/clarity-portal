@@ -35,6 +35,9 @@ export const RETIRED = [
   // Strategy"; a time's label is "Time", never "Its time" or "Time, if it has one".
   { re: /^\s*Add my Strategy\s*$/u, word: 'Add my Strategy', use: 'Add a Strategy', why: 'one name per action (04:25, 08:35)' },
   { re: /^\s*(Its time|Time, if it has one)\s*$/u, word: 'Its time', use: 'Time', why: 'the label is "Time" (04:25 answer 12)' },
+  // Two full stops, or "…" then a full stop, end a sentence twice (NEXT.md 8 Dec 14:22 §6: "Call Tim on …."). An
+  // ellipsis written as three dots stays allowed.
+  { re: /(?<![.])\.\.(?![./])|…\./u, word: '..', use: 'one full stop', why: 'a sentence ends once (14:22 §6)' },
   { re: /^\s*Change(?!\s+(?:it|from|asked|my password)(?![\p{L}]))(?::?\s+[^.!?]*|:)?\s*$/u, word: 'Change', use: 'Edit', why: 'rule 29am: an opener says Edit' },
 ];
 

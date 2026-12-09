@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loading, SlidePanel, Stat, StatGroup } from '../../components/design';
 import { rowsOf } from '../../lib/coach/store';
 import { firstName, possessive } from '../../lib/coach/model';
-import { averageSince, belowStandard, comingUp, fromLastTime, isLink, lastSession, lengthPlace, prepLine, SESSION_KINDS, sharedReview, standardSince, whenWords } from '../../lib/coach/day';
+import { averageSince, belowStandard, comingUp, fromLastTime, isLink, joinStillOpen, lastSession, lengthPlace, prepLine, SESSION_KINDS, sharedReview, standardSince, whenWords, writeUpNow } from '../../lib/coach/day';
 import { clientTimeWords, coachZoneOf } from '../../lib/coach/calendar';
 import { deviceZone, isZone, sameZone } from '../../lib/time';
 import { useBriefData } from '../../lib/coach/dayData';
@@ -142,7 +142,7 @@ function briefWhen(session, client, settings, todayKey, items = [], onTime = nul
 }
 
 export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, cancel = null, onTime = null }) {
-  const { sessions, clients, calItems = [], settings, todayKey } = useCoachPortal();
+  const { sessions, clients, calItems = [], settings, todayKey, now = null } = useCoachPortal();
   const step = useCancelStep(sessionId);
   const navigate = useNavigate();
   const live = sessionId ? sessions.find((s) => s.id === sessionId) || null : null;
@@ -157,7 +157,11 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, 
   const first = firstName(client.name);
   // The call's own calendar item (run 3): its Zoom link when the session has none, and whether it was moved in Google Calendar.
   const item = calItems.find((i) => i.session_id === session.id) || null;
-  const join = [session.place, joinHref, item?.meeting_link].find((v) => isLink(v)) || null;
+  // B150 (cycle 7's sweep): Join on Zoom only until the session's end, as Google Calendar drops Join after the event;
+  // once it has ended, its summary is waiting, so the panel offers Write it up (the summary flow) instead.
+  const at = now || new Date();
+  const join = joinStillOpen(session, at) ? [session.place, joinHref, item?.meeting_link].find((v) => isLink(v)) || null : null;
+  const writeUp = writeUpNow(session, at);
   // Item 8: the panel says what it is in its small label ("Coaching session"), and the client's name is its title.
   const label = SESSION_KINDS[session.kind] || SESSION_KINDS.coaching;
   const confirming = Boolean(cancel) && step.open;
@@ -176,6 +180,7 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, 
           {aside}
           {cancel && <TextLink onClick={step.start}>{CANCEL_SESSION}</TextLink>}
           {join && <a className="ds-btn ds-btn--outline ds-panel-go" href={join.trim()} target="_blank" rel="noreferrer">Join on Zoom</a>}
+          {writeUp && <button type="button" className="ds-btn ds-btn--outline ds-panel-go" onClick={() => { onClose(); navigate(`/coach/sessions/${session.id}`); }}>Write it up</button>}
         </div>
       )}
     >

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { DatePicker, SearchField, TimePick } from '../../components/design';
 import { dayWords } from '../../lib/coach/model';
 import {
-  dateChipWords, dateChoices, dueWords, estimateWords, NO_PRIORITY, parseQuickAdd, PRIORITIES, priorityWords, quickAddMarks, reminderClock, REMINDERS,
+  addListWords, dateChipWords, dateChoices, dueWords, estimateWords, NO_PRIORITY, parseQuickAdd, PRIORITIES, priorityWords, quickAddMarks, reminderClock, REMINDERS,
   REPEATS, repeatValue, repeatWords, withoutMarks, withPicked,
 } from '../../lib/coach/day';
 
@@ -107,6 +107,15 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
   const [find, setFind] = useState('');
   const [pickDay, setPickDay] = useState(false);
   useEffect(() => { setFind(''); setPickDay(false); }, [open]);
+  // A new "#name" typed that matches no list opens the list's choices, saying "Add list ‘name’" (never silent).
+  const typedNewList = parsed.new_list && !todo.list_id ? parsed.new_list : null;
+  // Opened by the typing alone, it closes again once the words match a list or a client ("#Du" on the way to "#Dubuque").
+  const autoList = useRef(false);
+  useEffect(() => {
+    if (typedNewList && !open) { autoList.current = true; setOpen('list'); }
+    else if (!typedNewList && autoList.current && open === 'list') { autoList.current = false; setOpen(null); }
+  }, [typedNewList]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open !== 'list') autoList.current = false; }, [open]);
   const set = (field, value, typedFields) => {
     // A chip picked by hand wins: the words typed for it come out of the box, and its choices close.
     if (typedFields?.length) setText(withoutMarks(text, parsed, typedFields));
@@ -203,8 +212,10 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
       {open === 'list' && (
         <div className="cc-qa-pick" id="cc-qa-list" role="group" aria-label="List">
           <div className="cc-qa-choices cc-qa-choices--rows">
+            {/* 14:22 §2 (the 7 Dec 19:22 rule): a typed "#name" with no list of that name is never made silently: it is offered here, first. */}
+            {todo.new_list && !todo.list_id && choice('new', addListWords(todo.new_list), () => { setOpen(null); box.current?.focus({ preventScroll: true }); }, true)}
             {lists.map((l) => choice(l.id, l.name, () => set('list_id', l.id, ['list']), todo.list_id === l.id))}
-            {lists.length === 0 && <p className="cc-quiet">You have no lists yet. Make one with New list on To-dos.</p>}
+            {lists.length === 0 && !todo.new_list && <p className="cc-quiet">You have no lists yet. Make one with New list on To-dos.</p>}
             {(todo.list_id || todo.new_list) && choice('none', 'No list', () => set('list_id', null, ['list']), false)}
           </div>
         </div>

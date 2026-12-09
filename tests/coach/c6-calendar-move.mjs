@@ -5,7 +5,7 @@
 //   drag    (1280) a coming session dragged an hour later: while "Move … ?" is open the tile stands at its new time in
 //           its own colours with a dashed outline (never coral, never snapped back); × puts it back and moves nothing;
 //           dragged again and "Move the session": moved, Tell ticked.
-//   keys    (1280) a told session focused and moved with the arrow keys: the same ask ("Move … to …?", Tell ticked),
+//   keys    (1280) a told session focused and moved with three arrow presses: one ask once the keys rest (14:22 §2), Enter at once; the same ask ("Move … to …?", Tell ticked),
 //           the tile shown 15 minutes later meanwhile; "Move the session" moves it and tells the client.
 //   time    (1280 and 390) the session's panel: its time is a tap that opens the call with the Starts picker open; a
 //           time picked and Save moves it: open, time, pick, Save (4 steps; Google's 5).
@@ -152,21 +152,37 @@ try {
     await openWeek(page, day);
     const before = await tileLook(page, c.id);
     await tileOf(page, c.id).focus();
+    // 14:22 §2: presses add up and ask once, when the keys rest about a second (or Enter), as a drag asks on its drop.
+    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150);
+    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150);
     await page.keyboard.press('ArrowDown');
     const p = panel(page);
+    await page.waitForTimeout(400);
+    check('keys: three quick presses ask nothing while the keys are still going', !(await p.isVisible().catch(() => false)));
     const asked = await p.waitFor({ timeout: 6000 }).then(() => true, () => false);
     const words = asked ? (await p.innerText()).replace(/\s+/g, ' ') : '';
-    check(`keys: ArrowDown on a told session asks "Move … with ${first} to ${clock(ms(c.starts_at) + 900000)}?"`, asked && words.includes(`with ${first} to ${clock(ms(c.starts_at) + 900000)}?`), words.slice(0, 160));
+    check(`keys: once the keys rest it asks once, "Move … with ${first} to ${clock(ms(c.starts_at) + 2700000)}?"`, asked && words.includes(`with ${first} to ${clock(ms(c.starts_at) + 2700000)}?`), words.slice(0, 160));
+    check('keys: one ask, not three', (await page.locator('.ds-modal--shown .ds-dialog[role=dialog]').count()) === 1);
     const tell = p.getByRole('checkbox', { name: `Tell ${first}` });
     check(`keys: "Tell ${first}" is ticked`, asked && (await tell.isChecked().catch(() => false)));
     check('keys: nothing has moved before the coach says so', ms((await itemNow(c.id)).starts_at) === ms(c.starts_at));
     const during = await tileLook(page, c.id);
-    check('keys: the tile shows 15 minutes later, dashed, meanwhile', Boolean(during) && during.top > before.top && /cc-cal-tile--pending/.test(during.cls), `${before?.top} → ${during?.top}`);
+    check('keys: the tile shows 45 minutes later, dashed, meanwhile', Boolean(during) && during.top > before.top && /cc-cal-tile--pending/.test(during.cls), `${before?.top} → ${during?.top}`);
     await shot(page, 'keys-ask-1280');
     if (asked) {
       await p.getByRole('button', { name: 'Move the session', exact: true }).click();
-      const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 900000 ? r : null; });
-      check('keys: "Move the session" moves it 15 minutes and the server is told to tell the client', Boolean(moved) && moved.tell_client === true && (await until(() => lastNotice(c.id)))?.tell === true, JSON.stringify(await itemNow(c.id)));
+      const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 2700000 ? r : null; });
+      check('keys: "Move the session" moves it 45 minutes and the server is told to tell the client', Boolean(moved) && moved.tell_client === true && (await until(() => lastNotice(c.id)))?.tell === true, JSON.stringify(await itemNow(c.id)));
+      // Enter asks at once, without waiting for the rest.
+      await settle(page, 800);
+      await tileOf(page, c.id).focus();
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Enter');
+      const fast = await p.waitFor({ timeout: 600 }).then(() => true, () => false);
+      const said = fast ? (await p.innerText()).replace(/\s+/g, ' ') : '';
+      check(`keys: ArrowUp then Enter asks at once, "… to ${clock(ms(c.starts_at) + 1800000)}?"`, fast && said.includes(`to ${clock(ms(c.starts_at) + 1800000)}?`), said.slice(0, 160));
+      await shot(page, 'keys-enter-1280');
+      if (fast) await p.getByRole('button', { name: 'Close', exact: false }).first().click().catch(() => page.keyboard.press('Escape'));
     }
     await ctx.close();
   }

@@ -28,6 +28,12 @@ import { shownCallName } from '../callNames.js';
 import { sessionWhenWords, timeWords, relativeDayWords, dayWords } from '../time/index.js';
 
 import { possessive } from '../possessive.js';
+
+/** A place at a sentence's end with exactly one stop (NEXT.md 8 Dec 14:22 §6; as day.js's placeAtEnd): "Call Tim on …." had two. */
+const placeAtEnd = (place) => {
+  const t = String(place || '').trim().replace(/\.+$/u, '').trim();
+  return /[…!?]$/u.test(t) ? t : `${t}.`;
+};
 /** "Hi Sam," from a name, or "Hello," when there is none. */
 export const greeting = (name) => { const first = oneLine(name).split(' ')[0]; return first ? `Hi ${first},` : 'Hello,'; };
 /**
@@ -409,9 +415,9 @@ export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching se
   const footer = reason ? [oneLine(reason), EMAIL_SIGN_OFF] : brand === 'portal' ? sessionFooter(name, preferencesLink) : bookedFooter(call);
   const travel = frequentTraveller && kind !== 'cancelled' ? { type: 'text', text: TRAVELLER, quiet: true } : null;
   // Item 61: in person says where; a phone call says who calls which number (no Zoom link is made for it).
-  const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${oneLine(place)}.` }
-    : placeKind === 'phone' && kind !== 'cancelled' && whoCalls === 'client' ? { type: 'text', text: oneLine(place) ? `Call ${name} on ${oneLine(place)}.` : `Call ${name} at the time.` }
-      : placeKind === 'phone' && kind !== 'cancelled' ? { type: 'text', text: oneLine(place) ? `${name} will call you on ${oneLine(place)}.` : `${name} will call you.` } : null;
+  const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${placeAtEnd(oneLine(place))}` }
+    : placeKind === 'phone' && kind !== 'cancelled' && whoCalls === 'client' ? { type: 'text', text: oneLine(place) ? `Call ${name} on ${placeAtEnd(oneLine(place))}` : `Call ${name} at the time.` }
+      : placeKind === 'phone' && kind !== 'cancelled' ? { type: 'text', text: oneLine(place) ? `${name} will call you on ${placeAtEnd(oneLine(place))}` : `${name} will call you.` } : null;
   const told = inviteLine(invite, kind);
   const inviteText = told ? { type: 'text', text: told } : null;
   if (kind === 'cancelled') {

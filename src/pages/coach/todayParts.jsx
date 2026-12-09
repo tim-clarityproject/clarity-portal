@@ -10,7 +10,7 @@ import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coac
 import {
   callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
-  whenWords, leadCalls, reviewAsksEnergy,
+  whenWords, leadCalls, reviewAsksEnergy, onceEach,
 } from '../../lib/coach/day';
 import { useFinance } from './financeParts';
 import { CashWarningLine, CloseGapPanel } from './closeGap';
@@ -238,7 +238,8 @@ export function useCallWords() {
     const org = organisations.find((o) => o.id === client?.organisation_id)?.name;
     // A client in another time zone: their own time and city (the calendar's rule: 12-hour for the US and Canada, never letters).
     const place = callPlaceWords(session, client?.time_zone, mine);
-    return { name: client?.name || 'Client', facts: [org || 'Self-funded', place], to: null, group: false };
+    // B153: a place that is the organisation's own name ("Harbour Rowing") is said once, never "Harbour Rowing · Harbour Rowing".
+    return { name: client?.name || 'Client', facts: onceEach([org || 'Self-funded', place]), to: null, group: false };
   };
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AddButton, Button, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { AddButton, Button, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
 import { PriceField } from './engagementParts';
 import { toMajor, toMinor } from '../../lib/agreements/currency';
 import { dayKeyWords } from '../../lib/time/index.js';
@@ -13,7 +13,7 @@ import {
   COLD_CHECKS, COLD_REASONS, crmProblem, csvTable, duplicateWords, emailPanel, EMPTY_LEAD_FILTERS, EXPORT_FORMATS, EXPORT_HELP, exportName, exportWhat, followUpDays, hasHeadingRow,
   hideThread, IMPORT_EMPTY, IMPORT_HELP, IMPORT_MAX, IMPORT_NEEDS_NAME, IMPORT_TOO_MANY, importButton, importedWords, importFileProblem, IMPORT_UNREADABLE, isXlsxFile, KEPT_AS_TWO, LEAD_IMPORT_FIELDS,
   LEAD_SOURCES, leadExportRows, leadFromImport, leadImportPlan, leadMergeDevice, leadMergePlan, leadsCsv, leadUnmergeDevice, leadViewFromList, matchColumns, MERGE_INTRO,
-  MERGE_NOTHING_LOST, mergedLead, mergedWords, mergePair, moveLeadsQuestion, QUALIFY, sheetRows, stageOf, STAGES_HELP, stagesDraft, stagesSavePlan, whereTitle, withNotSame,
+  MERGE_NOTHING_LOST, mergeCandidates, mergedLead, mergedWords, mergePair, moveLeadsQuestion, QUALIFY, sheetRows, stageOf, STAGES_HELP, stagesDraft, stagesSavePlan, whereTitle, withNotSame,
 } from '../../lib/coach/crm';
 import { TextLink, useCoachPortal } from './parts';
 import { SAVE_PROBLEM, useLeadActions, useLeadData } from './leadParts';
@@ -656,6 +656,32 @@ export function ExportLeadsPanel({ open, onClose, shown }) {
       <div className="cc-field"><Dropdown label="What to export" options={options} value={what} onChange={setWhat} /></div>
       <div className="cc-field"><InlineChoice label="Format" options={EXPORT_FORMATS.map(([value, label]) => ({ value, label }))} value={format} onChange={setFormat} form="pills" /></div>
       <p className="cc-note">{EXPORT_HELP}</p>
+    </SlidePanel>
+  );
+}
+
+// ---------------------------------------------------------------- Merge with… (B147)
+/**
+ * "Merge with…" from a lead's More menu (B147; Pipedrive's Merge with another person): the other lead is picked from a
+ * search of the coach's leads, likeliest first, and Merge into one then asks field by field as it does after two ticks.
+ * Works the same on a phone, where the list has no tick boxes.
+ */
+export function MergeWithPanel({ lead, leads = [], onClose, onPick }) {
+  const [typed, setTyped] = useState('');
+  useEffect(() => { setTyped(''); }, [lead?.id]);
+  if (!lead) return <SlidePanel open={false} onClose={onClose} title="Merge with another lead" />;
+  const found = mergeCandidates(lead, leads, typed);
+  return (
+    <SlidePanel open onClose={onClose} eyebrow="Merge with another lead" title={lead.name}>
+      <SearchField label="Search your leads" placeholder="Search your leads" value={typed} onChange={setTyped} />
+      <div className="ds-choices cc-merge-with" role="list" aria-label="Leads to merge with">
+        {found.map((l) => (
+          <div role="listitem" key={l.id}>
+            <button type="button" className="ds-answer" onClick={() => onPick(l)}>{l.name}{l.organisation && l.organisation !== l.name ? `, ${l.organisation}` : ''}</button>
+          </div>
+        ))}
+      </div>
+      {found.length === 0 && <p className="cc-quiet">{typed ? 'No lead matches that. Check the spelling.' : 'You have no other leads to merge with.'}</p>}
     </SlidePanel>
   );
 }

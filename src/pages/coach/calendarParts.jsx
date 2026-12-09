@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { InfoPop, Loading, SlidePanel, useToast, ZoneSearch } from '../../components/design';
-import { deviceZone, addDays, dayKeyWords, wallClock } from '../../lib/time/index.js';
+import { deviceZone, addDays, dayKeyWords, todayIn, wallClock } from '../../lib/time/index.js';
 import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows } from '../../lib/coach/store';
 import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
-import { activeBusy } from '../../lib/coach/googleBusy';
+import { activeBusy, holidayCountryOf, isHolidayCalendar, ownHolidayRows } from '../../lib/coach/googleBusy';
+import { publicHolidaysBetween } from '../../lib/time/holidays.js';
 import { keptHolidays, onHolidays } from '../../lib/coach/holidayMarks';
 import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
   activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
-  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel,
+  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
 import { useCalSync } from './calSync';
@@ -64,14 +65,26 @@ export function useCalendar() {
   // M41: public holidays from the coach's Google holiday calendars that are switched on (kept on the device by each sync).
   const [holidayRows, setHolidayRows] = useState(() => keptHolidays(p.userId));
   useEffect(() => { setHolidayRows(keptHolidays(p.userId)); return onHolidays(() => setHolidayRows(keptHolidays(p.userId))); }, [p.userId]);
+  // 14:22 §2: with no Google holiday calendar, the portal shows the holidays of the coach's "Country for holidays" itself.
+  const holidayCountry = holidayCountryOf(p.settings, coachZone);
+  const hasGoogleHolidays = (p.googleCalendars || []).some((c) => c && c.coach_id === p.coach.id && isHolidayCalendar(c.google_id));
+  const [ownHolidays, setOwnHolidays] = useState([]);
+  useEffect(() => {
+    if (hasGoogleHolidays || !holidayCountry) { setOwnHolidays([]); return undefined; }
+    let live = true;
+    const year = Number(todayIn(coachZone).slice(0, 4));
+    publicHolidaysBetween(`${year - 1}-01-01`, `${year + 1}-12-31`, holidayCountry)
+      .then((days) => { if (live) setOwnHolidays(ownHolidayRows(days, holidayCountry)); }, () => { if (live) setOwnHolidays([]); });
+    return () => { live = false; };
+  }, [hasGoogleHolidays, holidayCountry, coachZone]);
   const data = useMemo(() => ({
     items: p.calItems, guests: p.calGuests, sessions: p.sessions, todos: p.todos, openBlocks: p.openBlocks, polls: p.polls, pollPeople: p.pollPeople, pollOptions: p.pollOptions,
     bookingLinks: p.bookingLinks, bookings: p.bookings, clients: p.clients, groups: p.groups, callTypes: p.callTypes,
     // Run 8: the busy times of the coach's other Google calendars switched on. They show as tiles and block Book a call,
     // Offer times, polls and Open for calls here; the database blocks them for everyone outside (059).
     busy: activeBusy(p.busyTimes, p.googleCalendars, p.coach.id),
-    holidays: activeHolidays(holidayRows, p.googleCalendars, p.coach.id),
-  }), [holidayRows, p.calItems, p.calGuests, p.sessions, p.todos, p.openBlocks, p.polls, p.pollPeople, p.pollOptions, p.bookingLinks, p.bookings, p.clients, p.groups, p.callTypes, p.busyTimes, p.googleCalendars, p.coach.id]);
+    holidays: hasGoogleHolidays ? activeHolidays(holidayRows, p.googleCalendars, p.coach.id) : ownHolidays,
+  }), [hasGoogleHolidays, ownHolidays, holidayRows, p.calItems, p.calGuests, p.sessions, p.todos, p.openBlocks, p.polls, p.pollPeople, p.pollOptions, p.bookingLinks, p.bookings, p.clients, p.groups, p.callTypes, p.busyTimes, p.googleCalendars, p.coach.id]);
   const last = useRef(null);
   const busy = useRef(false);
   const [tell, setTell] = useState(null);
@@ -200,7 +213,12 @@ export function CalGrid({
 }) {
   const { coachZone, settings, now, todayKey } = cal;
   // While "Move … to …?" is open the tile stands at its new time, dashed (calendar.js's withPending), never snapped back.
-  const entries = useMemo(() => withPending(given, pending, coachZone), [given, pending, coachZone]);
+  // Arrow keys (NEXT.md 8 Dec 14:22 §2): presses add up, the tile shown dashed at its new place, and the move is asked
+  // once, when the keys stop for a second (KEY_SETTLE_MS) or Enter is pressed, as a drag asks once on its drop.
+  const [keyRun, setKeyRun] = useState(null); // { entry, minutes, days }
+  const keyTimer = useRef(null);
+  const keyPending = useMemo(() => keyRun && keyRunPending(keyRun, coachZone), [keyRun, coachZone]);
+  const entries = useMemo(() => withPending(given, pending || keyPending, coachZone), [given, pending, keyPending, coachZone]);
   const cols = useRef({});
   const root = useRef(null);
   const gesture = useRef(null);
@@ -344,11 +362,39 @@ export function CalGrid({
   const unhover = () => { clearTimeout(tipTimer.current); setTip(null); };
   useEffect(() => () => clearTimeout(tipTimer.current), []);
 
+  const keyRunRef = useRef(null);
+  keyRunRef.current = keyRun;
+  /** The keys have stopped (or Enter): one move for all the presses, asked once where the move asks. */
+  const settleKeys = useCallback(() => {
+    clearTimeout(keyTimer.current);
+    const run = keyRunRef.current;
+    keyRunRef.current = null;
+    setKeyRun(null);
+    if (run && (run.minutes || run.days)) onNudge?.(run.entry, { minutes: run.minutes, days: run.days });
+  }, [onNudge]);
+  const dropKeys = () => { clearTimeout(keyTimer.current); keyRunRef.current = null; setKeyRun(null); };
+  useEffect(() => () => clearTimeout(keyTimer.current), []);
+  // A press onto another day draws the tile in that day's column: focus follows it, so the next press still moves it.
+  useLayoutEffect(() => {
+    if (!keyRun || document.activeElement?.dataset?.calKey === keyRun.entry.key) return;
+    root.current?.querySelector(`[data-cal-key="${CSS.escape(keyRun.entry.key)}"]`)?.focus();
+  }, [keyRun]);
   const tileKeys = (e, entry) => {
     if (e.target !== e.currentTarget) return;
+    const run = keyRunRef.current;
+    if (run && run.entry.key === entry.key && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); settleKeys(); return; }
+    if (run && run.entry.key === entry.key && e.key === 'Escape') { e.preventDefault(); dropKeys(); return; }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen?.(entry, e.currentTarget); return; }
     const step = { ArrowUp: { minutes: -DRAG_STEP }, ArrowDown: { minutes: DRAG_STEP }, ArrowLeft: { days: -1 }, ArrowRight: { days: 1 } }[e.key];
-    if (step && !editing) { e.preventDefault(); onNudge?.(entry, step); }
+    if (!step || editing) return;
+    e.preventDefault();
+    const original = run && run.entry.key === entry.key ? run.entry : (given || []).find((g) => g.key === entry.key) || entry;
+    if (run && run.entry.key !== entry.key) settleKeys();
+    const next = addKeyStep(run && run.entry.key === entry.key ? run : { entry: original, minutes: 0, days: 0 }, step);
+    keyRunRef.current = next;
+    setKeyRun(next);
+    clearTimeout(keyTimer.current);
+    keyTimer.current = setTimeout(settleKeys, KEY_SETTLE_MS);
   };
 
   const fixed = (e) => editing || e.type === 'open' || e.allDay || e.fixed === true; // `fixed`: a tile its page says can't be moved (a picked time; something busy on Open for calls)
@@ -371,6 +417,7 @@ export function CalGrid({
         onPointerDown={(ev) => { if (ev.target.closest('.cc-cal-tick, .cc-cal-grip')) return; if (fixed(e)) return; ev.stopPropagation(); begin(ev, { mode: 'move', entry: e, day, start0: wallMin(e.startsAt, coachZone), grabMin: minAt(day, ev.clientY) }); }}
         onClick={(ev) => { if (!editing && (ev.detail === 0 || fixed(e)) && !ev.target.closest('.cc-cal-tick')) onOpen?.(e, ev.currentTarget); }}
         onKeyDown={(ev) => tileKeys(ev, e)}
+        onBlur={() => { if (keyRunRef.current?.entry.key === e.key) setTimeout(() => { if (keyRunRef.current?.entry.key === e.key && document.activeElement?.dataset?.calKey !== e.key) settleKeys(); }, 0); }}
         onMouseEnter={(ev) => hover(ev, e)}
         onMouseLeave={unhover}
       >

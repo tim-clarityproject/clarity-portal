@@ -6,7 +6,7 @@ import { coachPartialNow, coachState, newId, removeRow, rowsOf, saveRow, saveRow
 import {
   calendarOfEvent, coachZoneOf, conflictWords, CONNECT_WORDS, MOVED_IN_GOOGLE, removedForSync, restoredForSync, seenMoved, SYNC_AFTER_SAVE_MS, SYNC_EVERY_MS, syncRowOver, syncWait, T,
 } from '../../lib/coach/calendar';
-import { busyOnce, TG } from '../../lib/coach/googleBusy';
+import { busyOnce, holidayCountryOf, TG } from '../../lib/coach/googleBusy';
 import { forgetHolidays, keepHolidays } from '../../lib/coach/holidayMarks';
 import { bookedCallIds, noticeOwned } from '../../lib/coach/sessionNotice';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
@@ -84,7 +84,7 @@ export function CalSync({ children }) {
   const { userId, coach } = p;
   const coachZone = coachZoneOf(p.settings, deviceZone());
   const latest = useRef(null);
-  latest.current = { coachZone, coachId: coach.id };
+  latest.current = { coachZone, coachId: coach.id, homeCountry: holidayCountryOf(p.settings, coachZone) };
 
   const [status, setStatus] = useState({ google_calendar: false, zoom: false, google_ready: false });
   const [standIns, setStandIns] = useState(() => (LIVE ? {} : readJson(standKey(userId, 'on')) || {}));
@@ -151,7 +151,7 @@ export function CalSync({ children }) {
       const parts = await connect();
       const { askServer, chooseAdapters, syncOnce, zoomOnce } = parts;
       const state = coachState(userId);
-      const { coachId, coachZone: zone } = latest.current;
+      const { coachId, coachZone: zone, homeCountry } = latest.current;
       const mine = (table) => rowsOf(state, table).filter((r) => r.coach_id === coachId);
       const items = mine(T.items);
       const guests = mine(T.guests);
@@ -191,7 +191,7 @@ export function CalSync({ children }) {
       if (google) {
         const latestState = coachState(userId);
         const mineNow = (table) => rowsOf(latestState, table).filter((r) => r.coach_id === coachId);
-        const busy = await busyOnce({ google, calendars: mineNow(TG.calendars), busyTimes: mineNow(TG.busy), coachId, coachZone: zone, now: new Date() });
+        const busy = await busyOnce({ google, calendars: mineNow(TG.calendars), busyTimes: mineNow(TG.busy), coachId, coachZone: zone, now: new Date(), homeCountry });
         // Busy times go before their calendars; calendars are saved before their busy times.
         for (const [table, id] of busy.remove.filter(([t]) => t === TG.busy)) await removeRow(userId, table, id);
         // A switch flipped while Google was being read is the coach's newest choice: the round never puts the old one back

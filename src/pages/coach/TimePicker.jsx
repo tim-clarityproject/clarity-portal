@@ -16,12 +16,15 @@ import './booking.css';
  * booking page): the month as a plain grid, days with no free time faded, the chosen day outlined; under it the
  * day's name as a small grey label and its free times as answer boxes. `starts` is every free start the database gave.
  */
-export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate, setEarlyLate, visitor = null }) {
+// everyTime (NEXT.md 8 Dec 19:24 §4, h4, Sydney's times): a client booking their own sessions (My coaching, a one-click
+// booking link) sees every free time in their own zone, early and late ones shown like any other, as Calendly shows an
+// invitee every free slot; nothing is held behind "Show early and late times". People outside keep that choice.
+export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate = false, setEarlyLate = null, visitor = null, everyTime = false }) {
   const [dayKey, setDayKey] = useState(null);
   const [month, setMonth] = useState(null);
   const [mine, setMine] = useState(false);
   const [events, setEvents] = useState([]);
-  const kept = useMemo(() => sociableStarts(starts, zone, minutes, earlyLate), [starts, zone, minutes, earlyLate]);
+  const kept = useMemo(() => sociableStarts(starts, zone, minutes, everyTime || earlyLate), [starts, zone, minutes, everyTime, earlyLate]);
   const days = useMemo(() => freeDays(kept.shown, zone), [kept, zone]);
   const day = days.find((d) => d.day === dayKey) || days[0] || null;
   const free = useMemo(() => new Set(days.map((d) => d.day)), [days]);
@@ -85,7 +88,7 @@ export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate,
       )}
       <div className="cc-acts cc-book-toggles">
         {visitor && day && <button type="button" className="ds-link" aria-pressed={mine} onClick={() => setMine(!mine)}>{mine ? 'Hide my calendar' : 'Show my calendar'}</button>}
-        {(kept.hidden > 0 || earlyLate) && toggle}
+        {!everyTime && setEarlyLate && (kept.hidden > 0 || earlyLate) && toggle}
       </div>
     </>
   );

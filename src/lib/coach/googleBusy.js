@@ -271,13 +271,13 @@ export function activeBusy(busyTimes = [], calendars = [], coachId = null) {
  * @param {object[]} a.calendars the coach's coach_google_calendars rows   @param {object[]} a.busyTimes their coach_busy_times rows
  * @returns {Promise<{ save: [string, object][], remove: [string, string][], calendars: object[], problem: string|null, reconnect: boolean }>}
  */
-export async function busyOnce({ google, calendars = [], busyTimes = [], coachId, coachZone, now }) {
+export async function busyOnce({ google, calendars = [], busyTimes = [], coachId, coachZone, now, homeCountry = null }) {
   const out = { save: [], remove: [], calendars: calendars || [], holidays: null, problem: null, reconnect: false };
   if (!google || typeof google.listCalendars !== 'function' || typeof google.listBusy !== 'function' || !coachId) return out;
   const mineBusy = (busyTimes || []).filter((b) => b && b.coach_id === coachId);
   try {
     const listed = await google.listCalendars();
-    const plan = calendarRowsFrom(listed, calendars, coachId, { homeCountry: zoneCountry(coachZone) });
+    const plan = calendarRowsFrom(listed, calendars, coachId, { homeCountry: homeCountry || zoneCountry(coachZone) });
     out.calendars = plan.rows;
     for (const r of plan.save) out.save.push([TG.calendars, r]);
     const live = new Set(plan.rows.map((r) => r.id));
@@ -339,3 +339,46 @@ export const BUSY_WORDS = Object.freeze({
 
 /** Whether a busy time and a span overlap (for the tests and the panels). */
 export const overlaps = (b, start, end) => ms(b.starts_at) < ms(end) && ms(b.ends_at) > ms(start);
+
+/**
+ * NEXT.md 8 Dec 14:22 §2 (holidays): the country whose public holidays the coach's calendar shows, as Google Calendar's
+ * holiday setting: the one picked in Settings › Time zones ("Country for holidays", `calendars.holiday_country`), else
+ * the country of the coach's own time zone. ISO letters ('GB'), or null when neither says.
+ */
+export function holidayCountryOf(settings, coachZone) {
+  const picked = String(settings?.calendars?.holiday_country || '').toUpperCase();
+  if (/^[A-Z]{2}$/.test(picked)) return picked;
+  return isZone(coachZone) ? zoneCountry(coachZone) : null;
+}
+
+/** A country's name as Google writes it in "Holidays in United Kingdom" (Intl's English region names). */
+export const holidayCountryName = (code) => (code ? regionName(String(code).toUpperCase()) || String(code).toUpperCase() : null);
+
+/**
+ * The holiday country picked: what to save in settings (`calendars`), and which Google holiday calendars to switch on
+ * (the new country's) and off (the old country's), so the calendar shows the picked country's days at once.
+ * @returns {{ patch: object, calendars: object[] }} `calendars`: the calendar rows whose switch changes.
+ */
+export function holidayCountryPlan(settings, calendars = [], { country, coachZone, coachId }) {
+  const code = String(country || '').toUpperCase();
+  const was = holidayCountryOf(settings, coachZone);
+  const patch = { calendars: { ...(settings?.calendars || {}), holiday_country: /^[A-Z]{2}$/.test(code) ? code : null } };
+  const changed = [];
+  for (const c of calendars || []) {
+    if (!c || c.is_main || (coachId != null && c.coach_id !== coachId)) continue;
+    const of = holidayCalendarCountry(c.google_id || '', c.name || '');
+    if (!of) continue;
+    if (of === code && c.busy_on !== true) changed.push({ ...c, busy_on: true });
+    else if (of === was && was !== code && c.busy_on === true) changed.push({ ...c, busy_on: false });
+  }
+  return { patch, calendars: changed };
+}
+
+/**
+ * Without a Google holiday calendar the portal shows the picked country's public holidays itself (date-holidays, as the
+ * Google stand-in reads them), drawn exactly as Google's: rows for calendar.js's holidayEntries.
+ */
+export function ownHolidayRows(days, country) {
+  const name = holidayCountryName(country);
+  return (days || []).map((h) => ({ id: `own-${country}-${h.day}`, calendar_id: 'own', title: h.name, first: h.day, last: h.day, calendar_name: `Holidays in ${name}` }));
+}

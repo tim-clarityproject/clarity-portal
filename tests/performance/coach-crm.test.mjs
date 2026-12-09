@@ -194,7 +194,7 @@ test('the table sorts as its headings say, blanks last both ways, and Show only 
   assert.equal(crm.headingWords('Stage', 2), 'Stage, 2');
   assert.deepEqual([crm.leadCountWords(8, 8), crm.leadCountWords(3, 8), crm.leadCountWords(1, 1)], ['8 leads', '3 of 8 leads', '1 lead']);
   // "Edit stage", never "Change stage".
-  assert.deepEqual(crm.LEAD_ROW_MENU.map(([, label]) => label), ['Edit details', 'Edit stage', 'Log a call', 'Select', 'Mark as cold']);
+  assert.deepEqual(crm.LEAD_ROW_MENU.map(([, label]) => label), ['Edit details', 'Edit stage', 'Log a call', 'Select', 'Merge with…', 'Mark as cold']); // B147: Merge with…
   assert.deepEqual([crm.withNextStep(AMY, ' Call the CEO ').next_step, crm.withNextStep(AMY, '').next_step_on], ['Call the CEO', null]);
 });
 

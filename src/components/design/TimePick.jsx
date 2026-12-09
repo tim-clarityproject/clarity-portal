@@ -16,7 +16,10 @@ import './timePick.css';
 // times: only these times are offered ('HH:MM' list; cycle 6, Book a call's free times, as Calendly offers only free
 // slots): the list shows them alone, and a typed time not among them is taken as the nearest one listed at or after it,
 // so a busy time can't be picked.
+// inHours: of those `times`, the ones inside the coach's working hours (NEXT.md 8 Dec 14:22 §2, as Google Calendar shows
+// working hours): they come first, and the rest follow under "Other times", greyed but still taken.
 export const NO_TIME = 'No time';
+export const OTHER_TIMES = 'Other times';
 
 /** The nearest box that scrolls up and down, or the page's own scroller. */
 function scrollerOf(el) {
@@ -54,16 +57,19 @@ export function showClear(listEl) {
 }
 
 export default function TimePick({
-  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null, times = null,
+  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null, times = null, inHours = null,
 }) {
   const autoId = useId();
   const boxId = id || autoId;
   const listId = `${boxId}-list`;
   const chosen = cleanTime(value);
   const only = Array.isArray(times) ? times.map(cleanTime).filter(Boolean) : null;
-  const listed = only || QUARTER_TIMES;
+  const hoursSet = only && Array.isArray(inHours) ? new Set(inHours.map(cleanTime).filter(Boolean)) : null;
+  const grouped = hoursSet && only.some((t) => hoursSet.has(t)) && only.some((t) => !hoursSet.has(t));
+  const listed = grouped ? [...only.filter((t) => hoursSet.has(t)), ...only.filter((t) => !hoursSet.has(t))] : (only || QUARTER_TIMES);
   const rows = optional ? ['', ...listed] : listed;
   const offset = optional ? 1 : 0;
+  const firstOther = grouped ? rows.findIndex((t) => t && !hoursSet.has(t)) : -1;
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState(null); // null: showing the chosen time
   const [active, setActive] = useState(-1);
@@ -73,7 +79,7 @@ export default function TimePick({
   const taken = useRef(false); // a row was just taken: the blur that follows changes nothing
 
   const nearest = (t) => (only ? nearestIn(only, t) : nearestIndex(t));
-  const rowOf = (t) => { const i = nearest(t); return i < 0 ? -1 : i + offset; };
+  const rowOf = (t) => { const i = nearest(t); if (i < 0) return -1; return only ? rows.indexOf(only[i]) : i + offset; };
   const openList = () => {
     setOpen(true);
     setActive(chosen ? rowOf(chosen) : only ? (only.length ? offset : -1) : startIndex('') + offset);
@@ -154,7 +160,7 @@ export default function TimePick({
             e.preventDefault();
             // A time typed between quarters is kept as typed; otherwise the row the keys or the typing reached.
             const exact = typed != null ? parseTyped(typed) : null;
-            if (exact && nearest(exact) + offset === active) take(exact);
+            if (exact && rowOf(exact) === active) take(exact);
             else if (active >= 0) take(rows[active]);
             else take(leaveWith(typed, chosen, { optional }));
           } else if (e.key === 'Escape') {
@@ -166,21 +172,22 @@ export default function TimePick({
         }}
       />
       <div ref={list} className="ds-tp-list" id={listId} role="listbox" aria-label={label ? `Times for ${String(label).replace(/\?$/, '').toLowerCase()}` : 'Times'} hidden={!open}>
-        {open && rows.map((t, i) => (
+        {open && rows.map((t, i) => [
+          i === firstOther && <div key="other-times" role="presentation" className="ds-tp-group ds-label">{OTHER_TIMES}</div>,
           <div
             key={t || 'none'}
             id={`${boxId}-o${i}`}
             role="option"
             aria-selected={i === active}
             data-value={t}
-            className={`ds-tp-option${i === active ? ' ds-tp-option--on' : ''}${t && t === chosen ? ' ds-tp-option--chosen' : ''}${t ? '' : ' ds-tp-option--none'}`}
+            className={`ds-tp-option${i === active ? ' ds-tp-option--on' : ''}${t && t === chosen ? ' ds-tp-option--chosen' : ''}${t ? '' : ' ds-tp-option--none'}${grouped && t && !hoursSet.has(t) ? ' ds-tp-option--other' : ''}`}
             // Taken before the box loses focus.
             onMouseDown={(e) => { e.preventDefault(); take(t); input.current?.blur(); }}
             onMouseMove={() => { if (i !== active) setActive(i); }}
           >
             {t ? clockText(t) : NO_TIME}
-          </div>
-        ))}
+          </div>,
+        ])}
       </div>
     </div>
   );
