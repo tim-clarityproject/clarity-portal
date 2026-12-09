@@ -1,4 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { typedAddWords, typedMatches } from '../../lib/coach/orgTypedNames';
 import FieldLabel from '../../components/design/FieldLabel';
 import { findOrganisations } from '../../lib/coach/engagementForm';
 import { askWords, waitingWords } from '../../lib/coach/orgAsks';
@@ -11,7 +12,9 @@ import '../../components/design/zoneSearch.css';
 // canAdd: only the owner adds an organisation (026's rule).
 // askOwner: an associate's (cycle 6, C5-4; NEXT.md 8 Dec 08:35, answer 2): the owner's first name. With no match, the
 // list offers "Ask Tim to add “…”" (onPick({ ask })), never a dead end; `asked` says the name typed is waiting for them.
-export default function OrganisationPick({ label = 'Organisation', organisations, value, newName = '', onPick, canAdd = false, askOwner = null, asked = false, id }) {
+// typedNames (cycle 8): names typed on contacts and leads before organisations were records (orgTypedNames.js), each
+// offered once as "Add ‘…’" under the records found, so picking it makes the record; never made by itself.
+export default function OrganisationPick({ label = 'Organisation', organisations, value, newName = '', onPick, canAdd = false, askOwner = null, asked = false, id, typedNames = [] }) {
   const autoId = useId();
   const boxId = id || autoId;
   const listId = `${boxId}-list`;
@@ -23,8 +26,11 @@ export default function OrganisationPick({ label = 'Organisation', organisations
   const typed = String(query || '').trim();
   const found = useMemo(() => (open ? findOrganisations(organisations, typed) : []), [open, typed, organisations]);
   const exact = found.some((o) => o.name.toLowerCase() === typed.toLowerCase());
+  const earlier = useMemo(() => (open && canAdd ? typedMatches(typedNames, typed) : []), [open, canAdd, typedNames, typed]);
+  const sameAsEarlier = earlier.some((n) => n.name.toLowerCase() === typed.toLowerCase());
   const options = [...found.map((o) => ({ key: o.id, label: o.name, pick: { id: o.id } })),
-    ...(canAdd && typed && !exact ? [{ key: 'new', label: `Add “${typed}” as a new organisation`, pick: { newName: typed } }] : []),
+    ...earlier.map((n) => ({ key: `typed:${n.name.toLowerCase()}`, ...typedAddWords(n), pick: { newName: n.name } })),
+    ...(canAdd && typed && !exact && !sameAsEarlier ? [{ key: 'new', label: `Add “${typed}” as a new organisation`, pick: { newName: typed } }] : []),
     ...(!canAdd && askOwner && typed && !exact ? [{ key: 'ask', label: askWords(askOwner, typed), pick: { ask: typed.slice(0, 120) } }] : [])];
   const pick = (o) => { onPick?.(o.pick); setQuery(null); setActive(0); input.current?.blur(); };
   return (
@@ -66,11 +72,34 @@ export default function OrganisationPick({ label = 'Organisation', organisations
             onMouseDown={(e) => { e.preventDefault(); pick(o); }}
             onMouseMove={() => { if (i !== active) setActive(i); }}
           >
-            <span className="ds-zs-place">{o.label}</span>
+            <span className="ds-zs-place">{o.label}</span>{o.sub && <span className="ds-zs-zone">{o.sub}</span>}
           </div>
         ))}
       </div>
       {open && typed && options.length === 0 && <p className="ds-zs-now" role="status">{`No organisation matches “${typed}”.`}</p>}
+    </div>
+  );
+}
+
+/**
+ * An organisation edited in place in a table or a details list (12:45; cycle 8 for Contacts' table): the name as a
+ * cell, and on a tap the pick above, opened with the cursor in it. `name` is what shows; `value` the record's id.
+ */
+export function OrgCell({ name = '', value = null, newName = '', organisations, onPick, typedNames = [], label = 'Organisation', canAdd = true, empty = 'Add' }) {
+  const [editing, setEditing] = useState(false);
+  const wrap = useRef(null);
+  useEffect(() => {
+    if (!editing) return;
+    wrap.current?.querySelector('input')?.focus();
+  }, [editing]);
+  if (!editing) {
+    return <button type="button" className={`cc-cell${name ? '' : ' cc-cell--empty'}`} aria-label={`${label}, ${name || 'empty'}. Edit`} onClick={() => setEditing(true)}>{name || empty}</button>;
+  }
+  return (
+    <div ref={wrap} className="cc-org-cell" onBlur={(e) => { if (!wrap.current?.contains(e.relatedTarget)) setTimeout(() => setEditing(false), 0); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') setTimeout(() => setEditing(false), 0); }}>
+      <OrganisationPick label={label} organisations={organisations} value={value} newName={newName} canAdd={canAdd} typedNames={typedNames}
+        onPick={(pick) => { setEditing(false); onPick(pick); }} />
     </div>
   );
 }

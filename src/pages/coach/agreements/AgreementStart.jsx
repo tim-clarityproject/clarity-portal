@@ -18,6 +18,8 @@ import { asQuestionnaire, questionKeys } from '../../../lib/agreements/questions
 import { rateOf } from '../../../lib/coach/agreementBuilder';
 import './builder.css';
 import MistakeLine from '../../../components/agreements/MistakeLine';
+import { ownerWaitWords, waitButtonWords, waitingFor } from '../../../lib/coach/agreementWaits';
+import { ownerFirst } from '../../../lib/coach/orgAsks';
 
 // New agreement (Phase 6b run 3, Group B; Polish 1, Stage C: M28 version 6 has no starting page): /coach/agreements/
 // new?for=client:<id> | org:<id> | lead:<id> (&as=quote: "Send Sam a quote"). The draft is made at once from the first
@@ -147,7 +149,12 @@ export default function AgreementStart() {
   // Today's rates first (a client priced in their own currency is made at today's rate), waiting at most 3 seconds.
   const [rateWait, setRateWait] = useState(true);
   useEffect(() => { const t = setTimeout(() => setRateWait(false), 3000); return () => clearTimeout(t); }, []);
-  const go = (profile || organisation) && ready && (!partial || partial === 'money') && !problem && (Boolean(rates) || !rateWait);
+  // Cycle 8 (14:22 §2, h1): an engagement funded by an organisation the owner hasn't added yet makes no agreement, so
+  // nothing is ever made out to the client for coaching an organisation funds; it opens once the organisation is there.
+  const waitEngagement = profile ? (params.get('engagement') && rowsOf(state, 'engagements').find((e) => e.id === params.get('engagement') && e.profile_id === profile.id))
+    || engagementFor(rowsOf(state, 'engagements'), profile.id) : null;
+  const waitName = profile ? waitingFor(waitEngagement, organisations) : null;
+  const go = (profile || organisation) && !waitName && ready && (!partial || partial === 'money') && !problem && (Boolean(rates) || !rateWait);
   useEffect(() => { if (go) start(); });
 
   if (lead?.won_profile_id) return <Navigate to={`/coach/agreements/new?for=client:${lead.won_profile_id}${asQuote ? '&as=quote' : ''}`} replace />;
@@ -168,7 +175,21 @@ export default function AgreementStart() {
       <div className="cc-page">
         <div className="cc-col ab-page">
           <Back to={name} onClick={back} />
-          {asQuote ? <LeadQuote lead={lead} first={first} /> : <LeadFirst lead={lead} first={first} asQuote={asQuote} />}
+          {/* A lead stays a lead until they sign (NEXT.md 8 Dec 14:22 §2, h9; HubSpot's deal stages): New agreement
+              takes the same path as a quote, its record named on the lead, and the signing makes them a client (148). */}
+          <LeadQuote lead={lead} first={first} asQuote={asQuote} />
+        </div>
+      </div>
+    );
+  }
+  if (waitName) {
+    const words = isOwner ? ownerWaitWords(waitName) : waitButtonWords(ownerFirst(portal.coaches) || 'the owner', waitName);
+    return (
+      <div className="cc-page">
+        <div className="cc-col ab-page">
+          <Back to={name} onClick={back} />
+          <PageOpening label={name} title={builderTitle({ asQuote })} line={words.line} />
+          <p className="cc-note" data-note="agreement-waits">{words.button}</p>
         </div>
       </div>
     );
@@ -206,7 +227,7 @@ function LeadFirst({ lead, first, asQuote }) {
  * the one made before) carries the quote, and the builder opens for it; a client already on file with the lead's email
  * carries it instead (they are a client already, so nothing is hidden). Before 136, the old way (LeadFirst).
  */
-function LeadQuote({ lead, first }) {
+function LeadQuote({ lead, first, asQuote = true }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { userId, clients = [] } = useCoachPortal();
@@ -216,7 +237,7 @@ function LeadQuote({ lead, first }) {
   useEffect(() => {
     if (ready !== true || busy.current) return;
     busy.current = true;
-    const go = (id) => navigate(`/coach/agreements/new?for=client:${id}&as=quote`, { replace: true });
+    const go = (id) => navigate(`/coach/agreements/new?for=client:${id}${asQuote ? '&as=quote' : ''}`, { replace: true });
     const kept = lead.quote_profile_id ? clients.find((c) => c.id === lead.quote_profile_id) : null;
     if (kept) { go(kept.id); return; }
     const email = String(lead.email || '').toLowerCase();
@@ -225,9 +246,9 @@ function LeadQuote({ lead, first }) {
     const profile = quoteProfileFor(lead, { id: newId(), mobile: mobileForLinks(lead.phone) || null, userId });
     saveRows(userId, [['client_profiles', profile], ['coach_leads', { ...lead, quote_profile_id: profile.id }]])
       .then(() => go(profile.id), () => { busy.current = false; toast.error(SAVE_PROBLEM); });
-  }, [ready, lead, clients, userId, navigate, toast]);
-  if (ready === false) return <LeadFirst lead={lead} first={first} asQuote />;
-  return <Loading label="Starting the quote" />;
+  }, [ready, lead, clients, userId, navigate, toast, asQuote]);
+  if (ready === false) return <LeadFirst lead={lead} first={first} asQuote={asQuote} />;
+  return <Loading label={asQuote ? 'Starting the quote' : 'Starting the agreement'} />;
 }
 
 /**

@@ -21,6 +21,8 @@ import { countWords } from '../../lib/coach/numbers';
 import { leadFirst, leadTitleDefault, looksLikePerson, splitPerson } from '../../lib/coach/leadWho';
 import { findOrganisations } from '../../lib/coach/engagementForm';
 import { networkPageOf } from '../../lib/coach/networkData';
+import OrganisationPick from './OrganisationPick';
+import { typedOrgNames } from '../../lib/coach/orgTypedNames';
 import { searchQuery } from '../../lib/coach/network';
 import FieldLabel from '../../components/design/FieldLabel';
 import '../../components/design/zoneSearch.css';
@@ -65,6 +67,8 @@ export function AddLeadPanel({ open, onClose, onAdded, initialName = '' }) {
     const answer = await actions.add({
       name: title, email: f.email || f.person?.email || '', organisation: orgName, source: f.source, referredBy: f.referredBy,
       newOrganisation: f.org && !f.org.id ? orgName : null,
+      // Cycle 8 (19:24 §4, h3): a person added here becomes a contact too (Pipedrive; Contacts is one list).
+      newPerson: f.adding && !f.person && (clean(f.first) || clean(f.last)) ? { first: clean(f.first), last: clean(f.last), role: clean(f.role) } : null,
       extra: {
         first_name: clean(personFirst) || null, last_name: clean(personLast) || null, job_title: clean(role).slice(0, 120) || null,
         organisation_id: f.org?.id || null, network_person_id: f.person?.id || null, phone: f.person?.phone || null,
@@ -197,7 +201,9 @@ function LeadWhoSearch({ isOwner, organisations, person, org, adding, seed, onPe
 
 // ---------------------------------------------------------------- Edit details
 export function EditLeadPanel({ lead, onClose }) {
-  const { leadStages, todayKey } = useCoachPortal();
+  const { leadStages, todayKey, isOwner, organisations = [], leads = [], userId } = useCoachPortal();
+  // Cycle 8 (14:22 §3): the owner picks the organisation from Contacts' organisations ("Add ‘…’" for a name typed before).
+  const typedNames = useMemo(() => typedOrgNames(leads, organisations), [leads, organisations]);
   const actions = useLeadActions();
   const [f, setF] = useState({});
   const [problem, setProblem] = useState(null);
@@ -216,7 +222,14 @@ export function EditLeadPanel({ lead, onClose }) {
     // Where they came from is kept as it was unless another is chosen (a booking page's lead stays a booking page's).
     // The value is kept in its currency's major units, as typed before (moneyFromTyped); PriceField gives minor units.
     const value = f.valueMinor == null ? '' : Number.isFinite(f.valueMinor) ? String(toMajor(f.valueMinor, f.currency || 'GBP')) : 'not a number';
-    const answer = await actions.details(lead, { ...f, value, source: f.source === 'other' && !LEAD_SOURCES.some(([k]) => k === lead.source) ? lead.source : f.source });
+    let organisationId = f.orgId || null;
+    if (isOwner && f.newOrg) {
+      const same = organisations.find((o) => o.name.toLowerCase() === f.newOrg.toLowerCase());
+      const row = same || { id: newId(), name: f.newOrg.slice(0, 120), created_by: userId };
+      if (!same) { try { await saveRow(userId, 'organisations', row); } catch (e) { setProblem({ error: calm(e) }); return; } }
+      organisationId = row.id;
+    }
+    const answer = await actions.details(lead, { ...f, organisationId, value, source: f.source === 'other' && !LEAD_SOURCES.some(([k]) => k === lead.source) ? lead.source : f.source });
     if (answer?.error) { setProblem(answer); return; }
     if (answer) onClose();
   };
@@ -225,7 +238,12 @@ export function EditLeadPanel({ lead, onClose }) {
   return (
     <SlidePanel open onClose={onClose} title="Edit details" draftKey={`lead-edit:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Save my edit</Button></div>}>
       <div className="cc-field"><TextField label="Name" value={f.name || ''} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />{at('name')}</div>
-      <div className="cc-field"><TextField label="Organisation" value={f.organisation || ''} maxLength={120} autoComplete="off" onChange={(e) => set({ organisation: e.target.value })} /></div>
+      <div className="cc-field">
+        {isOwner
+          ? <OrganisationPick label="Organisation" organisations={organisations} canAdd typedNames={typedNames} value={f.orgId || (f.newOrg ? null : lead.organisation_id) || null} newName={f.newOrg || (lead.organisation_id ? '' : f.organisation || '')}
+            onPick={(pick) => (pick.id ? set({ orgId: pick.id, newOrg: null, organisation: organisations.find((o) => o.id === pick.id)?.name || '' }) : pick.newName ? set({ orgId: null, newOrg: pick.newName, organisation: pick.newName }) : null)} />
+          : <TextField label="Organisation" value={f.organisation || ''} maxLength={120} autoComplete="off" onChange={(e) => set({ organisation: e.target.value })} />}
+      </div>
       <div className="cc-field"><TextField label="Role" value={f.job_title || ''} maxLength={120} autoComplete="off" onChange={(e) => set({ job_title: e.target.value })} /></div>
       <div className="cc-field"><TextField label="Email" type="email" value={f.email || ''} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />{at('email')}</div>
       <div className="cc-field"><TextField label="Mobile" type="tel" value={f.phone || ''} maxLength={40} autoComplete="off" onChange={(e) => set({ phone: e.target.value })} /></div>

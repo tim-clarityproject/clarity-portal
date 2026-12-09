@@ -21,6 +21,7 @@ import './leads.css';
 import SendTool from './SendTool';
 import { rowsOf } from '../../lib/coach/store';
 import { leadQuoteState, leadQuoteWords } from '../../lib/coach/leadQuote';
+import { typedOrgNames } from '../../lib/coach/orgTypedNames';
 
 // A lead's own page (M11 seq 77: "A lead", "A lead with emails", "A lead:
 // where they are"): who they are and how to reach them (Email and WhatsApp
@@ -79,8 +80,8 @@ export default function LeadPage() {
   const person = leadPerson(lead);
   const who = leadWhoLine(lead, organisations);
   // B44: the lead's quote, while the lead stays a lead; once accepted, Make [name] a client is the page's main button.
-  const lq = leadQuoteState({ lead, agreements: portal.agreements || [], quotes: rowsOf(portal.state, 'agreement_quotes') });
-  const lqWords = leadQuoteWords(lead, lq.state);
+  const lq = leadQuoteState({ lead, agreements: portal.agreements || [], quotes: rowsOf(portal.state, 'agreement_quotes'), versions: portal.agreementVersions || [] });
+  const lqWords = leadQuoteWords(lead, lq.state, lq.kind);
   const quoteOpen = lq.agreement ? (lq.state === 'draft' ? `/coach/agreements/${lq.agreement.id}/edit` : lq.state === 'sent' ? `/coach/agreements/${lq.agreement.id}/sent` : `/coach/agreements/${lq.agreement.id}`) : null;
   const makeClient = async () => {
     const ok = await actions.won(lead);
@@ -143,7 +144,7 @@ export default function LeadPage() {
           <p className="cc-quiet cc-lead-line"><span>{first} is a client now{card.wonOn ? `, won on ${card.wonOn}` : ''}.</span>{client && <TextLink onClick={() => navigate(`/coach/clients/${client.id}`)}>Open the client’s page</TextLink>}</p>
         )}
         {lqWords.line && (
-          <p className="cc-quiet cc-lead-line"><span>{lqWords.line}</span>{quoteOpen && <TextLink onClick={() => navigate(quoteOpen)}>{lq.state === 'draft' ? 'Carry on the quote' : lq.state === 'sent' ? 'Open the quote' : 'Open the agreement'}</TextLink>}</p>
+          <p className="cc-quiet cc-lead-line"><span>{lqWords.line}</span>{quoteOpen && <TextLink onClick={() => navigate(quoteOpen)}>{lq.state === 'draft' ? (lq.kind === 'agreement' ? 'Carry on the agreement' : 'Carry on the quote') : lq.state === 'sent' ? (lq.kind === 'agreement' ? 'Open the agreement sent' : 'Open the quote') : 'Open the agreement'}</TextLink>}</p>
         )}
         {!won && !cold && (
           <Card label="Next step" className="cc-lead-nextbox">
@@ -181,7 +182,7 @@ export default function LeadPage() {
           <Detail label="Person" edit><EditCell label="Person’s name" value={person?.full || ''} onSave={(typed) => actions.person(lead, typed)} /></Detail>
           <Detail label="Role" edit><EditCell label="Role" value={lead.job_title || ''} onSave={saveText('job_title')} /></Detail>
           <Detail label="Organisation" edit>
-            {isOwner ? <OrgCell lead={lead} organisations={organisations} onPick={(pick) => actions.organisation(lead, pick, organisations)} />
+            {isOwner ? <OrgCell lead={lead} organisations={organisations} typedNames={typedOrgNames(portal.leads || [], organisations)} onPick={(pick) => actions.organisation(lead, pick, organisations)} />
               : <EditCell label="Organisation" value={lead.organisation || ''} onSave={saveText('organisation')} />}
           </Detail>
           <Detail label="Email" edit><EditCell label="Email" value={lead.email || ''} onSave={saveText('email', (v) => isEmail(v.toLowerCase()), 'That email doesn’t look right. Check it and try again.')} /></Detail>
@@ -219,7 +220,7 @@ export default function LeadPage() {
  * The lead's organisation, edited in place (12:45): its name (or "Add" in grey) until tapped, then the organisation
  * search right there; picking one, or making one, saves. Escape or leaving the search puts it back.
  */
-function OrgCell({ lead, organisations, onPick }) {
+function OrgCell({ lead, organisations, onPick, typedNames = [] }) {
   const [editing, setEditing] = useState(false);
   const wrap = useRef(null);
   const name = leadOrgName(lead, organisations);
@@ -234,7 +235,7 @@ function OrgCell({ lead, organisations, onPick }) {
   return (
     <div ref={wrap} className="cc-org-cell" onBlur={(e) => { if (!wrap.current?.contains(e.relatedTarget)) setTimeout(() => setEditing(false), 0); }}
       onKeyDown={(e) => { if (e.key === 'Escape') setTimeout(() => setEditing(false), 0); }}>
-      <OrganisationPick label="Organisation" organisations={organisations} value={lead.organisation_id || null} newName={lead.organisation_id ? '' : lead.organisation || ''} canAdd
+      <OrganisationPick label="Organisation" organisations={organisations} value={lead.organisation_id || null} newName={lead.organisation_id ? '' : lead.organisation || ''} canAdd typedNames={typedNames}
         onPick={(pick) => { setEditing(false); onPick(pick); }} />
     </div>
   );

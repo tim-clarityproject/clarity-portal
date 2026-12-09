@@ -506,6 +506,8 @@ export function referrerOf(people, typed) {
 export const LEAD_NEEDS_NAME = 'Type their name to carry on.';
 export const LEAD_NEEDS_EMAIL = 'That email doesn’t look right. Check it and try again.';
 export const LEAD_ADDED = (stage) => `Added to ${stage?.name || 'Leads'}.`;
+/** Said with it when Who?'s new person is added to Contacts too (cycle 8, h3). */
+export const CONTACT_ADDED = (name) => `${name} is in your contacts too.`;
 
 /**
  * A new lead from Add lead (or anywhere else one is made on the device).
@@ -2374,3 +2376,34 @@ export function contactLast(contact, emails, links, todayKey) {
 }
 /** Room to grow's one thing to do next, by kind (the page's own worked-out lines use the same words as the noted ones). */
 export const growthAction = (kind) => GROWTH_ACTIONS[kind] || GROWTH_ACTIONS.other;
+
+// ---------------------------------------------------------------- Deleting a lead, and its Undo (cycle 8, h3)
+
+/** What goes with a lead when it is deleted (052's on delete cascade): put back by Undo. */
+export const LEAD_GOES_WITH = Object.freeze(['coach_lead_events', 'coach_automation_runs']);
+/** What points at a lead and is kept when it goes, its link set empty (052's on delete set null; a to-do's bare id). */
+export const LEAD_LINKED = Object.freeze(['coach_todos', 'organisation_deals', 'organisation_growth', 'coach_email_waiting', 'proposals']);
+
+/**
+ * A lead's deletion and its Undo (NEXT.md 8 Dec 19:24 §4, h3: "undoing a lead's deletion puts everything back,
+ * including its to-dos' link to it"). `rows(table)` gives the device's rows of a table.
+ *   forget   rows the database deleted with the lead (its timeline, its automation runs), taken off the device;
+ *   unlinked rows kept with their link emptied, as the database now has them (a to-do keeps its bare id there, so it
+ *            is left as it is);
+ *   restore  every row as it was, the lead first, then its timeline, then everything that pointed at it with its link;
+ *   runs     the automation runs, put back on their own (a switched-off automation refuses its run, never the rest);
+ *   bookings the ids of its bookings, linked back by the server (148's coach_lead_relink: a booking is the server's).
+ */
+export function leadDeletePlan(lead, rows) {
+  const mine = (t) => (rows(t) || []).filter((r) => r && r.lead_id === lead.id);
+  const events = mine('coach_lead_events');
+  const runs = mine('coach_automation_runs');
+  const linked = LEAD_LINKED.flatMap((t) => mine(t).map((r) => [t, r]));
+  return {
+    forget: [...events.map((r) => ['coach_lead_events', r]), ...runs.map((r) => ['coach_automation_runs', r])],
+    unlinked: linked.filter(([t]) => t !== 'coach_todos').map(([t, r]) => [t, { ...r, lead_id: null }]),
+    restore: [['coach_leads', lead], ...events.map((r) => ['coach_lead_events', r]), ...linked],
+    runs: runs.map((r) => ['coach_automation_runs', r]),
+    bookings: mine('coach_bookings').map((b) => b.id),
+  };
+}

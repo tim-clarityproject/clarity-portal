@@ -47,6 +47,36 @@ export function screenRead({ kind, from, to, todayKey, split, profiles }) {
   });
 }
 
+/** Remembered for an hour when 148's coach_opening isn't there yet (the opening then asks the role first, as before). */
+export const OPENING_NOT_YET_KEY = 'clarity-coach-148-not-yet';
+
+/**
+ * B53 (cycle 8; 148): on a device that doesn't know the coach's role yet, the role and the first screen in one round.
+ * 148's coach_opening answers both together, never refusing a partner (their screen is null), so nothing waits for the
+ * role's own answer. Resolves the first screen's answer as screenRead's ({ data, error }), or null when 148 isn't there
+ * yet (the caller then asks the old way: the role first, then the screen).
+ */
+export function openingRead(ask) {
+  const { kind, from, to, todayKey, split, profiles } = ask;
+  const args = {
+    p_page: kind, p_from: new Date(from).toISOString(), p_to: new Date(to).toISOString(), p_today: todayKey,
+    p_since: new Date(split).toISOString(), p_profiles: profiles,
+  };
+  return Promise.resolve(supabase.rpc('coach_opening', args)).then((got) => {
+    const code = got?.error?.code;
+    if (code === 'PGRST202' || code === '42883' || got?.error?.status === 404) {
+      try { window.localStorage.setItem(OPENING_NOT_YET_KEY, String(Date.now())); } catch { /* asked again next time */ }
+      return null;
+    }
+    if (got?.error) return { data: null, error: got.error };
+    const coach = got?.data?.coach || null;
+    if (!coach || !coach.active || coach.role === 'partner') return { data: null, error: null };
+    // A screen 063 couldn't make for this caller (054's code not given yet): asked again as before, once the code is in.
+    if (got.data.screen == null) return screenRead(ask);
+    return { data: got.data.screen, error: null };
+  });
+}
+
 function stored() {
   try {
     const raw = window.localStorage.getItem('clarity-portal-auth');
@@ -119,9 +149,13 @@ export function startCoachOpening(pathname = window.location.pathname, search = 
     // every visit. A device that already knows this account's role as a coach sends it at once, as before; one that
     // doesn't yet (a first visit) waits for the role's answer, and a partner's is never asked.
     const knownCoach = readJson(deviceKey('cache', userId, 'coach-role'))?.coach?.role;
+    const afterRole = () => roleAnswer.then((coach) => (coach && coach.role !== 'partner' ? screenRead(ask) : { data: null, error: null }));
+    // B53 (cycle 8): with 148 the role and the screen come back in one round (openingRead); before it, the role first.
     const answer = knownCoach && knownCoach !== 'partner'
       ? screenRead(ask)
-      : roleAnswer.then((coach) => (coach && coach.role !== 'partner' ? screenRead(ask) : { data: null, error: null }));
+      : knownCoach === 'partner' ? { data: null, error: null }
+        : recently(OPENING_NOT_YET_KEY) ? afterRole()
+          : openingRead(ask).then((got) => got || afterRole());
     opening = { userId, at: nowMs, ...ask, answer: Promise.resolve(answer).catch((error) => ({ data: null, error })) };
     return 2;
   } catch {

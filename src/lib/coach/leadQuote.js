@@ -61,19 +61,28 @@ const ms = (t) => { const n = t ? Date.parse(String(t).replace(' ', 'T')) : NaN;
  * agreement signed, which only follows an accept on a lead's record).
  * @returns {{ agreement: object|null, quote: object|null, state: 'none'|'draft'|'sent'|'accepted' }}
  */
-export function leadQuoteState({ lead, agreements = [], quotes = [] }) {
-  if (!openLead(lead) || !lead.quote_profile_id) return { agreement: null, quote: null, state: 'none' };
+export function leadQuoteState({ lead, agreements = [], quotes = [], versions = [] }) {
+  if (!openLead(lead) || !lead.quote_profile_id) return { agreement: null, quote: null, kind: null, state: 'none' };
   const mine = agreements.filter((a) => a.profile_id === lead.quote_profile_id).sort((a, b) => ms(b.created_at) - ms(a.created_at));
   const agreement = mine[0] || null;
-  if (!agreement) return { agreement: null, quote: null, state: 'none' };
+  if (!agreement) return { agreement: null, quote: null, kind: null, state: 'none' };
   const quote = quotes.filter((q) => q.agreement_id === agreement.id).sort((a, b) => ms(b.created_at) - ms(a.created_at))[0] || null;
   const accepted = quote?.status === 'accepted' || agreement.status === 'signed';
-  return { agreement, quote, state: accepted ? 'accepted' : quote && quote.status !== 'draft' ? 'sent' : 'draft' };
+  // Cycle 8 (14:22 §2, h9): New agreement from a lead carries no quote; it is sent and signed as an agreement, and the
+  // signing makes the lead a client (148). Before 148 a signed one offers Make [name] a client, as an accepted quote.
+  const asQuote = versions.some((v) => v && v.agreement_id === agreement.id && v.send_as === 'quote');
+  if (!quote && !asQuote) return { agreement, quote, kind: 'agreement', state: agreement.status === 'signed' ? 'accepted' : agreement.status === 'sent' ? 'sent' : 'draft' };
+  return { agreement, quote, kind: 'quote', state: accepted ? 'accepted' : quote && quote.status !== 'draft' ? 'sent' : 'draft' };
 }
 
 /** The lead page's line and action for its quote (B44). */
-export function leadQuoteWords(lead, state) {
+export function leadQuoteWords(lead, state, kind = 'quote') {
   const first = leadFirst(lead) || 'This lead';
+  if (kind === 'agreement') {
+    if (state === 'accepted') return { line: `${first} signed your agreement.`, action: `Make ${first} a client` };
+    if (state === 'sent') return { line: `${first} hasn't signed yet. Signing makes them a client.`, action: null };
+    if (state === 'draft') return { line: `Your agreement for ${first} isn't sent yet.`, action: null };
+  }
   if (state === 'accepted') return { line: `${first} accepted your quote.`, action: `Make ${first} a client` };
   if (state === 'sent') return { line: `${first} hasn't accepted your quote yet.`, action: null };
   if (state === 'draft') return { line: `Your quote for ${first} isn't sent yet.`, action: null };

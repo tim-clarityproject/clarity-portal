@@ -10,6 +10,9 @@ import {
 import { Back, EditCell, MenuItem, MenuLabel, PopMenu, TextLink, TICK, useCoachPortal } from './parts';
 import { PersonRow } from './peopleParts';
 import { OrganisationPanel, useOrgFacts } from './OrganisationsTab';
+import { OrgCell } from './OrganisationPick';
+import { typedOrgNames } from '../../lib/coach/orgTypedNames';
+import { newId, saveRow } from '../../lib/coach/store';
 
 // Network's table (M11 seq 77: "Network: Table", "…changing a rating", "…a
 // column menu", "…the archive"): a spreadsheet in its own box, so its
@@ -25,7 +28,7 @@ import { OrganisationPanel, useOrgFacts } from './OrganisationsTab';
 const SEARCH_WAIT = 250;
 
 export default function NetworkTable({ archived, onArchive, onOpen, onPanel, counts, onState, kind = 'everyone', onKind }) {
-  const { userId, settings, networkColumns, todayKey, organisations = [] } = useCoachPortal();
+  const { userId, settings, networkColumns, todayKey, organisations = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const orgFacts = useOrgFacts();
   const [addingOrg, setAddingOrg] = useState(false);
@@ -117,6 +120,29 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
     return true;
   };
 
+  // Cycle 8 (14:22 §3): Organisation is picked from Contacts' organisations, never typed: a name typed before
+  // organisations were records is offered once as "Add ‘…’", and only a pick makes the record (orgTypedNames.js).
+  const typedNames = useMemo(() => typedOrgNames([...page.rows, ...leads], organisations), [page.rows, leads, organisations]);
+  const pickOrg = async (person, pick) => {
+    let org = pick?.id ? organisations.find((o) => o.id === pick.id) || null : null;
+    const name = String(pick?.newName || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    if (!org && name) {
+      org = organisations.find((o) => o.name.toLowerCase() === name.toLowerCase()) || { id: newId(), name, created_by: userId };
+      if (!organisations.some((o) => o.id === org.id)) { try { await saveRow(userId, 'organisations', org); } catch (e) { toast.error(networkProblem(e)); return; } }
+    }
+    if (!org) return;
+    const before = { id: person.id, organisation: person.organisation ?? null, organisation_id: person.organisation_id ?? null };
+    const after = { id: person.id, organisation: org.name, organisation_id: org.id };
+    own.current += 1;
+    setPage((p) => ({ ...p, rows: p.rows.map((r) => (r.id === person.id ? { ...r, ...after } : r)) }));
+    saveNetworkPerson(userId, after)
+      .then((status) => toast.saved({ message: status === 'queued' ? 'Will sync' : 'Saved', long: true, onUndo: () => {
+        setPage((p) => ({ ...p, rows: p.rows.map((r) => (r.id === person.id ? { ...r, ...before } : r)) }));
+        saveNetworkPerson(userId, before).catch((e) => toast.error(networkProblem(e)));
+      } }))
+      .catch((e) => { own.current = Math.max(0, own.current - 1); held.current.version = -1; setAgain((n) => n + 1); toast.error(networkProblem(e)); });
+  };
+
   const menuColumn = menu?.startsWith('col:') ? columns.find((c) => `col:${c.key}` === menu) : null;
   const [, menuPerson, menuKey] = menu && !menu.startsWith('col:') ? menu.split('|') : [];
   const person = menuPerson ? page.rows.find((r) => r.id === menuPerson) : null;
@@ -180,6 +206,10 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
                     if (c.edit === 'rating' || c.edit === 'rhythm') {
                       const k = `cell|${p.id}|${c.key}`;
                       return <td key={c.key} className={c.numeric ? 'cc-net-n' : undefined}><button type="button" className={`cc-cell${words ? '' : ' cc-cell--empty'}`} ref={ref(k)} aria-haspopup="menu" aria-expanded={menu === k} aria-label={cellLabel(p, c, todayKey)} onClick={() => setMenu(k)}>{words || TABLE_WORDS.emptyCell}</button></td>;
+                    }
+                    if (c.key === 'organisation' && !archived) {
+                      const org = p.organisation_id ? organisations.find((o) => o.id === p.organisation_id) || null : null;
+                      return <td key={c.key}><OrgCell label={`Organisation for ${p.name}`} name={org?.name || p.organisation || ''} value={org?.id || null} newName={org ? '' : p.organisation || ''} organisations={organisations} typedNames={typedNames} empty={TABLE_WORDS.emptyCell} onPick={(pick) => pickOrg(p, pick)} /></td>;
                     }
                     if (c.edit === 'type') {
                       const kind = c.own?.kind === 'number' ? 'number' : c.own?.kind === 'choice' && c.own.options?.length ? 'choice' : 'text';
