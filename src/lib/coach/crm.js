@@ -647,6 +647,34 @@ export function leadTodo({ id, lead, title, plannedOn = null, automationId = nul
   };
 }
 
+/**
+ * B177 (cycle 25; Pipedrive's activities): a lead's next step with a day (and a time) is a coach to-do linked to the
+ * lead, so it is on To-dos, on Today on its day, and with a time on the Calendar as a block (a timed to-do is one:
+ * FU18). Saving the lead's details keeps that one to-do in step: the open to-do linked to the lead whose words are the
+ * step's before the edit is updated (its words, day and time), a step with a day and no such to-do gets a new one, and
+ * a step taken away takes its open to-do with it. A step with no day makes nothing new (nothing to put on a day).
+ * `before` and `after` are the lead's rows, `todos` the coach's to-dos; `id` names a new one.
+ * @returns {{ save: object|null, remove: string|null }}
+ */
+export function nextStepTodo(before, after, todos = [], { id } = {}) {
+  const words = (x) => lower(clean(x));
+  const hm = (x) => (/^\d{2}:\d{2}/.test(String(x || '')) ? String(x).slice(0, 5) : null);
+  const open = (todos || []).find((t) => t && t.lead_id === before?.id && !t.done_at && words(before?.next_step) && words(t.title) === words(before.next_step)) || null;
+  const same = words(after?.next_step) === words(before?.next_step) && (after?.next_step_on || null) === (before?.next_step_on || null) && hm(after?.next_step_time) === hm(before?.next_step_time);
+  if (same && (open || !after?.next_step_on)) return { save: null, remove: null };
+  if (!clean(after?.next_step)) return { save: null, remove: open ? open.id : null };
+  if (!after.next_step_on && !open) return { save: null, remove: null };
+  const base = open || leadTodo({ id, lead: after, title: after.next_step, plannedOn: after.next_step_on || null });
+  const on = after.next_step_on || null;
+  return {
+    save: { ...base, title: cut(clean(after.next_step), 300), planned_on: on, planned_time: on ? hm(after.next_step_time) : null, first_planned_on: base.first_planned_on || on, someday: !on },
+    remove: null,
+  };
+}
+
+/** B233 (cycle 25): a cold lead's check-in to-do (coldPlan's, "Check in with …"), open and linked to it, or null. */
+export const checkInTodoOf = (lead, todos = []) => (todos || []).find((t) => t && t.lead_id === lead?.id && !t.done_at && lower(clean(t.title)) === lower(`Check in with ${clean(lead?.name)}`)) || null;
+
 /** A note on a lead: its timeline line. */
 export function leadNote(lead, typed, { id, nowIso, todayKey }) {
   const text = String(typed ?? '').trim();

@@ -8,7 +8,7 @@ import { leadStagesStart, leadUnsettle } from '../../lib/coach/crmData';
 import { fieldFromTyped, fieldValue } from '../../lib/coach/model';
 import {
   alreadyRan, automationsSaid, claimed, stagesInOrder, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, CONTACT_ADDED, leadDeletePlan, LEAD_GOES_WITH, LEAD_LINKED, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
-  isRefusal, NEEDS_AMOUNT, newLead, openLeads, referrerOf, runAutomations, stageEvent, stageMove, stageOf, startStages, warmPlan, withFirstStage, withNextStep, wonEvent, wonPlan,
+  checkInTodoOf, isRefusal, NEEDS_AMOUNT, newLead, nextStepTodo, openLeads, referrerOf, runAutomations, stageEvent, stageMove, stageOf, startStages, warmPlan, withFirstStage, withNextStep, wonEvent, wonPlan,
 } from '../../lib/coach/crm';
 import { networkPageOf, removeNetworkPerson, saveNetworkPerson } from '../../lib/coach/networkData';
 import { searchQuery } from '../../lib/coach/network';
@@ -295,9 +295,20 @@ export function useLeadActions() {
         return won(patch.lead);
       }
       const move = to ? stageMove(patch.lead, to, { id: newId(), ...stamp(), stages }) : null;
+      // B177 (cycle 25): the next step with a day is its to-do (To-dos, Today, and the Calendar with a time), kept in step.
+      const todosNow = rowsOf(coachState(userId), 'coach_todos');
+      const step = nextStepTodo(lead, patch.lead, todosNow, { id: newId() });
+      const stepBefore = step.save ? todosNow.find((x) => x.id === step.save.id) || null : step.remove ? todosNow.find((x) => x.id === step.remove) || null : null;
+      if (step.remove) { try { await removeRow(userId, 'coach_todos', step.remove); } catch (e) { problem(e); return false; } }
       return act({
-        pairs: move ? [['coach_leads', move.lead], ['coach_lead_events', move.event]] : [['coach_leads', patch.lead]], message: 'Saved', event: move ? stageEvent(move.lead, to.id, move.event.id) : null,
-        undo: async () => { await saveRow(userId, 'coach_leads', lead); if (move) await drop('coach_lead_events', move.event.id); },
+        pairs: [...(move ? [['coach_leads', move.lead], ['coach_lead_events', move.event]] : [['coach_leads', patch.lead]]), ...(step.save ? [['coach_todos', step.save]] : [])],
+        message: step.save && step.save.planned_on && !stepBefore ? 'Saved. The next step is on your to-dos.' : 'Saved', event: move ? stageEvent(move.lead, to.id, move.event.id) : null,
+        undo: async () => {
+          await saveRow(userId, 'coach_leads', lead);
+          if (move) await drop('coach_lead_events', move.event.id);
+          if (stepBefore) await saveRow(userId, 'coach_todos', stepBefore);
+          else if (step.save) await drop('coach_todos', step.save.id);
+        },
       });
     },
     /** Log a call, with what was learned, what happens next (a to-do) and the stage. */
@@ -336,7 +347,10 @@ export function useLeadActions() {
       if (busy.current) return false;
       try { await leadUnsettle(userId, lead, 'cold'); } catch (e) { problem(e); return false; }
       const plan = warmPlan(lead, { eventId: newId(), ...stamp(), stages });
-      return act({ pairs: [['coach_leads', plan.lead], ['coach_lead_events', plan.event]], message: plan.toast, undo: async () => { await saveRow(userId, 'coach_leads', lead); await drop('coach_lead_events', plan.event.id); } });
+      // B233 (cycle 25): back in the pipeline, its check-in to-do goes (Undo brings it back).
+      const checkIn = checkInTodoOf(lead, rowsOf(coachState(userId), 'coach_todos'));
+      if (checkIn) { try { await removeRow(userId, 'coach_todos', checkIn.id); } catch (e) { problem(e); return false; } }
+      return act({ pairs: [['coach_leads', plan.lead], ['coach_lead_events', plan.event]], message: plan.toast, undo: async () => { await saveRow(userId, 'coach_leads', lead); await drop('coach_lead_events', plan.event.id); if (checkIn) await saveRow(userId, 'coach_todos', checkIn); } });
     },
   };
 }
