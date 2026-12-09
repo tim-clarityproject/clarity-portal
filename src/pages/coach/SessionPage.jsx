@@ -396,7 +396,7 @@ function SessionBody({ session, who }) {
             <div className="cc-ses-top">
               {choices.length > 0 && <Dropdown className="cc-ses-what" label="What happened?" placeholder="It hasn’t happened yet" options={choices} value={choice} onChange={choose} />}
               {/* Cycle 25 (NEXT.md 9 Dec 08:22 answer 4): a late cancellation takes its booked length and never asks it. */}
-              {choice !== 'late_cancel' && <SessionLength className="cc-ses-long" label={started ? 'How long was it?' : 'How long is it?'} lengths={offer.lengths} minutes={session.minutes} started={started} wide={offer.wide} onChange={setLength} />}
+              {choice !== 'late_cancel' && <SessionLength className="cc-ses-long" label={started ? 'How long was it?' : 'How long is it?'} lengths={offer.menu} minutes={session.minutes} started={started} wide={offer.wide} onChange={setLength} />}
             </div>
 
             {line && (

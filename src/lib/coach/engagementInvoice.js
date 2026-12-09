@@ -122,27 +122,29 @@ export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(ev
 // 152 (cycle 23): the kinds Tim sells besides, each with its own ways. A retainer is invoiced by the month (its monthly
 // fee); a block of hours as a package (the hours at the rate: up front, in instalments or a deposit then the rest) or
 // as each session is held (its hours at the rate); a workshop up front or as a deposit then the rest.
-// Cycle 25 (NEXT.md 9 Dec 08:22): a retainer is one choice, ticked, "Each month in advance", as a Stripe subscription
-// bills (an organisation funding it gets the same invoices, to its billing contact); a block of hours is paid for in
-// advance (Harvest): up front, in instalments or a deposit then the rest, never per session (that's the per-session
-// kind's job). An engagement saved before with a way these no longer offer keeps it (`keep`), so its billing never
-// changes by itself: a retainer's "Monthly" then reads "At the end of each month".
+// Cycle 25 (NEXT.md 9 Dec 08:22): a retainer is invoiced as a Stripe subscription bills, "Each month in advance", ticked
+// from the start (an organisation funding it gets the same invoices, to its billing contact); the one billing-after way
+// kept reads "At the end of each month", never a second "Monthly" beside it. A block of hours is paid for in advance
+// (Harvest): up front, in instalments or a deposit then the rest, never per session (that's the per-session kind's job).
+// An engagement saved before with a way these no longer offer keeps it (`keep`), so its billing never changes by itself.
 const KIND_WAYS = Object.freeze({
-  retainer: ['monthly_advance'],
+  retainer: ['monthly_advance', 'monthly'],
   hours: ['up_front', 'instalments', 'deposit'],
   workshop: ['up_front', 'deposit'],
 });
 /** The ways a kind offered before cycle 25, kept for an engagement saved with one (never offered to a new one). */
-const KEPT_WAYS = Object.freeze({ retainer: ['monthly', 'organisation'], hours: ['per_session', 'organisation'] });
+const KEPT_WAYS = Object.freeze({ retainer: ['organisation'], hours: ['per_session', 'organisation'] });
 /** A way's words for this kind: a retainer billed after the month reads "At the end of each month" (08:22). */
 const wayFor = (kind, o) => (kind === 'retainer' && o.value === 'monthly' ? { ...o, label: 'At the end of each month' } : o);
 export function invoicingOptions(kind, funder = 'self', { split = false, keep = null } = {}) {
   // Pro bono (152: who pays is nobody, any kind; an older row's own kind) isn't invoiced.
   if (kind === 'pro_bono' || funder === 'none') return [];
   const kept = (v) => keep === v && (KEPT_WAYS[kind] || []).includes(v);
-  return INVOICING.filter((o) => (KIND_WAYS[kind] ? KIND_WAYS[kind].includes(o.value) || kept(o.value)
+  const out = INVOICING.filter((o) => (KIND_WAYS[kind] ? KIND_WAYS[kind].includes(o.value) || kept(o.value)
     : (!PACKAGE_WAYS.includes(o.value) || PACKAGE_KINDS.includes(kind)) && (o.value !== 'monthly_advance' || kind !== 'pay_as_you_go'))
     && (o.value !== 'organisation' || (funder === 'org' && !split))).map((o) => wayFor(kind, o));
+  // A retainer's own way comes first, as it's ticked.
+  return kind === 'retainer' ? [...out.filter((o) => o.value === 'monthly_advance'), ...out.filter((o) => o.value !== 'monthly_advance')] : out;
 }
 /** The way an organisation funding it starts on (B29): billed to the organisation where the kind has it, else up front. */
 export const orgStartWay = (kind) => (invoicingOptions(kind, 'org').some((o) => o.value === 'organisation') ? 'organisation' : invoicingOptions(kind, 'org')[0]?.value || null);

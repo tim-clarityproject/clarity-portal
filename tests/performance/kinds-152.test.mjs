@@ -35,8 +35,9 @@ test('a monthly retainer: sessions a month, length, place and start, a monthly f
   assert.deepEqual(form.draftProblem(d), { at: 'perMonth', line: 'Choose how many sessions a month to carry on.' });
   const ready = draft({ kind: 'retainer', perMonth: 2, invoicing: 'monthly_advance', price: 120000 });
   assert.equal(form.draftProblem(ready), null);
-  // Cycle 25 (NEXT.md 9 Dec 08:22): one way, "Each month in advance", as a Stripe subscription.
-  assert.deepEqual(inv.invoicingOptions('retainer').map((o) => o.value), ['monthly_advance']);
+  // Cycle 25 (NEXT.md 9 Dec 08:22): "Each month in advance" first and ticked, as a Stripe subscription; billing after
+  // the month reads "At the end of each month".
+  assert.deepEqual(inv.invoicingOptions('retainer').map((o) => o.value), ['monthly_advance', 'monthly']);
   assert.equal(inv.priceUnit('retainer', 'monthly_advance'), 'month');
   const r = row(ready);
   assert.equal(r.kind, 'retainer');

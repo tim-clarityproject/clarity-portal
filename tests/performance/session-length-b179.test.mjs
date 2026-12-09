@@ -48,7 +48,7 @@ test('the Length menu: the engagement’s lengths first, then the usual ones, th
 test('Add session and the session page share the one Length menu, never pills', () => {
   const parts = readFileSync(new URL('../../src/pages/coach/sessionParts.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(parts, /label="How long is it\?" form="pills"/);
-  assert.match(parts, /<SessionLength lengths=\{offer\.lengths\}/);
+  assert.match(parts, /<SessionLength lengths=\{offer\.menu\}/);
 });
 test('a late-cancelled session never asks its length', () => {
   const page = readFileSync(new URL('../../src/pages/coach/SessionPage.jsx', import.meta.url), 'utf8');

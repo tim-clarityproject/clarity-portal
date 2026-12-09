@@ -71,7 +71,9 @@ export function useSessionOffer(engagement, keep = null) {
   const lengths = engagementLengths(engagement, { wide });
   if (sessionLengthOk(keep) && !lengths.includes(Number(keep))) lengths.push(Number(keep));
   // 130: when the client calls, the place is the number they ring, the coach's own mobile.
-  return { lengths, place: engagementPlace(engagement, { coachMobile }), wide };
+  // `menu` (cycle 25): the lengths the one Length menu puts first, the engagement's own, else the usual 60 alone (the
+  // menu adds the usual lengths in order after it).
+  return { lengths, menu: engagement ? lengths : lengths.slice(0, 1), place: engagementPlace(engagement, { coachMobile }), wide };
 }
 const CLIENT_KINDS = ['coaching', 'three_way', 'review'].map((k) => ({ value: k, label: SESSION_KINDS[k] }));
 
@@ -195,7 +197,7 @@ export function AddSessionPanel({ open, onClose, profile = null, group = null, e
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
       <div className="cc-field">
         {/* B179 (cycle 25): the one Length menu, as the session's own page. */}
-        <SessionLength lengths={offer.lengths} minutes={minutes == null ? null : Number(minutes)} wide={offer.wide} onChange={(m) => setMinutes(String(m))} />
+        <SessionLength lengths={offer.menu} minutes={minutes == null ? null : Number(minutes)} wide={offer.wide} onChange={(m) => setMinutes(String(m))} />
         {!group && engagement && profile?.name && <p className="cc-note">{`${placeLine(offer.place)}, as ${possessive(firstName(profile.name))} engagement says.`}</p>}
       </div>
       {!group && <div className="cc-field"><Dropdown label="What kind is it?" options={CLIENT_KINDS} value={kind} onChange={setKind} /></div>}

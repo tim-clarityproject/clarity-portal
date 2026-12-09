@@ -1,14 +1,14 @@
 // Cycle 25, the engagement kinds finished, in the browser, on the LOCAL STAND-IN only (NEXT.md 9 Dec 08:22, "Answers" 2
 // and 4). Tim's situations, invented names, each part at 1280 and 390 (SIZES=1280,390):
-//   A  Joaquín Reyes (Chicago) buys a 5-hour block in US dollars: three sessions marked held from the calendar come off
+//   A  Joaquín Reyes (Chicago) buys a 6-hour block in US dollars: three sessions marked held from the calendar come off
 //      at their own lengths (60, 90, 30); a fourth cancelled late never asks its length and comes off at its booked 60
-//      (the standard late-cancel term); "2 of 5 hours left" on his page and in Clients; Needs you says "Joaquín has 2
+//      (the standard late-cancel term); "2 of 6 hours left" on his page and in Clients; Needs you says "Joaquín has 2
 //      hours left. Offer a new block?" and opens his page
 //   B  a block priced as the block: up front, instalments or a deposit (never per session), "One invoice for the whole
 //      block", "Price for the block" US$4,000 for 20 hours, the sum "20 hours × US$200 = US$4,000"; kept as the block
-//   C  a retainer: one way, "Each month in advance", ticked already; saved, its first month is drafted on his page
+//   C  a retainer: "Each month in advance" ticked already ("At the end of each month" the other way, never "Monthly"); saved, its first month is drafted on his page
 //   D  extras: the note in US dollars for a US$ package; a fixed period offers extras only with a number a month
-//   E  a workshop funded 60% by Lakeshore Rowing (Both) with a deposit: the organisation's and the client's deposits drafted
+//   E  a workshop funded 60% by Harbour Rowing (Both) with a deposit: the organisation's and the client's deposits drafted
 //   F  the one Length menu on a session's page: the engagement's lengths, 30 to 120 minutes, Other… (B179)
 //
 //   tests/suites/run-suites.mjs --only c25-kinds   (or LOCAL_SUPABASE_URL=… APP_URL=… node --import ./tests/scores/register.mjs tests/coach/c25-kinds.mjs)
@@ -101,15 +101,15 @@ try {
     const at = `${width}`;
     // ---------------------------------------------------------------- A  the draw-down
     if (PARTS.includes('A')) {
-      const { id } = await seeded(width, { name: 'Joaquín Reyes', mail: 'joaquin', zone: 'America/Chicago' }, { kind: 'hours', time_credit_minutes: 300, currency: 'USD', price_minor: 20000, price_per: 'hour', invoicing: 'up_front' });
+      const { id } = await seeded(width, { name: 'Joaquín Reyes', mail: 'joaquin', zone: 'America/Chicago' }, { kind: 'hours', time_credit_minutes: 360, currency: 'USD', price_minor: 20000, price_per: 'hour', invoicing: 'up_front' });
       const lengths = [60, 90, 30];
       const sessions = [];
       for (const [i, m] of lengths.entries()) sessions.push(await post('coach_sessions', { id: randomUUID(), coach_id: ALEX, profile_id: id, kind: 'coaching', starts_at: dayAgo(6 - i), minutes: m, place: 'Zoom' }));
       const late = await post('coach_sessions', { id: randomUUID(), coach_id: ALEX, profile_id: id, kind: 'coaching', starts_at: dayAgo(2), minutes: 60, place: 'Zoom' });
       const { ctx, page } = await pageAs(OWNER, width);
       let text = await hoursOnPage(page, id);
-      check(`A ${at} the block starts at 5 of 5 hours left`, /5 of 5 hours left/.test(text), text);
-      let left = 300;
+      check(`A ${at} the block starts at 6 of 6 hours left`, /6 of 6 hours left/.test(text), text);
+      let left = 360;
       for (const [i, s] of sessions.entries()) {
         await go(page, `/coach/calendar?item=${s.id}`);
         const happened = panel(page).getByRole('radio', { name: 'It happened', exact: true });
@@ -119,7 +119,7 @@ try {
         await until(async () => (await rest(`coach_sessions?select=outcome&id=eq.${s.id}`))?.[0]?.outcome === 'held');
         left -= lengths[i];
         text = await hoursOnPage(page, id);
-        const want = left % 60 === 0 ? `${left / 60} of 5 hours left` : `${Math.floor(left / 60)} hours ${left % 60} minutes of 5 hours left`;
+        const want = left % 60 === 0 ? `${left / 60} of 6 hours left` : `${Math.floor(left / 60)} hours ${left % 60} minutes of 6 hours left`;
         check(`A ${at} held session ${i + 1} (${lengths[i]} minutes) comes off at its length: "${want}"`, text.includes(want), text);
       }
       await shot(page, `a-after-three-${at}`);
@@ -134,15 +134,19 @@ try {
       await page.getByRole('button', { name: 'Save', exact: true }).first().click();
       await until(async () => (await rest(`coach_sessions?select=outcome&id=eq.${late.id}`))?.[0]?.outcome === 'late_cancel');
       text = await hoursOnPage(page, id);
-      check(`A ${at} the late cancellation comes off at its booked hour: "2 of 5 hours left"`, text.includes('2 of 5 hours left'), text);
+      check(`A ${at} the late cancellation comes off at its booked hour: "2 of 6 hours left"`, text.includes('2 of 6 hours left'), text);
       await shot(page, `a-two-left-${at}`);
-      // Needs you on Today.
-      await go(page, '/coach');
+      // Needs you (its page lists every row; Today shows the first five).
+      await go(page, '/coach/needs-you');
       const row = page.getByText('Joaquín has 2 hours left. Offer a new block?').first();
       check(`A ${at} Needs you: "Joaquín has 2 hours left. Offer a new block?"`, Boolean(await until(async () => (await row.count()) > 0, 15000)));
       await shot(page, `a-needs-you-${at}`);
       if (await row.count()) {
         await row.click();
+        await page.waitForTimeout(500);
+        // The page shows the row's detail beside the list (Today's card opens the client's page straight away).
+        const open = page.getByRole('button', { name: 'Open their page' }).first();
+        if (!page.url().includes(`/coach/clients/${id}`) && await open.count()) { await shot(page, `a-needs-you-detail-${at}`); await open.click(); }
         check(`A ${at} the row opens his page`, Boolean(await until(async () => page.url().includes(`/coach/clients/${id}`), 8000)), page.url());
       }
       // Clients.
@@ -150,9 +154,11 @@ try {
       const search = page.getByRole('searchbox').first();
       if (await search.count()) { await search.fill(`Joaquín Reyes ${tag}${width}`); await page.waitForTimeout(600); }
       const list = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-      check(`A ${at} Clients says "2 of 5 hours left"`, list.includes('2 of 5 hours left'), list.slice(0, 400));
+      check(`A ${at} Clients says "2 of 6 hours left"`, list.includes('2 of 6 hours left'), list.slice(0, 400));
       await shot(page, `a-clients-${at}`);
       await ctx.close();
+      // Ended, so the next size's Joaquín is the only one Needs you names.
+      await fetch(`${API}/rest/v1/engagements?profile_id=eq.${id}`, { method: 'PATCH', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'ended' }) });
     }
     // ---------------------------------------------------------------- B  the block's price
     if (PARTS.includes('B')) {
@@ -174,7 +180,7 @@ try {
       // Switched back to the rate, the price carries across.
       await radio(page, 'block-price-by', 'Hourly rate').click();
       const rate = await panel(page).getByRole('textbox', { name: 'Hourly rate' }).inputValue().catch(() => '');
-      check(`B ${at} switching to Hourly rate works out US$200`, /^200(\.00)?$/.test(rate), rate);
+      check(`B ${at} switching to Hourly rate works out US$200`, /^(US\$)?200(\.00)?$/.test(rate.trim()), rate);
       await radio(page, 'block-price-by', 'Price for the block').click();
       await shot(page, `b-block-price-${at}`);
       await panel(page).locator('[data-action="done"]').first().click();
@@ -192,7 +198,7 @@ try {
       await radio(page, 'perMonth', '2').click();
       const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
       const ticked = await radio(page, 'invoicing', 'Each month in advance').getAttribute('aria-checked');
-      check(`C ${at} a retainer has one way, "Each month in advance", ticked`, ways.join('|') === 'Each month in advance' && ticked === 'true', `${ways.join('|')} ${ticked}`);
+      check(`C ${at} a retainer's "Each month in advance" is ticked, and billing after reads "At the end of each month", never "Monthly"`, ways.join('|') === 'Each month in advance|At the end of each month' && ticked === 'true', `${ways.join('|')} ${ticked}`);
       await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('1200');
       await shot(page, `c-retainer-${at}`);
       await panel(page).locator('[data-action="done"]').first().click();
@@ -233,10 +239,10 @@ try {
     }
     // ---------------------------------------------------------------- E  a workshop split, a deposit then the rest
     if (PARTS.includes('E')) {
-      const orgId = randomUUID();
-      await post('organisations', { id: orgId, coach_id: ALEX, name: `Lakeshore Rowing ${tag}${at}` }).catch(() => null);
+      // Harbour Rowing, a standing organisation of Alex Morgan's practice (the seed's part 6).
+      const orgId = '5eed0600-0003-4000-8000-000000000002';
       const { id } = await seeded(width, { name: 'Brody Klein', mail: 'brody', zone: 'America/Chicago' }, {
-        kind: 'workshop', default_minutes: 180, starts_on: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10), organisation_id: orgId, funded_by: `Lakeshore Rowing ${tag}${at}`, split_percent: 60,
+        kind: 'workshop', default_minutes: 180, starts_on: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10), organisation_id: orgId, funded_by: 'Harbour Rowing', split_percent: 60,
         invoicing: 'deposit', deposit_percent: 30, price_minor: 300000, price_per: 'package', currency: 'USD', rest_due_on: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10),
       });
       const { ctx, page } = await pageAs(OWNER, width);
@@ -244,7 +250,7 @@ try {
       const head = page.getByRole('button', { name: /^Engagement/ }).first();
       if ((await head.getAttribute('aria-expanded').catch(() => 'true')) !== 'true') await head.click();
       const inv = await until(async () => { const t = (await page.locator('[data-part="engagement-invoicing"]').innerText().catch(() => '')).replace(/\s+/g, ' '); return /60%/.test(t) && /40%/.test(t) ? t : null; }, 15000);
-      check(`E ${at} the workshop's deposit is drafted to Lakeshore Rowing (60%) and to Brody (40%)`, Boolean(inv), inv);
+      check(`E ${at} the workshop's deposit is drafted to Harbour Rowing (60%) and to Brody (40%)`, Boolean(inv), inv);
       // Edit engagement shows Both and the deposit.
       await page.locator('[data-action="edit-engagement"]').first().click();
       await panel(page).waitFor();
@@ -254,15 +260,15 @@ try {
     }
     // ---------------------------------------------------------------- F  the one Length menu
     if (PARTS.includes('F')) {
-      const { id } = await seeded(width, { name: 'Ines Galvan', mail: 'ines', zone: 'America/Chicago' }, { kind: 'sessions', sessions_total: 6, session_lengths: [50, 60], default_minutes: 50 });
-      const s = await post('coach_sessions', { id: randomUUID(), coach_id: ALEX, profile_id: id, kind: 'coaching', starts_at: dayAgo(1), minutes: 50, place: 'Zoom' });
+      const { id, e: eng } = await seeded(width, { name: 'Ines Galvan', mail: 'ines', zone: 'America/Chicago' }, { kind: 'sessions', sessions_total: 6, session_lengths: [45, 60], default_minutes: 45 });
+      const s = await post('coach_sessions', { id: randomUUID(), coach_id: ALEX, profile_id: id, engagement_id: eng.id, kind: 'coaching', starts_at: dayAgo(1), minutes: 45, place: 'Zoom' });
       const { ctx, page } = await pageAs(OWNER, width);
       await go(page, `/coach/sessions/${s.id}`);
       const box = page.getByRole('combobox', { name: /^Length/ }).first();
       check(`F ${at} one "Length" drop-down`, (await box.count()) === 1 && (await page.locator('[data-field="session-length"] [role=radio]').count()) === 0);
       await box.click(); await page.waitForTimeout(300);
       const opts = await page.getByRole('option').allInnerTexts();
-      check(`F ${at} the engagement's lengths first, then 30 to 120 minutes, then Other…`, opts.join('|') === '50 minutes|1 hour|30 minutes|45 minutes|1 hour 15 minutes|1 hour 30 minutes|2 hours|Other…', opts.join('|'));
+      check(`F ${at} the engagement's lengths first, then 30 to 120 minutes, then Other…`, opts.join('|') === '45 minutes|1 hour|30 minutes|1 hour 15 minutes|1 hour 30 minutes|2 hours|Other…', opts.join('|'));
       await shot(page, `f-length-menu-${at}`);
       await page.getByRole('option', { name: 'Other…', exact: true }).click();
       await page.waitForTimeout(300);

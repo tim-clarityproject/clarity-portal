@@ -114,18 +114,19 @@ test('a block is paid for in advance: up front, in instalments, or a deposit the
   assert.equal(row(d, old).invoicing, 'per_session');
 });
 
-test('a retainer: one way, ticked, "Each month in advance", drafted each month by itself', () => {
-  assert.deepEqual(inv.invoicingOptions('retainer').map((o) => o.label), ['Each month in advance']);
-  assert.deepEqual(inv.invoicingOptions('retainer', 'org').map((o) => o.value), ['monthly_advance']);
+test('a retainer: "Each month in advance", ticked, drafted each month by itself; billing after reads "At the end of each month"', () => {
+  assert.deepEqual(inv.invoicingOptions('retainer').map((o) => o.label), ['Each month in advance', 'At the end of each month']);
+  assert.ok(!inv.invoicingOptions('retainer').some((o) => o.label === 'Monthly'), 'never a separate "Monthly"');
+  assert.deepEqual(inv.invoicingOptions('retainer', 'org').map((o) => o.value), ['monthly_advance', 'monthly']);
   const picked = { ...draft({}), ...form.keepPriceUnit(draft({}), { kind: 'retainer' }) };
   assert.equal(picked.invoicing, 'monthly_advance', 'ticked as the kind is picked');
   // Pro bono has none; back to paying, it's ticked again.
   const pb = { ...picked, ...form.keepPriceUnit(picked, { funder: form.NOBODY }) };
   assert.equal(pb.invoicing, null);
   assert.equal({ ...pb, ...form.keepPriceUnit(pb, { funder: 'self' }) }.invoicing, 'monthly_advance');
-  // An older retainer billed after the month keeps it, read as "At the end of each month".
-  const kept = inv.invoicingOptions('retainer', 'self', { keep: 'monthly' });
-  assert.deepEqual(kept.map((o) => o.label), ['At the end of each month', 'Each month in advance']);
+  // An older retainer billed to its organisation keeps that way.
+  assert.ok(inv.invoicingOptions('retainer', 'org', { keep: 'organisation' }).some((o) => o.value === 'organisation'));
+  assert.ok(!inv.invoicingOptions('retainer', 'org').some((o) => o.value === 'organisation'));
   // Each month in advance from the start, with no hand step: January, February and March by 4 March.
   const r = row({ ...picked, perMonth: 2, price: 120000 });
   assert.equal(r.invoicing, 'monthly_advance');

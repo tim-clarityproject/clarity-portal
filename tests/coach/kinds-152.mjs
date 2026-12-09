@@ -109,7 +109,7 @@ try {
       await pick(page, 'How many sessions a month?', '2 sessions a month');
       const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
       // Cycle 25 (NEXT.md 9 Dec 08:22): one way, ticked.
-      check(`A ${at} a retainer is invoiced each month in advance, its one way`, ways.join('|') === 'Each month in advance', ways.join('|'));
+      check(`A ${at} a retainer is invoiced each month in advance, or at the end of each month`, ways.join('|') === 'Each month in advance|At the end of each month', ways.join('|'));
       await radio(page, 'invoicing', 'Each month in advance').click();
       await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('1200');
       await shot(page, `a-retainer-${at}`);
