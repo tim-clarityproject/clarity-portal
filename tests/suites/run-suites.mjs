@@ -380,6 +380,9 @@ const SUITES = [
   // C6-6 (cycle 8, hotfix 1b): the round Breathe button never covers content on a phone, and isn't drawn at 1280; put in
   // the runner in cycle 23 (fixl).
   { name: 'breathe-clear', file: 'tests/breathe/clear-of-content.mjs', runs: [{ tag: '390+1280', env: { WIDTHS: '390,1280' } }] },
+  // Cycle 24 (tools): B206 and the six-tool rule (NEXT.md 9 Dec 07:22 answer 3): each form tool walked to its commit, one
+  // to-do in todos from the commit step on the day picked, "Added to this week", linked to the saved item, at 1280 and 390.
+  { name: 'c24-commits', file: 'tests/tools/c24-commits.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

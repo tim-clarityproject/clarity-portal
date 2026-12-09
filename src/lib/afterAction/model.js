@@ -6,6 +6,7 @@
 // in `content` with `v: 2`. Older reviews (q1 to q4, from the Journal's old form) have no `v` and keep opening as they
 // were, on /review-summary (isNewReview tells them apart). No migration.
 
+import { cleanTodo } from '../draft6Tools/commitTodo.js';
 import { notLowerQuestion } from '../performance/debriefScalingWords.js';
 
 export const TOOL_NAME = 'After-action review';
@@ -114,7 +115,7 @@ export function tidyReview(kept) {
   out.line = LINE_VALUES.has(k.line) ? k.line : '';
   out.changeOn = realDay(k.changeOn ?? k.change_on);
   const t = k.todo && typeof k.todo === 'object' ? k.todo : null;
-  out.todo = t && typeof t.id === 'string' && [WHERE.week, WHERE.backlog].includes(t.where) ? { id: t.id.slice(0, 60), where: t.where, ...laterWeek(t) } : null;
+  out.todo = keptTodo(t);
   return out;
 }
 
@@ -202,6 +203,21 @@ export const todoText = (r, dayWords = (d) => d) => {
 /** A later week of the sprint the to-do went into, because of its day (FK2): { week, later } or nothing. */
 function laterWeek(t) {
   return t.later === true && Number.isInteger(t.week) && t.week >= 1 && t.week <= 52 ? { week: t.week, later: true } : {};
+}
+
+/**
+ * The commit's kept to-do (B206, cycle 24): the commit step's own to-do (useCommitTodo's shape: add, id, words, Strategy,
+ * day, time, week), or an older one made from the summary's link ({ id, where }, read the same way so a reopened
+ * plan edits that same to-do). Anything else is nothing.
+ */
+function keptTodo(t) {
+  if (!t || typeof t !== 'object') return null;
+  const old = [WHERE.week, WHERE.backlog].includes(t.where);
+  const id = typeof t.id === 'string' && t.id ? t.id.slice(0, 60) : null;
+  if (old && !id) return null;
+  if (!old && !(t.add === true || t.add === false)) return null;
+  const c = cleanTodo({ ...t, id });
+  return c ? { ...c, ...(old ? { where: t.where, ...laterWeek(t) } : {}) } : null;
 }
 
 export function todoLine(r) {

@@ -95,32 +95,14 @@ const next = async () => { await page.waitForTimeout(450); await page.locator('.
     const after = (await sql(`select form_data->>'how_it_went' h from public.decisions where id = '${row.id}'`))[0];
     check('the answer is kept with the plan', after?.h === 'Better than I feared.', JSON.stringify(after));
   }
-  // The to-do: added to the week, then moved to the Backlog, stays one to-do (the functionality tester).
+  // The to-do: made at the commit step (B206, cycle 24: "Add to my to-dos" ticked), one to-do linked to the plan, and
+  // the summary has no second way to add it.
   if (row?.id) {
-    await page.goto(`${APP}/prepare-for-a-difficult-conversation?id=${row.id}`, { waitUntil: 'networkidle' });
-    // The shared to-do panel: a Strategy, where it goes, then Add to-do.
-    const addInPanel = async (where) => {
-      const dialog = page.getByRole('dialog').last();
-      await dialog.waitFor({ timeout: 8000 });
-      const group = dialog.getByRole('radiogroup').first();
-      if (await group.count()) await group.getByRole('radio').first().click();
-      else {
-        const pick = dialog.locator('select').first();
-        if (await pick.count()) await pick.selectOption({ index: 1 });
-      }
-      await dialog.getByRole('radio', { name: where }).click();
-      await dialog.getByRole('button', { name: 'Add to-do' }).click();
-      await page.waitForTimeout(1500);
-    };
-    await page.getByRole('button', { name: 'Add it to my week' }).click();
-    await addInPanel('This week');
-    const first = await sql(`select count(*)::int n from public.todos where user_id = ${me} and source_id = '${row.id}' and deleted_at is null`);
-    if (await page.getByRole('button', { name: 'Edit where it goes' }).count()) {
-      await page.getByRole('button', { name: 'Edit where it goes' }).click();
-      await addInPanel('Backlog');
-    }
-    const after = await sql(`select count(*)::int n from public.todos where user_id = ${me} and source_id = '${row.id}' and deleted_at is null`);
-    check('moving the to-do keeps one to-do', first[0]?.n === 1 && after[0]?.n === 1, `${first[0]?.n} then ${after[0]?.n}`);
+    const made = await sql(`select count(*)::int n from public.todos where user_id = ${me} and source_id = '${row.id}' and deleted_at is null`);
+    // Only where there is a plan (the Stage D rule): this account has none, so none is made (tests/tools/c24-commits.mjs
+    // walks it with a plan).
+    const strategies = (await sql(`select count(*)::int n from public.plan_strategies where user_id = ${me}`))[0]?.n || 0;
+    check(strategies ? 'the commit is one to-do, linked to the plan' : 'with no plan, the commit makes no to-do', made[0]?.n === (strategies ? 1 : 0), `${made[0]?.n}`);
     await exec(`delete from public.todos where user_id = ${me} and source_id = '${row.id}'`);
   }
 

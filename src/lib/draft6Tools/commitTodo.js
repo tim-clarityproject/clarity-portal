@@ -20,7 +20,7 @@ import { clock, dateKey, quote, text } from './shared.js';
 export const TICK_LABEL = 'Add to my to-dos';
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
-export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool' });
+export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool', prepare: 'other_tool', aar: 'other_tool' });
 
 /**
  * The peak review's to-do (B92, NEXT.md 08:35 answer 4): what they'll do next time, else what helped, else the
@@ -68,8 +68,24 @@ export function commitOf(tool, a = {}) {
     const date = dateKey(a.whenOn);
     return { text: about ? `Have the feedback conversation about “${about}”` : 'Have the feedback conversation', date, time: date ? clock(a.whenTime) : '' };
   }
+  if (tool === 'prepare') {
+    // Prepare for a difficult conversation (B206, cycle 24): "When and where will you have the conversation?" is a box
+    // and a day; the to-do keeps the day itself (planned_on), so its words are the box's alone.
+    const where = oneLineText(a.whenWhere).replace(/[.!…]+$/u, '').trim();
+    const date = dateKey(a.whenOn);
+    return { text: cutText(where ? `Have the conversation, ${where}` : 'Have the conversation', 300), date, time: '' };
+  }
+  if (tool === 'aar') {
+    // The After-action review (B206, cycle 24): "What will you change, and when?" with "By when?"; their own full stop
+    // taken off, as the summary's to-do always did.
+    const change = oneLineText(a.change).replace(/[.!…]+$/u, '').trim();
+    return { text: cutText(change, 300), date: dateKey(a.changeOn), time: '' };
+  }
   return { text: '', date: '', time: '' };
 }
+
+const oneLineText = (v) => text(v).replace(/\s+/g, ' ').trim();
+const cutText = (v, max) => Array.from(v).slice(0, max).join('');
 
 const AUDIT_VERBS = Object.freeze({ Stop: 'Stop', Automate: 'Automate', Delegate: 'Delegate' });
 

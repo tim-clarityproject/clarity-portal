@@ -20,7 +20,7 @@ test('each tool\'s commit is a to-do\'s words, day and time (the time optional; 
   assert.deepEqual(commitOf('premortem', { first: { text: 'Book the venue', date: '2026-12-10' } }), { text: 'Book the venue', date: '2026-12-10', time: '' });
   assert.deepEqual(commitOf('pressure', { moment: 'Saturday’s final.', rehearse: { date: '2026-12-11', time: '07:30' } }), { text: 'Rehearse my routine for “Saturday’s final”', date: '2026-12-11', time: '07:30' });
   assert.equal(commitOf('pressure', { moment: '', rehearse: { date: '2026-12-11' } }).text, 'Rehearse my routine');
-  assert.deepEqual(COMMIT_SOURCE, { meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool' }); // the Time audit's (B133, cycle 7); the Team check's (B185); Give difficult feedback's (B207, cycle 23)
+  assert.deepEqual(COMMIT_SOURCE, { meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool', prepare: 'other_tool', aar: 'other_tool' }); // the Time audit's (B133, cycle 7); the Team check's (B185); Give difficult feedback's (B207, cycle 23); Prepare for a difficult conversation's and the After-action review's (B206, cycle 24)
   assert.equal(TICK_LABEL, 'Add to my to-dos', 'sentence case, the plan tools\' words');
 });
 
