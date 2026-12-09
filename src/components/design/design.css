@@ -11228,6 +11228,62 @@
   margin-top: var(--space-px18);
 }
 
+/* The start page's email from the link, masked, with "Not you?" (C7-T12, DocuSign's access code). */
+.ui-root .ds-guest-for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.ui-root .ds-guest-title + .ds-guest-for { margin-top: var(--space-px28); }
+.ui-root .ds-guest-for-line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-text);
+  line-height: var(--lh-text);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ui-root .ds-guest-for-label {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+/* Give difficult feedback's end for a guest (C7-T6): the script and the questions, each under its label, then Copy. */
+.ui-root .ds-guest-part { margin-top: var(--space-px28); }
+.ui-root .ds-guest-part .ds-guest-label { margin-bottom: var(--space-px12); }
+.ui-root .ds-guest-part .tc-script { margin: 0; }
+.ui-root .ds-guest-list--plain { margin-top: 0; }
+.ui-root .ds-guest-copy { margin-top: var(--space-px28); }
+.ui-root .ds-guest-copy > .ds-btn { width: 100%; }
+.ui-root .ds-guest-copy + .ds-pdfmenu.ds-guest-pdf { margin-top: var(--space-px12); }
+
+/* "Want to talk this through with Alex?" for a guest (C7-T11): the line, then Reply by email and Book a call. */
+.ui-root .ds-guest-talk { margin-top: var(--space-px28); }
+.ui-root .ds-guest-talk-line {
+  margin: 0;
+  font-size: var(--fs-text);
+  line-height: var(--lh-text);
+  color: var(--text);
+}
+.ui-root .ds-guest-talk-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.ui-root .ds-guest-talk-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--fs-text);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
 /* ---------- Explanations in the side panel (design reference "Explanations (16 Nov)"; M21 Travel plan v6) ---------- */
 /* The shared side panel ("Who can see this?"): its head, body and 20px DM
    Sans title. Each term on its own line in the main colour (16px), its

@@ -19,13 +19,14 @@ import './prepareConversation.css';
 //
 //   plan, onPlan(fn)        the answers (src/lib/prepareConversation/model.js)
 //   guest, coachName        a guest through a coach's link: their eye, no to-do, no chat
+//   guestAfter              for a guest, under the summary: the coach's Reply by email and booking page (C7-T11)
 //   onShare(shared)         who sees it (a guest's eye; signed in with a coach, WhoSees)
 //   sourceId                the saved item's id, for its to-do
 //   onTodoGone(id)          the old to-do, once a new place replaces it or Don't add it takes it away (as Get unstuck's)
 //   pdf                     "Download my PDF" at the summary's foot
 //   draftKey, initialStep, onClose, onFinish, onEdited, actions   as GuidedTool's
 export default function PrepareConversationTool({
-  plan, onPlan, guest = false, coachName = '', onShare, sourceId = null, pdf = null, onTodoGone,
+  plan, onPlan, guest = false, coachName = '', onShare, sourceId = null, pdf = null, onTodoGone, guestAfter = null,
   draftKey, initialStep, onClose, onFinish, onEdited, actions = null,
 }) {
   const toast = useToast();
@@ -117,6 +118,9 @@ export default function PrepareConversationTool({
         {talk && (
           <p className="pc-talk"><button type="button" className="ds-more ds-more--bare pc-talk-link" onClick={startChat}>{talk}</button></p>
         )}
+        {/* A guest whose coach sent the link: "Want to talk this through with Alex?" with Reply by email and the
+            coach's booking page (C7-T11), where the signed-in summary offers the chat. */}
+        {guest && guestAfter}
         {/* Delete, for a plan opened from My plans (GuidedTool draws no step's `after`: the After-action review's
             functionality tester, 2 Dec). */}
         {actions}

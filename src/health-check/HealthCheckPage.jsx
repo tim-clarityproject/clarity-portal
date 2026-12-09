@@ -19,6 +19,7 @@ import { ErrorMessage, Loading } from '../components/design/Status';
 import { SentenceInfo } from '../components/design/TermInfo';
 import TextField from '../components/design/TextField';
 import { useToast } from '../components/design/toastContext';
+import { healthCheckCoachLine } from '../lib/guest/rules';
 import { BackLink, ExampleReport, GuideCard, GuidePanel, HealthCheckEye, HealthCheckResults, HealthCheckTool, readWatched } from '../pages/healthCheck';
 import OutsideFrame from './OutsideFrame';
 import { useStepHistory } from './stepHistory';
@@ -802,6 +803,8 @@ function Page() {
               {titleWithAside(PAGE_TITLE, <TitleIcons><PlayButton label="Quick guide" onClick={() => setPanel('guide')} />{eye}</TitleIcons>)}
             </h1>
             {meta.length > 0 && <div className="hc-meta hc-meta--open">{meta.map((m) => <span key={m}>{m}</span>)}</div>}
+            {/* A coach's link, shared with them: what the coach will do with the results (C7-T11). */}
+            {healthCheckCoachLine(coachName, shared) && <p className="hc-out-coach">{healthCheckCoachLine(coachName, shared)}</p>}
             {/* The page's one main button, near the top (M7b version 52.2). */}
             <div className="hc-out-act"><Button variant="primary" onClick={() => setPanel('pdf')}>Download my PDF</Button></div>
           </div>

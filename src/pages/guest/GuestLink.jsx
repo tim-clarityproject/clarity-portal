@@ -20,6 +20,7 @@ import {
   GUEST_WORDS,
   cleanCode,
   cleanEmail,
+  codeFromPaste,
   forgetVisit,
   guestDeleteLinkAnswers,
   guestEmailConfirm,
@@ -33,6 +34,7 @@ import {
   guestSetSharing,
   guestSharing,
   keepVisit,
+  maskEmail,
   openProblem,
   readVisit,
   searchWithoutEmail,
@@ -45,13 +47,15 @@ import { closedLine } from '../../lib/guest/rules';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
 import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
 import {
-  TOOL_NAME as FEEDBACK_NAME, emptyFeedback, feedbackForm, feedbackFrom, feedbackTitle, hasFeedback, tidyFeedback, whenLine,
+  TOOL_NAME as FEEDBACK_NAME, chosenQuestions, emptyFeedback, feedbackForm, feedbackFrom, feedbackTitle, hasFeedback, scriptCopyText, scriptText,
+  tidyFeedback, whenLine,
 } from '../../lib/feedback/model';
 import { guestPlanSend, guestPlanVersion } from '../../lib/guest/plan';
 import { planSaves } from '../../lib/performance';
 import GetUnstuckTool from '../getUnstuck/GetUnstuckTool';
 import GuestFeedbackTool from './GuestFeedbackTool';
 import GuestPlan from './GuestPlan';
+import { CopyAll, TalkItThrough } from './GuestCoach';
 import PrepareConversationTool from '../prepareConversation/PrepareConversationTool';
 import {
   TOOL_NAME as PREP_NAME, emptyPrep, hasPrep, prepForm, prepFrom, prepTitle, tidyPrep,
@@ -282,6 +286,8 @@ function Guest({ token }) {
   const toolKey = visit?.tool || info?.tool || 'grow';
   const page = pageOf(toolKey);
   const coachName = visit?.coachName || info?.coachName || '';
+  // How the guest reaches the coach who sent the link (C7-T11; 150): their email and booking page, an open link only.
+  const coach = { coachName, coachEmail: info?.coachEmail || '', bookKey: info?.bookKey || '' };
   // The tab names the tool the link opens (fix list 4, x), once it is known.
   const tabName = visit?.tool || info?.tool ? page?.name || visit?.toolLabel || info?.toolLabel || '' : '';
   useEffect(() => { document.title = tabName ? `${tabName}, ${PORTAL_NAME}` : PORTAL_NAME; }, [tabName]);
@@ -506,6 +512,7 @@ function Guest({ token }) {
             plan={item.plan}
             onPlan={onPlan}
             coachName={coachName}
+            guestAfter={<TalkItThrough coach={coach} subject={PREP_NAME} />}
             pdf={(
               <PdfDownload
                 variant="text"
@@ -576,6 +583,7 @@ function Guest({ token }) {
         item={item}
         visit={visit}
         coachName={coachName}
+        coach={coach}
         copySent={copySent}
         onShare={page?.plan ? planShare : onShare}
         onAccount={() => navigate('/auth/sign-up', { state: { email: visit.email } })}
@@ -697,7 +705,7 @@ const ENDS = {
   },
 };
 
-function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, onRemove }) {
+function ToolEnd({ tool, item, visit, coachName, coach = null, copySent, onShare, onAccount, onRemove }) {
   const end = ENDS[tool] || ENDS['give-feedback'];
   const plan = item.plan || {};
   // Only the commit, as Get unstuck lists only its next steps (the UI tester): the rest is in the PDF.
@@ -706,6 +714,12 @@ function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, o
     : tool === 'prepare-conversation' ? [tidyPrep(plan).whenOn ? dayKeyWords(tidyPrep(plan).whenOn, { year: true, today: todayIn() }) : '', tidyPrep(plan).whenWhere.trim()].filter(Boolean).join(', ')
       : String(plan.firstStep || '').trim();
   if (commit) lines.push(commit);
+  // Give difficult feedback ends on what they came for (C7-T6): the script and the questions, with one Copy script
+  // that copies the whole thing (7 Dec 20:18), which is then the page's one main button, the PDF beside it.
+  const feedback = tool === 'give-feedback';
+  const script = feedback ? scriptText(plan) : '';
+  const asks = feedback ? chosenQuestions(plan) : [];
+  const copyAll = feedback ? scriptCopyText(plan) : '';
   return (
     <div className="ui-root">
       <GuestFrame>
@@ -716,9 +730,27 @@ function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, o
             {lines.map((l) => <li key={l}>{l}</li>)}
           </ul>
         )}
+        {script && (
+          <section className="ds-guest-part" aria-label="Your script">
+            <p className="ds-label ds-guest-label">Your script</p>
+            <div className="tc-script" data-field="tc-script">
+              <p className="tc-script-sent"><span className="tc-filled">{script}</span></p>
+            </div>
+          </section>
+        )}
+        {asks.length > 0 && (
+          <section className="ds-guest-part" aria-label="The questions you’ll ask">
+            <p className="ds-label ds-guest-label">The questions you’ll ask</p>
+            <ul className="ds-guest-list ds-guest-list--plain">
+              {asks.map((q) => <li key={q}>{q}</li>)}
+            </ul>
+          </section>
+        )}
+        {copyAll && <CopyAll text={copyAll} />}
+        {tool === 'prepare-conversation' && <TalkItThrough coach={coach} subject={PREP_NAME} />}
         <PdfDownload
           className="ds-guest-pdf"
-          variant="primary"
+          variant={copyAll ? 'outline' : 'primary'}
           placement="down"
           label="Download my PDF"
           getDocument={async () => {
@@ -758,17 +790,21 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
   // The server's answer arrives after the first draw: it fills the box only while nothing has been typed there.
   const typed = useRef(false);
   useEffect(() => { if (startEmail && !typed.current) setEmail(startEmail); }, [startEmail]);
+  // The email the link was made for shows masked, with "Not you?" (C7-T12, DocuSign's access code): the guest types
+  // only the code. "Not you?" opens an empty Email box, as a forwarded link's reader needs.
+  const [notMe, setNotMe] = useState(false);
+  const masked = !notMe && !typed.current && cleanEmail(startEmail) ? maskEmail(startEmail) : '';
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState(message ? { at: 'code', text: message } : null);
   const busy = useRef(false); // one request per press
   const emailRef = useRef(null);
   const codeRef = useRef(null);
 
-  const start = async (e) => {
+  const start = async (e, codeNow = code) => {
     e?.preventDefault();
     if (busy.current) return;
     // This tab already holds the visit (the tool was closed part-way): straight back in.
-    if (carryOn && !code && cleanEmail(email) === startEmail) {
+    if (carryOn && !codeNow && cleanEmail(email) === startEmail) {
       carryOn();
       return;
     }
@@ -778,7 +814,7 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
       emailRef.current?.focus();
       return;
     }
-    if (cleanCode(code).length < 6) {
+    if (cleanCode(codeNow).length < 6) {
       setProblem({ at: 'code', text: GUEST_WORDS.codeFirst });
       codeRef.current?.focus();
       return;
@@ -790,7 +826,7 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
     busy.current = true;
     setProblem(null);
     try {
-      const answer = await guestOpen(token, address, code);
+      const answer = await guestOpen(token, address, codeNow);
       if (!answer?.ok) {
         setProblem({ at: 'code', text: openProblem(answer, coachName) });
         codeRef.current?.focus();
@@ -802,6 +838,14 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
     } finally {
       busy.current = false;
     }
+  };
+
+  // A whole code, typed or pasted, moves on by itself once there is an email (C7-T12): nothing else to press.
+  const takeCode = (value, pasted = false) => {
+    const next = (pasted && codeFromPaste(value)) || cleanCode(value);
+    setCode(next);
+    if (problem?.at === 'code') setProblem(null);
+    if (next.length === 6 && cleanEmail(email) && page) start(null, next);
   };
 
   const said = (at) => problem?.at === at && (
@@ -816,16 +860,26 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
       <GuestFrame>
         <form onSubmit={start} noValidate>
           <GuestTitle>{title}</GuestTitle>
-          <TextField
-            ref={emailRef}
-            className="ds-guest-field"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={email}
-            onChange={(e) => { typed.current = true; setEmail(e.target.value); if (problem?.at === 'email') setProblem(null); }}
-          />
+          {masked ? (
+            <div className="ds-guest-field ds-guest-for">
+              <p className="ds-guest-for-line">
+                <span className="ds-guest-for-label">Email</span>
+                <span className="ds-guest-for-email" aria-label={`Email ${masked}`}>{masked}</span>
+              </p>
+              <Button variant="text" onClick={() => { setNotMe(true); setEmail(''); typed.current = true; setTimeout(() => emailRef.current?.focus(), 0); }}>Not you?</Button>
+            </div>
+          ) : (
+            <TextField
+              ref={emailRef}
+              className="ds-guest-field"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => { typed.current = true; setEmail(e.target.value); if (problem?.at === 'email') setProblem(null); }}
+            />
+          )}
           {said('email')}
           <TextField
             ref={codeRef}
@@ -835,8 +889,15 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
+            autoFocus={Boolean(masked)}
             value={code}
-            onChange={(e) => { setCode(cleanCode(e.target.value)); if (problem?.at === 'code') setProblem(null); }}
+            onPaste={(e) => {
+              const text = e.clipboardData?.getData('text') || '';
+              if (!text) return;
+              e.preventDefault();
+              takeCode(text, true);
+            }}
+            onChange={(e) => takeCode(e.target.value)}
           />
           {said('code')}
           <p className="ds-guest-sentence">{`Only you and ${coachName || 'your coach'} will see your answers.`}</p>
