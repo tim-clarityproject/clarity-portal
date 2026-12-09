@@ -4,11 +4,12 @@ import { Card, Figure, MoreLink, Row, Rows } from '../../components/design';
 import { Button, ChartTips, Checkbox, Chevron, Dropdown, InlineChoice, Sheet, SlidePanel, Stat, TextBox, tipProps, useIsPhone, useToast } from '../../components/design';
 import keepWords from '../../components/design/keepWords';
 import { deviceZone, isZone, shownZone, wallClock } from '../../lib/time';
-import { calendarEntries, callPlaceWords } from '../../lib/coach/calendar';
+import { busySpans, calendarEntries, callPlaceWords } from '../../lib/coach/calendar';
+import { activeBusy } from '../../lib/coach/googleBusy';
 import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coach/model';
 import {
-  callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, tomorrowGlance, dayClosedLine, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
+  busyMinutesOn, callLength, capacity, carriedWords, dayDone, dayLoad, timedDay, tomorrowGlance, dayClosedLine, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
   whenWords, leadCalls, reviewAsksEnergy, onceEach, todaysPicks,
 } from '../../lib/coach/day';
@@ -429,6 +430,29 @@ function StepPanel({ open, onClose, title, steps, step, setStep, last, onFinish,
   );
 }
 
+// ---------------------------------------------------------------- a day's calendar
+
+/**
+ * B320 with B309 (NEXT.md 9 Dec 18:22): a day's calendar as the Calendar draws it, for Plan my day and Close the day
+ * alike: its other items (`events`: travel, personal, Google's busy times, workshops, discovery calls; never a session,
+ * which dayLine lists) and its busy minutes on the coach's clock (`blocked`, busySpans' answer, as booking reads it),
+ * so a to-do is only ever offered a time between them, as Sunsama lays tasks into the gaps between events.
+ */
+export function useDayCalendar(dayKey) {
+  const { calItems = [], sessions = [], clients = [], groups = [], settings = null, busyTimes = [], googleCalendars = [], coach = null, workshops = [] } = useCoachPortal();
+  return useMemo(() => {
+    const coachZone = shownZone() || deviceZone();
+    const busy = activeBusy(busyTimes, googleCalendars, coach?.id || null);
+    try {
+      const events = calendarEntries({ items: calItems, sessions, clients, groups, busy, workshops }, { fromDay: dayKey, toDay: dayKey, coachZone, settings, showTodos: false });
+      const from = new Date(Date.parse(`${addDays(dayKey, -1)}T00:00:00Z`));
+      const to = new Date(Date.parse(`${addDays(dayKey, 2)}T00:00:00Z`));
+      const blocked = busyMinutesOn(busySpans({ items: calItems, sessions, busy, workshops, from, to }), dayKey);
+      return { events, blocked };
+    } catch { return { events: [], blocked: [] }; }
+  }, [calItems, sessions, clients, groups, settings, busyTimes, googleCalendars, coach, workshops, dayKey]);
+}
+
 // ---------------------------------------------------------------- Plan my day
 
 /**
@@ -461,7 +485,9 @@ export function PlanPanel({ open, onClose }) {
   const kept = useMemo(() => picksAtOpen.map((id) => todos.find((t) => t.id === id)).filter((t) => t && !t.done_at), [picksAtOpen, todos]);
   const plan = useMemo(() => planChanges({ todos, keep, picked, times, todayKey }), [todos, keep, picked, times, todayKey]);
   const load = dayLoad({ sessions, todos: plan.todos, settings, dayKey: todayKey });
-  const line = dayLine({ sessions, todos: plan.todos.filter((t) => !t.after_work), dayKey: todayKey });
+  // B320: Your day lays every calendar item beside the calls and the to-dos given a time.
+  const dayCal = useDayCalendar(todayKey);
+  const line = timedDay({ sessions, todos: plan.todos.filter((t) => !t.after_work), dayKey: todayKey, events: dayCal.events });
   const shown = all ? upcoming : upcoming.slice(0, SHOW_FIRST);
 
   const start = async () => {
@@ -482,7 +508,7 @@ export function PlanPanel({ open, onClose }) {
   const timeOf = (t) => timeWords(t.planned_time);
   const options = (t) => {
     const placed = plan.work.filter((x) => x.id !== t.id && timeOf(x)).map((x) => ({ time: timeOf(x), minutes: x.minutes }));
-    const free = freeStarts({ sessions, settings, dayKey: todayKey, minutes: t.minutes || 15, placed });
+    const free = freeStarts({ sessions, settings, dayKey: todayKey, minutes: t.minutes || 15, placed, blocked: dayCal.blocked });
     const own = timeOf(t);
     return [{ value: NO_TIME, label: 'No time' }, ...[...new Set([...(own ? [own] : []), ...free])].sort().map((v) => ({ value: v, label: v }))];
   };
@@ -646,7 +672,7 @@ export function MovePanel({ open, onClose }) {
 
 /** Close the day: what got done, move the rest, tomorrow at a glance; then "Close the day" (with Undo). */
 export function ClosePanel({ open, onClose }) {
-  const { userId, todos, sessions, todayKey, calItems = [], clients = [], groups = [], settings = null } = useCoachPortal();
+  const { userId, todos, sessions, todayKey } = useCoachPortal();
   const rows = useDayRows();
   const save = useSaver();
   const callWords = useCallWords();
@@ -659,12 +685,8 @@ export function ClosePanel({ open, onClose }) {
   const tomorrow = addDays(todayKey, 1);
   // B182: tomorrow's whole list, the to-dos just moved there included (they have no time).
   // B309: and tomorrow's other calendar items (discovery calls, a poll confirmed as a call, events), as the Calendar draws them.
-  const events = useMemo(() => {
-    const coachZone = shownZone() || deviceZone();
-    try {
-      return calendarEntries({ items: calItems, sessions, clients, groups }, { fromDay: tomorrow, toDay: tomorrow, coachZone, settings, showTodos: false });
-    } catch { return []; }
-  }, [calItems, sessions, clients, groups, settings, tomorrow]);
+  // B320: Google's busy times and workshops too, through the one day's calendar Plan my day reads.
+  const { events } = useDayCalendar(tomorrow);
   const glance = tomorrowGlance({ sessions, todos, dayKey: tomorrow, events });
 
   const moveRest = async () => {

@@ -7,8 +7,8 @@ import {
 } from '../../lib/coach/offerTimes';
 import { offerTimesByEmail } from '../../lib/coach/offerTimesSend';
 import {
-  BOOKING_LENGTHS, invited, INVITED_EXAMPLE, INVITED_LABEL, newPollPlan, OFFER_MAX, OFFER_TIMES, offerPickWords,
-  pickedEntries, pickPeople, pickTime, PLACES, POLL_MAX, pollPickWords, pollProblem, refusedPick,
+  BOOKING_LENGTHS, invited, INVITED_EXAMPLE, INVITED_LABEL, newPollPlan, nightAsk, nightSendWords, OFFER_MAX, OFFER_TIMES, offerPickWords,
+  pickColumnZone, pickedEntries, pickPeople, pickTime, PLACES, POLL_MAX, pollPickWords, pollProblem, refusedPick,
 } from '../../lib/coach/calendar';
 import { TextLink } from './parts';
 import { CAL_HOOKS } from './calendarParts';
@@ -97,11 +97,29 @@ export function usePick(cal, side, { start = null, onDone }) {
   const [q, setQ] = useState('');
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
-  useEffect(() => { setStarts([]); setPoll(null); setPerson(null); setQ(''); setProblem(null); }, [side]);
+  // B324: the night ask, once for the times as they stand (a key of who, how long and which times); pressed again, it sends.
+  const [asked, setAsked] = useState(null);
+  useEffect(() => { setStarts([]); setPoll(null); setPerson(null); setQ(''); setProblem(null); setAsked(null); }, [side]);
   const readerZone = offerZoneOf(person, cal.coachZone);
   const length = side === 'poll' ? poll?.minutes || 60 : minutes;
-  const entries = useMemo(() => (side ? pickedEntries(starts, length, { coachZone: cal.coachZone, zone: side === 'offer' ? readerZone : null }) : []), [side, starts, length, cal.coachZone, readerZone]);
+  // B324: who reads the times, each on their own clock (the person offered to; a poll's people asked).
+  const readers = useMemo(() => (side === 'offer' ? (person ? [{ name: person.name, zone: readerZone }] : null)
+    : side === 'poll' && poll ? (poll.people || []).map((p) => ({ name: p.name, zone: p.time_zone || null })) : null), [side, person, readerZone, poll]);
+  const entries = useMemo(() => (side ? pickedEntries(starts, length, { coachZone: cal.coachZone, people: readers }) : []), [side, starts, length, cal.coachZone, readers]);
+  // B326: while picking for someone elsewhere, the grid's first column is their zone.
+  const zone = side ? pickColumnZone({ side, person, people: poll?.people || [], coachZone: cal.coachZone }) : null;
   if (!side) return null;
+  const askKey = JSON.stringify([side, person?.key || null, length, starts.map((s) => s.getTime())]);
+  const night = readers ? nightAsk(starts, { coachZone: cal.coachZone, people: readers }) : null;
+  const askNow = night && asked === askKey ? night : null;
+  /** True when the night ask has to be shown first (it shows; the next press sends). Never a refusal. */
+  const askFirst = () => {
+    if (!night || asked === askKey) return false;
+    setAsked(askKey);
+    setProblem(null);
+    return true;
+  };
+  const askLine = askNow && <p className="cc-note cc-night-ask" role="status" data-night-ask="">{askNow.words}</p>;
 
   const create = ({ day, fromMin }) => {
     const next = pickTime(starts, { day, startMin: fromMin, minutes: length, coachZone: cal.coachZone, data: cal.data, now: cal.now, max: side === 'poll' ? POLL_MAX : OFFER_MAX });
@@ -124,6 +142,7 @@ export function usePick(cal, side, { start = null, onDone }) {
       if (busy.current) return;
       const stop = offerProblem({ person, starts });
       if (stop) { setProblem(stop); return; }
+      if (askFirst()) return;
       busy.current = true;
       try {
         const row = offerLinkRow({ id: newId(), key: newId(), coachId: cal.coach.id, person, starts, minutes, coachZone: cal.coachZone, now: Date.now() });
@@ -157,9 +176,10 @@ export function usePick(cal, side, { start = null, onDone }) {
         <div className="cc-pickbar-field"><Dropdown label="How long?" options={LENGTHS} value={String(minutes)} onChange={(v) => { setMinutes(Number(v)); setStarts([]); }} /></div>
         {person && <p className="cc-note cc-offer-zone">{offerZoneLine(person, cal.coachZone)}</p>}
         {problem && <ErrorMessage>{problem}</ErrorMessage>}
+        {askLine}
         <div className="cc-pickbar-acts">
           <TextLink onClick={cancel}>Cancel</TextLink>
-          <Button variant="primary" onClick={send}>{OFFER_SEND}</Button>
+          <Button variant="primary" onClick={send}>{askNow ? nightSendWords(askNow.count) : OFFER_SEND}</Button>
         </div>
       </div>
     );
@@ -168,6 +188,7 @@ export function usePick(cal, side, { start = null, onDone }) {
       if (busy.current) return;
       const stop = pollProblem(starts);
       if (stop) { setProblem(stop); return; }
+      if (askFirst()) return;
       busy.current = true;
       const plan = newPollPlan({ ...poll, zone: cal.coachZone, starts }, cal.ctx);
       const ok = await cal.run(plan);
@@ -179,13 +200,14 @@ export function usePick(cal, side, { start = null, onDone }) {
         <p className="cc-pickbar-count" role="status">{pollPickWords(starts.length)}</p>
         <p className="cc-pickbar-what">{poll.title}, {poll.minutes} minutes</p>
         {problem && <ErrorMessage>{problem}</ErrorMessage>}
+        {askLine}
         <div className="cc-pickbar-acts">
           <TextLink onClick={cancel}>Cancel</TextLink>
-          <Button variant="primary" onClick={make}>Make the poll</Button>
+          <Button variant="primary" onClick={make}>{askNow ? nightSendWords(askNow.count) : 'Make the poll'}</Button>
         </div>
       </div>
     ) : <div className="cc-pickbar" />;
   }
   const node = side === 'poll' ? <PollStartPanel cal={cal} open={!poll} start={start} onClose={cancel} onGo={setPoll} /> : null;
-  return { entries, create, open, bar, node };
+  return { entries, create, open, bar, node, zone };
 }

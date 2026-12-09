@@ -697,6 +697,20 @@ export function viewRange(view, day, { weekends = false } = {}) {
 }
 
 /**
+ * The Calendar's week view (NEXT.md 9 Dec 18:22, answer 4: a bug): with Show weekends off, a week whose Saturday or
+ * Sunday has something on it shows its weekend, as if Show weekends were on for that week, so a Saturday workshop is
+ * never hidden; "Show weekends" stays the setting. A public holiday's mark or an open time alone doesn't count.
+ * `entries` are the Calendar's entries for the week's seven days.
+ */
+export function weekendHasSomething(entries = [], day) {
+  const monday = mondayOf(day);
+  const sat = addDays(monday, 5);
+  const sun = addDays(monday, 6);
+  return (entries || []).some((e) => e && e.type !== 'holiday' && e.type !== 'open' && e.type !== 'pick'
+    && (e.fromDay || '') <= sun && (e.toDay || e.fromDay || '') >= sat);
+}
+
+/**
  * The Schedule's heading: it lists from its first day, so it says so,
  * "From today" (tidy follow-up 3, run 6's 20), or "From Mon 30 Nov" once
  * Next has moved it on.
@@ -3098,13 +3112,71 @@ export function refusedPick(entry) {
   return title ? `That overlaps ${title}. Pick a free time.` : 'That time is taken. Pick a free time.';
 }
 
-/** The picked times as tiles on the calendar: dashed, each saying its time (in the reader's zone when one is chosen: "7:00 am New York"). A press takes one off. */
-export function pickedEntries(starts, minutes, { coachZone, zone = null }) {
+/**
+ * B324 (NEXT.md 9 Dec 18:22, sweep slice 4 answer 3: one rule for offers and polls): what a picked time's tile says for
+ * the people it's for. B256's words for each reader the time is early or late for ("6:15 am in Toronto, early for
+ * Hannah"); for one reader elsewhere with nothing odd, "7:00 am New York" as before; else the coach's own clock.
+ * `people` are { name, zone }; a reader with no zone reads the coach's.
+ */
+export function pickTileWords(at, { minutes = 0, coachZone, people = [] }) {
+  const readers = (people || []).filter((p) => p && clean(p.name)).map((p) => ({ name: p.name, zone: isZone(p.zone) ? p.zone : coachZone }));
+  const odd = readers.map((p) => ({ p, words: oddHourWords(at, p.zone, { minutes, name: p.name }) })).filter((o) => o.words);
+  const away = readers.find((p) => !sameZone(p.zone, coachZone));
+  if (odd.length === 1 && readers.length === 1) return `${clockWords(at, odd[0].p.zone)} in ${zonePlace(odd[0].p.zone)}${odd[0].words}`;
+  const head = away ? offerCellWords(at, away.zone) : wallClock(at, coachZone).time;
+  return `${head}${odd.map((o) => o.words).join('')}`;
+}
+
+/** The picked times as tiles on the calendar: dashed, each saying its time for its readers (pickTileWords). A press takes one off. */
+export function pickedEntries(starts, minutes, { coachZone, zone = null, people = null }) {
+  const readers = people || (zone && !sameZone(zone, coachZone) ? [{ name: '', zone }] : []);
   return (starts || []).map((s) => entry({
-    key: `pick:${ms(s)}`, type: 'pick', kind: 'hold', colour: 'hold', title: zone && !sameZone(zone, coachZone) ? offerCellWords(s, zone) : wallClock(s, coachZone).time, sub: 'Picked',
+    key: `pick:${ms(s)}`, type: 'pick', kind: 'hold', colour: 'hold',
+    title: people ? pickTileWords(s, { minutes, coachZone, people }) : readers.length ? offerCellWords(s, readers[0].zone) : wallClock(s, coachZone).time, sub: 'Picked',
     startsAt: new Date(s), endsAt: new Date(ms(s) + minutes * MIN), busy: false, fixed: true, oneLine: minutes < ONE_LINE_UNDER,
   }, coachZone));
 }
+
+/**
+ * B326 (NEXT.md 9 Dec 18:22, rule 9: an (a) bug): while times are picked for someone, the grid's first time column is
+ * that person's zone, the coach's own clock second, as Google Calendar's second time zone puts the guest's beside your
+ * own, so the coach never does zone sums. Offer times: the person picked; a poll: the first person asked who lives
+ * elsewhere. null when nobody picked lives in another zone (the coach's chosen second column stays).
+ */
+export function pickColumnZone({ side, person = null, people = [], coachZone }) {
+  const zones = side === 'offer' ? [person?.zone] : side === 'poll' ? (people || []).map((p) => p?.time_zone ?? p?.zone) : [];
+  return zones.find((z) => isZone(z) && !sameZone(z, coachZone)) || null;
+}
+
+/** Night for a reader: a time that starts from 22:00 to before 06:00 on their own clock (B324). */
+export const NIGHT_FROM = 22 * 60;
+export const NIGHT_TO = 6 * 60;
+const atNight = (at, zone) => { const c = wallClock(at, zone); const m = c.hour * 60 + c.minute; return m >= NIGHT_FROM || m < NIGHT_TO; };
+
+/**
+ * B324: the one ask before times are emailed (Offer times' Email the times, a poll's Make the poll, which emails each
+ * person): "3:00 am is night for Marcus in Chicago. Send it anyway?". One sentence for each reader with a night time,
+ * the times on their clock; never a refusal. null when no time is at night for anyone.
+ * @returns {null | { words: string, count: number }}
+ */
+export function nightAsk(starts, { coachZone, people = [] }) {
+  const lines = [];
+  let count = 0;
+  for (const p of people || []) {
+    const name = firstName(p?.name) || clean(p?.name);
+    if (!name) continue;
+    const zone = isZone(p.zone) ? p.zone : coachZone;
+    const night = [...(starts || [])].sort((a, b) => ms(a) - ms(b)).filter((s) => atNight(new Date(s), zone));
+    if (!night.length) continue;
+    count += night.length;
+    const clocks = [...new Set(night.map((s) => clockWords(new Date(s), zone)))];
+    const list = clocks.length === 1 ? clocks[0] : `${clocks.slice(0, -1).join(', ')} and ${clocks[clocks.length - 1]}`;
+    lines.push(`${list} ${clocks.length === 1 ? 'is' : 'are'} night for ${name} in ${zonePlace(zone)}.`);
+  }
+  if (!lines.length) return null;
+  return { words: `${lines.join(' ')} ${count === 1 ? 'Send it anyway?' : 'Send them anyway?'}`, count };
+}
+export const nightSendWords = (count) => (count > 1 ? 'Send them anyway' : 'Send it anyway');
 export const OFFER_MAX = 8;
 /** The bar while times to offer are picked: "Pick free times", then "2 picked". */
 export const offerPickWords = (n) => (n ? `${countFigure(n)} picked` : 'Pick free times');

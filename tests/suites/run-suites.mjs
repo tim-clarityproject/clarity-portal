@@ -415,6 +415,8 @@ const SUITES = [
   // Cycle 28 (small): B309 (calendar items on Tomorrow at a glance), B315 (the toast over Quick add's sheet), B307 (Lead
   // reports' By stage card) and B314 (the Health Check's start page: the masked email and a pasted code).
   { name: 'c28-small', file: 'tests/coach/c28-small.mjs', runs: [{ tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
+  // Cycle 29, zone: B326 (their zone first while offering), B324 (the night ask), B320 (Plan my day around a train), the week's weekend.
+  { name: 'c29-zone', file: 'tests/coach/c29-zone.mjs', sent: true, runs: [{ tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
   { name: 'c27-client', file: 'tests/coach/c27-client.mjs', runs: [{ tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
   { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // B188 (cycle 23, fixl; 154): a poll's own page in the visitor's own zone, the confirmed page with the zone choice.
