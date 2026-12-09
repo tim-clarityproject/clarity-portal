@@ -17,9 +17,10 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
   APP, M10, TEAM_PATH, addPanel, addPerson, block, clearTeamCheck, clientDb, onQuestion, panel, panelGone, pressNext,
-  questionText, rateTeam, readEnv, seedLastCheck, clearToolRows, signIn, sleep, title, until, withCoach,
+  questionText, rateTeam, readEnv, TEAM_COMMIT, seedLastCheck, clearToolRows, signIn, sleep, title, until, withCoach,
 } from './shared.mjs';
 import { makeCheckScreen } from './measure-lib.mjs';
 
@@ -35,12 +36,14 @@ const pass = (name, ok, detail = '') => {
   results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? `: ${String(detail).slice(0, 400)}` : ''}`);
 };
 
+// B185: the commit files its to-do under a Strategy, so the test client has the seeded plan and running sprint.
+execFileSync('node', ['--import', './tests/scores/register.mjs', 'scripts/seed-test-plan.mjs'], { stdio: 'pipe', env: process.env });
 const env = readEnv();
 const { db, me } = await clientDb(env);
 const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const { data: todosBefore } = await db.from('todos').select('id').eq('user_id', me);
 const keepTodos = new Set((todosBefore || []).map((t) => t.id));
-const myTodos = async () => ((await db.from('todos').select('id, text, sprint_id, planned_week, source, source_id, deleted_at').eq('user_id', me).gte('created_on', todayKey)).data || []).filter((t) => !keepTodos.has(t.id));
+const myTodos = async () => ((await db.from('todos').select('id, text, sprint_id, planned_week, planned_on, source, source_id, deleted_at').eq('user_id', me).gte('created_on', todayKey)).data || []).filter((t) => !keepTodos.has(t.id));
 async function cleanUp() {
   for (const t of await myTodos()) await db.from('todos').delete().eq('id', t.id).eq('user_id', me);
   await clearToolRows(db, me, 'team_check');
@@ -184,7 +187,8 @@ async function run(browser, width) {
   await onQuestion(page, 'How much does Priya Shah trust you as their leader?');
   pass(`${tag}: “Person 1 of 5” above the question`, (await page.locator('.ds-guide-label').textContent()).trim() === 'Person 1 of 5');
   // Stage D, Draft 11: four screens a person and the commit (1 of 21 is 5%), shown at the 8% floor.
-  pass(`${tag}: the % bar reads 8`, (await page.locator('.ds-guide-pct').getAttribute('aria-valuenow')) === '8');
+  // NEXT.md 8 Dec 17:22 §3.9: the line moves from the first screen with no floor (1 of 21 is 5%).
+  pass(`${tag}: the % bar reads 5`, (await page.locator('.ds-guide-pct').getAttribute('aria-valuenow')) === '5', await page.locator('.ds-guide-pct').getAttribute('aria-valuenow'));
   pass(`${tag}: trust is five levels, lowest first, each with its line`, JSON.stringify((await page.locator('.ds-guide-body .ds-answer').allInnerTexts()).map((t) => t.split('\n')[0].trim())) === JSON.stringify(['Silent resistance', 'Open resistance', 'Uncommitted', 'Token cheerleader', 'Committed']) && (await page.locator('.ds-answer-hint').count()) === 5);
   pass(`${tag}: a one-answer question has no Next and no eye (focus mode: Back and Finish later in the foot)`, (await page.locator('.ds-guide-next').count()) === 0 && (await page.locator('.ds-guide-question .ds-who').count()) === 0);
   await checkScreen(page, `${tag}, trust`, { coral: 0 });
@@ -212,7 +216,7 @@ async function run(browser, width) {
   await sleep(450);
   await page.locator('.ds-guide-body .ds-answer').nth(3).click();
   // Stage D, Draft 11: what's working, after the three ratings; it can be skipped.
-  pass(`${tag}: then what’s working well with them`, await onQuestion(page, 'What’s working well with Priya Shah right now?', 5000) && (await page.locator('.ds-guide-foot .ds-guide-skip').count()) === 1);
+  pass(`${tag}: then what’s working well with them`, await onQuestion(page, 'What’s working well with Priya Shah right now?', 5000) && ((await page.locator('.ds-guide-foot .ds-guide-skip').count()) + (await page.locator('.ds-guide-foot .ds-guide-next').count())) === 1); // answer 13: Skip only in place of a blocked Next
   await page.locator('.ds-guide-body textarea').first().fill('She runs the Monday numbers without being asked.');
   await pressNext(page);
   pass(`${tag}: then the next person`, await onQuestion(page, 'How much does Tom Ellis trust', 5000) && (await page.locator('.ds-guide-label').textContent()).trim() === 'Person 2 of 5');
@@ -224,7 +228,8 @@ async function run(browser, width) {
 
   // ---- Your team
   pass(`${tag}: the results’ title is “Your team”, with the eye`, (await title(page).innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'YOUR TEAM' && (await page.locator('.ds-guide-title .ds-who').count()) === 1);
-  pass(`${tag}: no % bar on the results`, (await page.locator('.ds-guide-pct').count()) === 0);
+  // The Guided tool frame (04:25 answer 13): the line is full on the summary, or not drawn.
+  pass(`${tag}: the % bar is full on the results, or not drawn`, (await page.locator('.ds-guide-pct').count()) === 0 || (await page.locator('.ds-guide-pct').getAttribute('aria-valuenow')) === '100');
   const headline = (await page.locator('.ds-headline').innerText()).replace(/\s+/g, ' ').trim();
   pass(`${tag}: the opening sentence, never a big figure`, headline === '1 of your 5 people is in the high-performance area right now.' && parseFloat(await page.locator('.ds-headline').evaluate((el) => getComputedStyle(el).fontSize)) <= 22, headline);
   pass(`${tag}: one small dot for each person, with their first name`, (await dots(page)) === 5 && JSON.stringify(await page.locator('.tpc-dot-name').allTextContents()) === JSON.stringify(M10.people.map((p) => p.first)));
@@ -315,7 +320,7 @@ async function run(browser, width) {
     const at = (sel) => { const el = b.querySelector(sel); return el ? el.getBoundingClientRect().top : null; };
     return { headline: at('.ds-headline'), chart: at('.tpc-chart'), table: at('.ds-ctable'), trust: at('.ds-steprows'), questions: at('.ds-startqs'), heads: [...b.querySelectorAll('.ds-results-head')].map((h) => h.textContent.trim()) };
   });
-  pass(`${tag}: the page opens with the headline, then the chart, the table and trust, and the questions come last`, order.headline < order.chart && order.chart < order.table && order.table < order.trust && order.trust < order.questions && JSON.stringify(order.heads) === JSON.stringify(['Alignment and autonomy', 'Trust', 'Decide who decides', 'Questions to start with']), JSON.stringify(order)); // Stage D UI tester, polish 3: the colours before the questions, which come last (rule 29ar), and no colon
+  pass(`${tag}: the page opens with the headline, then the chart, the table and trust, and the questions come last`, order.headline < order.chart && order.chart < order.table && order.table < order.trust && order.trust < order.questions && JSON.stringify(order.heads) === JSON.stringify(['Alignment and autonomy', 'Trust', 'Decide who decides', 'Questions to start with', 'Your first step']), JSON.stringify(order)); // Stage D UI tester, polish 3: the colours before the questions, which come last (rule 29ar), and no colon
   const qs = (await page.locator('.ds-startq').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
   pass(`${tag}: a first check asks about Chaotic first, then autonomy (nobody’s trust has fallen)`, JSON.stringify(qs) === JSON.stringify(['What would help Daniel Reyes explain the organisation’s intent in their own words?', 'Which decisions can Tom Ellis own, and at which colour?']), JSON.stringify(qs));
   pass(`${tag}: each question is 15 words or fewer`, qs.every((q) => q.split(/\s+/).length <= 15));
@@ -330,7 +335,8 @@ async function run(browser, width) {
   // ---- the bottom bar: Download my PDF is a text link, Add a to-do the one coral button
   const pdfLink = page.locator('.ds-guide-foot-aside button').first();
   pass(`${tag}: “Download my PDF” is a quiet text link`, (await pdfLink.innerText()).trim() === 'Download my PDF' && (await pdfLink.evaluate((el) => getComputedStyle(el).backgroundColor.replace(/\s+/g, ''))) === 'rgba(0,0,0,0)' && /underline/.test(await pdfLink.evaluate((el) => getComputedStyle(el).textDecorationLine)));
-  pass(`${tag}: “Add to-do” is the coral button`, (await page.locator('.ds-guide-next').innerText()).trim().toUpperCase() === 'ADD TO-DO');
+  // B185 (sweep slice 3): the commit's to-do is filed already, so the results end with Done, never a second blank Add to-do.
+  pass(`${tag}: the main button is Done, not a second Add to-do (B185)`, (await page.locator('.ds-guide-next').innerText()).trim().toUpperCase() === 'DONE');
   await pdfLink.click();
   const choice = page.getByRole('button', { name: /Light/ }).first();
   pass(`${tag}: the PDF offers Light, for printing and Dark, for sharing`, await until(async () => (await choice.count()) > 0 && (await page.getByRole('button', { name: /Dark/ }).count()) > 0, 8000));
@@ -340,41 +346,27 @@ async function run(browser, width) {
   pass(`${tag}: the PDF is made and named in words`, Boolean(file) && /^Team performance check, .*\d{4}\.pdf$/.test(file?.suggestedFilename() || ''), file?.suggestedFilename() || 'no download');
   await sleep(800);
 
-  // ---- Add to-do: the shared panel, to each place
-  const addTodo = async (text, where) => {
-    await sleep(500);
-    await page.locator('.ds-guide-next').click();
-    await panel(page).waitFor({ timeout: 10000 });
-    await sleep(500);
-    await panel(page).locator('textarea').first().fill(text);
-    await addPanel(page, where);
-  };
-  pass(`${tag}: “Add to-do” opens the shared panel, which asks “Where should it go?”`, await (async () => {
-    await sleep(500);
-    await page.locator('.ds-guide-next').click();
-    await panel(page).waitFor({ timeout: 10000 });
-    await sleep(600);
-    const t = await panel(page).innerText();
-    const ok = /ADD TO-DO/i.test(t) && t.includes('Where should it go?') && t.includes('This week') && t.includes('Backlog') && t.includes('Don’t add it');
-    await page.keyboard.press('Escape');
-    await panelGone(page);
-    return ok;
-  })());
-  await addTodo(`Ask Tom what would help him bring decisions to me early (${width})`, 'This week');
-  pass(`${tag}: This week says “Added to this week”`, await sawToast(page, 'Added to this week'));
-  pass(`${tag}: … and the results are still there (the button never ends the tool)`, (await dots(page)) === 5);
-  await sleep(5600);
-  await addTodo(`Agree boundaries with Daniel (${width})`, 'Backlog');
-  pass(`${tag}: Backlog says “Added to your backlog”`, await sawToast(page, 'Added to your backlog'));
-  await sleep(5600);
-  await addTodo(`Not this one (${width})`, 'Don’t add it');
-  await sleep(1500);
-  const todos = (await myTodos()).filter((t) => t.text.includes(`(${width})`));
-  const week = todos.find((t) => t.text.startsWith('Ask Tom'));
-  const backlog = todos.find((t) => t.text.startsWith('Agree boundaries'));
-  pass(`${tag}: the to-do for this week is in the sprint’s week, from this check`, Boolean(week && week.sprint_id && week.planned_week && week.source === 'other_tool' && week.source_id === checkId), JSON.stringify(week || null));
-  pass(`${tag}: the Backlog to-do has no sprint and no week`, Boolean(backlog && !backlog.sprint_id && !backlog.planned_week && backlog.source === 'other_tool'), JSON.stringify(backlog || null));
-  pass(`${tag}: “Don’t add it” adds nothing`, todos.length === 2, `${todos.length} to-dos`);
+  // ---- B185: the commit became its to-do, once, from this check, and the results say so with Edit
+  const filedLine = (await page.locator('.tpc-filed').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+  pass(`${tag}: the results say the first step is in the to-dos, with its day (B185)`, filedLine.startsWith(`Added to your to-dos: ${TEAM_COMMIT}, `) && (await page.getByRole('button', { name: 'Edit your first step' }).count()) === 1, filedLine);
+  const commitRows = await until(async () => {
+    const rows = (await myTodos()).filter((t) => t.text === TEAM_COMMIT && t.source_id === checkId && !t.deleted_at);
+    return rows.length ? rows : null;
+  }, 10000);
+  pass(`${tag}: the commit is one to-do from this check, on its picked day (B185)`, Array.isArray(commitRows) && commitRows.length === 1 && commitRows[0].source === 'other_tool' && /^\d{4}-\d{2}-\d{2}$/.test(commitRows[0].planned_on || '') && commitRows[0].planned_on > todayKey, JSON.stringify(commitRows || null));
+  pass(`${tag}: no blank “What needs doing?” panel opens from the results (B185)`, (await panel(page).count()) === 0);
+  // Edit from the results edits the same to-do, never a second one.
+  await sleep(500);
+  await page.getByRole('button', { name: 'Edit your first step' }).click();
+  await onQuestion(page, 'What will you do first with', 8000);
+  await page.locator('.ds-guide-body textarea').first().fill(`${TEAM_COMMIT} (${width})`);
+  await pressNext(page);
+  await title(page).waitFor({ timeout: 15000 });
+  const edited = await until(async () => {
+    const rows = (await myTodos()).filter((t) => t.source_id === checkId && !t.deleted_at && t.text.startsWith(TEAM_COMMIT));
+    return rows.length === 1 && rows[0].text === `${TEAM_COMMIT} (${width})` ? rows : null;
+  }, 10000);
+  pass(`${tag}: Edit from the results changes the same to-do, never a second (B185)`, Boolean(edited), JSON.stringify((await myTodos()).filter((t) => t.source_id === checkId).map((t) => t.text)));
 
   // ---- who can see this: Only you, or You and Tim; the people rated never see it
   await page.locator('.ds-guide-title .ds-who').click();

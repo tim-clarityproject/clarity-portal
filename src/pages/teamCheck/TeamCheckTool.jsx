@@ -19,12 +19,15 @@ import {
   TimePick,
   ToolTodoPanel,
   WhoSees,
+  dayTimeWords,
   todayKey,
   useCoach,
   useToast,
 } from '../../components/design';
 import '../toolFocus/draft6.css';
 import { newId } from '../../lib/syncQueue';
+import useCommitTodo from '../toolFocus/useCommitTodo';
+import { cleanTodo } from '../../lib/draft6Tools/commitTodo';
 import {
   NAME_MAX,
   PEOPLE_MAX,
@@ -240,6 +243,16 @@ export default function TeamCheckTool({
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [todoOpen, setTodoOpen] = useState(false);
+  // The commit's to-do (B185): the shared commit hook, its kept to-do on the check (`todo`), one per check.
+  const commit = useCommitTodo({
+    tool: 'team',
+    answers: { commit: { text: commitText(check), ...commitWhen(check) }, todo: check.todo },
+    set: (patch) => onCheck((c) => ({ ...c, ...patch })),
+    decisionId: sourceId,
+  });
+  const kept = cleanTodo(check.todo);
+  const filed = kept?.id && kept.add !== false ? kept : null;
+  const todoChosenOff = kept?.add === false;
 
   const eye = coach && onShare ? (
     <WhoSees plain audience={check.shared ? 'coach' : 'me'} line="The people you rate never see it." onChange={(audience) => onShare(audience === 'coach')} />
@@ -328,6 +341,9 @@ export default function TeamCheckTool({
       percent: Math.round(((4 * people.length) / (4 * people.length + 1)) * 100),
       required: true,
       check: () => commitMessage(check),
+      // The answer becomes a to-do as every tool's commit does (B185; Stage D: for the Strategy it serves, in the sprint
+      // week of the picked day or the Backlog, timed when a time is picked), made once and edited on a reopen.
+      onNext: commit.onNext,
       // What, then its own day picked with the one date picker and an optional time, never typed (B46).
       render: () => (
         <div className="d6-when">
@@ -341,6 +357,7 @@ export default function TeamCheckTool({
             <DatePicker label="Which day?" value={commitWhen(check).on} min={todayKey()} onChange={(on) => onCheck((c) => setCommitWhen(c, { on }))} />
             <TimePick label="Time" optional value={commitWhen(check).time} onChange={(time) => onCheck((c) => setCommitWhen(c, { time }))} />
           </div>
+          {commit.tick}
         </div>
       ),
     }] : []),
@@ -355,6 +372,14 @@ export default function TeamCheckTool({
       render: (tool) => (
         <>
           <Results check={check} tool={tool} onResults={onResults} onEditList={() => tool.go(0, { fromSummary: true })} />
+          {filed && (
+            <ResultsSection
+              title="Your first step"
+              action={<button type="button" className="ds-link" aria-label="Edit your first step" onClick={() => tool.go(Math.max(0, tool.steps.findIndex((x) => x.key === 'commit')), { fromSummary: true })}>Edit</button>}
+            >
+              <p className="tpc-filed" data-commit-todo={filed.id}>{`Added to your to-dos: ${filed.text}, ${dayTimeWords(filed.date, filed.time)}.`}</p>
+            </ResultsSection>
+          )}
           {isComplete(check) && actions}
         </>
       ),
@@ -369,7 +394,7 @@ export default function TeamCheckTool({
         name={TOOL_NAME}
         steps={steps}
         progress="percent"
-        finishLabel="Add to-do"
+        finishLabel={filed || todoChosenOff ? 'Done' : 'Add to-do'}
         onSkip={(key) => {
           const [kind, id] = String(key || '').split(':');
           if (id && ['t', 'a', 'u'].includes(kind)) onCheck((c) => skipRating(c, id, kind));
@@ -377,8 +402,13 @@ export default function TeamCheckTool({
         draftKey={draftKey}
         initialStep={initialStep}
         onClose={onClose}
-        // The results' coral button adds a to-do; it never ends the tool.
-        onFinish={() => { setTodoOpen(true); return false; }}
+        // The commit's to-do is filed already (B185), so the results end the tool with Done, never a second blank Add
+        // to-do; only without a plan to file it under does the button still open the add panel (rule 31's Backlog).
+        onFinish={() => {
+          if (filed || todoChosenOff) { onClose?.(); return true; }
+          setTodoOpen(true);
+          return false;
+        }}
       />
       <AddPersonPanel
         open={adding}

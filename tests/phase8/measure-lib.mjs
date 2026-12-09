@@ -71,7 +71,10 @@ export function measure({ layer, heading }) {
   const name = root.querySelector('.ds-guide-name');
   // Focus mode (Polish 1, rule 21; B3): × at the tool's top left, Back (when shown) in the foot.
   const x = root.querySelector('.ds-guide-close');
-  if (x && content) out.close = { left: x.getBoundingClientRect().left, content: content.getBoundingClientRect().left, inFoot: !root.querySelector('.ds-guide-back') || Boolean(root.querySelector('.ds-guide-foot .ds-guide-back')) };
+  if (x && content) {
+    const b = root.querySelector('.ds-guide-back');
+    out.close = { right: x.getBoundingClientRect().right, contentRight: content.getBoundingClientRect().right, backTop: !b || b.getBoundingClientRect().top < x.getBoundingClientRect().bottom + 8 };
+  }
   if (false && back && content && name) {
     const range = document.createRange();
     range.selectNodeContents(name);
@@ -126,10 +129,10 @@ export const makeCheckScreen = (pass) => async function checkScreen(page, tag, {
   pass(`${tag}: ${coral === 1 ? 'one main button' : `${coral} main buttons`}`, m.coral === coral, `found ${m.coral}`);
   pass(`${tag}: no sideways scroll`, m.sideways <= 0, `${m.sideways}px`);
   if (back && layer === '.ds-guide') {
-    // Focus mode (Polish 1, rule 21; B3): × at the top left (its 44px tap area reaching
-    // just past the column's edge, the example's .xclose), and Back, when shown, in the foot.
-    pass(`${tag}: × at the top left of the tool's column`, m.close && Math.abs(m.close.left - m.close.content) <= 16, JSON.stringify(m.close));
-    pass(`${tag}: Back, when shown, sits in the foot`, m.close && m.close.inFoot, JSON.stringify(m.close));
+    // The Guided tool frame (NEXT.md 8 Dec 04:25 answer 13, which replaced Polish 1's × at the top left and Back in
+    // the foot): × at the top right of the tool's column, and Back, when shown, at the top left beside the name.
+    pass(`${tag}: × at the top right of the tool's column`, m.close && Math.abs(m.close.right - m.close.contentRight) <= 16, JSON.stringify(m.close));
+    pass(`${tag}: Back, when shown, sits at the top`, m.close && m.close.backTop, JSON.stringify(m.close));
   }
   if (heading) {
     // 12px from the letter's ink to the eye's visible edge (tokens.css --icon-title-gap; read from the
