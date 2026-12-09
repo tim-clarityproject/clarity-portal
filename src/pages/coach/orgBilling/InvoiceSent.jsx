@@ -19,6 +19,7 @@ import { dayKeyWords, dayIn } from '../../../lib/time/index.js';
 import { parseDbTimestamp } from '../../../lib/dateFormatter';
 import { shownZone } from '../../../lib/time/shownZone';
 import { savePdf } from '../../../components/design/pdfSave';
+import { downloadKeptInvoice } from './invoicePdfDownload';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { useMoneyBack } from './MoneyBack';
 import { InvoicePanels } from '../financeParts';
@@ -144,23 +145,12 @@ export default function InvoiceSent() {
         if (!undone.ok || !undone.undone) toast.error('It’s already marked as settled in Stripe, so refund it instead.');
       } });
   });
-  // Download the PDF (as Stripe's invoice page offers its PDF): made here through src/lib/pdf from the invoice as kept;
-  // an organisation's is the one PDF it went with.
+  // Download the PDF (as Stripe's invoice page offers its PDF; B266): the invoice's one kept PDF, made and stored by the
+  // server at Send (the very file the email carried), made again there only once what it says has moved on (B267: paid,
+  // part paid, refunded). Never remade here, so the coach's copy and the client's are the same file.
   const downloadInvoice = () => once(async () => {
     try {
-      await savePdf(async () => {
-        if (inv.pdf_path) {
-          const { supabase } = await import('../../../lib/supabase');
-          const { data } = await supabase.storage.from('coach-files').download(inv.pdf_path);
-          if (data) return { storedPdf: { bytes: new Uint8Array(await data.arrayBuffer()), fileName: `Invoice ${number || ''}.pdf` } };
-        }
-        const [{ invoicePdf }, { businessFacts }] = await Promise.all([import('../../../lib/pdf/docs/invoice.js'), import('../../../lib/pdf/business')]);
-        const lowered = notes.filter((n) => n.invoice_id === inv.id && n.kind === 'lowered').map((n) => ({ number: n.number, amountMinor: Number(n.amount_minor) || 0 }));
-        return invoicePdf({ number: number || null, issuedOn: inv.issued_on || today, dueOn: inv.due_on || inv.issued_on || today, termsDays: Number(inv.terms_days) || 0,
-          orgName: who, email: inv.payer_email || '', poNumber: inv.po_number || null, currency, coachName: p.coach?.full_name || '',
-          lines: (Array.isArray(inv.lines) ? inv.lines : []).map((l) => ({ description: l.description || '', quantity: l.quantity, unitMinor: l.unitMinor ?? l.unit_minor ?? null, amount: Number(l.amount) || 0 })),
-          credits: lowered, business: (await businessFacts()) || null });
-      }, 'light');
+      await downloadKeptInvoice(inv, { number: number || '' });
     } catch { toast.error('Your PDF wasn’t made. Try again in a moment.'); }
   });
   const sendAgain = () => once(async () => {

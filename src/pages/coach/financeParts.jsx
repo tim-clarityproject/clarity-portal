@@ -15,6 +15,7 @@ import { orgInvoiceRows, scheduledProfiles } from '../../lib/agreements/duringAg
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { deviceZone } from '../../lib/time/index.js';
 import { useMoneyBack } from './orgBilling/MoneyBack';
+import { downloadKeptInvoice } from './orgBilling/invoicePdfDownload';
 import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/financeActions';
 import { moneyWords, owedMinor } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS, toMajor } from '../../lib/agreements/currency';
@@ -345,6 +346,21 @@ export function CashChart({ cash }) {
   );
 }
 
+/**
+ * B270: the one client or organisation whose name is exactly these words (case and spaces aside), as a pick, or null
+ * when none or more than one is. A restored draft's name only ever comes back as the pick it was.
+ */
+export function restoredPick(words, clients = [], organisations = []) {
+  const want = String(words || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!want) return null;
+  const same = (n) => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase() === want;
+  const hits = [
+    ...(organisations || []).filter((o) => same(o.name)).map((o) => ({ kind: 'org', id: o.id, name: o.name, sector: o.sector })),
+    ...(clients || []).filter((c) => c.status !== 'past' && same(c.name)).map((c) => ({ kind: 'person', id: c.id, name: c.name, sector: c.sector })),
+  ];
+  return hits.length === 1 ? hits[0] : null;
+}
+
 /** Who an invoice or a payment is for: a client or an organisation, found as it is typed; a bank payment may name anyone. */
 export function WhoPicker({ label, value, onChange, anyName = false, detail = null }) {
   // B44 (cycle 8): New invoice's search offers clients, never a record that only carries a lead's quote.
@@ -364,7 +380,16 @@ export function WhoPicker({ label, value, onChange, anyName = false, detail = nu
   return (
     <div className="fin-who">
       <TextField label={label} value={q} placeholder="Search clients and organisations" autoComplete="off" role="combobox" aria-expanded={open && found.length > 0} aria-autocomplete="list"
-        onChange={(e) => { setQ(e.target.value); setOpen(true); onChange(anyName && e.target.value.trim() ? { kind: 'name', id: null, name: e.target.value.trim() } : null); }} />
+        onChange={(e) => {
+          const words = e.target.value;
+          setQ(words);
+          // B270 (cycle 26): a name put back by a kept draft ("Draft restored", usePanelDraft's own input event, never a
+          // key pressed) is the pick it was: the one client or organisation with exactly that name, chosen, the list shut.
+          const kept = e.nativeEvent && e.nativeEvent.isTrusted === false ? restoredPick(words, clients, organisations) : null;
+          if (kept) { setOpen(false); onChange(kept); return; }
+          setOpen(true);
+          onChange(anyName && words.trim() ? { kind: 'name', id: null, name: words.trim() } : null);
+        }} />
       {open && found.length > 0 && (
         <div className="fin-who-list" role="listbox" aria-label={label}>
           {found.map((f) => (
@@ -514,7 +539,15 @@ export function InvoicePanels({ panel, onClose }) {
   const inv = panel?.id ? (invoices || []).find((i) => i.id === panel.id) : null;
   // Refund and Void on a sent or settled one-off (cycle 4, B23): the invoice page's own flow (MoneyBack.jsx), never a copy.
   const moneyBack = useMoneyBack(panel?.kind === 'view' || panel?.kind === 'overdue' ? inv : null, { onDone: onClose });
-  const moneyPart = moneyBack.check || (moneyBack.rows.length > 0 ? <Rows>{moneyBack.rows}</Rows> : null);
+  // B269 (cycle 26): a sent invoice's panel opens its own page and gives its PDF (the kept one, B266), as Stripe's invoice
+  // offers Download invoice wherever it's opened; an invoice from before the portal (097) has no PDF of ours.
+  const sentHere = inv && ['sent', 'paid', 'void'].includes(inv.status) && inv.source !== 'stripe_history' && invoiceNo(inv);
+  const fileRows = sentHere ? [
+    <Row key="open-invoice" name="Open the invoice" value={<Chevron direction="right" />} data-action="open-invoice" onClick={() => { onClose(); navigate(`/coach/invoices/${inv.id}`); }} />,
+    <Row key="pdf" name="Download the PDF" value={<Chevron direction="right" />} data-action="download-invoice"
+      onClick={() => downloadKeptInvoice(inv, { number: invoiceNo(inv) }).catch(() => toast.error('Your PDF wasn’t made. Try again in a moment.'))} />,
+  ] : [];
+  const moneyPart = moneyBack.check || (moneyBack.rows.length + fileRows.length > 0 ? <Rows>{[...fileRows, ...moneyBack.rows]}</Rows> : null);
   // Cycle 6 (04:25's small things): while a check is open its own action is the one black button, so the panel's foot
   // steps back to an outlined button.
   const footMain = moneyBack.check ? 'outline' : 'primary';

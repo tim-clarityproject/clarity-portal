@@ -89,6 +89,8 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
   try {
     // B198 (cycle 23): Add bank payment through the server's own code, a picked invoice settled by the stand-in's round.
     if (asked.kind === 'bank_payment') return { ok: true, ...(await b.bankPayment(asked)) };
+    // B266: Download the PDF, the kept file from the stand-in's own file store (stack.mjs's /storage/v1).
+    if (asked.kind === 'invoice_pdf') return { ok: true, ...(await b.invoicePdfFile(asked.id)) };
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return { ok: true, ...made, invoice: await b.invoiceRow(made.id) }; }
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }; }
     // Cycle 6, 22a on the server (127): Mark as settled keeps a pending mark; the stand-in's own round (settlePendingOnStandIn,
