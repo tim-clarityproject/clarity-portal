@@ -307,7 +307,7 @@ const SUITES = [
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
-    { tag: 'daily+reviews+account', env: { ONLY: '^(daily-|weekly-|monthly-|recovery|my-|sprint-review|build-working)' } },
+    { tag: 'daily+reviews+account', env: { ONLY: '^(daily-|weekly-|monthly-|recovery|my-|sprint-review|build-first)' } },
     { tag: 'tools', env: { ONLY: '^(get-unstuck|guest-|team-check|wash-|peak-|travel-|home-travel)' } },
     { tag: 'hc+agreements', env: { ONLY: '^(hc-inside|client-agreement|quote|sponsor-sign)' } },
     { tag: 'health-check', env: { ONLY: '^health-check' } },

@@ -48,7 +48,7 @@
 // other host and every email call is blocked. Nothing is saved.
 //
 //   node --import ./tests/scores/register.mjs tests/phase5/calm-rules.mjs [folder for screenshots]
-import { accountsText, TEST_HOST as TARGET_HOST } from '../target.mjs';
+import { accountsText, HOSTED, LOCAL_URL, TEST_HOST as TARGET_HOST } from '../target.mjs';
 import { GUEST_TOKEN, GUEST_VISIT, M10, M9, m10Wash } from '../phase8/shared.mjs';
 import { STEPS as HC_STEPS, appPage as hcPage, signIn as hcSignIn } from '../healthcheck/hc-shared.mjs';
 import { IDS as HC_IDS, m7Rows } from '../healthcheck/inside-shared.mjs';
@@ -56,7 +56,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { chevronsOff, measureChevrons } from './chevrons.mjs';
+import { chevronsOff, measureChevrons, strokeMiddle } from './chevrons.mjs';
 import { outlinedEdges } from './edges.mjs';
 import { overlappingTaps } from './taps.mjs';
 import { toastCovers } from './toasts.mjs';
@@ -156,9 +156,13 @@ const PAGES_ALL = [
   ['my-account-email', '/my-account/email'],
   // The end-of-sprint review's two written questions and the first-time
   // builder's working days (Tim, 10 Nov): opened on their step, nothing saved.
+  // The review needs a running sprint: on the stand-in Sam has no plan, so one is put in for these two pages and taken
+  // out after them (sprintForReview; C7-L2, cycle 8). The working days are a row of "Your first sprint" since cycle 6
+  // (NEXT.md 8 Dec 04:25 answer 1: the four parts on one screen), the builder's 4th step for a plan with no Strategy
+  // yet (no habits step), so that screen is the one measured (C7-L3).
   ['sprint-review-worked', '/performance-sprint/review', 'review:1'],
   ['sprint-review-next-time', '/performance-sprint/review', 'review:2'],
-  ['build-working-days', '/performance-plan/build', 'build:4'],
+  ['build-first-sprint', '/performance-plan/build', 'build:3'],
   // Get unstuck (M9; Phase 8a): the first step (with See an example), a middle step, the Options step with the
   // timer, and Your plan, opened on their step from a draft on the device
   // (nothing saved); then a guest's start and end pages, on stand-in
@@ -443,6 +447,80 @@ function measure({ phone }) {
   };
 }
 
+// A running sprint for the end-of-sprint review's pages (C7-L2, cycle 8): the stand-in's Sam has no plan, so the review
+// said "No sprint is waiting for its review." and its steps never opened. Fixed ids, put in only if missing, taken out
+// after the review's pages (the other pages measure Sam as the seed has him). Local stand-in only (/__exec).
+const REVIEW_PLAN = 'ca1a0000-0000-4000-8000-000000000001';
+let reviewSprintIn = false;
+const sprintForReview = async (on) => {
+  if (HOSTED || on === reviewSprintIn) return;
+  reviewSprintIn = on;
+  const u = "(select id from public.profiles where email = 'local-client@example.com')";
+  const q = on ? `do $p$ declare u uuid := ${u}; begin
+    if exists (select 1 from public.performance_plans where id = '${REVIEW_PLAN}') then return; end if;
+    insert into public.performance_plans (id, user_id, mission) values ('${REVIEW_PLAN}', u, 'Run the fund with a calm, clear head');
+    insert into public.plan_strategies (id, plan_id, user_id, name, sort_order) values ('ca1a0000-0000-4000-8000-000000000002', '${REVIEW_PLAN}', u, 'Protect my thinking time', 0);
+    insert into public.habits (id, plan_id, strategy_id, user_id, name, measure, impact, sort_order) values ('ca1a0000-0000-4000-8000-000000000003', '${REVIEW_PLAN}', 'ca1a0000-0000-4000-8000-000000000002', u, 'No meetings before 10:00', 'yes_no_weekly', 2, 0);
+    insert into public.sprints (id, user_id, plan_id, number, start_on, length_weeks) values ('ca1a0000-0000-4000-8000-000000000004', u, '${REVIEW_PLAN}', 1, current_date - 15, 6);
+    insert into public.sprint_habits (id, sprint_id, user_id, habit_id, strategy_id, name, sort_order) values ('ca1a0000-0000-4000-8000-000000000005', 'ca1a0000-0000-4000-8000-000000000004', u, 'ca1a0000-0000-4000-8000-000000000003', 'ca1a0000-0000-4000-8000-000000000002', 'No meetings before 10:00', 0);
+    insert into public.sprint_habit_settings (sprint_habit_id, user_id, from_week, measure, impact) values ('ca1a0000-0000-4000-8000-000000000005', u, 1, 'yes_no_weekly', 2);
+  end $p$;` : `do $p$ begin
+    delete from public.todos where sprint_id = 'ca1a0000-0000-4000-8000-000000000004';
+    delete from public.sprints where plan_id = '${REVIEW_PLAN}';
+    delete from public.plan_versions where plan_id = '${REVIEW_PLAN}';
+    delete from public.performance_plans where id = '${REVIEW_PLAN}';
+  end $p$;`;
+  const r = await (await fetch(`${LOCAL_URL}/__exec`, { method: 'POST', body: q })).json().catch((e) => ({ error: e.message }));
+  if (r?.error) console.log(`  the review's sprint (${on ? 'in' : 'out'}): ${String(r.error).slice(0, 200)}`);
+};
+
+// A toast placed as the app places it (C7-L5, cycle 8). Since cycle 6 (h11, toastPlace.js) a real toast finds a place
+// clear of what is under it, or the page keeps room for it; a stand-in toast dropped into the region never goes through
+// that, so it sat in the default place (under a phone tool's top row) over the question's eye. On the stand-in the
+// page's own toast is raised (Toast.jsx's local-only test event), read once settled, then closed; elsewhere (HOSTED)
+// toastCovers' own stand-in is used as before.
+const realToastCovers = async (page) => {
+  const raised = !HOSTED && await page.evaluate(() => {
+    if (document.querySelector('.ds-toast') || !document.querySelector('.ds-toast-region')) return false;
+    window.dispatchEvent(new CustomEvent('clarity-test-toast', { detail: { message: 'Deleted', undo: true } }));
+    return true;
+  });
+  if (raised) {
+    await page.locator('.ds-toast--shown').first().waitFor({ timeout: 5000 }).catch(() => {});
+    await sleep(700);
+  }
+  const out = await page.evaluate(toastCovers);
+  if (raised) {
+    const focused = await page.evaluate(() => { const u = document.querySelector('.ds-toast-undo'); u?.focus(); return !!u && document.activeElement === u; });
+    if (focused) await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('.ds-toast'), null, { timeout: 10000 }).catch(() => {});
+  }
+  return out;
+};
+
+// A guided tool's Back at the top left (the Guided tool frame, NEXT.md 8 Dec 04:25 answer 13): the bare chevron beside
+// the tool's name in small spaced capitals. Its strokes' middle against the name's first capital's middle, both read from
+// the screen's own pixels (rule 29ao). { boxes: null } when there is no Back at the top.
+const TOP_BACK = '.ds-tool-backtop:not(.ds-tool-backtop--none)';
+async function topBackOff(page) {
+  const boxes = await page.evaluate((sel) => {
+    const btn = [...document.querySelectorAll(sel)].find((b) => b.getBoundingClientRect().width > 0);
+    const chev = btn?.querySelector('.ds-chevron') || btn?.firstElementChild;
+    const name = btn?.parentElement?.querySelector('.ds-tool-name');
+    const text = name && [...name.childNodes].find((t) => t.nodeType === 3 && t.textContent.trim());
+    if (!chev || !text) return null;
+    const one = document.createRange();
+    one.setStart(text, 0); one.setEnd(text, 1);
+    const box = (r) => ({ x: r.left, y: r.top, width: r.width, height: r.height });
+    return { chev: box(chev.getBoundingClientRect()), letter: box(one.getClientRects()[0]), first: text.textContent.trim()[0] };
+  }, TOP_BACK);
+  if (!boxes) return { boxes: null, off: null };
+  const view = page.viewportSize();
+  const chevMid = await strokeMiddle(page, boxes.chev, 3, view);
+  const capsMid = await strokeMiddle(page, boxes.letter, 0, view);
+  return { boxes, off: chevMid != null && capsMid != null ? chevMid - capsMid : null };
+}
+
 const browser = await chromium.launch();
 // With no portal page asked for (ONLY=^health-check, or the chevrons' own parts), nothing signs in.
 for (const width of PAGES.length ? WIDTHS : []) {
@@ -487,6 +565,7 @@ for (const width of PAGES.length ? WIDTHS : []) {
       try {
         // A guided tool opened on one step: its saved place is set first.
         const [kind, at] = /^(review|build|unstuck|team|wash):\d+$/.test(act || '') ? act.split(':') : [];
+        await sprintForReview(kind === 'review');
         if ((act || '').startsWith('guest:')) {
           // What a guest's tab keeps of the link: nothing yet (the start), or a finished plan (the end).
           await page.evaluate(({ end, token, visit, plan, email, coach }) => {
@@ -523,7 +602,7 @@ for (const width of PAGES.length ? WIDTHS : []) {
             // The person's id, from any of their page copies on the device.
             let uid = Object.keys(localStorage).map((x) => /^clarity-[a-z-]+:([0-9a-f-]{36})(:|$)/.exec(x)?.[1]).find(Boolean);
             if (!uid) { try { uid = JSON.parse(localStorage.getItem('clarity-portal-auth')).user.id; } catch { /* none */ } }
-            for (const x of Object.keys(localStorage)) if (x.startsWith('clarity-cache:') && k === 'build') localStorage.removeItem(x);
+            for (const x of Object.keys(localStorage)) if (x.startsWith('clarity-cache:') && (k === 'build' || k === 'review')) localStorage.removeItem(x);
             if (k === 'team') {
               // The Team performance check carries on from the check kept on the device, at the step it was left on.
               localStorage.setItem(`clarity-draft:${uid}:team-check:new`, JSON.stringify({ v: { id: '77777777-7777-4777-8777-777777777777', check: team, status: 'new', saved: false, createdAt: null, finishedAt: null }, at: Date.now() }));
@@ -555,7 +634,7 @@ for (const width of PAGES.length ? WIDTHS : []) {
         }
         if (kind) {
           await page.waitForSelector(act === 'team:16' || act === 'wash:10' ? '.ds-guide-title' : '.ds-guide-question', { timeout: 20000 });
-          const want = { 'review:1': 'What worked best in this sprint?', 'review:2': 'What would make the next sprint even better?', 'build:4': 'Which days do you work?', 'unstuck:0': 'What do you want to achieve?', 'unstuck:2': 'What’s in the way of', 'unstuck:3': 'What could you do to reach', 'unstuck:6': 'Here’s your plan', 'team:0': 'Who reports to you?', 'team:1': 'How much does Priya Shah trust you as their leader?', 'team:22': 'YOUR TEAM', 'wash:0': 'What happened?', 'wash:2': 'Which word fits best?', 'wash:3': 'How strong is it right now?', 'wash:5': 'What other thoughts come with it?', 'wash:6': 'For “The chair has never rated me”, what will you do with it?', 'wash:9': 'What will you do about “I need to win the board back', 'wash:10': 'YOUR WASH' }[act];
+          const want = { 'review:1': 'What worked best in this sprint?', 'review:2': 'What would make the next sprint even better?', 'build:3': 'Does your first sprint look right?', 'unstuck:0': 'What do you want to achieve?', 'unstuck:2': 'What’s in the way of', 'unstuck:3': 'What could you do to reach', 'unstuck:6': 'Here’s your plan', 'team:0': 'Who reports to you?', 'team:1': 'How much does Priya Shah trust you as their leader?', 'team:22': 'YOUR TEAM', 'wash:0': 'What happened?', 'wash:2': 'Which word fits best?', 'wash:3': 'How strong is it right now?', 'wash:5': 'What other thoughts come with it?', 'wash:6': 'For “The chair has never rated me”, what will you do with it?', 'wash:9': 'What will you do about “I need to win the board back', 'wash:10': 'YOUR WASH' }[act];
           const got = (await page.locator('.ds-guide-question, .ds-guide-title').first().innerText()).replace(/\s+/g, ' ').trim();
           pass(`${tag}: opened on "${want}"`, got.toUpperCase().startsWith(want.toUpperCase()), got);
           const eyes = await page.locator('.ds-guide-question .ds-who, .ds-guide-question .ds-page-aside, .ds-guide-title .ds-who').count();
@@ -616,7 +695,7 @@ for (const width of PAGES.length ? WIDTHS : []) {
         const shared = (await page.evaluate(overlappingTaps)).filter((o) => !/^hc-dot .* \+ hc-dot /.test(o));
         pass(`${tag}: no two tap areas overlap`, shared.length === 0, shared.slice(0, 6).join('; '));
         // A toast never covers a link or button fixed to the screen (tidy pass item 2).
-        const covered = await page.evaluate(toastCovers);
+        const covered = await realToastCovers(page);
         pass(`${tag}: a toast covers no button or link`, covered.length === 0, covered.slice(0, 4).join('; '));
         const early = await page.evaluate(questionsBeforeCharts);
         pass(`${tag}: Questions to start with never come before a chart`, early.length === 0, early.slice(0, 4).join('; '));
@@ -934,22 +1013,23 @@ if (CHEVRONS) {
           pass(`${tag}: measured`, false, e.message.split('\n')[0]);
         }
       }
-      // A guided tool's Back, at the foot since Polish 1, Stage B (rule 29t's note: the chevron then the word "Back" on a
-      // laptop), on the Daily review's second screen; nothing is saved. Its chevron is centred on the word (rule 29ao);
-      // its 10px gap is backGaps' (Stage D, DG item 3: this read the top bar, where Back no longer is).
+      // A guided tool's Back: since the Guided tool frame (NEXT.md 8 Dec 04:25 answer 13) the bare chevron at the top left,
+      // beside the tool's name in small spaced capitals, from the second step (C7-L4, cycle 8: this looked for the foot's
+      // "Back" word, which is gone). On the Daily review's second screen, nothing saved: the chevron's strokes are centred
+      // on the name's capitals (rule 29ao), both read from the screen's own pixels, within 0.5px, at both sizes.
       try {
         await page.goto(`${APP}/daily-review`);
         await page.waitForSelector('.ds-guide-question, .ds-tool-q', { timeout: 20000 });
-        for (let i = 0; i < 3 && !(await page.locator('.ds-tool-back:visible').count()); i += 1) {
-          await page.locator('.ds-guide-next, .ds-guide-skip, .ds-tool-skip').first().click({ timeout: 3000 }).catch(() => null);
+        for (let i = 0; i < 3 && !(await page.locator(`${TOP_BACK}:visible`).count()); i += 1) {
+          await page.locator('.ds-tool-next, .ds-guide-next, .ds-guide-skip, .ds-tool-skip').first().click({ timeout: 3000 }).catch(() => null);
           await sleep(600);
         }
         await page.evaluate(() => document.fonts.ready);
         await sleep(600);
-        // The label names the control's first class, which is MoreLink's ds-more ("ds-more \"Back\""), so the word is read too.
-        const guide = (await measureChevrons(page)).filter((c) => /ds-tool-back|ds-guide-back|^ds-more "Back"/.test(c.label));
-        measured += guide.length;
-        pass(`chevrons, a guided tool's Back ${width}px: centred on its word`, phone ? true : guide.length === 1 && chevronsOff(guide).length === 0, guide.length ? chevronsOff(guide).join('; ') : 'Back was not found');
+        const { boxes, off } = await topBackOff(page);
+        measured += boxes ? 1 : 0;
+        pass(`chevrons, a guided tool's Back ${width}px: at the top left, centred on the tool's name`, off != null && Math.abs(off) <= 0.5,
+          !boxes ? 'Back was not found at the top' : off == null ? 'not read from the screen' : `${off.toFixed(2)}px off (beside "${boxes.first}")`);
       } catch (e) {
         pass(`chevrons, a guided tool's Back ${width}px: measured`, false, e.message.split('\n')[0]);
       }
@@ -993,19 +1073,18 @@ if (CHEVRONS) {
           await page2.keyboard.press('Escape');
           await sleep(400);
         }
-        // A question: Back at the foot since Polish 1, Stage B (rule 29t's note; Stage E item 4: this read Back beside the
-        // tool's name at the top, where it no longer is): on a laptop its chevron is centred on the word "Back".
+        // A question: Back is the chevron at the top left beside the tool's name since the Guided tool frame (NEXT.md 8 Dec
+        // 04:25 answer 13; C7-L4, cycle 8: this looked for it at the foot), centred on the name's capitals at both sizes.
         await page2.getByRole('button', { name: 'Edit the objective' }).click();
-        await page2.locator('.ds-tool-foot .ds-guide-back').waitFor({ timeout: 10000 });
+        await page2.locator(`${TOP_BACK}`).first().waitFor({ timeout: 10000 });
         await page2.mouse.move(2, 2);
         await sleep(700);
         const question = await measureChevrons(page2);
-        const footBack = question.filter((c) => /ds-tool-back|ds-guide-back|^ds-more "Back"/.test(c.label));
-        if (width >= 1024) pass(`chevrons, Health Check question ${width}px: the foot's Back chevron is centred on its word`, footBack.length === 1 && chevronsOff(question).length === 0, footBack.length ? chevronsOff(question).join('; ') : 'Back was not found at the foot');
-        // On a phone the foot's Back is the word alone (rule 29t's Polish 1 note): no chevron to centre, and none drawn.
-        else pass(`chevrons, Health Check question ${width}px: the foot's Back is the word alone`, (await page2.locator('.ds-tool-foot .ds-tool-back').first().isVisible().catch(() => false)) && chevronsOff(question).length === 0, chevronsOff(question).join('; '));
+        const top = await topBackOff(page2);
+        pass(`chevrons, Health Check question ${width}px: Back at the top left is centred on the tool's name, and every other chevron on its text`, top.off != null && Math.abs(top.off) <= 0.5 && chevronsOff(question).length === 0,
+          !top.boxes ? 'Back was not found at the top' : `${top.off == null ? 'not read' : `${top.off.toFixed(2)}px off`}; ${chevronsOff(question).join('; ')}`);
         // The dates: two drop-downs with their arrows.
-        await page2.locator('.ds-tool-foot .ds-guide-back').click();
+        await page2.locator(TOP_BACK).first().click();
         await page2.locator('button.hc-prow').first().waitFor({ timeout: 10000 });
         await sleep(500);
         await page2.locator('button.hc-prow').first().click();
@@ -1014,8 +1093,8 @@ if (CHEVRONS) {
         await page2.mouse.move(2, 2);
         await sleep(700);
         const dates = await measureChevrons(page2);
-        // The two drop-downs' arrows, and Back's chevron on a laptop (on a phone the foot's Back is the word alone, rule 29t).
-        pass(`chevrons, Health Check dates ${width}px: every chevron is centred on its text (${dates.length})`, dates.length >= (width >= 1024 ? 3 : 2) && chevronsOff(dates).length === 0, dates.length ? chevronsOff(dates).join('; ') : 'no chevron found');
+        // The two drop-downs' arrows (Back is the chevron at the top, beside no words of its own, measured above).
+        pass(`chevrons, Health Check dates ${width}px: every chevron is centred on its text (${dates.length})`, dates.length >= 2 && chevronsOff(dates).length === 0, dates.length ? chevronsOff(dates).join('; ') : 'no chevron found');
       } catch (e) {
         pass(`chevrons, Health Check ${width}px: measured`, false, e.message.split('\n')[0]);
       }

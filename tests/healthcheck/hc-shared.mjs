@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 
 export const APP = process.env.APP_URL || 'http://localhost:5173';
+const APP_ORIGIN = new URL(APP).origin;
 export const TOKEN = 'tok-hc-m7b-0000000000000000000000000000';
 export const EMAIL = 'sam.example@invented.test';
 export const CODE = 'ABC234';
@@ -62,7 +63,10 @@ export async function appPage(browser, width, mode, opts = {}) {
   const replaced = (b) => Boolean(opts.with045 && session.pending && session.oldCode && String(b.p_code || '').toUpperCase() === session.oldCode);
   // Every font file the page asks for, wherever from (none is added by a test).
   ctx.on('request', (r) => { if (r.resourceType() === 'font' && !r.url().startsWith('data:')) session.fonts.push(r.url().replace(/\?.*$/, '')); });
-  await ctx.route(/^https?:\/\/(?!localhost)/, (route) => {
+  // The app's own origin passes (localhost as before, or the 127.0.0.1 a suite runner serves the build on: C7-L4, cycle 8,
+  // where every page of the outside Health Check was refused with net::ERR_FAILED); everything else is answered here or stopped.
+  const own = (u) => u.hostname === 'localhost' || u.origin === APP_ORIGIN;
+  await ctx.route((u) => /^https?:$/.test(u.protocol) && !own(u), (route) => {
     const url = route.request().url();
     const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (url.endsWith('/rpc/alignment_open')) {
@@ -119,7 +123,7 @@ export async function appPage(browser, width, mode, opts = {}) {
     session.outside.push(url.replace(/\?.*$/, ''));
     return route.abort();
   });
-  await ctx.route(/localhost:\d+\/health-check\/[^/.]+$/, async (route) => {
+  await ctx.route((u) => own(u) && /^\/health-check\/[^/.]+$/.test(u.pathname), async (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const r = await route.fetch({ url: `${APP}/health-check.html` });
     return route.fulfill({ response: r });
