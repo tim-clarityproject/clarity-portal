@@ -1,11 +1,16 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { BottomBar, Button, Dropdown, PageHeader, useToast } from '../../components/design';
-import { rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { BottomBar, Button, Dropdown, InlineChoice, PageHeader, useToast } from '../../components/design';
+import { loadCoach, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { dayWords, firstName, possessive } from '../../lib/coach/model';
 import { dayOfInstant } from '../../lib/time/index.js';
-import { askedWords, closeGoals, closeLine, closeRows, closeScores, engagementToSave, KEEPS, nextSession, pastWords } from '../../lib/coach/day';
+import { askedWords, closeGoals, closeLine, closeRows, closeScores, engagementToSave, KEEPS, nextSession, pastWords, whenWords } from '../../lib/coach/day';
+import { agreementTodayLine, bookedAhead, closeButton, closeChoices, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
+import { agreementTitle } from '../../lib/agreements/duringAgreement';
+import { ask } from '../../lib/agreements/askClient';
+import { removeSession } from '../../lib/coach/sessionActions';
+import MistakeLine from '../../components/agreements/MistakeLine';
 import { useReviews } from '../../lib/coach/dayData';
 import { Back, Line, Part, TextLink, TICK, useCoachPortal } from './parts';
 import { currentEngagement } from './clientData';
@@ -31,13 +36,15 @@ export default function ClosePage() {
   const navigate = useNavigate();
   const toast = useToast();
   const say = useSay();
-  const { userId, state, clients, sessions, sessionPeople, sessionsOlder, todayKey, now } = useCoachPortal();
+  const { userId, state, clients, sessions, sessionPeople, sessionsOlder, todayKey, now, agreements, agreementVersions } = useCoachPortal();
   const profile = clients.find((p) => p.id === id) || null;
   const reviews = useReviews(profile?.user_id || null);
   const [brief, setBrief] = useState(null);
   const [briefAsked, setBriefAsked] = useState(false);
   const busy = useRef(false);
   const ended = useCoachingEnded();
+  const [choice, setChoice] = useState('last');
+  const [problem, setProblem] = useState(null);
 
   if (!profile) {
     return (
@@ -54,40 +61,93 @@ export default function ClosePage() {
   const past = profile.status === 'past';
   const scores = closeScores(reviews);
   const goals = closeGoals(reviews);
-  const final = nextSession(sessions, (s) => s.profile_id === profile.id, now);
   const close = profile.getting_started?.close && typeof profile.getting_started.close === 'object' ? profile.getting_started.close : {};
+  // B259: what still runs is named first, and the close says what happens to it (closeEnd.js).
+  const running = past ? null : runningAgreement({ profileId: profile.id, agreements, versions: agreementVersions, todayKey });
+  const facts = closeChoices({ first, booked: past ? [] : bookedAhead(sessions, profile.id, now), running, todayKey });
+  const planned = !past && close.ends_on ? close.ends_on : null;
+  // The final review is in the LAST session booked (B259's walk: it named the next one), else the next one.
+  const final = facts.booked.at(-1) || nextSession(sessions, (s) => s.profile_id === profile.id, now);
+  const picked = facts.ask ? choice : 'today';
   const saveClose = (patch, message = 'Saved') => say(
     () => saveRow(userId, 'client_profiles', { ...profile, getting_started: { ...(profile.getting_started || {}), close: { ...close, ...patch } } }),
     message, () => saveRow(userId, 'client_profiles', profile).catch(() => {}),
   );
 
+  // The agreement's early end, through End early's own server ask (the client is emailed, as End early says).
+  const endAgreement = async (day) => {
+    if (!running || !day) return true;
+    const answer = await ask('agreements', 'end_early', { agreementId: running.agreement.id, endsOn: day, by: 'coach' });
+    if (!answer?.ok) { setProblem(answer?.message || 'The agreement didn’t end. Try again in a moment.'); return false; }
+    return true;
+  };
+
+  // "End after their last session": the sessions stay, the agreement ends that day, and the move waits for it.
+  const planLater = async () => {
+    if (!(await endAgreement(facts.endsAgreementOn('last')))) return;
+    await saveRow(userId, 'client_profiles', { ...profile, getting_started: { ...(profile.getting_started || {}), close: { ...close, ends_on: facts.lastDay } } });
+    if (running) loadCoach(userId, { again: true }).catch(() => {});
+    const endsToo = facts.endsAgreementOn('last') ? ' The agreement ends that day.' : '';
+    toast.saved({ message: `${plannedLine(first, facts.lastDay, todayKey)}${endsToo}`, long: true });
+    navigate(`/coach/clients/${profile.id}`);
+  };
+
   const moveToPast = async () => {
     if (busy.current) return; // one request a press
     busy.current = true;
+    setProblem(null);
     try {
+      if (facts.ask && picked === 'last') { await planLater(); return; }
+      // "End today": each booked session cancelled as the calendar's Cancel does (the server tells the client, 095),
+      // then the agreement ended today, then the move. What was sent can't be taken back, so no Undo then.
+      let cancelled = 0;
+      for (const s of facts.booked) { await removeSession(userId, s); cancelled += 1; }
+      if (!(await endAgreement(facts.endsAgreementOn('today')))) return;
+      const sent = cancelled > 0 || Boolean(facts.endsAgreementOn('today'));
       // The engagement is saved with its count as it stands now, so ending it (or Undo) never moves the count.
       const kept = engagementToSave(engagement, sessions, sessionPeople, sessionsOlder);
       const rows = closeRows(profile, kept, todayKey);
       const pairs = [['client_profiles', rows.profile], ...(rows.engagement ? [['engagements', rows.engagement]] : [])];
       const before = [['client_profiles', profile], ...(kept ? [['engagements', kept]] : [])];
       const status = await saveRows(userId, pairs);
+      if (sent) loadCoach(userId, { again: true }).catch(() => {});
       // Coaching has ended (run 4): check-ins are suggested at 3, 6 and 12 months, and "when coaching ends" automations add
       // their to-dos. Nothing is sent; Undo takes all of it back.
       const after = await ended(rows.profile).catch(() => null);
-      toast.saved({ message: status === 'queued' ? 'Will sync' : pastWords(profile.name), long: true, onUndo: async () => { if (after) await after.undo().catch(() => {}); await saveRows(userId, before).catch(() => {}); } });
+      const told = [cancelled ? `${cancelled === 1 ? '1 session' : `${cancelled} sessions`} cancelled` : '', facts.endsAgreementOn('today') ? 'the agreement ended today' : ''].filter(Boolean).join(', and ');
+      const message = status === 'queued' ? 'Will sync' : told ? `${pastWords(profile.name)} ${told.charAt(0).toUpperCase()}${told.slice(1)}.` : pastWords(profile.name);
+      toast.saved({ message, long: true, onUndo: sent ? undefined : async () => { if (after) await after.undo().catch(() => {}); await saveRows(userId, before).catch(() => {}); } });
       navigate('/coach/clients');
     } catch (error) {
       toast.error(error?.message && !/fetch|network/i.test(error.message) ? error.message : undefined);
     } finally { busy.current = false; }
   };
 
+  const keepClient = () => saveClose({ ends_on: null }, `${first} stays in your clients`);
+
   return (
-    <div className={`cc-page cc-ses${past ? '' : ' cc-ses-page--bar'}`}>
+    <div className={`cc-page cc-ses${past || planned ? '' : ' cc-ses-page--bar'}`}>
       <div className="cc-col">
         <Back to={profile.name} onClick={() => navigate(`/coach/clients/${profile.id}`)} />
         {/* B113: the name is in Back already, so the line under the title says only how the engagement stands. */}
         <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey)].filter(Boolean)} />
         {past && <p className="cc-quiet">{first} is already in Past clients.</p>}
+        {planned && (
+          <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)} <TextLink onClick={keepClient}>Keep {first} as a client</TextLink></p>
+        )}
+
+        {!past && !planned && (facts.booked.length > 0 || running) && (
+          <Part title="Still running">
+            {running && <Line title={agreementTitle(profile.name)} small={running.end ? `Runs to ${dayWords(running.end, todayKey)}.` : 'Runs with no end date.'} />}
+            {facts.booked.map((s) => <Line key={s.id} title={whenWords(s.starts_at, todayKey)} small={`Coaching session, ${s.minutes} minutes`} />)}
+            {facts.ask ? (
+              <div className="cc-field cc-close-when">
+                <InlineChoice label="When does it end?" form="rows" options={facts.choices} value={choice} onChange={(v) => { setChoice(v); setProblem(null); }} />
+              </div>
+            ) : <p className="cc-quiet">{agreementTodayLine(first, running)}</p>}
+            {problem && <MistakeLine>{problem}</MistakeLine>}
+          </Part>
+        )}
 
         <Part title="Outcomes">
           {scores.length === 0 && (
@@ -136,7 +196,7 @@ export default function ClosePage() {
         </Part>
       </div>
 
-      {!past && <BottomBar className="cc-ses-bar" alignTo=".cc-ses > .cc-col"><Button variant="primary" onClick={moveToPast}>Move to Past clients</Button></BottomBar>}
+      {!past && !planned && <BottomBar className="cc-ses-bar" alignTo=".cc-ses > .cc-col"><Button variant="primary" onClick={moveToPast}>{closeButton(picked, facts.lastDay, todayKey)}</Button></BottomBar>}
       {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={brief} onClose={() => setBrief(null)} /></Suspense>}
     </div>
   );

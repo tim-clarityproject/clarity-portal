@@ -433,6 +433,9 @@ const SUITES = [
   // Cycle 24 (tools): B200 the coach's weekly review opens with last week's change and makes it a to-do for Monday; B201
   // no bare zeros in What got done; the page's clock on this week's Friday, the owner at 1280 and the second coach at 390.
   { name: 'c24-weekly-review', file: 'tests/coach/c24-weekly-review.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26, close: B259 the guided close names what still runs and offers Tim's two choices (after the last session, or
+  // today with the sessions cancelled through 095's notices and the agreement ended), and a planned close on its day.
+  { name: 'b259-close', file: 'tests/coach/b259-close.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

@@ -29,6 +29,7 @@ import { eventTarget, eventTitle, inTitle, OPEN_BELL } from '../../lib/coach/eve
 import { bellCount, callKey, callRemindersDue, inQuietHours, toastFor } from '../../lib/coach/alerts';
 import { whenWords as callWhen } from '../../lib/coach/day';
 import { shownWithPending } from '../../lib/billing/settleByHand';
+import { closeDue } from '../../lib/coach/closeEnd';
 import './coach.css';
 
 // Clarity Coach, the coach portal (Phase 6a runs 1 and 2; mock-up M11, seq
@@ -274,6 +275,14 @@ function whenWords(at, todayKey) {
  * told once, as a notification). Each new one joins the bell and Today's What's happened, and says so on screen.
  * pg_cron tells them every five minutes too, so one waits in the bell while the portal is closed.
  */
+/** B259: a close planned for after the last session, carried out on its day (closeDue.jsx, loaded only when one is due). */
+const DueCloseRun = lazy(() => import('./closeDue'));
+function DueCloses() {
+  const { clients, sessions, todayKey, now, whole } = useCoachPortal();
+  const due = useMemo(() => (whole ? closeDue({ clients, sessions, todayKey, now }) : []), [whole, clients, sessions, todayKey, now]);
+  return due.length ? <Suspense fallback={null}><DueCloseRun due={due} /></Suspense> : null;
+}
+
 function TodoReminders() {
   const { userId, coach, settings } = useCoachPortal();
   const toast = useToast();
@@ -514,6 +523,7 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
       {frameMod?.SendToolHost && <frameMod.SendToolHost />}
       <Bell open={bell} onClose={closeBell} />
       <TodoReminders />
+      <DueCloses />
       <AlertToasts />
       <CallReminders calls={calls} now={now} />
       {/* A search result opens its page at the words (client-search.md, item 8). */}
