@@ -14,7 +14,8 @@
 //     authenticator turned on (053/054), aal1 for everyone else;
 //   - one router on --port: /rest/v1 to PostgREST, /auth/v1 to the stand-in,
 //     /functions/v1 and /storage/v1 answered here, never forwarded anywhere,
-//     and /standin/v1 for two server steps the app's stand-ins can't write.
+//     and /standin/v1 for two server steps the app's stand-ins can't write;
+//   - POST /__sql (one statement, its rows) and /__exec (several, { ok: true }) for a suite's own set-up and checks.
 //
 // Every request through the router is counted (GET /__stats?since=<n>):
 // path, status, milliseconds, bytes and rows returned. GET /__plan replays a
@@ -57,7 +58,7 @@ const db = await PGlite.create({ loadDataDir: new Blob([readFileSync(snapshot)])
 const people = new Map();
 {
   const r = await db.query(`
-    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role,
+    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role, u.created_at,
            (a.user_id is not null) as has_code, a.factor_id
       from auth.users u
       left join public.coaches c on c.user_id = u.id and c.active
@@ -72,7 +73,7 @@ async function personOf(email) {
   if (people.has(key)) return people.get(key);
   if (!key) return undefined;
   const r = await db.query(`
-    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role,
+    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role, u.created_at,
            (a.user_id is not null) as has_code, a.factor_id
       from auth.users u
       left join public.coaches c on c.user_id = u.id and c.active
@@ -110,11 +111,14 @@ pgrst.on('exit', (code) => { console.log(`postgrest stopped (${code})`); });
 
 // ---- the stand-in for GoTrue ----
 const sessions = new Map(); // refresh token -> { email, aal, sid }
+const isoOf = (v) => { if (!v) return null; const d = v instanceof Date ? v : new Date(String(v).replace(' ', 'T')); return Number.isFinite(d.getTime()) ? d.toISOString() : null; };
 function userFor(p) {
   const factors = p.has_code ? [{ id: p.factor_id || randomUUID(), friendly_name: 'Authenticator', factor_type: 'totp', status: 'verified', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }] : [];
   return { id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z', confirmed_at: '2026-01-01T00:00:00Z',
     phone: '', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], factors,
-    created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date().toISOString(), is_anonymous: false };
+    // The account's own creation time, as GoTrue gives it (the hotfix of 8 Dec: an account made before go-live is never
+    // "being prepared", read from the session's user), so a seeded brand-new client is new and a seeded old one is old.
+    created_at: isoOf(p.created_at) || '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date().toISOString(), is_anonymous: false };
 }
 export function sessionFor(p, aal = p.has_code ? 'aal2' : 'aal1', sid = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
@@ -343,6 +347,18 @@ const router = createServer(async (req, res) => {
       const p = await personOf(url.searchParams.get('email'));
       if (!p) { send(res, 404, { msg: 'no such person' }); return; }
       send(res, 200, sessionFor(p, url.searchParams.get('aal') || undefined)); return;
+    }
+    if ((url.pathname === '/__sql' || url.pathname === '/__exec') && req.method === 'POST') {
+      // A suite's own set-up and checks, straight on the database as its owner (this stand-in only; it listens on
+      // 127.0.0.1): /__sql runs one statement and answers its rows, /__exec runs several and answers { ok: true }.
+      // Either answers { error } when the database refuses (tests/plans/plan-offer.mjs, tests/bugs7dec/lane1.mjs and
+      // the partner, search and guest suites ask for both).
+      const q = String(await readBody(req));
+      try {
+        if (url.pathname === '/__sql') send(res, 200, (await db.query(q)).rows);
+        else { await db.exec(q); send(res, 200, { ok: true }); }
+      } catch (e) { send(res, 200, { error: String(e.message || e) }); }
+      return;
     }
     if (url.pathname === '/__plan') {
       // Replays one GET as the person in the Authorization header, with EXPLAIN ANALYZE.
