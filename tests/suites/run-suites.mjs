@@ -353,6 +353,8 @@ const SUITES = [
   // Add to-do), Edit from the results editing the same to-do.
   // Cycle 23's bugs (sweep slice 3): B175 Add to your contacts with email, phone and organisation, the record opening.
   { name: 'b175-contacts', file: 'tests/bugs-c23/b175-contacts.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // B176: the organisation page's one agreements card, Use the Buyer as billing contact, City and its time zone.
+  { name: 'b176-org', file: 'tests/bugs-c23/b176-org.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   { name: 'team-check', file: 'tests/phase8/team-check.mjs', runs: [{ tag: '1440', env: { SIZES: '1440' } }, { tag: '400', env: { SIZES: '400' } }] },
   // Hotfix 3 (147) and its 9 Dec 02:22 §3 addition (cycle 23): Which client was it?, "Matched to Dan by you" with Undo,
   // and Change from the session page.
