@@ -46,7 +46,8 @@ import {
 import { guestLinkEmail, sendGuestCode, sendGuestCopy } from '../../lib/guest/copyEmail';
 import { closedLine, newLinkAsk } from '../../lib/guest/rules';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
-import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
+import { TOOL_NAME, emptyPlan, hasAnswers, planFrom, planTitle, savedForm, stepLines, tidyPlan } from '../../lib/getUnstuck/model';
+import { clockText } from '../../components/design/clockTimes';
 import {
   TOOL_NAME as FEEDBACK_NAME, chosenQuestions, emptyFeedback, feedbackForm, feedbackFrom, feedbackTitle, hasFeedback, scriptCopyText, scriptText,
   tidyFeedback, whenLine,
@@ -594,18 +595,22 @@ function Guest({ token }) {
   }
 
   if (phase === 'end' && visit) {
-    const content = planContent(item.plan);
+    // Each step with its day and time in a grey line under it (B297): "Fri 11 Dec, 15:00".
+    const steps = stepLines(item.plan, { clock: clockText });
     return (
       <div className="ui-root">
         <GuestFrame>
           <EndHeading coachName={coachName} shared={item.plan.shared !== false} onShare={onShare}>Here’s what you’ll do next.</EndHeading>
           {copySent && <p className="ds-guest-sub">{`A copy is on its way to ${visit.email}.`}</p>}
-          {content.nextSteps.length > 0 && (
+          {steps.length > 0 && (
             <ul className="ds-guest-list">
-              {content.nextSteps.map((step, j) => (
+              {steps.map((step, j) => (
                 // The steps have no ids here; their order is their identity.
                 // eslint-disable-next-line react/no-array-index-key
-                <li key={j}>{step}</li>
+                <li key={j}>
+                  {step.text}
+                  {step.when ? <span className="ds-guest-when">{step.when}</span> : null}
+                </li>
               ))}
             </ul>
           )}

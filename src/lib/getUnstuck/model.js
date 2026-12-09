@@ -379,6 +379,14 @@ export function hasAnswers(plan) {
  * The plan as its PDF, its email and the guest's end page read it: only
  * what was filled in (blank answers are left out).
  */
+/**
+ * Each next step with its day and time as one grey line under it (B297; NEXT.md 9 Dec 16:22): [{ text, when }], `when`
+ * "Fri 11 Dec, 15:00" ('' when it has no day). The guest's end page reads it.
+ */
+export function stepLines(plan, { clock, today } = {}) {
+  return nextSteps(plan).map((a) => ({ text: a.text.trim(), when: whenWords(a, { clock, today }) }));
+}
+
 export function planContent(plan) {
   return {
     goal: clean(plan?.goal),
