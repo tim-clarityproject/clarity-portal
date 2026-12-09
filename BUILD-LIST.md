@@ -12,15 +12,15 @@ Tim walks these himself before anything is released to clients (working rule 10)
 
 | Job | What Tim does | Best tool | Where it stands (cycle 7) |
 |---|---|---|---|
-| J1 | Book, move and cancel a session | Google Calendar, Calendly | booking fast 32 of 35; F15, F17.1, SC3 built |
-| J2 | Add a client, including one an organisation funds, and one under an organisation's existing contract (11:25) | HubSpot, Stripe new customer | Add client fast 19 of 116; organisation season contracts (C7-1125) to do |
-| J3 | Send and chase an invoice | Stripe Invoicing | invoicing fast 50 of 55; STRIPE-PARITY.md SP-1 to SP-28 to mark |
+| J1 | Book, move and cancel a session | Google Calendar, Calendly | booking fast 32 of 35 (cycle 22); Sydney's own-zone times, Other times, arrow keys built |
+| J2 | Add a client, including one an organisation funds, and one under an organisation's existing contract (11:25) | HubSpot, Stripe new customer | Add client fast 18 of 116 (cycle 22); the waiting agreement, Ongoing and the organisation pick built; engagement kinds and organisation season contracts (C7-1125) to do |
+| J3 | Send and chase an invoice | Stripe Invoicing | invoicing fast 50 of 55 (cycle 22); Send a reminder (B144) and SP-17 built; SP-20, SP-21, SP-14 to do |
 | J4 | Record an outgoing | Float | built in cycle 7 (h7: one-off panel, Business or Me); a quick + on Today to do |
 | J5 | See what came in and went out this month | Float, Stripe | built in cycle 7 (h7: money in and refunds apart, B126) |
 | J6 | Add and tick to-dos with dates | Todoist | to-dos fast 27 of 27 |
 | J7 | Check Today | Sunsama | F17.4 built |
 | J8 | Send a tool | — | built; Send a tool from Leads after the first (B170) to do |
-| J9 | Write up a session | Fathom | built (migration 080); B150 (no Write it up after a session) to do |
+| J9 | Write up a session | Fathom | built (080); cycle 22: hotfix 3, Fathom summaries matched or chosen (147), and B150's Write it up |
 | J10 | Set his hours | Google Calendar working hours | F15.9 built; B110, B111 built in cycle 7 |
 
 ## Built, on branches (to merge via `next`)
