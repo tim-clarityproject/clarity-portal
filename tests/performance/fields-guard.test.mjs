@@ -64,7 +64,8 @@ test('the shared parts may use the raw boxes they are built on', () => {
 });
 
 test('an allowlisted file can’t gain a second field like its old one: each line covers only its count', () => {
-  const line = ALLOWED.find((a) => a.file === 'src/pages/coach/BookCall.jsx' && a.rule === 'place');
+  // Book a call's own place box went into the one-box Where? (NEXT.md 9 Dec 18:22); the engagement's is still a line.
+  const line = ALLOWED.find((a) => a.file === 'src/pages/coach/engagementParts.jsx' && a.rule === 'place');
   const one = '<TextBox lines="one" label="Where is it?" />';
   assert.equal(fieldProblems(fieldsIn(line.file, `const A = () => <>${one}</>;`)).problems.length, 0);
   assert.equal(fieldProblems(fieldsIn(line.file, `const A = () => <>${one}${one}</>;`)).problems.length, 1);

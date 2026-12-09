@@ -1,7 +1,8 @@
 import { copyText } from '../../lib/copyText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Dropdown, FreeMonth, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { Button, Dropdown, FreeMonth, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast, WhereBox } from '../../components/design';
+import { placesUsedBefore } from '../../lib/coach/whereBox';
 import { monthOf, stepMonth } from '../../components/design/freeMonths';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
 import { supabase } from '../../lib/supabase';
@@ -9,12 +10,12 @@ import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRow
 import { firstName } from '../../lib/coach/model';
 import {
   anchorZone, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
-  CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
+  CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
 import { lengthOptions, useSessionOffer } from './sessionParts';
-import { SESSION_LENGTHS, theyCallLine, WHO_CALLS } from '../../lib/coach/day';
+import { SESSION_LENGTHS, theyCallLine } from '../../lib/coach/day';
 import './booking.css';
 import { possessive } from '../../lib/possessive';
 
@@ -26,10 +27,8 @@ import { possessive } from '../../lib/possessive';
 // before anything is booked. Every rule and word is calendar.js's. Nothing
 // here sends anything: an invite goes only once Google Calendar is connected.
 
-// Item 61 (cycle 5): Zoom, phone or in person, the client's engagement choosing first (118).
-// Where? is measured (`fit`), never forced into pills: at twice the text size on a phone its three parts become rows
-// rather than running off the side (C22-L2).
-const WHERE = PLACES.map((p) => (p.value === 'phone' ? { ...p, label: 'By phone' } : p));
+// Item 61 (cycle 5): Zoom, phone or in person, the client's engagement choosing first (118), now in the one-box Where?
+// (WhereBox; NEXT.md 9 Dec 18:22).
 const LENGTHS = BOOKING_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 const TRAVEL = [{ value: '0', label: 'None' }, ...[15, 30, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} minutes` }))];
 const FIRST_TIMES = 3;
@@ -83,6 +82,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const portal = useCoachPortal();
   const coachMobile = String(portal.coach?.mobile || '').trim();
   const location = whoCalls === 'client' ? coachMobile : d.location ?? (ownKind && where === offer.place.kind && offer.place.whoCalls !== 'client' ? offer.place.place || '' : '');
+  // The one-box Where?'s places used before: in-person sessions, engagements and the calendar's own events.
+  const placesBefore = useMemo(() => placesUsedBefore({ sessions: data.sessions, engagements: rowsOf(state, 'engagements'), items: data.items }), [data.sessions, data.items, state]);
   const several = Boolean(group) || other || (client && SEVERAL_KINDS.includes(d.kind));
   const organisation = group ? cal.organisations.find((o) => o.id === group.organisation_id) || null : null;
   // A client call is anchored to the client's own zone; a three-way or a group to the booker's, or the organisation's main office.
@@ -161,7 +162,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (!d.who) { setProblem('Choose who it’s with to carry on.'); return; }
     if (other && !d.name.trim()) { setProblem('Type their name to carry on.'); return; }
     if (!first) { setProblem(BOOKING_WORDS.pick); return; }
-    if (where === 'in_person' && !location.trim()) { setProblem('Type where it is to carry on.'); return; }
+    if (where === 'in_person' && !location.trim()) { setProblem('Choose or type where it is to carry on.'); return; }
     if (clashes.length) { setProblem(clashes.length === 1 ? 'One call clashes. Choose another time for it to carry on.' : 'Some calls clash. Choose another time for each to carry on.'); return; }
     if (!firstLoaded) { setProblem(CHECKING_CALENDAR); return; }
     for (const s of starts) {
@@ -214,15 +215,15 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           {onPoll && <div className="cc-acts"><TextLink onClick={() => onPoll({ title: name || '', minutes, placeKind: where, paste: d.paste, clientId: client?.id || null })}>Find a time with a poll</TextLink></div>}
         </div>
       )}
-      <div className="cc-field"><InlineChoice label="Where?" fit options={WHERE} value={where} onChange={(v) => set({ where: v, location: ownKind && v === offer.place.kind ? null : '' })} /></div>
-      {where === 'phone' && <div className="cc-field"><InlineChoice label="Who calls?" form="pills" options={WHO_CALLS} value={whoCalls} onChange={(v) => set({ whoCalls: v, location: v === 'coach' && ownKind && offer.place.whoCalls !== 'client' ? null : d.location })} /></div>}
-      {where === 'phone' && whoCalls === 'coach' && (
-        <div className="cc-field"><TextBox lines="one" label="Their phone number" placeholder="For example +44 7700 900123" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
-      )}
-      {where === 'phone' && whoCalls === 'client' && <p className="cc-note">{theyCallLine(coachMobile)}</p>}
+      {/* The one-box "Where?" (NEXT.md 9 Dec 18:22; Google Calendar's Location): Zoom, by phone either way and every
+          place used before are picked, never typed; a new place is typed once and kept. */}
+      <div className="cc-field">
+        <WhereBox value={{ where, location, whoCalls }} places={placesBefore} theirPhone={ownKind && offer.place.kind === 'phone' && offer.place.whoCalls !== 'client' ? offer.place.place || '' : ''} coachMobile={coachMobile}
+          onChange={(c) => set({ where: c.where || 'zoom', whoCalls: c.where === 'phone' ? c.whoCalls : null, location: c.where === 'phone' && c.whoCalls === 'client' ? null : c.location || '' })} />
+        {where === 'phone' && whoCalls === 'client' && <p className="cc-note">{theyCallLine(coachMobile)}</p>}
+      </div>
       {where === 'in_person' && (
         <>
-          <div className="cc-field"><TextBox lines="one" label="Where is it?" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
           <div className="cc-field"><Dropdown label={TRAVEL_LABEL} options={TRAVEL} value={d.travel} onChange={(v) => set({ travel: v })} />{d.travel !== '0' && <p className="cc-note">{TRAVEL_HELP}</p>}</div>
         </>
       )}

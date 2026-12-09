@@ -500,6 +500,9 @@ const SUITES = [
   // Cycle 28 (client): B244 the Health Check link's 30 days (Rowan Pell's list, Send a new link, the guest's ended page),
   // B257 "Clients see:" on Your details, the Monthly review's skippable commit and its line (B312), at 1280 and 390.
   { name: 'c28-client', file: 'tests/tools/c28-client.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 29 (small): the one-box Where? (Alex books with a new place, then picks it), FP1 and FP2 (Rowan Pell sends a
+  // link again and downloads a finished one's PDF; 179), B244's Works until on Tools sent, B328 and B330.
+  { name: 'c29-small', file: 'tests/coach/c29-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

@@ -3,7 +3,7 @@
 // only for the coach's own clients and leads (the owner: anyone's). The words are in guestLinkWords.js.
 import { supabase } from '../supabase';
 import { friendlyError, isOffline } from '../friendlyError';
-import { guestLinkUrl, leadOrganisationPatch } from './guestLinkWords.js';
+import { guestLinkUrl, leadOrganisationPatch, SEND_AGAIN_REFUSED } from './guestLinkWords.js';
 export { leadOrganisationPatch };
 import { apiFetch } from '../readShare';
 
@@ -141,6 +141,39 @@ export async function makeHealthCheckLink({ label, email, firstName = '' }) {
     }
     if (!answer.ok) return { ok: false, message: answer.message || 'That didn’t send. Check your connection and try again.' };
     return shaped(answer);
+  } catch (error) {
+    return { ok: false, message: theirWords(error) };
+  }
+}
+
+
+/**
+ * FP1 and B244's leftover (NEXT.md 9 Dec 18:22; 179): a Health Check link nobody has started, sent again: the same link
+ * with a new access code, its 30 days from now, emailed by the server to the address on it (or handed back to copy where
+ * nothing is sent). A partner's page and a coach's Tools sent both ask it (`as: 'coach'` for a coach). Without a server
+ * (the stand-in, a build served without /api: a bare 404) 179 is asked straight, and nothing is emailed, as on a preview.
+ * @returns {Promise<{ ok: true, link: string, code: string, emailed: boolean, email: string|null } | { ok: false, message: string }>}
+ */
+export async function sendHealthCheckAgain(token, { asCoach = false } = {}) {
+  try {
+    const { data: s } = await supabase.auth.getSession();
+    const r = await apiFetch('/api/partner-health-check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.session?.access_token || ''}` },
+      body: JSON.stringify({ again: token, ...(asCoach ? { as: 'coach' } : {}) }),
+    });
+    const answer = await r.json().catch(() => ({}));
+    if (r.status === 404 && !answer.message) {
+      const { data, error } = await supabase.rpc('hc_link_send_again', { p_token: token });
+      if (error) {
+        if (['PGRST202', '42883'].includes(String(error?.code || ''))) return { ok: false, message: 'Sending it again needs an update to the database first.' };
+        return { ok: false, message: theirWords(error) };
+      }
+      if (!data?.ok) return { ok: false, message: SEND_AGAIN_REFUSED[data?.error] || SEND_AGAIN_REFUSED.invalid };
+      return { ok: true, link: guestLinkUrl(data.link_path), code: data.access_code, emailed: false, email: data.email || null };
+    }
+    if (!answer.ok) return { ok: false, message: answer.message || 'That didn’t send. Check your connection and try again.' };
+    return { ok: true, link: answer.link, code: answer.code, emailed: Boolean(answer.emailed), email: answer.email || null };
   } catch (error) {
     return { ok: false, message: theirWords(error) };
   }

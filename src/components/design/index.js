@@ -7,6 +7,7 @@ export { default as BoldCrosshair } from './BoldCrosshair';
 export { default as DisclosureArrow } from './DisclosureArrow';
 export { default as Chevron } from './Chevron';
 export { default as ZoneSearch } from './ZoneSearch';
+export { default as WhereBox } from './WhereBox';
 export { default as TimePick } from './TimePick';
 export { QUARTER_TIMES, parseTyped as parseTypedTime, cleanTime, clockText, dayTimeWords } from './clockTimes';
 export { default as StepIcon } from './StepIcon';

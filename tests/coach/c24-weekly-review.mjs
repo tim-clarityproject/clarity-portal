@@ -94,7 +94,7 @@ async function walk(email, width) {
     const next = () => panel.getByRole('button', { name: /^Next$/ }).click();
     await next(); await page.waitForTimeout(400);
     const done = await words(panel);
-    check(`${t}: B201 What got done shows no bare zero`, /What got done|Nothing sent yet/.test(done) && !/(To-dos done|Summaries sent) 0\b/.test(done), done.slice(0, 300));
+    check(`${t}: B201 What got done shows no bare zero`, /What got done|Nothing done or sent this week/.test(done) && !/(To-dos done|Summaries sent) 0\b/.test(done), done.slice(0, 300));
     const zeros = await db.sql(`select 1`); void zeros;
     await shot(page, `${t}-2-what-got-done`);
     await next(); await page.waitForTimeout(400);

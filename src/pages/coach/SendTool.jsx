@@ -8,9 +8,11 @@ import { noteRows } from '../../lib/coach/store';
 import { networkPageOf } from '../../lib/coach/networkData';
 import { searchQuery } from '../../lib/coach/network';
 import {
-  emailGuestLink, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, giveLeadOrganisation, healthCheckState, makeHealthCheckLink, sendGuestLink, SENDABLE_TOOLS, toolPersonFor,
+  emailGuestLink, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, giveLeadOrganisation, healthCheckState, makeHealthCheckLink, sendGuestLink, sendHealthCheckAgain, SENDABLE_TOOLS, toolPersonFor,
 } from '../../lib/coach/guestLinks';
 import { notSentLine } from '../../lib/coach/notSentLine.js';
+import { worksUntilLine } from './partnerLines';
+import { PARTNER } from '../../content/pageLines/coach';
 import { peopleToPick, personFirst } from '../../lib/coach/sendToolPeople';
 import { Line, TextLink, useCoachPortal } from './parts';
 import { runsOut, useGuestLinkActions, useGuestLinks, useHealthCheckLinks } from './useGuestLinks';
@@ -252,6 +254,51 @@ export function SendToolHost() {
 }
 
 /**
+ * A Health Check sent, on Tools sent (B244's leftover, NEXT.md 9 Dec 17:22 and 18:22): for whom, where it stands and,
+ * while nobody has started it, "Works until Fri 8 Jan." with Send a new link: the same link with a new access code, its
+ * 30 days from now (179), emailed to them by the server, or here to copy where nothing is sent. Only the coach's own
+ * links (179 refuses another coach's; the owner sees an associate's without it).
+ */
+function HealthCheckSentRow({ link: h, onChanged }) {
+  const toast = useToast();
+  const { coach } = useCoachPortal() || {};
+  const [made, setMade] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const until = worksUntilLine(h);
+  const again = async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const answer = await sendHealthCheckAgain(h.token, { asCoach: true });
+    setBusy(false);
+    if (!answer.ok) { setProblem(answer.message); return; }
+    setMade(answer);
+    if (answer.emailed) toast.saved({ message: 'Sent' });
+    onChanged?.();
+  };
+  const copy = async () => {
+    const words = guestShareText({ tool: HEALTH_CHECK_TOOL.tool, url: made.link, code: made.code, coachName: coach?.full_name || '', coachFirst: coach?.display_first_name || '' });
+    if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth); else toast.error('Couldn’t copy. Select it and copy it yourself.');
+  };
+  return (
+    <>
+      <Line title={HEALTH_CHECK_TOOL.label} small={[`For ${h.label}.`, healthCheckState(h), until].filter(Boolean).join(' ')}>
+        {(until && h.mine !== false && !made) || (made && !made.emailed) ? (
+          <span className="cc-line-actions">
+            {made && !made.emailed
+              ? <TextLink aria-label={`Copy the new link and code to ${HEALTH_CHECK_TOOL.label}`} onClick={copy}>{GUEST_WORDS.copyBoth}</TextLink>
+              : <TextLink aria-busy={busy || undefined} aria-label={`${PARTNER.sendNew}, ${HEALTH_CHECK_TOOL.label} for ${h.label}`} onClick={again}>{PARTNER.sendNew}</TextLink>}
+          </span>
+        ) : null}
+      </Line>
+      {made && !made.emailed && <p className="cc-note" role="status">{PARTNER.againNotEmailedLine}</p>}
+      {problem && <ErrorMessage>{problem}</ErrorMessage>}
+    </>
+  );
+}
+
+/**
  * Tools sent, on a client's, a lead's or a contact's page: the tools sent to them, each with where it stands, Copy
  * link and code, Email it and End this link, and the Health Checks sent to their email; the head's square add sends one.
  */
@@ -281,7 +328,7 @@ export default function SendTool({ person, part = null, sendOpen, onSendOpen }) 
           <GuestLinkActions link={{ ...l, for_name: l.for_name || first }} actions={actions} />
         </Line>
       ))}
-      {hcLinks.map((h) => <Line key={`hc-${h.token}`} title={HEALTH_CHECK_TOOL.label} small={[`For ${h.label}.`, healthCheckState(h)].join(' ')} />)}
+      {hcLinks.map((h) => <HealthCheckSentRow key={`hc-${h.token}`} link={h} onChanged={reloadHc} />)}
     </>
   );
   // Inside a contact's panel (Contacts): a part of the panel, its own "Send a tool" link at its foot.

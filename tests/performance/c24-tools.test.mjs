@@ -197,7 +197,7 @@ test('B200: the weekly review carries the change forward: last week\'s answer, a
 
 test('B201: What got done has no bare zeros: a 0 doesn\'t show, "Nothing sent yet." only when all are 0', async () => {
   const { doneFigures } = await import('../../src/lib/coach/weeklyReview.js');
-  assert.deepEqual(doneFigures(0, 0), { list: [], empty: 'Nothing sent yet.' });
+  assert.deepEqual(doneFigures(0, 0), { list: [], empty: 'Nothing done or sent this week.' });
   assert.deepEqual(doneFigures(2, 0), { list: [{ label: 'To-dos done', n: 2 }], empty: null });
   assert.deepEqual(doneFigures(0, 3), { list: [{ label: 'Summaries sent', n: 3 }], empty: null });
   assert.equal(doneFigures(1, 1).list.length, 2);

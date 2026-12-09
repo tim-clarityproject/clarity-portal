@@ -162,3 +162,10 @@ export function leadOrganisationPatch(label, organisations = []) {
   const org = (organisations || []).find((o) => String(o?.name || '').trim().toLowerCase() === name.toLowerCase()) || null;
   return { organisation: org ? org.name : name, organisation_id: org ? org.id : null };
 }
+
+/** FP1 (179): a Health Check link sent again, refused, in the page's and the server's words. */
+export const SEND_AGAIN_REFUSED = Object.freeze({
+  started: 'They’ve started it already, so their link carries on as it is.',
+  switched_off: 'This link is switched off.',
+  invalid: 'That link isn’t one of yours.',
+});

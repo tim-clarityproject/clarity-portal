@@ -5,7 +5,7 @@
 //     to-do on next Monday with their words, kept on the week (review.change_todo_id) so finishing again edits that same
 //     to-do and never makes a second;
 //   - next Friday's review opens with last week's answer;
-//   - What got done shows no bare zeros: a figure that is 0 doesn't show, and "Nothing sent yet." only when all are 0.
+//   - What got done shows no bare zeros: a figure that is 0 doesn't show, and "Nothing done or sent this week." only when all are 0.
 // Pure rules (tests/performance/c24-tools.test.mjs); the panel is ReviewPanel in src/pages/coach/todayParts.jsx.
 import { weekStart } from './day.js';
 import { addDays } from './model.js';
@@ -13,7 +13,8 @@ import { addDays } from './model.js';
 export const WEEKLY_REVIEW = Object.freeze({
   tick: 'Add it as a to-do for Monday',
   lastWeek: 'Last week you said you’d change',
-  nothingDone: 'Nothing sent yet.',
+  // B329 (NEXT.md 9 Dec 18:22, approved): it counts to-dos done as well as what was sent.
+  nothingDone: 'Nothing done or sent this week.',
   saved: 'Review saved. It’s on Monday’s to-dos.',
 });
 

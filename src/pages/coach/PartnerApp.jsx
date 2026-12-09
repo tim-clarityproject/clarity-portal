@@ -2,7 +2,7 @@ import { copyText } from '../../lib/copyText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PortalFrame, { MenuButton } from '../../components/design/Frame';
-import { Button, Card, Checkbox, ErrorMessage, LoadError, Loading, MoreLink, PageOpening, Row, Rows, TextField, useToast } from '../../components/design';
+import { Button, Card, Checkbox, ErrorMessage, LoadError, Loading, MoreLink, PageOpening, PdfPanel, Row, Rows, TextField, useToast } from '../../components/design';
 import MistakeLine from '../../components/agreements/MistakeLine';
 import { useSignOut } from '../../components/SignOut';
 import { supabase } from '../../lib/supabase';
@@ -12,13 +12,14 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { partnerStatusLine, when, worksUntilLine } from './partnerLines';
 import { draftFromData } from '../alignment/alignmentFlow';
 import { HealthCheckResults } from '../healthCheck';
-import { PARTNER } from '../../content/pageLines/coach';
+import { PARTNER, partnerToLine } from '../../content/pageLines/coach';
 import { agreementBlocks } from '../../content/partnerAgreement';
 import { AGREEMENT_WORDS as AW, partnerSignNeeds, signRefusal, signedWhen } from '../../lib/partners/agreement';
 import { shownZone } from '../../lib/time/shownZone';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { OWN_PORTAL_ITEM } from '../../lib/coach/navigation';
 import { GUEST_WORDS, HEALTH_CHECK_TOOL, linkAndCodeText } from '../../lib/coach/guestLinkWords';
+import { sendHealthCheckAgain } from '../../lib/coach/guestLinks';
 import './partnerAgreement.css';
 import '../../health-check/outside.css';
 import '../healthCheckInside/inside.css';
@@ -59,7 +60,7 @@ function List() {
                 {links.length === 0 ? <p className="cc-quiet">{PARTNER.none}</p> : (
                   <Rows>
                     {links.map((l) => (
-                      <Row key={l.token} name={l.label} sub={partnerStatusLine(l)} onClick={() => navigate(`/coach/health-checks/${encodeURIComponent(l.token)}`, { state: { link: l } })} />
+                      <Row key={l.token} name={l.label} sub={[partnerToLine(l.email), partnerStatusLine(l)].filter(Boolean).join(' ')} onClick={() => navigate(`/coach/health-checks/${encodeURIComponent(l.token)}`, { state: { link: l } })} />
                     ))}
                   </Rows>
                 )}
@@ -160,19 +161,27 @@ function Send({ me = null }) {
   );
 }
 
-function Results() {
+function Results({ me = null }) {
   const { token } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  // The list's own row for this link (B244: how long it works, and Send a new link while nobody has started it).
-  const listed = location.state?.link?.token === token ? location.state.link : null;
+  const toast = useToast();
+  // The list's own row for this link (B244: how long it works; FP2: who it went to), read again when the page is opened
+  // straight from its address or after Send it again.
+  const passed = location.state?.link?.token === token ? location.state.link : null;
+  const [row, setRow] = useState(passed);
   const [state, setState] = useState({ loading: true });
   const [sort, setSort] = useState('att');
   const [turn, setTurn] = useState(0);
+  const [again, setAgain] = useState({ busy: false, made: null, problem: null });
+  const [pdf, setPdf] = useState(false);
   useEffect(() => {
     let live = true;
     supabase.rpc('partner_hc_answers', { p_token: token || '' }).then(({ data, error }) => {
       if (live) setState({ loading: false, error, data: data || null });
+    });
+    supabase.rpc('partner_hc_list').then(({ data }) => {
+      if (live && Array.isArray(data)) setRow(data.find((l) => l.token === token) || null);
     });
     return () => { live = false; };
   }, [token, turn]);
@@ -182,23 +191,63 @@ function Results() {
   if (state.error) return <div className="cc-page"><div className="cc-col">{back}<LoadError onRetry={() => setTurn((n) => n + 1)} message={friendlyError(state.error)} /></div></div>;
   const d = state.data || {};
   if (!d.ok) return <div className="cc-page"><div className="cc-col">{back}<PageOpening title={PARTNER.title} line={PARTNER.notYours} /></div></div>;
-  const line = d.status !== 'complete' ? PARTNER.notFinished : !d.shared ? PARTNER.keptPrivate : null;
+  const line = d.status === 'invited' ? PARTNER.notStarted : d.status !== 'complete' ? PARTNER.notFinished : !d.shared ? PARTNER.keptPrivate : null;
+  // Send it again only while nobody has started it and it isn't switched off (179 refuses the rest too).
+  const canAgain = Boolean(row && row.status === 'invited' && !row.disabled);
+  const showResults = !line && draft;
+  const until = row ? worksUntilLine(row) : null;
+  const doAgain = async () => {
+    if (again.busy) return;
+    setAgain({ busy: true, made: null, problem: null });
+    const answer = await sendHealthCheckAgain(token);
+    if (!answer.ok) { setAgain({ busy: false, made: null, problem: answer.message || 'That didn’t send. Check your connection and try again.' }); return; }
+    setAgain({ busy: false, made: answer, problem: null });
+    if (answer.emailed) toast.saved({ message: 'Sent' });
+    setTurn((n) => n + 1);
+  };
+  const copy = async () => {
+    const m = again.made;
+    const words = linkAndCodeText({ toolLabel: HEALTH_CHECK_TOOL.label, fromName: me?.full_name || me?.display_first_name || '', url: m.link, code: m.code });
+    if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth); else toast.error('Couldn’t copy. Select it and copy it yourself.');
+  };
+  const made = again.made;
+  const action = made && !made.emailed ? <Button variant="primary" onClick={copy}>{GUEST_WORDS.copyBoth}</Button>
+    : canAgain && !made ? <Button variant="primary" onClick={doAgain} aria-busy={again.busy || undefined}>{PARTNER.sendAgain}</Button>
+      : showResults ? <Button variant="primary" onClick={() => setPdf(true)}>{PARTNER.download}</Button> : null;
+  const opening = made ? (made.emailed ? PARTNER.sentAgainLine(made.email || row?.email) : PARTNER.againNotEmailedLine) : line;
   return (
     <div className="cc-page">
       <div className="cc-col">
         {back}
-        <PageOpening label={d.completed_at ? when(d.completed_at) : null} title={d.client_label || PARTNER.title} line={line} />
-        {listed && worksUntilLine(listed) && (
-          <Card>
-            <p className="cc-quiet" data-works-until>{worksUntilLine(listed)}</p>
-            <p><MoreLink onClick={() => navigate('/coach/send', { state: { again: { label: listed.label, email: listed.email } } })}>{PARTNER.sendNew}</MoreLink></p>
+        <PageOpening label={d.completed_at ? when(d.completed_at) : null} title={d.client_label || PARTNER.title} line={opening} action={action} />
+        {again.problem && <ErrorMessage>{again.problem}</ErrorMessage>}
+        {made && !made.emailed && (
+          <Card label={PARTNER.linkLabel}>
+            <Rows>
+              <Row name="Link" sub={<span className="ds-address">{made.link}</span>} />
+              <Row name="Access code" sub={made.code} />
+            </Rows>
+          </Card>
+        )}
+        {/* FP2: who it went to and where it stands; B244's "Works until …" and Send a new link (to change the address). */}
+        {row && (
+          <Card label={PARTNER.sentTo}>
+            <Rows>
+              <Row name={<span className="ds-address">{row.email || row.label}</span>} sub={until ? <>{partnerStatusLine(row).replace(` ${until}`, '')} <span data-works-until>{until}</span></> : partnerStatusLine(row)} />
+            </Rows>
+            {canAgain && !made && <p className="cc-quiet">{PARTNER.againNote}</p>}
+            {until && <p><MoreLink onClick={() => navigate('/coach/send', { state: { again: { label: row.label, email: row.email } } })}>{PARTNER.sendNew}</MoreLink></p>}
           </Card>
         )}
       </div>
-      {!line && draft && (
+      {showResults && (
         <div className="hc-in hc-in--cards">
           <HealthCheckResults draft={draft} asOf={d.completed_at ? parseDbTimestamp(d.completed_at) : undefined} theirs sort={sort} onSort={setSort} />
         </div>
+      )}
+      {showResults && (
+        <PdfPanel open={pdf} onClose={() => setPdf(false)}
+          getDocument={async () => (await import('../../lib/pdf/docs/healthCheck')).healthCheckPdf({ draft, completedAt: d.completed_at || null, organisation: d.client_label || null, theirs: true })} />
       )}
     </div>
   );
@@ -362,7 +411,7 @@ export default function PartnerApp({ me = null }) {
       <Routes>
         <Route index element={<List />} />
         <Route path="send" element={<Send me={me} />} />
-        <Route path="health-checks/:token" element={<Results />} />
+        <Route path="health-checks/:token" element={<Results me={me} />} />
         <Route path="settings" element={<PartnerSettings agreement={agreement.data} />} />
         <Route path="*" element={<Navigate to="/coach" replace />} />
       </Routes>

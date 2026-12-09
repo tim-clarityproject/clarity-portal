@@ -94,11 +94,16 @@ test('the gate: every partner function asks partner_code_ok, which now asks that
     const body = new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\$\\$;\\n`).exec(m075)[0];
     assert.match(body, /not public\.partner_code_ok\(\)/, `${fn} asks partner_code_ok`);
   }
-  // No later migration redefines them, or partner_code_ok, without the signature.
+  // No later migration redefines partner_code_ok, and one that redefines a partner function keeps the gate (132's
+  // partner_hc_list does: it asks partner_code_ok, as 075's).
   const later = readdirSync(new URL('../../supabase/migrations/', import.meta.url)).filter((f) => /^\d{3}_/.test(f) && f.slice(0, 3) > '092');
   for (const f of later) {
     const s = readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), 'utf8');
-    assert.doesNotMatch(s, /function public\.(partner_code_ok|partner_hc_create|partner_hc_list|partner_hc_answers)\(/, `${f} redefines a partner function: check it keeps the agreement's gate`);
+    assert.doesNotMatch(s, /create or replace function public\.partner_code_ok\(/, `${f} redefines partner_code_ok`);
+    for (const fn of ['partner_hc_create', 'partner_hc_list', 'partner_hc_answers']) {
+      const body = new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\$\\$;\\n`).exec(s);
+      if (body) assert.match(body[0], /not public\.partner_code_ok\(\)/, `${f} redefines ${fn} without the agreement's gate`);
+    }
   }
   // The agreement's own functions ask the session alone, never the signature (or nobody could sign).
   for (const fn of ['partner_agreement_mine', 'partner_agreement_sign']) {
