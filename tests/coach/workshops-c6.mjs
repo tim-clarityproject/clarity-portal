@@ -10,6 +10,9 @@
 //   X4  Someone cancels their place from their email's link: Needs you lists "A place is free at …" with
 //       "Give it to Wren"; one press gives Wren the place, and she gets the confirmation.
 //   X5  Alex cancels the workshop (it tells them), and only then does Delete show; an empty workshop shows Delete.
+//   X6  Cycle 8 (NEXT.md 8 Dec 14:22 §2): a workshop that has happened with people in it is a record: no Delete, the
+//       line "This workshop is kept as a record of who came and what they said.", and Workshops lists it under Past
+//       workshops; a past one nobody registered for still shows Delete. ONLY=X6 runs just this part.
 //
 // Run once a size (SIZES=1280 or SIZES=390; both by default). Pictures go to SHOTS.
 //   POSTGREST_BIN=… STANDIN_SENT=<file> node tests/scale/stack.mjs --snapshot <seeded, with 106 and 135> --port <api> &
@@ -95,8 +98,9 @@ async function paste(page, text, { untick = false } = {}) {
   return { dialog, ticked, after: await tick.isChecked() };
 }
 
+const ONLY = process.env.ONLY || '';
 try {
-  for (const size of SIZES) {
+  for (const size of ONLY === 'X6' ? [] : SIZES) {
     const phone = size === '390';
     const width = phone ? 390 : 1280;
     const u = `${size}-${Date.now().toString(36)}`;
@@ -177,6 +181,39 @@ try {
     }
     await notices();
     check(`X5 ${size} the cancel tells Ana and Wren`, mailsTo(mark3, ana).length === 1 && mailsTo(mark3, wren).length === 1, JSON.stringify(sentNow().slice(mark3).map((m) => [m.to, m.subject])));
+  }
+  // X6 (cycle 8): a past workshop with people in it is archived as a record, never deleted.
+  for (const size of SIZES) {
+    const width = Number(size);
+    const phone = size === '390';
+    const title = `Season review ${size} ${Date.now() % 100000}`;
+    const kept = await newWorkshop(title, 10, -3);
+    const empty = await newWorkshop(`Empty morning ${size} ${Date.now() % 100000}`, 10, -2);
+    ok(await server.from('workshop_attendees').insert([
+      { id: crypto.randomUUID(), workshop_id: kept, name: 'Orla Penhallow', email: `orla.${size}@example.invalid`, status: 'registered', answers: {}, attended: true, source: 'pasted', survey_key: crypto.randomUUID(), registered_at: new Date(Date.now() - 6 * 86400000).toISOString() },
+      { id: crypto.randomUUID(), workshop_id: kept, name: 'Tomasz Fenwick', email: `tomasz.${size}@example.invalid`, status: 'registered', answers: {}, attended: false, source: 'pasted', survey_key: crypto.randomUUID(), registered_at: new Date(Date.now() - 6 * 86400000).toISOString() },
+    ]), 'attendees');
+    const { ctx, page } = await pageAs(OWNER, { width, phone });
+    await page.goto(`${APP}/coach/workshops/${kept}`);
+    await page.getByText('This workshop is kept as a record of who came and what they said.').first().waitFor();
+    await settle(page);
+    check(`X6 ${size} a past workshop with people has no Delete`, await page.getByRole('button', { name: 'Delete this workshop' }).count() === 0);
+    check(`X6 ${size} nor Cancel`, await page.getByRole('button', { name: 'Cancel the workshop' }).count() === 0);
+    await shot(page, `X6-${size}-record`);
+    await page.goto(`${APP}/coach/workshops/${empty}`);
+    await page.getByRole('heading', { name: /Empty morning/ }).first().waitFor();
+    await settle(page);
+    check(`X6 ${size} a past workshop nobody registered for keeps Delete`, await page.getByRole('button', { name: 'Delete this workshop' }).count() === 1);
+    await page.goto(`${APP}/coach/clients?tab=workshops`);
+    const pastList = page.getByRole('generic', { name: 'Past workshops' }).or(page.locator('[aria-label="Past workshops"]')).first();
+    await pastList.waitFor();
+    await settle(page);
+    check(`X6 ${size} Workshops lists it under Past workshops`, (await pastList.getByText(title).count()) >= 1 && (await page.locator('[data-workshops-past]').count()) === 1);
+    check(`X6 ${size} with how many came`, (await pastList.getByText('1 came').count()) >= 1);
+    await shot(page, `X6-${size}-list`);
+    await ctx.close();
+    const still = ok(await server.from('workshops').select('id').eq('id', kept).maybeSingle(), 'kept');
+    check(`X6 ${size} the record is still there`, Boolean(still?.id));
   }
   check('no page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

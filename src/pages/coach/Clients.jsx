@@ -15,6 +15,7 @@ import {
 import { EditCell, MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal, useNarrowerThan } from './parts';
 import { BarDrop, ListBar, PersonRow } from './peopleParts';
 import { useClientRows } from './clientData';
+import { workshopsInParts, WORKSHOPS_PAST } from '../../lib/coach/workshopPlaces';
 import { AddClientPanel, AddGroupPanel, AddTeamPanel, AddWorkshopPanel, ExportPanel, FilterPanel, MergePanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import RenewalsTab from './Renewals';
@@ -574,14 +575,23 @@ export default function Clients() {
         {tab === 'workshops' && !partial && (
           <Card label={PEOPLE.workshopsLabel} add={<AddLink label="Add a workshop" onClick={() => setPanel('workshop')} />}>
             {workshops.length === 0 && <Empty>{PEOPLE.noWorkshops}</Empty>}
-            {workshops.length > 0 && (
-              <div className="ds-rows-list cc-fade">
-                {[...workshops].sort((a, b) => String(b.starts_at || '').localeCompare(String(a.starts_at || ''))).map((w) => {
-                  const c = workshopCounts(rowsOf(state, 'workshop_attendees').filter((a) => a.workshop_id === w.id), w.capacity);
-                  return <PersonRow key={w.id} name={w.title} facts={[orgName(w.organisation_id), `${c.registered} of ${w.capacity} places`, c.waiting ? `${c.waiting} waiting` : null]} when={w.starts_at ? whenWords(w.starts_at, todayKey).replace(/, \d\d:\d\d$/, '') : ''} href={`/coach/workshops/${w.id}`} onClick={() => navigate(`/coach/workshops/${w.id}`)} />;
-                })}
-              </div>
-            )}
+            {workshops.length > 0 && (() => {
+              // Cycle 8: a workshop that happened with people in it is a record, kept under Past workshops (never deleted).
+              const allAttendees = rowsOf(state, 'workshop_attendees');
+              const parts = workshopsInParts(workshops, allAttendees);
+              const row = (w, past) => {
+                const c = workshopCounts(allAttendees.filter((a) => a.workshop_id === w.id), w.capacity);
+                const facts = past ? [orgName(w.organisation_id), c.came ? `${c.came} came` : `${c.registered} registered`] : [orgName(w.organisation_id), `${c.registered} of ${w.capacity} places`, c.waiting ? `${c.waiting} waiting` : null];
+                return <PersonRow key={w.id} name={w.title} facts={facts} when={w.starts_at ? whenWords(w.starts_at, todayKey).replace(/, \d\d:\d\d$/, '') : ''} href={`/coach/workshops/${w.id}`} onClick={() => navigate(`/coach/workshops/${w.id}`)} />;
+              };
+              return (
+                <>
+                  {parts.current.length > 0 && <div className="ds-rows-list cc-fade">{parts.current.map((w) => row(w, false))}</div>}
+                  {parts.past.length > 0 && <p className="cc-small-label" data-workshops-past>{WORKSHOPS_PAST}</p>}
+                  {parts.past.length > 0 && <div className="ds-rows-list cc-fade" aria-label={WORKSHOPS_PAST}>{parts.past.map((w) => row(w, true))}</div>}
+                </>
+              );
+            })()}
           </Card>
         )}
       </div>

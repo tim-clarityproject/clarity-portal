@@ -6,7 +6,7 @@ import { AddButton, Addressed, Button, Checkbox, DatePicker, InlineChoice, PageO
 import { dayKeyWords, instantAt, isZone, wallClock } from '../../lib/time/index.js';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 import { useInviteNoticesReady, usePasteConfirmReady } from '../../lib/coach/inviteReady';
-import { EMAIL_CONFIRMATION, EMAIL_CONFIRMATION_NOTE, pastedRows, waitingInOrder, workshopEndings } from '../../lib/coach/workshopPlaces';
+import { EMAIL_CONFIRMATION, EMAIL_CONFIRMATION_NOTE, heldPlaces, pastedRows, waitingInOrder, WORKSHOP_KEPT, workshopEndings } from '../../lib/coach/workshopPlaces';
 import {
   ATTENDEES_TOLD, CANCEL_WORKSHOP, CANCELLED_TOAST, cancelWorkshopLine, CONFIRMATION_ROW, joinLinkOf, movedToast, workshopAudience,
 } from '../../lib/coach/inviteNotice';
@@ -70,7 +70,8 @@ export default function WorkshopPage() {
   const cancelled = Boolean(workshop.cancelled_at);
   const audience = workshopAudience(attendees);
   // Delete never tells nobody silently: while anyone is registered or waiting, only Cancel the workshop (04:25 answer 6).
-  const endings = workshopEndings({ workshop, audience: audience.length, told });
+  // Cycle 8: one that has happened with people in it is archived as a record, never deleted (workshopEndings).
+  const endings = workshopEndings({ workshop, audience: audience.length, registered: heldPlaces(attendees), told });
   const openWhen = () => {
     const a = workshop.starts_at ? wallClock(workshop.starts_at, zone) : null;
     const b = workshop.ends_at ? wallClock(workshop.ends_at, zone) : null;
@@ -277,6 +278,7 @@ export default function WorkshopPage() {
 
         <div className="cc-acts">
           {endings.cancel && <TextLink onClick={() => setPanel('cancel')}>{CANCEL_WORKSHOP}</TextLink>}
+          {endings.archived && <p className="cc-quiet">{WORKSHOP_KEPT}</p>}
           {endings.delete && <TextLink onClick={() => done(async () => { await removeRow(userId, 'workshops', workshop.id); return 'saved'; }, 'Deleted', () => saveRows(userId, [['workshops', workshop], ...attendees.map((a) => ['workshop_attendees', a]), ...materials.map((m) => ['workshop_materials', m])])).then((ok) => { if (ok) navigate('/coach/clients?tab=workshops'); })}>Delete this workshop</TextLink>}
         </div>
       </div>
