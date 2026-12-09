@@ -1,16 +1,22 @@
-// Note C6 (NEXT.md 9 Dec 07:22): Home's greeting and Home's date agree. Until Tim answers the abroad question, the date
-// is the app's day (getAppDay, London) and the greeting's part of the day comes from that same clock.
+// Note C6 (NEXT.md 9 Dec 07:22): Home's greeting and Home's date agree: the date is the app's day (getAppDay) and the
+// greeting's part of the day comes from that same clock. Since 163 (NEXT.md 9 Dec 10:33) that clock is the person's own
+// saved zone, so Marcus in Chicago reads his own Tuesday evening; the checks after the first are a London client's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { appDayHour, getAppDay } from '../../src/lib/time/appDay.js';
+import { appDayHour, getAppDay, setAppDayZone } from '../../src/lib/time/appDay.js';
 import { homeGreetingAt } from '../../src/lib/performance/home.js';
 
-test('Marcus in Chicago at 23:16 on Tuesday: Wednesday with Good morning, never Good evening', () => {
+test('Marcus in Chicago at 23:16 on Tuesday: his own Tuesday with Good evening (163), never Wednesday', () => {
   // 23:16 CST on Tue 8 Dec is 05:16 GMT on Wed 9 Dec.
+  setAppDayZone('America/Chicago');
   const at = new Date('2026-12-09T05:16:00Z');
+  assert.equal(getAppDay(at), '2026-12-08');
+  assert.equal(appDayHour(at), 23);
+  assert.equal(homeGreetingAt(at), 'Good evening');
+  // A London client at that same moment: Wednesday, Good morning.
+  setAppDayZone('Europe/London');
   assert.equal(getAppDay(at), '2026-12-09');
-  assert.equal(appDayHour(at), 5);
   assert.equal(homeGreetingAt(at), 'Good morning');
 });
 

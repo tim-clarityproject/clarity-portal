@@ -15,7 +15,7 @@
 
 import { supabase } from '../supabase';
 import { loadMyCoach } from './myCoach';
-import { deviceZone } from '../time/index.js';
+import { deviceZone, setAppDayZone } from '../time/index.js';
 import { newId, noteVersions, saveOrQueue } from '../syncQueue';
 import { nextVersion, planChangeKind, planSnapshot } from './versions';
 import { pickDebriefWeek } from './debrief';
@@ -95,8 +95,10 @@ async function readSettings(userId, cols) {
   const zone = deviceTimeZone();
   if (zone && settings?.time_zone !== zone && zone.length <= 64) {
     saveOrQueue(userId, { table: 'person_settings', kind: 'upsert', onConflict: 'user_id', values: { user_id: userId, time_zone: zone } }).catch(() => null);
+    setAppDayZone(zone); // the person's day on the zone their account now holds (163), as the database reads it
     return { ...(settings || {}), time_zone: zone };
   }
+  if (settings?.time_zone) setAppDayZone(settings.time_zone);
   return settings;
 }
 

@@ -1,19 +1,46 @@
-// The app's day (Tim, 8 Dec 2026, 13:30): a day in The Clarity Portal runs from 04:00 to 03:59 London time, not
-// midnight to midnight. A Daily review saved at 00:30 on Tuesday is Monday's review, and its priorities fill Tuesday's
+// The app's day (Tim, 8 Dec 2026, 13:30): a day in The Clarity Portal runs from 04:00 to 03:59, not midnight to
+// midnight, on the person's own clock (NEXT.md 9 Dec 10:33 and 10:40 item 2; time-zone-safeguards.md item 12: anything
+// the client sees runs on the client's own day). A Daily review saved at 00:30 on Tuesday is Monday's review, and its priorities fill Tuesday's
 // Daily plan. Every place that works out "today" for a person's day, or which day a record belongs to, asks here
 // (docs/app-day-sites.md lists them; scripts/check-app-day.mjs stops the build on new raw "today" maths elsewhere).
 //
-// How: the London wall-clock date and hour come from Intl.DateTimeFormat; before the cut-off the calendar date steps
-// back one day. Never 4 hours of milliseconds taken off UTC, and never the server's or the device's own zone (Vercel
-// runs in UTC). The SQL twin is public.app_day(timestamptz) in migration 137.
+// How: the zone's wall-clock date and hour come from Intl.DateTimeFormat; before the cut-off the calendar date steps
+// back one day. Never 4 hours of milliseconds taken off UTC. The SQL twin is public.app_day(timestamptz, zone) in
+// migration 137, which 163 feeds with the person's own saved zone (public.person_zone).
 //
-// Clients abroad (Claude's challenge, rule 12): the zone is an argument, so each person's own zone (London as the
-// fallback) is an easy change later. It stays London for everyone until Tim says yes.
+// Whose clock (163, 9 Dec): the person's own saved zone (person_settings.time_zone), set once it is read
+// (setAppDayZone, from the person's settings row: performance/api.js, menuPins.js, useRoleWords.js), else the device's
+// zone, else London (APP_DAY_TIME_ZONE, the last fallback and the zone an unknown name reads as). A London client's day
+// is exactly as before. The coach portal reads its own days on the coach's zone (shownZone.js, rule 12), not here.
 
 /** The hour the app's day starts, on APP_DAY_TIME_ZONE's clock. */
 export const APP_DAY_ROLLOVER_HOUR = 4;
-/** The zone the app's day is read in, for everyone (Tim's version, 8 Dec). */
+/** The last fallback zone (a person with no saved zone on a device that names none), and what an unknown zone reads as. */
 export const APP_DAY_TIME_ZONE = 'Europe/London';
+
+let savedZone = null;
+function deviceZoneOrNull() {
+  try {
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return z && validZone(z) === z ? z : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sets the person's own saved zone (a place name such as "America/Chicago"), or clears it with null (sign out). An
+ * unknown name clears it. Returns the zone the app's day now reads.
+ */
+export function setAppDayZone(zone) {
+  savedZone = typeof zone === 'string' && zone && validZone(zone) === zone ? zone : null;
+  return appDayZone();
+}
+
+/** The zone the person's day is read in: their saved zone, else the device's, else London. */
+export function appDayZone() {
+  return savedZone || deviceZoneOrNull() || APP_DAY_TIME_ZONE;
+}
 
 const formats = new Map();
 function formatFor(timeZone) {
@@ -50,11 +77,12 @@ export function addAppDays(day, n) {
 }
 
 /**
- * The app's day ("2026-12-07") an instant belongs to: the zone's calendar date, the day before when its clock reads
+ * The app's day ("2026-12-07") an instant belongs to, on the person's own clock (appDayZone()) unless a zone is given:
+ * the zone's calendar date, the day before when its clock reads
  * earlier than APP_DAY_ROLLOVER_HOUR. Takes a Date, a time in milliseconds or an ISO string (one with no zone ending is
  * read as the runtime reads it: pass database timestamps through parseDbTimestamp first). Null for a time that isn't one.
  */
-export function getAppDay(instant = new Date(), timeZone = APP_DAY_TIME_ZONE) {
+export function getAppDay(instant = new Date(), timeZone = appDayZone()) {
   const at = asInstant(instant);
   if (Number.isNaN(at.getTime())) return null;
   const parts = {};
@@ -64,11 +92,11 @@ export function getAppDay(instant = new Date(), timeZone = APP_DAY_TIME_ZONE) {
 }
 
 /**
- * The hour (0 to 23) on the app day's own clock (APP_DAY_TIME_ZONE unless a zone is given): the clock the date on Home
+ * The hour (0 to 23) on the app day's own clock (the person's zone, appDayZone(), unless one is given): the clock the date on Home
  * comes from, so the greeting's part of the day and the date always agree (NEXT.md 9 Dec 07:22, note C6: Marcus in
  * Chicago at 23:16 on Tuesday read "Wednesday … Good evening"). Null for a time that isn't one.
  */
-export function appDayHour(instant = new Date(), timeZone = APP_DAY_TIME_ZONE) {
+export function appDayHour(instant = new Date(), timeZone = appDayZone()) {
   const at = asInstant(instant);
   if (Number.isNaN(at.getTime())) return null;
   const parts = {};

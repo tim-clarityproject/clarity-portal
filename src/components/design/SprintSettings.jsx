@@ -63,7 +63,7 @@ export function SprintLengthChoice({ sprint, onChange, label = 'How long is this
 export function SprintStartChoice({ sprint, onChange, label = 'When does it start?', earliest = null }) {
   const [open, setOpen] = useState(false);
   const anotherRef = useRef(null);
-  const today = getAppDay(); // the app's day (04:00 to 03:59 London), as the sprint's weeks and Week 1 are read
+  const today = getAppDay(); // the app's day (04:00 to 03:59 on the person's own clock), as the sprint's weeks and Week 1 are read
   const monday = nextMondayKey(today);
   // `earliest`: the first day it may start, when that is after today (the
   // last sprint finished today, so today is still its day).

@@ -116,8 +116,11 @@ begin
     update public.todos set planned_week = 3, move_on = date '2026-10-23' where id = todo1;
     f := f || pg_temp.t_eq('3b a move is recorded with the day given', pg_temp.t_n(format('select moved_on || '' '' || from_week || '' '' || to_week from public.todo_moves where todo_id = %L', todo1)), '2026-10-23 1 3');
     update public.todos set planned_week = 2 where id = todo2;
-    -- After 137 a move without a day is on the app's day (04:00 to 03:59 London, for everyone), not the person's zone.
-    if to_regprocedure('public.app_day(timestamptz, text)') is not null then
+    -- After 163 a move without a day is on the person's own app day (04:00 to 03:59 on their saved zone); between 137
+    -- and 163 it was London's app day for everyone.
+    if to_regprocedure('public.person_zone(uuid)') is not null then
+      f := f || pg_temp.t_eq('3c a move without a day uses the person''s own app day (163)', pg_temp.t_n(format('select moved_on = public.app_day(now(), ''Pacific/Auckland'') from public.todo_moves where todo_id = %L', todo2)), 'true');
+    elsif to_regprocedure('public.app_day(timestamptz, text)') is not null then
       f := f || pg_temp.t_eq('3c a move without a day uses the app''s day (137)', pg_temp.t_n(format('select moved_on = public.app_day(now()) from public.todo_moves where todo_id = %L', todo2)), 'true');
     else
       f := f || pg_temp.t_eq('3c a move without a day uses the person''s own time zone', pg_temp.t_n(format('select moved_on = (now() at time zone ''Pacific/Auckland'')::date from public.todo_moves where todo_id = %L', todo2)), 'true');
