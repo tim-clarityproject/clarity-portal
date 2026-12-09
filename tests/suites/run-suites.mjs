@@ -562,6 +562,13 @@ const SUITES = [
   { name: 'c30-alerts', file: 'tests/coach/c30-alerts.mjs', runs: [
     { tag: 'c01-1280', env: { PERSONA: 'c01', SIZES: '1280' } }, { tag: 'c01-390', env: { PERSONA: 'c01', SIZES: '390' } },
     { tag: 'c04-1280', env: { PERSONA: 'c04', SIZES: '1280' } }, { tag: 'c04-390', env: { PERSONA: 'c04', SIZES: '390' } }] },
+  // Cycle 30 (walks; working rule 13): the second people's run-throughs of cycle 29's "partly" items: the one-box Where?
+  // as c02 (the associate) and c04 (Chicago), with Edit the call; FP1 and FP2 as Sasha Quill, the second partner; B328 as
+  // c02 and c04; B327 (a lead won, the client's line) as c01 and c04; B329 (Friday's review, nothing done) as c02 and c04;
+  // and B324's poll side (c01 to p13 Marcus in Chicago, c04 to p08 Tamsin in Sydney). Each screen recorded.
+  { name: 'walk-c30', file: 'tests/personas/walk-c30.mjs', runs: [
+    { tag: '1280-a', env: { SIZES: '1280', PARTS: 'where,partner' } }, { tag: '1280-b', env: { SIZES: '1280', PARTS: 'words,poll' } },
+    { tag: '390-a', env: { SIZES: '390', PARTS: 'where,partner' } }, { tag: '390-b', env: { SIZES: '390', PARTS: 'words,poll' } }] },
 ];
 
 if (flag('list')) {
