@@ -52,6 +52,8 @@ export const COACH_TODAY = Object.freeze({
   // The offer for now as Today's main button (Tim's walk, item 23), in the coach's own voice, as client Home's.
   offerButtons: { plan: 'Plan my day', close: 'Close my day', review: 'Start my weekly review', energy: 'Rate my energy' },
   offerNotNow: 'Not now',
+  // B154 (cycle 27): once the day has started, a quiet way back into Plan my day (Sunsama's re-plan).
+  replan: 'Plan my day again',
   weekEdit: 'Edit',
 });
 

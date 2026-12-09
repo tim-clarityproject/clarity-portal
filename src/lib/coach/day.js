@@ -963,6 +963,23 @@ export function todayOffer({ now, todayKey, day = null, week = null, settings = 
   return null;
 }
 
+/**
+ * B154 (cycle 27; NEXT.md 9 Dec 16:22, Sunsama lets you re-plan): "Plan my day again" is offered on Today once the
+ * day has started (Start my day pressed) and until the day is closed, whatever the hour, never beside Plan my day itself.
+ */
+export function replanOffered({ day = null, offer = null } = {}) {
+  return Boolean(day?.planned_at) && !day?.closed_at && offer !== 'plan';
+}
+
+/**
+ * B154: planning again keeps today's picks. The to-dos already on today that didn't carry over from an earlier day
+ * (picked from the days ahead, or added for today), open, in the day's own order: Pick today's to-dos lists them first,
+ * ticked, and unticking one moves it to tomorrow, as What carried over does (planChanges' `keep`).
+ */
+export function todaysPicks(todos = [], todayKey) {
+  return todayTodos(todos, todayKey).work.filter((t) => !t.done_at && !carriedWords(t, todayKey));
+}
+
 // ---------------------------------------------------------------- cover, as the cover coach sees it
 
 const COVER_WORDS = { waiting: 'Waiting for the client to agree', before: 'Agreed', on: 'Covering now' };

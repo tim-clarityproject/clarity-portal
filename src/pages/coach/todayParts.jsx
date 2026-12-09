@@ -10,7 +10,7 @@ import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coac
 import {
   callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, tomorrowGlance, dayClosedLine, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
-  whenWords, leadCalls, reviewAsksEnergy, onceEach,
+  whenWords, leadCalls, reviewAsksEnergy, onceEach, todaysPicks,
 } from '../../lib/coach/day';
 import { OutgoingPanel, useFinance } from './financeParts';
 import { CashWarningLine, CloseGapPanel } from './closeGap';
@@ -454,6 +454,11 @@ export function PlanPanel({ open, onClose }) {
   const today = useMemo(() => todayTodos(todos, todayKey), [todos, todayKey]);
   const carried = useMemo(() => [...today.work, ...today.afterWork].filter((t) => carriedWords(t, todayKey)), [today, todayKey]);
   const upcoming = useMemo(() => upcomingGroups(todos, todayKey).flatMap((g) => g.items), [todos, todayKey]);
+  // B154: planning again (the day started) lists today's own picks first, ticked; unticking moves one to tomorrow.
+  // Read as the panel opens, so a to-do added for today inside it doesn't jump into this list mid-plan.
+  const [picksAtOpen, setPicksAtOpen] = useState([]);
+  useEffect(() => { if (open) setPicksAtOpen(rows.day?.planned_at ? todaysPicks(todos, todayKey).map((t) => t.id) : []); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kept = useMemo(() => picksAtOpen.map((id) => todos.find((t) => t.id === id)).filter((t) => t && !t.done_at), [picksAtOpen, todos]);
   const plan = useMemo(() => planChanges({ todos, keep, picked, times, todayKey }), [todos, keep, picked, times, todayKey]);
   const load = dayLoad({ sessions, todos: plan.todos, settings, dayKey: todayKey });
   const line = dayLine({ sessions, todos: plan.todos.filter((t) => !t.after_work), dayKey: todayKey });
@@ -496,9 +501,18 @@ export function PlanPanel({ open, onClose }) {
     },
     {
       title: 'Pick today’s to-dos',
-      nudge: upcoming.length ? null : 'Nothing is planned for the days ahead.',
+      nudge: upcoming.length || kept.length ? null : 'Nothing is planned for the days ahead.',
       body: (
         <>
+          {kept.length > 0 && <h4 className="cc-today-h">Already on today</h4>}
+          {kept.length > 0 && (
+            <div className="cc-today-list" role="list" aria-label="Already on today">
+              {kept.map((t) => (
+                <PickRow key={t.id} todo={t} facts={[plannedWords(t, todayKey), dueWords(t, todayKey), estimateWords(t.minutes)]} checked={keep[t.id] !== false} label={`Keep “${t.title}” for today`} onChange={(on) => setKeep((k) => ({ ...k, [t.id]: on }))} />
+              ))}
+            </div>
+          )}
+          {kept.length > 0 && upcoming.length > 0 && <h4 className="cc-today-h">From the days ahead</h4>}
           {upcoming.length > 0 && (
             <div className="cc-today-list" role="list" aria-label="Upcoming to-dos">
               {shown.map((t) => (

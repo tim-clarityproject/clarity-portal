@@ -16,6 +16,7 @@ import { dayWords, clean } from './model.js';
 import { sessionRow } from './day.js';
 import { shownInvoiceLine } from '../billing/invoiceLine.js';
 import { emailTitle } from './crm.js';
+import { funderOf } from './agreementWaits.js';
 
 /** Each kind: its name on a result, and the words that find it. */
 export const HISTORY_KINDS = {
@@ -66,10 +67,10 @@ export function clientHistory({
   person = null, zone = 'Europe/London', todayKey, leadHistory = [], leadOf = () => null,
 }) {
   const items = [];
-  const push = (kind, at, title, body, open, key) => {
+  const push = (kind, at, title, body, open, key, label = null) => {
     const day = dayKeyOf(at, zone);
     if (!day) return;
-    items.push({ key: key || `${kind}:${open.id}`, kind, at: String(at), day, title: nameOf(title) || HISTORY_KINDS[kind].label, body: oneLine(body), open });
+    items.push({ key: key || `${kind}:${open.id}`, kind, at: String(at), day, title: nameOf(title) || HISTORY_KINDS[kind].label, body: oneLine(body), open, ...(label ? { label } : {}) });
   };
   const mine = sessions.filter((s) => s.profile_id === profileId);
   for (const s of mine) {
@@ -89,7 +90,9 @@ export function clientHistory({
     const amount = Number(inv.total_minor) || 0;
     const state = inv.voided_at ? 'Voided' : inv.status === 'paid' ? 'Settled' : inv.status === 'sent' ? 'Sent' : inv.status === 'draft' ? 'Draft' : '';
     const lines = (Array.isArray(inv.lines) ? inv.lines : []).map((l) => shownInvoiceLine(l?.description || '')).filter(Boolean);
-    push('invoice', inv.paid_at || inv.sent_at || inv.issued_on || inv.created_at, invoiceName(inv), [state, amount ? moneyWords(amount, inv.currency === 'USD' ? 'USD' : 'GBP') : '', ...lines].filter(Boolean).join(', '), { type: 'invoice', id: inv.id });
+    // B285: an invoice to the organisation that funds them says who it went to ("To Tessaline Partners").
+    const to = inv.funderName ? `To ${inv.funderName}` : '';
+    push('invoice', inv.paid_at || inv.sent_at || inv.issued_on || inv.created_at, invoiceName(inv), [to, state, amount ? moneyWords(amount, inv.currency === 'USD' ? 'USD' : 'GBP') : '', ...lines].filter(Boolean).join(', '), { type: 'invoice', id: inv.id }, null, inv.funderName ? `Invoice to ${inv.funderName}` : null);
   }
   const linked = new Set(emailLinks.filter((l) => l.person_kind === 'client' && l.person_id === profileId).map((l) => l.email_id));
   for (const e of emails.filter((x) => linked.has(x.id) && !x.hidden)) push('email', e.sent_at, emailTitle(e, person) || clean(e.subject) || 'No subject', [e.direction === 'in' ? `From ${person?.name || 'them'}` : `To ${person?.name || 'them'}`, e.snippet].filter(Boolean).join(', '), { type: 'email', id: e.id });
@@ -99,6 +102,57 @@ export function clientHistory({
     push('lead', r.at, r.title, [r.tag, ...(r.lines || [])].filter(Boolean).join(' '), r.emailId ? { type: 'email', id: r.emailId } : { type: 'lead', id: leadOf(r.id) }, `lead:${r.id}`);
   }
   return items.sort((x, y) => momentOf(y) - momentOf(x));
+}
+
+/**
+ * The invoices a client's history searches (B285, cycle 27; NEXT.md 9 Dec 16:22, HubSpot shows a contact's company's
+ * invoices on the contact): the client's own (theirs, or under one of their agreements), and the invoices addressed to
+ * the organisation that funds their coaching (an engagement of theirs linked to it, or funded by its name), unless an
+ * invoice is plainly another client's (it names another person, another client's engagement or another client's
+ * agreement). An organisation's invoice carries `funderName`, so its result reads "To Tessaline Partners". Voided ones
+ * stay, as the client's own do. Pure: only the rows handed in.
+ * @returns {object[]}
+ */
+export function historyInvoices({ profileId, invoices = [], agreements = [], engagements = [], organisations = [] }) {
+  if (!profileId) return [];
+  const mineEng = new Set((engagements || []).filter((e) => e && e.profile_id === profileId).map((e) => e.id));
+  const mineAg = new Set((agreements || []).filter((a) => a && a.profile_id === profileId).map((a) => a.id));
+  const funders = new Map();
+  for (const e of engagements || []) {
+    if (!e || e.profile_id !== profileId) continue;
+    const org = funderOf(e, organisations);
+    if (org) funders.set(org.id, org);
+  }
+  const agreementOf = new Map((agreements || []).filter(Boolean).map((a) => [a.id, a]));
+  const out = [];
+  for (const i of invoices || []) {
+    if (!i) continue;
+    if (i.profile_id === profileId || (i.agreement_id && mineAg.has(i.agreement_id))) { out.push(i); continue; }
+    const org = i.organisation_id ? funders.get(i.organisation_id) : null;
+    if (!org || (i.settles_to && i.settles_to !== 'organisation')) continue;
+    if (i.profile_id) continue; // another person's own
+    if (i.engagement_id && !mineEng.has(i.engagement_id)) continue; // another client's engagement
+    const ag = i.agreement_id ? agreementOf.get(i.agreement_id) : null;
+    if (i.agreement_id && ag?.profile_id && ag.profile_id !== profileId) continue; // another client's agreement
+    out.push({ ...i, funderName: clean(org.name) });
+  }
+  return out;
+}
+
+/**
+ * The line under "Nothing in Ellis' history matches …" (B285): two kinds of thing to try, never the kind just searched
+ * ("invoice" after "invoice" found nothing suggests summary and note instead).
+ */
+const HINT_KINDS = ['invoice', 'summary', 'note', 'agreement'];
+export function emptyHistoryHint(typed) {
+  const words = searchWords(typed);
+  const asked = (kind) => {
+    const key = kind === 'note' ? 'note' : kind;
+    const its = HISTORY_KINDS[key]?.words || [kind];
+    return words.some((w) => w.length >= 3 && its.some((k) => k.startsWith(w) || w.startsWith(k)));
+  };
+  const two = HINT_KINDS.filter((k) => !asked(k)).slice(0, 2);
+  return `Try a word you wrote, or a kind of thing such as ${two[0]} or ${two[1]}.`;
 }
 
 /**
@@ -144,7 +198,7 @@ export function searchHistory(items, q, { todayKey } = {}) {
     const inBody = words.find((w) => fold(item.body).includes(w));
     out.push({
       ...item,
-      kindLine: `${kind.label}, ${dayWords(item.day, todayKey)}`,
+      kindLine: `${item.label || kind.label}, ${dayWords(item.day, todayKey)}`,
       titleParts: parts(item.title, words),
       // A lead's history line is its words (as the old timeline drew them), so it shows them whatever matched.
       snippet: !inTitle && inBody && item.kind !== 'note' ? parts(around(item.body, inBody), words) : item.kind === 'lead' && item.body ? parts(nameOf(item.body, 140), words) : null,
@@ -207,5 +261,5 @@ export function historyByMeaning(items, found, { vectors, queryVector, todayKey,
     .filter((x) => x.c >= min)
     .sort((a, b) => b.c - a.c)
     .slice(0, 20)
-    .map(({ i }) => ({ ...i, kindLine: `${HISTORY_KINDS[i.kind].label}, ${dayWords(i.day, todayKey)}`, titleParts: [{ text: i.title, hit: false }], snippet: null }));
+    .map(({ i }) => ({ ...i, kindLine: `${i.label || HISTORY_KINDS[i.kind].label}, ${dayWords(i.day, todayKey)}`, titleParts: [{ text: i.title, hit: false }], snippet: null }));
 }

@@ -7,7 +7,7 @@ import { COACH_TODAY, openSessionWords } from '../../content/pageLines/coach';
 import { birthdaysOn, firstName, possessive } from '../../lib/coach/model';
 import { loadCoach, rowsOf } from '../../lib/coach/store';
 import {
-  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, todayOffer, todayTodos,
+  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, replanOffered, todayOffer, todayTodos,
 } from '../../lib/coach/day';
 import { usePressure } from '../../lib/coach/dayData';
 import { clockChangeLines, coachZoneOf } from '../../lib/coach/calendar';
@@ -187,6 +187,8 @@ export default function Today() {
   // beside it. With a session, the offer is a quiet link beside the button.
   const offerWords = offer ? COACH_TODAY.offerButtons[offer] || OFFERS[offer].title : null;
   const notNow = offer ? <MoreLink bare className="cc-today-notnow" onClick={() => putOff(offer)}>{COACH_TODAY.offerNotNow}</MoreLink> : null;
+  // B154: once the day has started, a quiet "Plan my day again" opens Plan my day at its first step, today's picks kept.
+  const replan = replanOffered({ day, offer }) ? <MoreLink className="cc-today-offerlink cc-today-replan" onClick={() => setPanel('plan')}>{COACH_TODAY.replan}</MoreLink> : null;
   const action = nextCall && nextWords ? (
     <span className="cc-today-act">
       <Button variant="primary" onClick={() => openCall(nextCall, nextWords)}>
@@ -194,13 +196,15 @@ export default function Today() {
       </Button>
       {offer && <MoreLink className="cc-today-offerlink" onClick={() => setPanel(offer)}>{offerWords}</MoreLink>}
       {notNow}
+      {replan}
     </span>
   ) : offer ? (
     <span className="cc-today-act">
       <Button variant="primary" onClick={() => setPanel(offer)}>{offerWords}</Button>
       {notNow}
+      {replan}
     </span>
-  ) : null;
+  ) : replan ? <span className="cc-today-act">{replan}</span> : null;
 
   const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} />;
   // Today's sessions first (follow-up 17, item 4; Tim, 7 Dec 2026), Google Calendar's day list: the time on the coach's

@@ -407,6 +407,9 @@ const SUITES = [
   { name: 'team-check', file: 'tests/phase8/team-check.mjs', runs: [{ tag: '1440', env: { SIZES: '1440' } }, { tag: '400', env: { SIZES: '400' } }] },
   // Hotfix 3 (147) and its 9 Dec 02:22 §3 addition (cycle 23): Which client was it?, "Matched to Dan by you" with Undo,
   // and Change from the session page.
+  // Cycle 27 (client; NEXT.md 9 Dec 16:22): B154 Plan my day again, B283 pinned notes, B284 a note found lands in view,
+  // B285 the funder's invoices and the hint, B289 Leads' duplicate hint; two test coaches, each at 1280 and 390.
+  { name: 'c27-client', file: 'tests/coach/c27-client.mjs', runs: [{ tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
   { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // B188 (cycle 23, fixl; 154): a poll's own page in the visitor's own zone, the confirmed page with the zone choice.
   { name: 'poll-zone', file: 'tests/coach/poll-zone.mjs', runs: [{ tag: '390+1280', env: { SIZES: '390,1280' } }] },

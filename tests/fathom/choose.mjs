@@ -36,7 +36,7 @@ const COACH = `(select c.id from public.coaches c join auth.users u on u.id = c.
 const ids = {
   dan: 'fa7e3000-0000-4000-8000-000000000001', eddy: 'fa7e3000-0000-4000-8000-000000000002', sam1: 'fa7e3000-0000-4000-8000-000000000003',
   sam2: 'fa7e3000-0000-4000-8000-000000000004', eng: 'fa7e3000-0000-4000-8000-000000000005', item: 'fa7e3000-0000-4000-8000-000000000006',
-  ses: 'fa7e3000-0000-4000-8000-000000000007',
+  ses: 'fa7e3000-0000-4000-8000-000000000007', call: 'fa7e3000-0000-4000-8000-000000000008',
 };
 const HOUR = 3600 * 1000;
 const base = Date.parse(new Date().toISOString().slice(0, 13) + ':00:00Z') - 2 * 24 * HOUR; // two days ago, on the hour
@@ -50,7 +50,7 @@ const cleanup = () => exec(`
   delete from public.fathom_recordings where webhook_id like 'msg_hf3_%';
   delete from public.coach_session_actions where session_id in (select id from public.coach_sessions where profile_id in (select id from public.client_profiles where email like '%-hf3@example.invalid'));
   delete from public.coach_sessions where profile_id in (select id from public.client_profiles where email like '%-hf3@example.invalid');
-  delete from public.coach_cal_items where id = '${ids.item}';
+  delete from public.coach_cal_items where id in ('${ids.item}', '${ids.call}');
   delete from public.engagements where id = '${ids.eng}';
   delete from public.client_profiles where email like '%-hf3@example.invalid';`);
 
@@ -126,6 +126,11 @@ try {
   check('5 the panel asks "Which client was it?"', /Which client was it\?/i.test(samWords), samWords.slice(0, 120));
   const sugs = await panel(page).locator('.cc-fathom-suggestion').allInnerTexts();
   check('5 both Sams suggested, named in the title', sugs.some((t) => t.includes('Sam Okoro') && t.includes('named in the title')) && sugs.some((t) => t.includes('Sam Pell')), sugs.join(' | '));
+  // 5b (cycle 27, NEXT.md 9 Dec 15:22 item 2): with Alex's practice seeded, its real Sam (Sam Carter) is a suggestion too,
+  // never the match. The hotfix's "matched by itself" was the calendar (the practice's own client call within an hour of
+  // the recording, 147's step b), never the name; the window above is cleared for that reason, and the link has its case below.
+  const practiceSam = (await sql(`select count(*)::int n from public.client_profiles where coach_id = ${COACH} and name = 'Sam Carter' and merged_into is null`))?.[0]?.n === 1;
+  if (practiceSam) check('5b the practice\'s Sam Carter is suggested, not matched', sugs.some((t) => t.includes('Sam Carter')), sugs.join(' | '));
   check('5 a search of every client and lead, and the last line', (await panel(page).getByRole('searchbox').count()) === 1 && /Someone new[\s\S]*It wasn’t a client call\s*$/.test(samWords.trim()), samWords.slice(-160));
   await shot(page, '02-two-sams');
   check('5 neither picked', (await recOf('Sam & Alex - Week 2')).status === 'waiting');
@@ -243,6 +248,13 @@ try {
   const r7 = await until(() => recOf('Dan & Alex - High-Performance Call 6'), (r) => r.name === 'Sam Okoro');
   const oldHeld = await sql(`select count(*)::int n from public.coach_sessions where id = '${r2.session_id}'`);
   check('Edit: moved to Sam Okoro, and Dan\'s held session is gone', r7.name === 'Sam Okoro' && r7.matched_by === 'coach' && oldHeld?.[0]?.n === 0, JSON.stringify({ r7, oldHeld }));
+
+  // 5b. The link that made case 5 match by itself on the seeded practice: a client call in the calendar within an hour.
+  // Its own client (Dan here) is matched by the calendar, whoever the title names; with no such call it waits (case 5).
+  await exec(`insert into public.coach_cal_items (id, coach_id, kind, title, starts_at, ends_at, time_zone, profile_id) values ('${ids.call}', ${COACH}, 'client_call', 'Dan Merrow', '${T(37)}', '${T(38)}', 'Europe/London', '${ids.dan}');`);
+  const d8 = await deliver({ title: 'Sam & Alex - Week 3', startsAt: T(36), invitees: [] });
+  const r8 = await recOf('Sam & Alex - Week 3');
+  check('5b a client call an hour away is a real link: matched by the calendar to its client, never by the name', d8.body.status === 'attached' && r8.matched_by === 'calendar' && r8.name === 'Dan Merrow', JSON.stringify({ ...d8.body, ...r8 }));
 
   check('no page error', errors.length === 0, errors.join(' | '));
   await ctx.close();

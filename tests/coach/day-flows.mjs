@@ -225,7 +225,8 @@ export async function runDay({ browser, report, parts }) {
       const text = await words(page);
       pass(`${tag}: Start my day says “Your day is planned”${again}`, (await toast(page)) === 'Your day is planned', await toast(page));
       pass(`${tag}: the two picked are in today’s list, the one sent on has gone, the one kept stays${again}`, /Call Priya about the keynote/.test(text) && /Pull Sam’s progress for the review/.test(text) && !/Draft the Northfield workshop outline/.test(text) && /Check in with Tom Hale on the decision/.test(text));
-      pass(`${tag}: the offer has gone${again}`, !/Plan my day/.test(text));
+      // B154 (cycle 27): the offer goes, and the quiet way back into it, "Plan my day again", takes its place.
+      pass(`${tag}: the offer has gone, Plan my day again in its place${again}`, !/Plan my day(?! again)/.test(text) && /Plan my day again/.test(text));
       const [t3, t4, t13, t10, d] = [await todo(DAY.t3), await todo(DAY.t4), await todo(DAY.t13), await todo(DAY.t10), await dayRow()];
       pass(`${tag}: the carried-over one unticked is planned for tomorrow, the kept one is still today’s${again}`, t3?.planned_on === TOMORROW && t10?.planned_on <= TODAY && !t10?.done_at, `${t3?.planned_on} ${t10?.planned_on}`);
       pass(`${tag}: the two upcoming ones are planned for today, one at the time given${again}`, t4?.planned_on === TODAY && t13?.planned_on === TODAY && String(t13?.planned_time || '').startsWith(chosenTime), `${t4?.planned_on} ${t13?.planned_on} ${t13?.planned_time}`);

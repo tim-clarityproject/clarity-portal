@@ -157,3 +157,6 @@
 .ui-root .cc-lead-next:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
 .ui-root .cc-lead-next--empty, .ui-root .cc-lead-next--empty * { color: var(--text-2); }
 @media (hover: hover) { .ui-root .cc-lead-next:hover .ds-row-name, .ui-root .cc-lead-next:hover .ds-li-name { text-decoration: underline; text-decoration-color: var(--field-line); } }
+
+/* B289 (cycle 27): "Amelia Hart is already a lead. Open Amelia" heads Quick add's links on a line of its own. */
+.ui-root .ds-qa-more .cc-lead-already { flex-basis: 100%; margin: 0; }
