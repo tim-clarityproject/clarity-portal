@@ -181,6 +181,10 @@ try {
   check('4 Add client comes filled with Fathom\'s name and email', nameBox === 'Nadia Ferro' && emailBox === 'nadia-hf3@example.invalid', `${nameBox} / ${emailBox}`);
   await shot(page, '07-someone-new');
   await addPanel.getByRole('button', { name: 'Add client' }).click();
+  // On next, Add client is a two-step set-up (follow-up 17): its second step finishes with Done.
+  await page.waitForTimeout(1200);
+  const doneButton = panel(page).getByRole('button', { name: 'Done', exact: true });
+  if (await doneButton.count()) await doneButton.first().click();
   await page.waitForURL(/\/coach\/sessions\//, { timeout: 12000 }).catch(() => {});
   await page.waitForTimeout(1200);
   const r4 = await until(() => recOf('Intro call'), (r) => r.status === 'attached');
