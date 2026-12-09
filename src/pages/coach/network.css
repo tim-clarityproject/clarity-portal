@@ -153,3 +153,7 @@
 .ui-root .cc-net-kind { margin: var(--space-px22) 0 0; }
 .ui-root .cc-net-kind + .cc-net-ctl { margin-top: var(--space-px14); }
 .ui-root .cc-net-kind-tag { display: block; margin-top: var(--space-px2); font-size: var(--fs-note); font-weight: var(--fw-regular); color: var(--text-2); }
+
+/* Cycle 8 (14:22 §3): Organisation picked in place in the table; the cell's own heading names it, so the pick's label is
+   for screen readers only (as the calendar's filter label). */
+.ui-root .cc-net-table .cc-org-cell .ds-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

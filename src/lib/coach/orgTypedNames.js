@@ -36,4 +36,5 @@ export function typedMatches(names = [], query = '', limit = 3) {
 }
 
 /** A typed name's row in the pick: "Add ‘Harbour Rowing’", with who typed it. */
-export const typedAddWords = (n) => ({ label: `Add ‘${n.name}’`, sub: n.count === 1 ? 'Typed once, not an organisation yet' : `Typed ${n.count} times, not an organisation yet` });
+// No count: a searched table only knows the rows it shows, so a number could be wrong.
+export const typedAddWords = (n) => ({ label: `Add ‘${n.name}’`, sub: 'Typed before, not an organisation yet' });

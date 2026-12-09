@@ -540,6 +540,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
               // section's box waits behind its "Add a Strategy" too, as Todoist's add task under each section; one
               // section alone keeps its box open, as it is the screen's only question.
               boxWaits={sections.length > 1}
+              addName={o && sections.length > 1 ? `Add a Strategy for ${o.name.trim()}` : undefined}
               onAdd={(name) => addStrategy(o?.id || null, name)}
               onOpen={(item) => setOpened({ kind: 'strategy', id: item.id, objectiveId: o?.id || null })}
               onMove={(from, to) => set((d) => ({ strategies: reorderWithin(d.strategies, mine.map((x) => x.id), from, to) }))}

@@ -266,10 +266,10 @@ try {
       // "Add a Strategy" row (Todoist's add task per section), which opens the box. The Objective's name is 16px.
       const firstSec = page.locator('.plan-strategy-section').first();
       check(`${tag} c8 strategies: every section waits behind "Add a Strategy", no empty box open`, await page.locator('.plan-strategy-section .ds-lrow--new').count() === 0
-        && await page.locator('.plan-strategy-section').getByRole('button', { name: 'Add a Strategy', exact: true }).count() === names.length);
+        && await page.locator('.plan-strategy-section').getByRole('button', { name: /^Add a Strategy( for |$)/ }).count() === names.length);
       const headSize = await page.locator('.plan-strategy-head').first().evaluate((el) => getComputedStyle(el).fontSize);
       check(`${tag} c8 strategies: the Objective's name over its section is 16px`, headSize === '16px', headSize);
-      await firstSec.getByRole('button', { name: 'Add a Strategy', exact: true }).click();
+      await firstSec.getByRole('button', { name: /^Add a Strategy( for |$)/ }).click();
       await page.waitForTimeout(150);
       check(`${tag} c8 strategies: "Add a Strategy" opens that section's box with the cursor in it`, await firstSec.locator('.ds-lrow--new input:focus, .ds-lrow--new textarea:focus').count() === 1);
       await t.click();
@@ -292,7 +292,7 @@ try {
       await shot(page, `${tag}-strategies-1-added`);
       await designOf(page, tag, 'a Strategies step');
       // a row added in another section is filed under that objective
-      await page.locator('.plan-strategy-section').nth(2).getByRole('button', { name: 'Add a Strategy', exact: true }).click();
+      await page.locator('.plan-strategy-section').nth(2).getByRole('button', { name: /^Add a Strategy( for |$)/ }).click();
       const third = page.locator('.plan-strategy-section').nth(2).locator('[id^=plan-strategy-new-]');
       await third.click();
       await page.keyboard.type('Keep every one-to-one in the diary');
@@ -618,7 +618,7 @@ try {
       await next(page); await page.waitForTimeout(400);
       check(`${tag} cycle6: Next says a Strategy is needed for it`, /Add a Strategy for your first step to carry on\./.test(await page.locator('.ds-guide').innerText()));
       check(`${tag} cycle6: the line names the Objective it's for`, /Your first step serves a Strategy for “Late deliveries a month”/.test(await page.locator('.ds-guide').innerText()));
-      await page.locator('.ds-guide-tool').getByRole('button', { name: 'Add a Strategy', exact: true }).click();
+      await page.locator('.ds-guide-tool').getByRole('button', { name: /^Add a Strategy( for |$)/ }).click();
       await page.locator('.ds-guide-tool textarea, .ds-guide-tool input[type=text]').last().fill('Fix the root cause of every late load');
       await page.locator('.ds-guide-tool').getByRole('button', { name: /^Add (my|a) Strategy$/ }).last().click();
       await page.waitForTimeout(400);

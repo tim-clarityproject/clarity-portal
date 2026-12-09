@@ -253,6 +253,9 @@ const SUITES = [
   // words, its title and every value edited in place, one action shape, the stage in one tap, Add lead's Who?, a booked
   // call's next step, and the client's page edited in place, at 1280 and 390.
   { name: 'c7-lead-edit', file: 'tests/coach/c7-lead-edit.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 8 (coachb; 148): Who?'s new person is a contact, Undo of a lead's deletion keeps its to-dos' link, Organisation
+  // picked in Contacts with typed names offered once, New agreement keeps a lead a lead until the signing.
+  { name: 'c8-coachb', file: 'tests/coach/c8-coachb.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 7, h4: B124 (140's price on booking), B125, B121, B122, B120, C6-2 and B136 (the owner's signed copy, STANDIN_SENT).
   { name: 'c7-h4-booking-money', file: 'tests/coach/c7-h4-booking-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390', PARTS: 'E,C,R' } }] },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every

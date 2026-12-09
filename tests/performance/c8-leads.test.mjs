@@ -87,7 +87,8 @@ test('a lead\'s deletion: Undo puts back the lead, its timeline, its to-dos\' li
   assert.deepEqual(plan.runs.map(([, r]) => r.id), ['R1']);
   assert.deepEqual(plan.bookings, ['B1']);
   const parts = read('src/pages/coach/leadParts.jsx');
-  assert.match(parts, /const plan = leadDeletePlan\(lead, \(t\) => rowsOf\(here, t\)\)/);
+  assert.match(parts, /const plan = leadDeletePlan\(lead, rowsFor\);/);
+  assert.match(parts, /supabase\.from\(t\)\.select\('\*'\)\.eq\('lead_id', lead\.id\)/, 'what the device has not read yet is read from the database');
   assert.match(parts, /await saveRows\(userId, plan\.restore\)/);
   assert.match(parts, /supabase\.rpc\('coach_lead_relink', \{ p_lead: lead\.id, p_bookings: plan\.bookings \}\)/);
 });
@@ -103,8 +104,7 @@ test('names typed before organisations were records: once each, never a record\'
   const names = typedOrgNames(rows, organisations);
   assert.deepEqual(names, [{ name: 'Harbour Rowing', count: 2 }, { name: 'Calder Wolfe Racing', count: 1 }]);
   assert.deepEqual(typedMatches(names, 'harb').map((n) => n.name), ['Harbour Rowing']);
-  assert.deepEqual(typedAddWords(names[0]), { label: 'Add ‘Harbour Rowing’', sub: 'Typed 2 times, not an organisation yet' });
-  assert.equal(typedAddWords(names[1]).sub, 'Typed once, not an organisation yet');
+  assert.deepEqual(typedAddWords(names[0]), { label: 'Add ‘Harbour Rowing’', sub: 'Typed before, not an organisation yet' });
 });
 
 test('the pick offers typed names as "Add ‘…’" and makes the record only when picked; Contacts and Edit details use it', () => {
@@ -128,4 +128,5 @@ test('B53: on a device that doesn\'t know the role, the opening asks 148\'s coac
   const mig = read('supabase/migrations/148_opening_round_and_lead_signs.sql');
   assert.match(mig, /create or replace function public\.coach_opening\(/);
   assert.match(mig, /security invoker/);
+  assert.match(read('src/lib/readShare.js'), /'session_notices_ready', 'coach_opening'\]\);/, 'a read-only function: the opening looks sent beside it are never asked twice');
 });

@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { leadStagesStart, leadUnsettle } from '../../lib/coach/crmData';
 import { fieldFromTyped, fieldValue } from '../../lib/coach/model';
 import {
-  alreadyRan, automationsSaid, claimed, stagesInOrder, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, CONTACT_ADDED, leadDeletePlan, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
+  alreadyRan, automationsSaid, claimed, stagesInOrder, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, CONTACT_ADDED, leadDeletePlan, LEAD_GOES_WITH, LEAD_LINKED, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
   isRefusal, NEEDS_AMOUNT, newLead, openLeads, referrerOf, runAutomations, stageEvent, stageMove, stageOf, startStages, warmPlan, withFirstStage, withNextStep, wonEvent, wonPlan,
 } from '../../lib/coach/crm';
 import { networkPageOf, removeNetworkPerson, saveNetworkPerson } from '../../lib/coach/networkData';
@@ -173,7 +173,17 @@ export function useLeadActions() {
     if (busy.current) return false;
     busy.current = true;
     const here = coachState(userId);
-    const plan = leadDeletePlan(lead, (t) => rowsOf(here, t));
+    // The device may not hold everything yet (the timeline and older to-dos are read later): what the database has
+    // pointing at the lead is read too, so Undo has every row to put back.
+    const fromDb = new Map();
+    await Promise.all([...LEAD_GOES_WITH, ...LEAD_LINKED, 'coach_bookings'].map((t) => Promise.resolve(supabase.from(t).select('*').eq('lead_id', lead.id))
+      .then(({ data }) => { if (Array.isArray(data)) fromDb.set(t, data); }, () => {})));
+    const rowsFor = (t) => {
+      const mine = rowsOf(here, t);
+      const extra = (fromDb.get(t) || []).filter((r) => !mine.some((m) => m.id === r.id));
+      return [...mine, ...extra];
+    };
+    const plan = leadDeletePlan(lead, rowsFor);
     try {
       await removeRow(userId, 'coach_leads', lead.id);
       forgetRows(userId, plan.forget.map(([t, r]) => [t, keyOf(t, r)]));

@@ -27,6 +27,7 @@ test('Build your plan: each section waits behind "Add a Strategy" when there is 
   assert.match(list, /addLabel="Add a Strategy"/);
   assert.match(list, /\baddOpens\b/);
   assert.match(list, /boxWaits=\{sections\.length > 1\}/);
+  assert.match(list, /addName=\{o && sections\.length > 1 \? `Add a Strategy for \$\{o\.name\.trim\(\)\}` : undefined\}/, 'each add says whose section it is (design check duplicate)');
 });
 
 test('The Objective\'s name over its section is 16px in the text colour, not the small grey label', () => {

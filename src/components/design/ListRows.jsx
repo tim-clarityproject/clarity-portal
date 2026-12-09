@@ -32,6 +32,7 @@ export { moved } from '../../lib/moveInList.js';
 //              still shows its box. The box stays while it has focus, so Enter keeps adding.
 //   boxWaits:  with addOpens, an empty list's box waits behind its add too (cycle 8, NEXT.md 8 Dec 14:22 §3: the long
 //              Strategies screen, Todoist's "Add task" under every section), so no section opens with an empty box.
+//   addName:   the add's spoken name where several lists share its words ("Add a Strategy for …"), so each says whose it is.
 export default function ListRows({
   label,
   items = [],
@@ -49,6 +50,7 @@ export default function ListRows({
   inputId,
   addOpens = false,
   boxWaits = false,
+  addName,
   className = '',
 }) {
   const autoId = useId();
@@ -197,7 +199,7 @@ export default function ListRows({
             />
           </div>}
           {(items.length > 0 || (addOpens && boxWaits)) && !(addOpens && boxShown) && (
-            <AddButton className="ds-lrows-add" onMouseDown={(e) => e.preventDefault()} onClick={() => (boxShown ? commit() : openBox())}>{addLabel}</AddButton>
+            <AddButton className="ds-lrows-add" aria-label={addName || undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => (boxShown ? commit() : openBox())}>{addLabel}</AddButton>
           )}
         </>
       ) : maxLine && <p className="ds-hint ds-lrows-max">{maxLine}</p>}
