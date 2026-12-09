@@ -610,7 +610,10 @@ export function searchItems({ items = [], guests = [], coachZone, todayKey }) {
     }
     const day = i.all_day && i.starts_on && !i.repeat_rule ? i.starts_on : wallClock(at, coachZone).date;
     const who = (guestsOf.get(i.id) || []).map((g) => `${g.name || ''} ${g.email || ''}`).join(' ');
-    return { key: `i:${i.id}`, title: i.title, kind: i.all_day ? dayKeyWords(day) : `${dayKeyWords(day)}, ${wallClock(at, coachZone).time}`, also: `${who} ${i.notes || ''} ${i.location || ''}`, to: `/coach/calendar?view=day&day=${day}` };
+    // B263 (cycle 26, B226's year rule): a day outside the coach's current year keeps its year ("Wed 6 Jan 2027, 14:30"),
+    // as the session row beside it says.
+    const dayWords = dayKeyWords(day, { year: Boolean(todayKey), today: todayKey });
+    return { key: `i:${i.id}`, title: i.title, kind: i.all_day ? dayWords : `${dayWords}, ${wallClock(at, coachZone).time}`, also: `${who} ${i.notes || ''} ${i.location || ''}`, to: `/coach/calendar?view=day&day=${day}` };
   });
 }
 

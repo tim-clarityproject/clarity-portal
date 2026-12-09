@@ -37,8 +37,8 @@ import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
 import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { paymentFit, settleRefusal } from '../../src/lib/billing/bankMatch.js';
-import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
-import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
+import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
+import { cleanLines, linesTotal } from '../../src/lib/billing/invoiceLines.js';
 import { daysForChoice, dueDayEmailWords, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
 import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
@@ -65,6 +65,7 @@ import { kindOf } from '../../src/lib/agreements/terms.js';
 import { noteBlocks, orgInvoiceEmail, updatedAgreementEmail } from '../../src/lib/email/agreementEmails.js';
 import { calm, sendAs, standardsFor } from './coach-agreements.js';
 import { portalOrigin } from '../_portalOrigin.js';
+import { keptInvoicePdf } from '../_invoicePdf.js';
 import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 import { SETTLE_UNDO_MS, SETTLE_WAY_VALUES, paidAtFor, settleDayProblem } from '../../src/lib/billing/settleByHand.js';
 import { cleanEditLines, editLinesShape } from '../../src/lib/billing/invoiceLines.js';
@@ -80,7 +81,7 @@ const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
   'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
-  'delete_draft', 'edit_draft', 'lower', 'skip_draft', 'settle_undo'];
+  'delete_draft', 'edit_draft', 'lower', 'skip_draft', 'settle_undo', 'invoice_pdf'];
 /** Cycle 5, 22b: a voided invoice's sessions are invoiced again later, or let go. */
 export const VOID_SESSIONS = ['again', 'let_go'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
@@ -455,6 +456,14 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     },
 
     /** An invoice of the caller's as the database has it now (handed back after New invoice and Send), or null. */
+    /** B266: an invoice's kept PDF for Download, { pdf: base64, fileName }; the coach's own invoices only. */
+    async invoicePdfFile(id) {
+      const inv = await mine('invoices', id);
+      if (!['sent', 'paid', 'void', 'uncollectible'].includes(inv.status)) throw calm(409, 'That invoice isn’t sent yet, so it has no PDF.');
+      const made = await keptInvoicePdf(server, inv);
+      return { pdf: Buffer.from(made.bytes).toString('base64'), fileName: made.fileName };
+    },
+
     async invoiceRow(id) {
       try { return await mine('invoices', id); } catch { return null; }
     },
@@ -699,8 +708,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         // Only an email that went counts as sent (as before): one that didn't leaves the invoice to send again.
         // Emailed only while Stripe holds it open to settle (one finalised and settled or voided since is never sent as
         // due: the functionality tester, 1 Dec).
+        const asSent = { ...inv, stripe_number: number, issued_on: issued, due_on: dueOn, hosted_url: sent.hosted_invoice_url || inv.hosted_url || null, status: 'sent' };
+        // B266: its PDF is made once, here, and kept (coach-files, `pdf_path`): the email carries it, and every Download
+        // (the coach's and the client's) gives the same file. A PDF that can't be made or kept never stops the send.
+        const pdf = await keptInvoicePdf(server, asSent).catch(() => null);
         const emailed = sent.status && sent.status !== 'open' ? 'skipped'
-          : await this._invoiceEmail({ ...inv, stripe_number: number, issued_on: issued, due_on: dueOn, hosted_url: sent.hosted_invoice_url || inv.hosted_url || null, status: 'sent' });
+          : await this._invoiceEmail(asSent, pdf);
         if (emailed === 'failed') {
           await server.from('invoices').update({ hosted_url: sent.hosted_invoice_url || null, issued_on: issued, due_on: dueOn }).eq('id', inv.id).in('status', ['draft', 'sent']);
           const err = new Error('It’s ready in Stripe, but its email didn’t go. Press Send again.');
@@ -743,7 +756,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * "It's for Sam Reid's coaching, purchase order PO-7781." Answers 'sent', 'skipped' (not the live site), 'no_address'
      * (nowhere to send it: still sent in Stripe, and the coach is told) or 'failed'.
      */
-    async _invoiceEmail(inv) {
+    async _invoiceEmail(inv, kept = null) {
       if (!maySend(env) || !canSend(env)) return 'skipped';
       if (!/^https:\/\//.test(String(inv.hosted_url || ''))) return 'failed';
       // Every column, so 104's cc_email (an assistant copied in) comes when it is there.
@@ -754,14 +767,10 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (!to) return 'no_address';
       const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
       const { invoiceEmail, invoiceForWords } = await import('../../src/lib/email/linkEmails.js');
-      const { pdfFrom, businessDetails } = await import('../_agreementPdf.js');
-      const { invoicePdf } = await import('../../src/lib/pdf/docs/invoice.js');
+      // The invoice's kept PDF (B266), the very file every Download gives.
       let files = [];
       try {
-        const made = await pdfFrom(invoicePdf({ number: shownInvoiceNumber(inv), issuedOn: inv.issued_on, dueOn: inv.due_on, termsDays: termsDaysOf(inv),
-          about: inv.kind === 'one_off' ? invoiceWhatFor(inv) : '',
-          orgName: toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || ''), lines: (inv.lines || []).map((l) => pdfLine(l, shownInvoiceLine)),
-          currency: inv.currency || 'GBP', bank: null, timesheet: null, email: to, inPortal: false, business: await businessDetails() }), p?.time_zone || inv.payer_zone || 'Europe/London');
+        const made = kept || await keptInvoicePdf(server, inv);
         files = [{ filename: made.fileName, content: Buffer.from(made.bytes).toString('base64') }];
       } catch { files = []; }
       const outcome = await send(env, {
@@ -1780,7 +1789,7 @@ export default async function handler(req, res, env = process.env) {
   if (noCode) return reply(res, noCode.status, noCode.body);
   // A payment straight to the bank, Mark as uploaded and a price review need no Stripe; everything else does.
   // Mark as settled (127) saves a pending mark and Undo clears it: neither asks Stripe (the server settles it later).
-  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'paid_by_hand', 'settle_undo'].includes(asked.kind);
+  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'paid_by_hand', 'settle_undo', 'invoice_pdf'].includes(asked.kind);
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
   // A live key only on the live site (the Friday pack, part 2): elsewhere refused, plainly, and never used.
   const check = stripeKeyCheck(env);
@@ -1801,6 +1810,8 @@ export default async function handler(req, res, env = process.env) {
     }[asked.kind];
     if (run065) return reply(res, 200, { ok: true, ...(await run065()) });
     if (asked.kind === 'bank_payment') return reply(res, 200, { ok: true, ...(await b.bankPayment(asked)) });
+    // B266: Download the PDF gives the invoice's kept file (made and kept now if what it says has moved on).
+    if (asked.kind === 'invoice_pdf') return reply(res, 200, { ok: true, ...(await b.invoicePdfFile(asked.id)) });
     // New invoice and Send hand back the invoice as it now is, so Finances' list shows it at once (follow-up 14).
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return reply(res, 200, { ok: true, ...made, invoice: await b.invoiceRow(made.id) }); }
     if (asked.kind === 'draft') return reply(res, 200, { ok: true, ...(await b.draft(asked.id)) });

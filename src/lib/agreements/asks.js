@@ -71,6 +71,8 @@ export const ASKS = Object.freeze({
     // Cycle 2, B5: a draft's own page (Stripe Invoicing's draft: Send, Edit, Delete draft).
     delete_draft: { who: 'coach', body: 'invoiceId', answer: 'status' },
     edit_draft: { who: 'coach', body: 'invoiceId, lines ({ from, description } kept, or { description, quantity, unitMinor }), whatFor, currency?, due (or keep), note?', answer: 'id, status, invoice' },
+    // B266 (cycle 26): Download the PDF, the invoice's one kept PDF (api/_invoicePdf.js), as Stripe's invoice gives its own.
+    invoice_pdf: { who: 'coach', body: 'invoiceId', answer: 'pdf (base64), fileName' },
   },
   settle: {
     start: { who: 'client', body: 'versionId', answer: 'clientSecret, invoiceId, amountMinor, currency, publishableKey?, settled?, standIn?' },
@@ -152,6 +154,7 @@ export const STAND_INS = Object.freeze({
     skip_draft: () => ({ status: 'skipped' }),
     delete_draft: () => ({ status: 'deleted' }),
     edit_draft: () => ({ status: 'draft' }),
+    invoice_pdf: () => ({ pdf: STAND_PDF, fileName: 'Invoice.pdf' }),
   },
   settle: {
     start: () => ({ clientSecret: 'stand_in_secret', invoiceId: null, amountMinor: 0, currency: 'GBP', standIn: true }),

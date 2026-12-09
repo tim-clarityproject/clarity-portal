@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Button, MoreLink, Popup } from '../design';
+import { Button, MoreLink, Popup, SegmentedControl } from '../design';
 import { AuthContext } from '../../context/AuthContext';
 import { HUBS, TOOLS } from '../../lib/navigation';
 import { GATING_ON, PLAN_WORDS, canSwitchUp, included, isLocked, planName, switchNote } from '../../lib/levels';
@@ -128,14 +128,16 @@ export function PlanOfferProvider({ userId, children }) {
 /** The plan pop-up for one tool (follow-up 11c, part 5). */
 export function PlanOffer({ toolKey, lv, recommended, userId, onClose }) {
   const navigate = useNavigate();
-  const offer = toolKey ? planOffer({ toolKey, recommended, switchUp: canSwitchUp(lv) }) : null;
+  // B275: Monthly or Yearly, Monthly first each time the pop-up opens.
+  const [often, setOften] = useState('month');
+  const offer = toolKey ? planOffer({ toolKey, recommended, switchUp: canSwitchUp(lv), interval: often }) : null;
   const has = useHasEntries(userId, toolKey);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null);
-  useEffect(() => { setNotice(null); setBusy(null); }, [toolKey]);
+  useEffect(() => { setNotice(null); setBusy(null); setOften('month'); }, [toolKey]);
 
-  // Start: Stripe Checkout for that plan, monthly, as Your plan's Choose this plan (the same terms). The tool is kept on
-  // the device so Your plan can open it straight after paying (follow-up 11e).
+  // Start: Stripe Checkout for that plan at the interval picked (B275), as Your plan's Choose this plan (the same terms).
+  // The tool is kept on the device so Your plan can open it straight after paying (follow-up 11e).
   const start = async (level) => {
     if (busy) return;
     if (!GATING_ON) { setNotice({ at: 'start', text: PLAN_WORDS.notOpen }); return; }
@@ -145,7 +147,7 @@ export function PlanOffer({ toolKey, lv, recommended, userId, onClose }) {
     // A paying Pro member switches on Stripe's own confirmation page (follow-up 14, item 1), never a second Checkout.
     const answer = offer?.switching && level === 'executive'
       ? await askPlan('switch', { level: 'executive' }, lv)
-      : await askPlan('checkout', { level, interval: 'month' }, lv);
+      : await askPlan('checkout', { level, interval: offer?.interval === 'year' ? 'year' : 'month' }, lv);
     if (answer.ok) { window.location.assign(answer.url); return; }
     setBusy(null);
     setNotice({ at: 'start', text: answer.message });
@@ -182,7 +184,12 @@ export function PlanOffer({ toolKey, lv, recommended, userId, onClose }) {
       {offer && (
         <div className="cl-offer-body" data-plan-offer={toolKey} data-lead={offer.lead}>
           <p className="cl-say cl-offer-value">{offer.value}</p>
-          <p className="cl-offer-price" data-price="">{offer.price}</p>
+          {!offer.switching && (
+            <SegmentedControl label={PLAN_WORDS.howOften} className="cl-offer-often" fit value={offer.interval} onChange={(v) => { setOften(v === 'year' ? 'year' : 'month'); setNotice(null); }}
+              options={[{ value: 'month', label: PLAN_WORDS.monthly }, { value: 'year', label: PLAN_WORDS.yearly }]} />
+          )}
+          <p className="cl-offer-price" data-price="" data-interval={offer.interval}>{offer.price}</p>
+          {offer.saving && <p className="cl-hint cl-offer-saving">{offer.saving}</p>}
           <Button variant="primary" className="cl-offer-start" onClick={() => start(offer.lead)} aria-busy={busy === offer.lead || undefined} aria-label={`${offer.start}, ${offer.price}`}>
             {offer.start}
           </Button>

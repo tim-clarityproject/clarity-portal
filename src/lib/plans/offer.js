@@ -19,23 +19,33 @@ export const toolPlan = (toolKey) => lowestLevel(levelsFor(toolKey));
  * @param {{ toolKey: string, recommended?: 'individual'|'executive', switchUp?: boolean }} o
  * @returns {{ toolPlan, lead, label, heading, value, price, start, switching, also: null|{ level, words } }|null}
  */
-export function planOffer({ toolKey, recommended = 'individual', switchUp = false }) {
+export function planOffer({ toolKey, recommended = 'individual', switchUp = false, interval = 'month' }) {
   const t = TOOLS[toolKey];
   const on = toolPlan(toolKey);
   if (!t || !on) return null;
   const lead = on === 'executive' || recommended === 'executive' ? 'executive' : 'individual';
+  const switching = Boolean(switchUp && lead === 'executive');
+  // B275 (cycle 26; NEXT.md 9 Dec 11:22, answer 7): Monthly or Yearly, Monthly first, picked in the pop-up as Stripe
+  // Checkout and Apple's paywall offer it: the price is the chosen one's, with the yearly saving under it. A switch
+  // from Pro keeps its own plan's interval (Stripe's confirmation), so it has no choice.
+  const often = interval === 'year' ? 'year' : 'month';
   return {
     toolPlan: on,
     lead,
     label: `${planName(on)} plan`,
     heading: `${t.name} is on ${planName(on)}`,
     value: valueLine(lead),
-    price: bothPrices(lead),
-    start: switchUp && lead === 'executive' ? PLAN_WORDS.switchUp : startWords(lead),
-    switching: Boolean(switchUp && lead === 'executive'),
-    also: lead !== on && !switchUp ? { level: on, words: `Or start ${planName(on)}, ${priceWords(on, 'month')}` } : null,
+    price: switching ? bothPrices(lead) : priceWords(lead, often),
+    interval: often,
+    saving: switching ? null : yearlySaving(often),
+    start: switching ? PLAN_WORDS.switchUp : startWords(lead),
+    switching,
+    also: lead !== on && !switchUp ? { level: on, words: `Or start ${planName(on)}, ${priceWords(on, often)}` } : null,
   };
 }
+
+/** B275: the yearly saving, under the price: chosen Yearly, "Two months free" (Your plan's words); Monthly, where it is. */
+export const yearlySaving = (interval) => (interval === 'year' ? PLAN_WORDS.twoMonthsFree : PLAN_WORDS.yearlySaving);
 
 /** A tool's tag and its screen-reader words: "Meeting planner, on the Executive plan, opens a plan offer". */
 export function tagWords(toolKey) {

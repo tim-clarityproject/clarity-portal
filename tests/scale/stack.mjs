@@ -388,6 +388,59 @@ function rest(method, path, body, token) {
   });
 }
 const dayPlus = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+// The stand-in's file store (B266): { 'bucket/path': { bytes, type } }, kept while the stand-in runs.
+const FILES = new Map();
+const BUCKETS = ['coach-files', 'client-files'];
+/** Who the token is, checked against this stand-in's own secret: 'service', a person's id, or null. */
+function storageCaller(req) {
+  const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
+  const c = claimsOf(req);
+  if (!c || signJwt(c) !== tok) return null;
+  if (c.role === 'service_role') return 'service';
+  return c.role === 'authenticated' && c.sub ? c.sub : null;
+}
+async function storageStandIn(req, res, url) {
+  const who = storageCaller(req);
+  if (!who) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'invalid signature' });
+  const rest = decodeURIComponent(url.pathname.slice('/storage/v1/object/'.length)).replace(/^(authenticated|public)\//, '');
+  const [bucket, ...parts] = rest.split('/');
+  const path = parts.join('/');
+  if (!BUCKETS.includes(bucket)) return send(res, 400, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' });
+  const mayTouch = (p) => who === 'service' || (p.split('/')[0] === who && !p.includes('..'));
+  if (req.method === 'DELETE') {
+    const body = JSON.parse(String(await readBody(req)) || '{}');
+    const gone = (Array.isArray(body.prefixes) ? body.prefixes : []).filter((p) => typeof p === 'string' && mayTouch(p) && FILES.delete(`${bucket}/${p}`));
+    return send(res, 200, gone.map((name) => ({ name, bucket_id: bucket })));
+  }
+  if (!path) return send(res, 400, { statusCode: '400', error: 'Bad request', message: 'no path' });
+  if (!mayTouch(path)) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const f = FILES.get(`${bucket}/${path}`);
+    if (!f) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+    res.writeHead(200, { 'Content-Type': f.type, 'Content-Length': f.bytes.length });
+    res.end(req.method === 'HEAD' ? undefined : f.bytes);
+    return f.bytes.length;
+  }
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const raw = await readBody(req);
+    const key = `${bucket}/${path}`;
+    if (req.method === 'POST' && FILES.has(key) && req.headers['x-upsert'] !== 'true') return send(res, 400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
+    let bytes = raw;
+    let type = String(req.headers['content-type'] || 'application/octet-stream');
+    if (/^multipart\/form-data/i.test(type)) {
+      // A browser's upload (a Blob or File): the form's file part.
+      const form = await new Request('http://local/', { method: 'POST', headers: { 'content-type': type }, body: raw }).formData();
+      const file = [...form.values()].find((v) => typeof v === 'object' && v && 'arrayBuffer' in v);
+      if (!file) return send(res, 400, { statusCode: '400', error: 'Bad request', message: 'no file' });
+      bytes = Buffer.from(await file.arrayBuffer());
+      type = file.type || 'application/octet-stream';
+    }
+    FILES.set(key, { bytes, type });
+    return send(res, 200, { Key: key, Id: randomUUID() });
+  }
+  return send(res, 405, { message: 'not in the local stand-in' });
+}
+
 async function standIn(req, res, path) {
   const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
   const c = claimsOf(req);
@@ -654,8 +707,14 @@ const router = createServer(async (req, res) => {
     } else if (url.pathname.startsWith('/standin/v1/') && req.method === 'POST') {
       entry.bytes = await standIn(req, res, url.pathname.slice(11));
       entry.status = res.statusCode;
+    } else if (url.pathname.startsWith('/storage/v1/object/')) {
+      // B266 (cycle 26): a small file store for the two private buckets, in this process's memory, with 049's rule
+      // (a person's own folder, <their account id>/…; the server's key anything), so a kept invoice PDF can be
+      // stored and downloaded on the stand-in. Never forwarded anywhere.
+      entry.bytes = await storageStandIn(req, res, url);
+      entry.status = res.statusCode;
     } else if (url.pathname.startsWith('/functions/v1/') || url.pathname.startsWith('/storage/v1/')) {
-      // Never forwarded: an edge function or a file is answered here as not available.
+      // Never forwarded: an edge function (or any other storage call) is answered here as not available.
       entry.bytes = send(res, 404, { message: 'not in the local stand-in' });
       entry.status = 404;
     } else {

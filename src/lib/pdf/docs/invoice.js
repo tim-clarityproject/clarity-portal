@@ -1,6 +1,7 @@
 import { businessOf } from '../theme.js';
 import { fromColumn, hours, longDay, money, monthYear, one, vatRow } from './money.js';
 import { shownInvoiceLine } from '../../billing/invoiceLine.js';
+import { dayKeyWords } from '../../time/words.js';
 
 // An invoice as a document for the shared PDF template, to the approved 25 Nov PDFs (Polish 1; pdfs-25nov: "Invoice
 // CLARITY-0151, Sam Carter" to a person and "Invoice CLARITY-1251, Cymru Active" to an organisation, with its
@@ -49,7 +50,38 @@ import { shownInvoiceLine } from '../../billing/invoiceLine.js';
  * @param {{ number: string, amountMinor: number }[]} [o.credits]  credit notes that lowered it before it was settled
  *   (cycle 4, B25; 111's 'lowered'): each its own row under the subtotal, as Stripe's invoice PDF lists them, and the
  *   amount due less them
+ * @param {{ status: string, paidMinor?: number, paidOn?: string|null, refunds?: { amountMinor: number, on: string }[] }|null} [o.settled]
+ *   what has been settled and given back (B267): a settled invoice reads "Amount paid" and the day, a part payment what's
+ *   still to pay, each refund its own line
  */
+/** "Mon 23 Nov 2026": a document is filed, so its days keep their year (PDF rule 19). */
+export const docDay = (day) => (/^\d{4}-\d{2}-\d{2}/.test(String(day || '')) ? dayKeyWords(String(day).slice(0, 10), { year: true }) : '');
+
+/**
+ * The amount panel and the total's label for an invoice as it stands (B267; NEXT.md 9 Dec 11:22 answer 5, the wording
+ * approved): settled, "Amount paid £1,456.66" with "Paid Mon 23 Nov 2026"; a part refund adds "Refunded £400.00 · Tue
+ * 1 Dec 2026"; a part payment, "Amount due" what's still owed with "Paid £600.00 · Still to pay £856.66" and its due
+ * day; anything else, "Amount due" and its due day, as before. Stripe's paid invoice reads the same way.
+ * Answers { label, value, note: string[], grand } (grand: the totals' last label).
+ */
+export function amountPanel({ due, currency = 'GBP', dueOn = null, po = '', settled = null }) {
+  const s = settled && typeof settled === 'object' ? settled : null;
+  const paid = Math.max(0, Math.round(Number(s?.paidMinor) || 0));
+  const refunds = (s?.refunds || []).filter((r) => Number(r?.amountMinor) > 0)
+    .map((r) => [`Refunded ${money(Number(r.amountMinor), currency)}`, docDay(r.on)].filter(Boolean).join(' · '));
+  const dueLine = [dueOn ? `Due ${longDay(dueOn)}` : '', po ? `Quote ${po}` : ''].filter(Boolean).join(' · ');
+  if (s?.status === 'paid') {
+    return { label: 'Amount paid', value: money(paid > 0 ? paid : due, currency),
+      note: [s.paidOn ? `Paid ${docDay(s.paidOn)}` : 'Paid', ...refunds], grand: `Total (${currency})` };
+  }
+  if (paid > 0 && paid < due) {
+    const owed = due - paid;
+    return { label: 'Amount due', value: money(owed, currency),
+      note: [`Paid ${money(paid, currency)} · Still to pay ${money(owed, currency)}`, ...refunds, dueLine].filter(Boolean), grand: `Total (${currency})` };
+  }
+  return { label: 'Amount due', value: money(due, currency), note: [dueLine, ...refunds].filter(Boolean), grand: `Total due (${currency})` };
+}
+
 /**
  * Whether an invoice's PDF carries Payment details (a bank to transfer to): the organisation's own transfer account, else
  * the business's from Settings, Business. The organisation's invoice email says "by bank transfer to the details on the
@@ -60,7 +92,7 @@ export const hasPaymentDetails = (bank, business) => Boolean((bank && (bank.acco
 export function invoicePdf({
   number = null, issuedOn, dueOn, termsDays = 30, orgName, legalName = '', contact = '', address = '', email = '', poNumber = null,
   supplierNumber = null, theirReference = null, about = '', lines = [], currency = 'GBP', bank = null, timesheet = null, extraPages = 0,
-  business = null, coachName = '', inPortal = false, termsWords = '', credits = [],
+  business = null, coachName = '', inPortal = false, termsWords = '', credits = [], settled = null,
 }) {
   const biz = businessOf(business);
   // Four figures at least, as the approved 25 Nov PDF prints it (CLARITY-0151; the stored number is unchanged).
@@ -76,6 +108,7 @@ export function invoicePdf({
   const anyHours = items.some((l) => Number(l.minutes) > 0);
   const sameDay = dueOn && issuedOn && dueOn === issuedOn;
   const terms = one(termsWords) || (sameDay ? 'Due on receipt' : `${termsDays} days`);
+  const panel = amountPanel({ due, currency, dueOn, po, settled });
   const addressLine = String(address || '').split(/\n/).map(one).filter(Boolean).join(', ');
 
   const columns = anyHours
@@ -154,12 +187,11 @@ export function invoicePdf({
         fromColumn(business, coachName),
         { label: 'Bill to', name: one(legalName) || who, lines: [one(contact), addressLine, one(email), one(theirReference) ? `Your reference: ${one(theirReference)}` : ''] },
       ] }] },
-      { title: 'Amount due', look: 'none', gapMm: 8, blocks: [{ type: 'due', label: 'Amount due', value: money(due, currency),
-        note: [dueOn ? `Due ${longDay(dueOn)}` : '', po ? `Quote ${po}` : ''].filter(Boolean).join(' · ') }] },
+      { title: panel.label, look: 'none', gapMm: 8, blocks: [{ type: 'due', label: panel.label, value: panel.value, note: panel.note }] },
       { title: 'Line items', look: 'none', gapMm: 7, blocks: [
         { type: 'table', title: 'Line items', ruled: true, columns, rows },
         { type: 'totals', rows: [['Subtotal', money(total, currency)], vatRow(business),
-          ...lowering.map((c) => [`Credit note ${one(c.number) || ''}`.trim(), `−${money(Number(c.amountMinor), currency)}`])], grand: [`Total due (${currency})`, money(due, currency)] },
+          ...lowering.map((c) => [`Credit note ${one(c.number) || ''}`.trim(), `−${money(Number(c.amountMinor), currency)}`])], grand: [panel.grand, money(due, currency)] },
       ] },
       ...(payRows.length || notes.length ? [{ title: 'Payment details', look: 'none', gapMm: 7.4, blocks: [
         ...(payRows.length ? [{ type: 'pairs', label: 'Payment details', rows: payRows }] : []),

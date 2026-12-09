@@ -128,8 +128,10 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
     openedAtRef.current = performance.now();
     lockPage();
     const removeLayer = pushLayer(() => dismissRef.current());
-    // Full screen on a phone: Back closes it, not the page (run 6, item 4).
-    const removeEntry = phoneForm && (kind === 'panel' || kind === 'popup') ? pushPanelEntry(() => dismissRef.current()) : null;
+    // Full screen on a phone: Back closes it, not the page (run 6, item 4). A side panel does at every width (B268,
+    // cycle 26): on a laptop Back with New invoice open closed nothing and moved the page under it (Finances' tabs are
+    // their own addresses); now it closes the panel, its draft kept, as Stripe's draft editor leaves the editor.
+    const removeEntry = kind === 'panel' || (phoneForm && kind === 'popup') ? pushPanelEntry(() => dismissRef.current()) : null;
     const target = initialFocusRef?.current || dialogRef.current;
     target?.focus({ preventScroll: true });
 

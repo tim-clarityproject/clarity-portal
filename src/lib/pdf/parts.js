@@ -1078,8 +1078,10 @@ function dueBlock(L, b, parent) {
   const padY = 4 * MM;
   const noteS = { ...S.small, size: 9 };
   const noteW = (L.contentW - padX * 2) * 0.55;
-  const note = blank(b.note) ? [] : ts.wrap(String(b.note), noteS, noteW);
-  const h = padY * 2 + S.lab.lh + S.big.lh;
+  // A note is one line or several (B267: "Paid Mon 23 Nov 2026", then each refund), each wrapped on its own; the panel
+  // grows to hold them.
+  const note = (Array.isArray(b.note) ? b.note : [b.note]).filter((n) => !blank(n)).flatMap((n) => ts.wrap(String(n), noteS, noteW));
+  const h = Math.max(padY * 2 + S.lab.lh + S.big.lh, padY * 2 + note.length * noteS.lh);
   const p = tagNode('P', parent);
   return [{
     kind: 'due',

@@ -33,7 +33,9 @@ export async function clientAsk(route, kind, body = {}) {
  * them with the server's own code (agreement-settle.js's clientMoneyApi, read as the client), so a refund made on the
  * stand-in shows under its invoice. Anywhere else the plain stand-in answer stands; never on the live site.
  */
-const LOCAL_READS = new Set(['settle.credit_notes', 'settle.credit_note_pdf']);
+// B266 (cycle 26): the invoice's own PDF too, the kept file (api/_invoicePdf.js), so the client's Download is walked on
+// the stand-in as it works live.
+const LOCAL_READS = new Set(['settle.credit_notes', 'settle.credit_note_pdf', 'settle.invoice_pdf']);
 async function localRead(route, kind, body, token) {
   const base = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_SUPABASE_URL : null;
   if (!LOCAL_READS.has(`${route}.${kind}`) || !token || !base || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(String(base).replace(/\/$/, ''))) return null;

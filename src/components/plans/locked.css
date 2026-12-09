@@ -36,3 +36,6 @@
   .ui-root .cl-paid-box { justify-items: stretch; }
   .ui-root .cl-paid-box > .ds-btn { width: 100%; }
 }
+/* B275 (cycle 26): Monthly or Yearly in the pop-up, the price under it, then the yearly saving close under the price. */
+.ui-root .cl-offer-body > .cl-offer-often { justify-self: start; }
+.ui-root .cl-offer-saving:not(#_) { margin: calc(-1 * var(--space-2)) 0 0; color: var(--text-2); }

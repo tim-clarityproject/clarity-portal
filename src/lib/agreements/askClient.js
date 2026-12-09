@@ -47,6 +47,8 @@ const LOCAL_WRITES = {
   // Cycle 6, 22a on the server (127): Undo inside the 12 seconds clears the pending mark.
   'billing.settle_undo': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'settle_undo' }],
   'billing.edit_draft': (b) => ['billing', { ...b, kind: 'edit_draft' }],
+  // B266 (cycle 26): an invoice's kept PDF, made and stored by the server's own code in the stand-in's file store.
+  'billing.invoice_pdf': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'invoice_pdf' }],
   // B89 (cycle 6): an organisation's invoice sent through the server's own code on the stand-in (its prices and currency).
   'billing.org_invoice_send': (b) => (b.organisationId ? ['billing', { ...b, kind: 'org_invoice_send' }] : null),
   'billing.credit': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, fromBank: b.fromBank, kind: 'credit' }]

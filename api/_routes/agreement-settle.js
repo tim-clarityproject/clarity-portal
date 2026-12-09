@@ -23,7 +23,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { asCallerClient, supabaseOf } from '../_coachEmails.js';
 import { dayIn, isZone, addDays } from '../../src/lib/time/index.js';
-import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { INVOICE_NUMBER, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { publishableKeyFor, stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { invoiceChange } from '../../src/lib/billing/stripeWebhook.js';
@@ -63,12 +62,7 @@ export async function myInvoiceIds(asCaller) {
 
 /** My Account, Invoices: an invoice's PDF, the credit notes and theirs, for the client's own invoices only. */
 export function clientMoneyApi({ server }) {
-  const { invoiceDoc, creditDoc } = {
-    invoiceDoc: (i, p) => ({ number: shownInvoiceNumber(i), issuedOn: i.issued_on || String(i.sent_at || i.created_at).slice(0, 10), dueOn: i.due_on || i.issued_on,
-      termsDays: i.terms_days || 14, orgName: p?.name || i.payer_name || '', lines: (i.lines || []).map((l) => ({ description: shownInvoiceLine(l.description), amount: l.amount })),
-      currency: i.currency || 'GBP', bank: null, timesheet: null,
-      // Polish 1, Stage C (C5's request 2): Bill to's email and, while it is still to settle, the portal's card line.
-      email: p?.email || i.payer_email || '', inPortal: i.status === 'sent' }),
+  const { creditDoc } = {
     creditDoc: (c, i, p) => ({ number: c.number, issuedOn: String(c.created_at).slice(0, 10), payerName: p?.name || i?.payer_name || '',
       invoiceNumber: shownInvoiceNumber(i) || null, amountMinor: Number(c.amount_minor), currency: c.currency || i?.currency || 'GBP', kind: c.kind, reason: c.reason }),
   };
@@ -78,16 +72,10 @@ export function clientMoneyApi({ server }) {
       if (!ids.has(invoiceId)) throw calm(403, 'That invoice isn’t yours.');
       const { data: i } = await server.from('invoices').select('*').eq('id', invoiceId).maybeSingle();
       if (!shownInvoiceNumber(i)) throw calm(409, 'That invoice isn’t ready yet.');
-      const p = await profileOf(i.profile_id);
-      const { pdfFrom, businessDetails } = await import('../_agreementPdf.js');
-      const { invoicePdf } = await import('../../src/lib/pdf/docs/invoice.js');
-      // Cycle 4, B25: credit notes that lowered it before it was settled (111) are its rows and lower the amount due.
-      const { data: lowered } = Number(i.lowered_minor) > 0
-        ? await server.from('credit_notes').select('number, amount_minor, created_at').eq('invoice_id', i.id).eq('kind', 'lowered').order('created_at')
-        : { data: [] };
-      const credits = (lowered || []).map((c) => ({ number: c.number, amountMinor: Number(c.amount_minor) }));
-      // The business's details (068) give the invoice its From and Payment details (bank), not only the footer.
-      const made = await pdfFrom(invoicePdf({ ...invoiceDoc(i, p), credits, business: await businessDetails() }), p?.time_zone || 'Europe/London');
+      // B266: the invoice's one kept PDF (api/_invoicePdf.js), the same file the email carried and the coach downloads:
+      // its lines, what a one-off is for, credit notes that lowered it (111) and what was settled and given back (B267).
+      const { keptInvoicePdf } = await import('../_invoicePdf.js');
+      const made = await keptInvoicePdf(server, i);
       return { pdf: Buffer.from(made.bytes).toString('base64'), fileName: made.fileName };
     },
     async creditNotes(ids) {
