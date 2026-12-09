@@ -22,6 +22,13 @@ export const waitingWords = (owner, name) => `Waiting for ${owner || 'the owner'
 const clean = (v) => String(v ?? '').trim().replace(/\s+/g, ' ');
 const firstOf = (name) => clean(name).split(' ')[0] || '';
 
+/** The Needs you row's line: who it funds, and how many agreements wait on it. */
+export function askLine(people = [], waiting = 0) {
+  const funds = people.length ? `It funds ${people.length === 1 ? `${possessive(people[0])} coaching` : `${people.length} clients’ coaching`}` : 'It funds their coaching';
+  if (!waiting) return `${funds}.`;
+  return `${funds}, and ${waiting === 1 ? (people.length === 1 ? 'their agreement is' : 'an agreement is') : `${waiting} agreements are`} waiting on it.`;
+}
+
 /** The owner's first name, for "Ask Tim to add …" (the practice's active owner). */
 export function ownerFirst(coaches = []) {
   const owner = (coaches || []).find((c) => c && c.role === 'owner' && c.active !== false);
@@ -57,7 +64,8 @@ export function orgAskItems({ engagements = [], organisations = [], coaches = []
       key: `org-ask:${e.coach_id}:${name.toLowerCase()}`,
       kind: 'org_ask',
       title: `${coachName} asked you to add “${name}”`,
-      line: people.length ? `It funds ${people.length === 1 ? `${possessive(people[0])} coaching` : `${people.length} clients’ coaching`}.` : 'It funds their coaching.',
+      // Cycle 8 (14:22 §2, h1): an agreement asked for while it waited says so, so the owner sees it holds one up.
+      line: askLine(people, list.filter((x) => (clients || []).some((c) => c && c.id === x.profile_id && c.getting_started?.agreement_waits === x.id)).length),
       when: day && today ? whenWords(day, today) : '',
       day,
       go: 'org_ask',

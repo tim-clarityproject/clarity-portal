@@ -18,6 +18,8 @@ import { progressWidth } from '../../components/design/stepFrame';
 import { possessive as possessiveOf } from '../../lib/possessive.js';
 import { clearPanelDraft } from '../../lib/panelDraft';
 import OrganisationPick from './OrganisationPick';
+import { waitButtonWords, withWait } from '../../lib/coach/agreementWaits';
+import { ownerFirst } from '../../lib/coach/orgAsks';
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
 // The Clients page's panels (M11, version 3.6): Add client, Add team,
@@ -215,9 +217,13 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
       const made = engagementSave({ draft, newOrg, before: null, profile: saved, ctx });
       if (made.problem) { setProblem(made.problem); return; }
       busy.current = true;
-      const ok = await done(() => saveRows(userId, made.rows), `${first} is set up`, made.undo);
+      // Cycle 8 (14:22 §2, h1): an agreement asked for while Funded by waits for the owner is noted on the client, and
+      // opens by itself from their page once the organisation is added (agreementWaits.js); nothing is made out yet.
+      const waitRows = agreement && waitName ? [['client_profiles', { ...saved, getting_started: withWait(saved, made.row.id) }]] : [];
+      const ok = await done(() => saveRows(userId, [...made.rows, ...waitRows]), `${first} is set up`, made.undo);
       busy.current = false;
       if (!ok) return;
+      if (waitRows.length) { setSaved(waitRows[0][1]); finish(); return; }
       // "Make their agreement" (NEXT.md 8 Dec 00:35, answer 1; HubSpot and Stripe offer the next step where you finish):
       // the set-up is finished either way, and the agreement opens made from this engagement.
       if (agreement) { onClose(); navigate(`/coach/agreements/new?for=client:${saved.id}&engagement=${made.row.id}`); return; }
@@ -250,6 +256,9 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const k = SETUP_STEPS[step]?.key || 'who';
   // The engagement needs its agreement unless it is pro bono (nothing to sign for money).
   const needsAgreement = k === 'coaching' && eng?.kind !== 'pro_bono';
+  // Funded by an organisation the owner hasn't added yet (an associate's ask): the agreement waits for it.
+  const waitName = needsAgreement && !isOwner && fundable(eng?.kind) && eng?.funder === 'org' && !eng?.orgId && clean(eng?.fundedText) ? clean(eng.fundedText) : null;
+  const waitWords = waitName ? waitButtonWords(ownerFirst(coaches) || 'the owner', waitName) : null;
   const blockedAt = (key) => setupBlocked(key, { eng, newOrg, noEngagement: false });
   // Done always finishes (NEXT.md 8 Dec 00:35 and 08:35: "Skip for now" went, one action per name, the same footer on
   // every path). The coaching step is all optional (F17.2), so Done keeps whatever is complete:
@@ -290,7 +299,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
     : needsAgreement
       // The last step offers the next job, as HubSpot and Stripe do where you finish: Done beside it. Both finish.
-      ? <><Button variant="outline" data-action="done" onClick={() => finishSetUp()}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => finishSetUp({ agreement: true })}>Make their agreement</Button></>
+      ? <><Button variant="outline" data-action="done" onClick={() => finishSetUp()}>Done</Button><Button variant="primary" data-action="make-agreement" data-waiting={waitName ? 'yes' : undefined} onClick={() => finishSetUp({ agreement: true })}>{waitWords ? waitWords.button : 'Make their agreement'}</Button></>
       : <Button variant="primary" data-action="done" onClick={() => finishSetUp()}>Done</Button>;
   return (
     <SlidePanel
@@ -334,6 +343,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
             <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setOrgTyped} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />
             <KindFields draft={eng} set={setE} problem={problem} phone={saved?.mobile || ''} />
             <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={(c) => setE('invoicing' in c && !c.invoicingDefault ? { ...c, invoicingPicked: true } : c)} problem={problem} />
+            {waitWords && <p className="cc-note" data-note="agreement-waits">{waitWords.line}</p>}
           </>
         )}
         {step > 0 && <p className="cc-note">{`You can do this later from ${possessiveOf(first)} page. Nothing is sent to ${first}.`}</p>}

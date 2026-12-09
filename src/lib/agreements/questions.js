@@ -5,7 +5,7 @@ import { afterRhythm, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm, sug
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
 import { agreementTotal, equalCount, teamOptions } from './settling.js';
-import { blankTerms, isPerSession, kindOf, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
+import { blankTerms, isOngoing, isPerSession, kindOf, minMonths, MIN_TERMS, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
 import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
@@ -30,7 +30,7 @@ const GROUP_OF = Object.freeze({
   start: 'When', mom: 'When', mlen: 'When', often: 'When', term: 'When', len: 'When', where: 'When', tz: 'When', rsess: 'When', on: 'When', oplace: 'When', tsess: 'When',
   fee: 'Money', rate: 'Money', cur: 'Money', local: 'Money', settle: 'Money', disc: 'Money',
   extras: 'Included',
-  notice: 'Terms', after: 'Terms', owner: 'Terms', pnote: 'Terms',
+  notice: 'Terms', after: 'Terms', owner: 'Terms', pnote: 'Terms', minterm: 'Terms',
   check: 'Check',
 });
 export const groupOf = (key) => GROUP_OF[key] || '';
@@ -108,7 +108,8 @@ export function questionKeys(t, { pkgMode = false, forOrg = false } = {}) {
   const head = pkgMode ? ['pname'] : [...who, 'offer'];
   const tail = pkgMode ? ['pnote'] : ['check'];
   // Per session (SU): settled after each session always, so how it's settled is never asked.
-  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...(isPerSession(t) ? [] : settle), 'extras', 'notice', ...tail];
+  // Ongoing (cycle 8): its minimum term is asked with the terms, None to start.
+  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...(isPerSession(t) ? [] : settle), 'extras', ...(isOngoing(t) ? ['minterm'] : []), 'notice', ...tail];
   if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...tz, ...money(['fee']), 'settle', 'notice', ...tail];
   if (k === 'hours') return [...head, 'work', ...money(['rate', 'fee']), 'owner', ...tail];
   if (k === 'team') {
@@ -157,7 +158,9 @@ export function questionWords(key, t, ctx = {}) {
     case 'tz': return { question: `Where is ${first} based?`, hint: `Type a city or country. Session times show in ${first}’s own time.` };
     case 'rsess': return isPerSession(t)
       ? { question: 'How long are the sessions?', hint: `${first === 'your client' ? 'They book' : `${first} books`} when they like, with no fixed term. Either of you can end it with 30 days’ notice.` }
-      : { question: 'How many coaching sessions a month?', hint: 'It runs in 6-month terms, renewing unless either of you says otherwise.' };
+      : isOngoing(t)
+        ? { question: 'How many coaching sessions a month?', hint: 'It carries on month to month, and either of you can end it with 30 days’ notice.' }
+        : { question: 'How many coaching sessions a month?', hint: 'It runs in 6-month terms, renewing unless either of you says otherwise.' };
     case 'tsess': return { question: 'How many coaching sessions each?' };
     case 'fee': {
       if (!ctx.pkgMode && feeInTheirs(t)) {
@@ -192,6 +195,7 @@ export function questionWords(key, t, ctx = {}) {
     case 'extras': return { question: 'What’s included alongside the coaching?', hint: `This is the value ${ctx.pkgMode ? 'your client gets' : `${first} gets`} beyond the sessions themselves.` };
     case 'notice': return { question: 'How much notice to rearrange?', hint: 'A session moved with less notice counts as used, unless something exceptional happens.' };
     case 'after': return { question: `What happens after the ${termWords(months)}?` };
+    case 'minterm': return { question: 'Is there a minimum term?', hint: 'After it, the coaching carries on month to month until either of you ends it with 30 days’ notice.' };
     case 'owner': return { question: 'Who owns the work?', hint: 'You always keep your own methods and earlier work.' };
     case 'pnote': return { question: 'What would you like to say to each client?', hint: '[name] becomes the client’s first name. It opens the email and the agreement.' };
     case 'check': return { question: 'Does this read right?', hint: `This is what ${k === 'team' ? 'the sponsor' : first} will see first.` };
@@ -377,6 +381,7 @@ export function answer(t, key, value, ctx = {}) {
     case 'disc': return value === 'none' ? { ...t, discounts: [] } : t;
     case 'notice': return { ...t, noticeHours: Number(value) };
     case 'after': return { ...t, after: value };
+    case 'minterm': return { ...t, retainer: { ...(t.retainer || {}), minMonths: MIN_TERMS.includes(Number(value)) ? Number(value) : 0 } };
     case 'owner': return { ...t, hours: { ...(t.hours || {}), owner: value } };
     case 'tsess': return { ...t, team: { ...(t.team || {}), sessions: value } };
     default: return t;
@@ -508,6 +513,9 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
     out.push({ key: 'when', text: `${sessionsLine(t)}, ${where}, from ${startWords(t.startsOn, today)} to ${endWords(t.endsOn, today)}${place}`, edit: at('When') });
   } else if (isPerSession(t)) {
     out.push({ key: 'when', text: `Booked when ${first === 'your client' ? 'they like' : `${first} likes`}, ${perSessionMinutes(t)} minutes each, ${where}, from ${startWords(t.startsOn, today)}, with no fixed term${place}`, edit: at('When') });
+  } else if (isOngoing(t)) {
+    const min = minMonths(t);
+    out.push({ key: 'when', text: `${t.retainer?.sessions || ''}, ${where}, from ${startWords(t.startsOn, today)}, month to month${min ? ` after at least ${min} months` : ''}${place}`, edit: at('When') });
   } else if (k === 'retainer') {
     out.push({ key: 'when', text: `${t.retainer?.sessions || ''}, ${where}, from ${startWords(t.startsOn, today)}, in 6-month terms${place}`, edit: at('When') });
   } else if (k === 'oneoff') {
@@ -608,6 +616,14 @@ export function termRows(t, today = null) {
 export function feeRows(t) {
   const k = kindOf(t);
   if (isPerSession(t)) return null;
+  // Ongoing: no total with no minimum term; with one, the minimum's (cycle 8).
+  if (isOngoing(t)) {
+    const min = minMonths(t);
+    if (!min) return null;
+    const c = feeInTheirs(t) ? t.currency : 'GBP';
+    const m = feeInTheirs(t) ? mainPrice(t) : Number(t.gbpMinor) || 0;
+    return { total: moneyText(m * min, c), note: `The minimum ${min} months at ${moneyText(m, c)}` };
+  }
   if (feeInTheirs(t)) {
     const c = t.currency;
     const m = mainPrice(t);
@@ -689,7 +705,7 @@ const perMonth = (t) => (kindOf(t) === 'retainer' || (kindOf(t) === 'sessions' &
 const overWords = (t, max, c = 'GBP') => {
   const k = kindOf(t);
   const span = k === 'sessions' && t.priceMode === 'monthly' ? `Over ${Number(t.months) || 6} months the most is`
-    : k === 'retainer' ? 'Over its 6-month term the most is' : 'The most is';
+    : k === 'retainer' && !isOngoing(t) ? 'Over its 6-month term the most is' : 'The most is';
   return `${span} ${moneyText(max, c)}${perMonth(t)}`;
 };
 

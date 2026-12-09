@@ -1,6 +1,6 @@
 import { isZone, zoneCountry } from '../time/index.js';
 import { placeLabel } from './places.js';
-import { isPerSession, kindOf, perSessionLine } from './terms.js';
+import { isPerSession, kindOf, MIN_TERMS, perSessionLine } from './terms.js';
 import { gbpValue } from './fx.js';
 import { CURRENCY, unitMinor } from './currency.js';
 import { rhythmOf, suggestEnd } from './endDate.js';
@@ -178,6 +178,8 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   // Per session (SU, Claude 8 Dec 04:25 answer 3): a client who books when they like is not a retainer. The agreement
   // has no session count and no term, each session is invoiced after it's held, nothing is settled up front (so no 5%),
   // and either side ends it with notice.
+  // Ongoing (cycle 8, 14:22 §2): rolling, with 30 days' notice either way and a minimum term picked (None to start).
+  if (engagement.kind === 'ongoing') carried.ongoing = true;
   if (engagement.kind === 'pay_as_you_go') {
     carried.perSession = true;
     carried.settle = 'delivered';
@@ -231,6 +233,7 @@ export function withCarriedShape(t) {
       next = { ...next, retainer: { ...(t.retainer || {}), sessions: `Up to ${n} a month, ${m} minutes${n > 1 ? ' each' : ''}` } };
     }
     if (c.settle) next = { ...next, retainer: { ...(next.retainer || {}), invoice: c.settle === 'delivered' ? 'delivered' : 'monthly' } };
+    if (c.ongoing) next = { ...next, retainer: { ...(next.retainer || {}), ongoing: true, minMonths: MIN_TERMS.includes(Number(next.retainer?.minMonths)) ? Number(next.retainer.minMonths) : 0 }, fullTerm: false, endsOn: null };
     return withCarriedPrice(next);
   }
   if (k !== 'sessions') return t;

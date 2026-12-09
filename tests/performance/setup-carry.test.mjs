@@ -233,7 +233,7 @@ test('an edit on the record carries afresh: a price taken away is asked again, t
 test('the set-up offers Make their agreement and starts an organisation\'s client on Billed to the organisation (B29, B31)', () => {
   const panels = readFileSync(new URL('../../src/pages/coach/ClientPanels.jsx', import.meta.url), 'utf8');
   assert.match(panels, /variant="primary" data-action="make-agreement"/);
-  assert.match(panels, />Make their agreement</);
+  assert.match(panels, /'Make their agreement'/); // cycle 8: or the wait's words while Funded by waits (c8-agreement-waits-ongoing)
   assert.match(panels, /variant="outline" data-action="done"/);
   assert.match(panels, /\/coach\/agreements\/new\?for=client:\$\{saved\.id\}&engagement=\$\{made\.row\.id\}/);
   const parts = readFileSync(new URL('../../src/pages/coach/engagementParts.jsx', import.meta.url), 'utf8');

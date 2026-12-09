@@ -4,7 +4,7 @@ import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from
 import { blockMinutes } from './hours.js';
 import { investmentWords, teamOptions } from './settling.js';
 import { ALL_CLAUSE_KEYS, clauseKeys, PROVIDER, sessionsText, STANDARD, termMonths } from './standardWording.js';
-import { isPerSession, kindOf, PLACES, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, kindOf, minMonths, PLACES, selfFunded } from './terms.js';
 import { canChoose } from './upfront.js';
 
 // An agreement's clauses as its reader sees them (brief items 15 to 17; M28's clauses(), points()): the standard
@@ -125,7 +125,11 @@ export const libraryKeys = () => ALL_CLAUSE_KEYS;
 // ---------------------------------------------------------------- Main points
 
 // Per session (SU): no term, so no commitment; either side ends it with notice, as an agreement not committed for a term.
-const commitment = (t) => (isPerSession(t) ? { label: 'Ending', value: '30 days’ notice, in writing, from either of us' } : kindOf(t) === 'retainer'
+// Ongoing (cycle 8): month to month, with its minimum term when one was picked.
+const commitment = (t) => (isPerSession(t) ? { label: 'Ending', value: '30 days’ notice, in writing, from either of us' } : isOngoing(t)
+  ? (minMonths(t) ? { label: 'Commitment', value: `At least ${minMonths(t)} months, then month to month, with 30 days’ notice from either of us. One exception: either of us can stop at the end of the first month` }
+    : { label: 'Ending', value: 'Month to month, with 30 days’ notice, in writing, from either of us' })
+  : kindOf(t) === 'retainer'
   ? { label: 'Commitment', value: '6-month terms, renewing unless either of us says otherwise' }
   : t.fullTerm
     ? { label: 'Commitment', value: `The full ${termMonths(t)} months, with one exception: either of us can stop at the end of the first month` }

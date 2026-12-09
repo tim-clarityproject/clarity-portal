@@ -3,7 +3,7 @@ import { parseDbTimestamp } from '../dateFormatter.js';
 import { instalments } from '../billing/money.js';
 import { moneyText, rateText, lowerFirst, roundDeposit } from './currency.js';
 import { extrasTotal, planTotal, sessions } from './pricing.js';
-import { isPerSession, kindOf, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, kindOf, minMonths, selfFunded } from './terms.js';
 import { finalTotal, retainerUpfront, saving, sixUpFront, upfrontActive, UPFRONT_PERCENT } from './upfront.js';
 import { perSession, withoutExtras } from './delivered.js';
 import { pauseDays } from './endDate.js';
@@ -138,6 +138,8 @@ export function agreementTotal(t, choice = t?.choice ?? 'upfront', chosen) {
   const ex = extrasTotal(t, chosen);
   // Per session (SU): no term and no count, so nothing in all; only ticked extras.
   if (isPerSession(t)) return ex;
+  // Ongoing (cycle 8): what's committed, its minimum term, or one month (its notice) with none.
+  if (isOngoing(t)) return (Number(t.retainer?.feeMinor) || 0) * Math.max(1, minMonths(t)) + ex;
   if (k === 'retainer') { const fee = Number(t.retainer?.feeMinor) || 0; return (retainerUpfront(t, choice) ? sixUpFront(fee) : fee * 6) + ex; }
   if (k === 'team') return (Number(t.team?.totalMinor) || 0) + ex;
   if (k === 'oneoff') return (Number(t.oneoff?.totalMinor) || 0) + ex;
