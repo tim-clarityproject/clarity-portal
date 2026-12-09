@@ -2139,7 +2139,7 @@ function Gallery() {
 
         <GallerySection id="c57" title="Home: the plan’s steps" demo={PlanStepsDemo} rules={(
           <>
-            <p><New /><b>Four steps for someone new</b> (M2): My Mission, Outcome Objectives, Strategies and Performance Sprint 1.</p>
+            <p><New /><b>Four steps for someone new</b> (M2): My Mission, Outcome Objectives, Strategies and Your first Performance Sprint.</p>
             <p>A done step fills mint with its tick. The next one is in the text colour. The rest say Not yet.</p>
           </>
         )} />

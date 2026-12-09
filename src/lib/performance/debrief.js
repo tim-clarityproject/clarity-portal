@@ -27,6 +27,7 @@ import {
 import { settingForWeek, sprintWeekResult, toObjective, toRecoveries } from './rows';
 import { dayBox, dayName, dayNameFull, logRow, sprintTodos, weekOptions, weekRange } from './sprintPage';
 import { MOVED_LEVELS } from './dayReview';
+import { dayAfter, weekDayOptions } from './commitQuestions';
 import { objectiveFigure, plainNumber, shortDate } from './words';
 
 export const DEBRIEF_TEXT_MAX = 4000; // went_well, got_in_way, adjust
@@ -310,6 +311,13 @@ export function debriefView(d, { today }) {
     };
   }
 
+  // A late debrief (C7-T3, NEXT.md 8 Dec 17:22 §3.1): once the new week has started, "next week" is this week and
+  // Monday may be gone, so the commit asks "What will you do first?" with the days from today to that week's last day
+  // (the sprint's next week, or the coming Sunday after the sprint's last week). Friday to Sunday keep Draft 11's words.
+  const late = Boolean(weekDone && today > wk.end);
+  const comingSunday = (() => { let k = today; for (let n = 0; n < 7 && weekday(k) !== 6; n += 1) k = dayAfter(k, 1); return k; })();
+  const firstDays = late ? weekDayOptions(today, nextWk ? nextWk.end : comingSunday) : [];
+
   // The summary (M1 step 8): the score, the usual range, the streak.
   const thisOne = { sprintId: sprint.id, week: number };
   const streak = m11DebriefStreak(debriefStreakWeeks(d.sprints || [sprint], d.recoveries || [], d.allDebriefs || [], today, thisOne));
@@ -333,6 +341,8 @@ export function debriefView(d, { today }) {
     figureDay: figureDay(wk, today),
     yourDays,
     nextWeek,
+    late,
+    firstDays,
     last,
     score,
     scoreLabel: weekDone ? `Week ${number} Performance score` : `Week ${number} Performance score so far`,
@@ -404,10 +414,20 @@ function usualRangeFor(d, calendar, number, sprint) {
   return m8UsualRange([...earlier, ...own]);
 }
 
+/** "Tap a day to fill it in." over the numbers while a day so far has nothing logged (C7-T15, 17:22 §3.10). */
+export const FILL_DAYS_LINE = 'Tap a day to fill it in.';
+/** Whether any habit's day up to today is still empty (a weekly tick is one answer, never a day). */
+export function hasEmptyDay(groups = [], days = []) {
+  const open = days.filter((d) => !d.later).map((d) => d.key);
+  return groups.some((g) => (g.habits || []).some((h) => h.measure !== 'yes_no_weekly'
+    && open.some((k) => h.values?.[k] == null || Number.isNaN(h.values[k]))));
+}
+
 /** The summary's heading (M1): a celebration at or above the standard, calm below. */
 export function debriefHeading(view) {
   const name = view.firstName ? `, ${view.firstName}` : '';
-  if (view.score?.good) return `Great week${name}! You smashed your standard.`;
+  // The calm voice (C7-T16, NEXT.md 8 Dec 17:22 §3.11): no exclamation mark.
+  if (view.score?.good) return `Great week${name}. You beat your standard.`;
   return `Here’s your week${name}.`;
 }
 

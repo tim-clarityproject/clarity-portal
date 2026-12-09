@@ -40,7 +40,14 @@ const LEVEL = opts([['very_low', 'Very low'], ['low', 'Low'], ['ok', 'OK'], ['hi
 const OFTEN = opts([['never', 'Never'], ['rarely', 'Rarely'], ['sometimes', 'Sometimes'], ['often', 'Often'], ['always', 'Always']]);
 const HOW_MUCH = opts([['not_at_all', 'Not at all'], ['a_little', 'A little'], ['moderately', 'Moderately'], ['quite_a_lot', 'Quite a lot'], ['very_much', 'Very much']]);
 
-const PAST = 'In the past month, on average, ';
+// "In the past month" is said once, on each section's first screen (PAST_LEAD_IN: Hardware's first and Software's first),
+// and the questions drop it (C7-T13, NEXT.md 8 Dec 17:22 §3.6: 18 screens repeated it and phone questions ran to 4 lines).
+// Each question keeps its meaning: "on average" stays where a quantity is averaged (hours a night, hours or days a
+// week). None is a validated item word for word (docs/claims-register.md C24: our own wording, informed by validated
+// measures; H9 is informed by AUDIT-C's third question, C23), so only the shared lead-in moved.
+export const PAST_LEAD_IN = 'These questions are about the past month.';
+/** The questions that open a section and carry PAST_LEAD_IN under them. */
+export const LEAD_IN_CODES = Object.freeze(['H1', 'S1']);
 
 /** What each ⓘ on a personal question says (writing rule 45): what the area is, why it's asked, then who uses it. */
 export function whyLines(kind, coachName) {
@@ -63,32 +70,32 @@ export function whyExplain(kind, coachName) {
  * score and store (0, 1, 2 or more days), see the report.
  */
 export const QUESTIONS = Object.freeze([
-  { code: 'H1', label: 'Hardware · Sleep', question: `${PAST}how many hours of sleep did you get a night?`, nudges: ['Count actual sleep, not time in bed.'], term: 'hours of sleep', termTitle: 'What counts as sleep',
+  { code: 'H1', label: 'Hardware · Sleep', question: 'On average, how many hours of sleep did you get a night?', nudges: ['Count actual sleep, not time in bed.'], term: 'hours of sleep', termTitle: 'What counts as sleep',
     options: opts([['under_5', 'Under 5 hours'], ['h5_6', '5 to 6 hours'], ['h6_7', '6 to 7 hours'], ['h7_8', '7 to 8 hours'], ['h8_9', '8 to 9 hours'], ['over_9', 'Over 9 hours']]) },
-  { code: 'H2', label: 'Hardware · Sleep', question: `${PAST}how would you rate the quality of your sleep?`, options: QUALITY },
-  { code: 'H3', label: 'Hardware · Stress', question: `${PAST}how often did you feel tense, restless, nervous or anxious, or find it hard to switch off at night?`, options: OFTEN },
-  { code: 'H4', label: 'Hardware · Movement', question: `${PAST}how much moderate to hard exercise did you do a week?`,
+  { code: 'H2', label: 'Hardware · Sleep', question: 'How would you rate the quality of your sleep?', options: QUALITY },
+  { code: 'H3', label: 'Hardware · Stress', question: 'How often did you feel tense, restless, nervous or anxious, or find it hard to switch off at night?', options: OFTEN },
+  { code: 'H4', label: 'Hardware · Movement', question: 'On average, how much moderate to hard exercise did you do a week?',
     nudges: ['Count anything that gets you breathing harder, like a run, a spin or high-intensity class, a hike or sport.', 'The guideline is at least 2½ hours a week.'], term: 'moderate to hard exercise', termTitle: 'What counts as moderate to hard exercise',
     options: opts([['none', 'None'], ['under_1', 'Under 1 hour'], ['h1_2_5', '1 to 2½ hours'], ['h2_5_5', '2½ to 5 hours'], ['over_5', 'Over 5 hours']]) },
-  { code: 'H5', label: 'Hardware · Movement', question: `${PAST}on how many days a week did you do strength training?`,
+  { code: 'H5', label: 'Hardware · Movement', question: 'On average, how many days a week did you do strength training?',
     nudges: ['Count weights, resistance bands or bodyweight training.', 'The guideline is at least 2 days.'], term: 'strength training', termTitle: 'What counts as strength training',
     options: opts([['d0', '0 days'], ['d1', '1 day'], ['d2_plus', '2 days or more']]) },
   { code: 'H6', label: 'Hardware · Movement', question: 'On a typical workday, how many hours do you spend sitting?',
     options: opts([['under_4', 'Under 4 hours'], ['h4_6', '4 to 6 hours'], ['h6_8', '6 to 8 hours'], ['h8_10', '8 to 10 hours'], ['over_10', 'Over 10 hours']]) },
-  { code: 'H7', label: 'Hardware · Fuel', question: `${PAST}how would you rate how well you’ve eaten?`, options: QUALITY },
+  { code: 'H7', label: 'Hardware · Fuel', question: 'How would you rate how well you’ve eaten?', options: QUALITY },
   // By drinks (Tim, 5 Nov, 10:25: people count what they know, the portal
   // does the maths): one row per drink, the units added up live and saved
   // as the band below (029 takes only these answers).
   { code: 'H8', label: 'Hardware · Alcohol', question: 'On average, what do you drink in a week?',
     nudges: ['Count a typical week in the past month.'], term: 'in a week', termTitle: 'Which week to count', why: 'alcohol', drinks: true,
     options: opts([['none', 'None'], ['u1_7', '1 to 7 units'], ['u8_14', '8 to 14 units'], ['u15_21', '15 to 21 units'], ['u22_35', '22 to 35 units'], ['over_35', 'Over 35 units']]) },
-  { code: 'H9', label: 'Hardware · Alcohol', question: `${PAST}how often did you have a heavy drinking session?`,
+  { code: 'H9', label: 'Hardware · Alcohol', question: 'How often did you have a heavy drinking session?',
     nudges: ['Count 6 or more units for women, or 8 or more for men.', '8 units is about 4 pints of lower-strength beer.'], term: 'heavy drinking session', termTitle: 'What counts as a heavy drinking session', why: 'alcohol',
     options: opts([['never', 'Never'], ['less_than_monthly', 'Less than monthly'], ['monthly', 'Monthly'], ['weekly', 'Weekly'], ['daily', 'Daily or almost daily']]) },
-  { code: 'H10', label: 'Hardware · Mood and energy', question: `${PAST}how has your mood been?`, why: 'mood', options: LEVEL },
-  { code: 'H11', label: 'Hardware · Mood and energy', question: `${PAST}how have your energy levels been?`, why: 'mood', options: LEVEL },
-  { code: 'H12', label: 'Hardware · Health', question: `${PAST}how would you rate your physical health?`, why: 'health', options: QUALITY },
-  { code: 'H13', label: 'Hardware · Health', question: `${PAST}how much has pain or injury got in the way of what you do?`, why: 'health', options: HOW_MUCH },
+  { code: 'H10', label: 'Hardware · Mood and energy', question: 'How has your mood been?', why: 'mood', options: LEVEL },
+  { code: 'H11', label: 'Hardware · Mood and energy', question: 'How have your energy levels been?', why: 'mood', options: LEVEL },
+  { code: 'H12', label: 'Hardware · Health', question: 'How would you rate your physical health?', why: 'health', options: QUALITY },
+  { code: 'H13', label: 'Hardware · Health', question: 'How much has pain or injury got in the way of what you do?', why: 'health', options: HOW_MUCH },
   // Asked of everyone as one tap first; the recovery question only after
   // a trip (Tim, 5 Nov, 10:27). The three answers are kept as H14 and H15
   // (tripAnswers), the only values 029 takes.
@@ -105,7 +112,7 @@ export const QUESTIONS = Object.freeze([
     ['S4', 'Decisions', 'I made important decisions clearly and in good time.'],
     ['S5', 'Communication', 'My communication was clear and easy to act on.'],
     ['S6', 'Conflict', 'When there was disagreement, I raised it directly and respectfully.'],
-  ].map(([code, area, statement]) => ({ code, label: `Software · ${area}`, question: `${PAST}how often was this true?`, statement, options: OFTEN })),
+  ].map(([code, area, statement]) => ({ code, label: `Software · ${area}`, question: 'How often was this true?', statement, options: OFTEN })),
 ]);
 
 const BY_CODE = new Map(QUESTIONS.map((q) => [q.code, q]));
@@ -730,8 +737,17 @@ export function checkinPrompt({ hasCoach, coachName, checkins = [], today, since
 /** The toast when a check-in is finished (M12 act 'finish'). `sharing`: the coach sees it. */
 export function finishToastWords({ kind, coachName, sharing }) {
   if (kind === 'first' && coachName && sharing) return `Saved. ${coachName} will see this before your first session.`;
-  if (coachName && sharing) return 'Saved. Your coach can see it before your next session.';
+  // The coach by name, as the First check-in's toast (C7-T5, NEXT.md 8 Dec 17:22 §3.3; wording approved).
+  if (coachName && sharing) return `Saved. ${coachName} will see this before your next session.`;
   return 'Saved. Your next monthly review is in a month.';
+}
+
+/**
+ * The coach on the first screen of the First check-in and the Monthly review (C7-T5, 17:22 §3.3: Alex was named on 0
+ * of 27 screens): only when the person has a coach who sees the answers, so it's always true.
+ */
+export function coachReadsLine({ coachName, sharing }) {
+  return coachName && sharing ? `${coachName} reads this before your next session.` : null;
 }
 
 export const CLOSE_TOAST = 'Saved. Pick up where you left off from Home.'; // rule 21, as every tool's ×

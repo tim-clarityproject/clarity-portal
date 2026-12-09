@@ -44,7 +44,7 @@ export const STUCK_SHARE = 0.75;
 export function reviewOpening(average, standard, firstName) {
   if (average == null) return { great: false, question: 'Let’s look back on this sprint.' };
   if (m0AtStandard(average, standard)) {
-    return { great: true, question: `Great sprint${firstName ? `, ${firstName}` : ''}! You averaged ${m0Round(average)}%.` };
+    return { great: true, question: `Great sprint${firstName ? `, ${firstName}` : ''}. You averaged ${m0Round(average)}%.` }; // the calm voice, no "!" (C7-T16)
   }
   return { great: false, question: 'Not your strongest sprint. What still went well?' };
 }

@@ -3,7 +3,7 @@ import { toastReaches } from './toastAbove';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
 import { ToolTopRow } from './Blocks';
-import { progressWords, stepSkip } from './stepFrame';
+import { percentWidth, progressWords, stepSkip } from './stepFrame';
 import InfoIcon from './InfoIcon';
 import { ExplainInfo } from './Explain';
 import InfoPop from './InfoPop';
@@ -665,8 +665,10 @@ export default function GuidedTool({
   // as ToolFrame's line does (at least 8%, the example's first step); each later step adds its share, and the last fills it.
   // The last step is full whichever questions showed (NEXT.md 8 Dec 00:35, answer 6), and a move on (or answers that add
   // steps ahead) never shows less than before: only Back shows an earlier step's share.
-  const firstShare = Math.max(8, 100 / Math.max(1, steps.length) / 3);
-  const rawWidth = last ? 100 : progress === 'percent' ? Math.max(firstShare, percent)
+  // No 8% floor (C7-T14, NEXT.md 8 Dec 17:22 §3.9): over 27 steps the floor held the line still for three screens, so
+  // the start is a third of one step's share and every screen moves it on.
+  const firstShare = 100 / Math.max(1, steps.length) / 3;
+  const rawWidth = last ? 100 : progress === 'percent' ? percentWidth({ percent, steps: steps.length })
     // From the first share to full in even steps (stepFrame.js's progressWidth).
     : Math.min(100, firstShare + ((place ? position : i) / Math.max(1, (place ? countOf : steps.length) - 1)) * (100 - firstShare));
   const before = shownLine.current;

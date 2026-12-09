@@ -34,3 +34,62 @@ export function commitTodo(text, strategyId, strategies = []) {
   if (!words || !strategy) return null;
   return { text: words, strategyId: strategy };
 }
+
+// ---------------------------------------------------------------- the commit's day (C7-T10, C7-T3)
+
+/** The Weekly performance debrief once the new week has started (C7-T3): the week is running, so no "Monday". */
+export const LATE_FIRST_QUESTION = 'What will you do first?';
+/** The day's own question under a commit, picked never typed (working rule 2). */
+export const COMMIT_DAY_LABEL = 'Which day?';
+
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k || ''));
+/** A day key n days on (calendar days, no clock: UTC noon keeps it whole). */
+export function dayAfter(key, n = 1) {
+  const d = new Date(`${key}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+const weekdayOf = (key) => new Date(`${key}T12:00:00Z`).getUTCDay();
+/** "Thu 10 Dec" (no year: these days are never more than a week away). */
+export const shortDay = (key) => { const d = new Date(`${key}T12:00:00Z`); return `${DAY_SHORT[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`; };
+
+/**
+ * The Monthly review's first step's day (C7-T10, NEXT.md 8 Dec 17:22 §2): Today, Tomorrow or Next Monday as answers,
+ * any other day from the calendar. Next Monday is a week on when today is a Monday, and left out when it is tomorrow.
+ */
+export function commitDayOptions(today) {
+  if (!isDay(today)) return [];
+  const tomorrow = dayAfter(today, 1);
+  const ahead = ((8 - weekdayOf(today)) % 7) || 7;
+  const monday = dayAfter(today, ahead);
+  return [
+    { value: today, label: 'Today' },
+    { value: tomorrow, label: 'Tomorrow' },
+    ...(monday !== tomorrow ? [{ value: monday, label: 'Next Monday' }] : []),
+  ];
+}
+
+/**
+ * A late debrief's days (C7-T3, 17:22 §3.1): from today to the running week's last day (`last`, its Sunday), each a
+ * picked answer: "Today", "Tomorrow", then "Thu 10 Dec". Empty when the week isn't running.
+ */
+export function weekDayOptions(today, last) {
+  if (!isDay(today) || !isDay(last) || last < today) return [];
+  const out = [];
+  for (let k = today, n = 0; k <= last && n < 7; k = dayAfter(k, 1), n += 1) {
+    out.push({ value: k, label: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : shortDay(k) });
+  }
+  return out;
+}
+
+/**
+ * Whether a commit can move on (C7-T10): nothing written is a skip (no to-do is made, and Skip this step shows in
+ * Next's place), and words written need their day. Returns the line to show, or null.
+ */
+export function commitDayProblem({ text, day }) {
+  if (!String(text || '').trim()) return COMMIT_NEEDED;
+  if (!isDay(day)) return FIRST_DAY_NEEDED;
+  return null;
+}

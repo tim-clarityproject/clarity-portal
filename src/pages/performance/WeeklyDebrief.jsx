@@ -81,7 +81,8 @@ import { useOwnToolSteps } from '../../components/ownQuestions/ownSteps';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
-import { COMMIT_NEEDED, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { COMMIT_NEEDED, FIRST_DAY_NEEDED, LATE_FIRST_QUESTION, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { FILL_DAYS_LINE, hasEmptyDay } from '../../lib/performance/debrief';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import CoachingCommitments from './CoachingCommitments';
@@ -704,12 +705,15 @@ function DebriefFlow({ userId, today, loaded, view }) {
       }
       const id = newId();
       const week = view.nextWeek?.number ?? null;
-      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null };
+      // A late debrief's day (C7-T3): the to-do keeps the day picked, in the running week (or the Backlog after the
+      // sprint's last week), as a tool's commit does (107).
+      const plannedOn = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
+      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null, planned_on: plannedOn, planned_time: null };
       setData((d) => ({ ...d, todos: [...(d.todos || []).filter((x) => x.id !== id), row] }));
       commit(id);
       await sent(async () => {
         const source = await ensureDebrief();
-        return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'debrief', sourceId: source });
+        return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'debrief', sourceId: source, plannedOn });
       });
     } finally {
       committingMonday.current = false;
@@ -782,7 +786,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
   const audience = shared && view.coach ? 'coach' : 'me';
   const eye = (who = audience) => <WhoSees audience={who} coachName={view.coach || undefined} />;
   const habitRow = (h) => {
-    const common = { name: h.name, detail: h.measureLine, days: view.days, total: h.total, dashEmpty: true };
+    // Empty days look as Log today's do, tappable boxes (C7-T15, NEXT.md 8 Dec 17:22 §3.10): no dashed edge.
+    const common = { name: h.name, detail: h.measureLine, days: view.days, total: h.total };
     if (h.measure === 'yes_no_weekly') {
       return <LoggingWeekRow key={h.id} {...common} kind="tick" tickWords="Happened this week" value={Object.values(h.values).some((v) => v > 0)} onChange={(v) => tickWeekly(h, v)} />;
     }
@@ -865,6 +870,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
           <div className="deb-subrow">
             <span>{view.range}</span>
           </div>
+          {/* One line while a day so far is empty: every walker who tapped a box left it empty (C7-T15). */}
+          {hasEmptyDay(view.groups, view.days) && <p className="day-quiet-line deb-fill-line">{FILL_DAYS_LINE}</p>}
           {view.groups.length ? view.groups.map((g) => (
             <div key={g.id} className="deb-group">
               <p className="deb-group-name">{g.name}</p>
@@ -987,16 +994,17 @@ function DebriefFlow({ userId, today, loaded, view }) {
       key: 'adjust',
       name: 'Adjust',
       // Stage D, Draft 11: one question where "differently" and "adjust" were two; saved as adjust, as before.
-      question: 'What will you change next week?',
+      // Once the new week has started it's this week (C7-T3: the words are true on the day).
+      question: view.late ? 'What will you change this week?' : 'What will you change next week?',
       eye: eye(),
-      render: () => box('adjust', 'What will you change next week?'),
+      render: () => box('adjust', view.late ? 'What will you change this week?' : 'What will you change next week?'),
     },
     // The sprint's last week has no next week: "What comes next?" gives way to
     // the Monday question (Draft 11), whose to-do goes to the Backlog.
     ...(!view.nextWeek && view.strategies.length ? [] : [{
       key: 'next',
-      name: 'Next week',
-      question: view.nextWeek ? 'What’s planned for next week?' : 'What comes next?',
+      name: view.late ? 'This week' : 'Next week',
+      question: view.nextWeek ? (view.late ? 'What’s planned for this week?' : 'What’s planned for next week?') : 'What comes next?',
       eye: view.nextWeek ? eye('me') : null,
       render: () => (!view.nextWeek ? (
         // UNDEFINED (audit D7): the sprint's last week has no next week.
@@ -1010,15 +1018,15 @@ function DebriefFlow({ userId, today, loaded, view }) {
             <span>{view.nextWeek.range}</span>
           </div>
           <CardHead
-            label="Next week’s to-dos"
+            label={view.late ? 'This week’s to-dos' : 'Next week’s to-dos'}
             as="h3"
             add={<AddLink label="Add a to-do" expanded={panel === 'todo'} onClick={() => { setTodoForm((f) => (f.text ? f : emptyTodo(view.nextWeek.number))); setPanel('todo'); }} />}
           />
           {view.nextWeek.todos.length ? (
-            <TodoList label="Next week’s to-dos" className="rev-list">
+            <TodoList label={view.late ? 'This week’s to-dos' : 'Next week’s to-dos'} className="rev-list">
               {view.nextWeek.todos.map((t) => <TodoRow key={t.id} plain text={t.text} strategyName={t.strategyName} done={t.done} tags={t.tags} />)}
             </TodoList>
-          ) : <p className="day-quiet-line">Nothing is planned for next week yet.</p>}
+          ) : <p className="day-quiet-line">{view.late ? 'Nothing is planned for this week yet.' : 'Nothing is planned for next week yet.'}</p>}
           <div className="deb-carry">
             <p>Habits carry on with the same targets.</p>
             <p>You can change them in the sprint.</p>
@@ -1032,17 +1040,25 @@ function DebriefFlow({ userId, today, loaded, view }) {
     // when Next is pressed and edited in place after (one to-do, its id kept).
     ...(view.strategies.length ? [{
       key: 'monday',
-      name: 'Monday',
-      question: MONDAY_QUESTION,
+      name: view.late ? 'First' : 'Monday',
+      // Late (C7-T3, NEXT.md 8 Dec 17:22 §3.1): Monday may be gone, so "What will you do first?" with a day from today
+      // to Sunday, picked; Friday to Sunday keep Draft 11's Monday question.
+      question: view.late ? LATE_FIRST_QUESTION : MONDAY_QUESTION,
       required: !view.finished,
       eye: eye('me'),
-      check: () => (view.finished || (answers.monday || '').trim() ? null : COMMIT_NEEDED),
+      check: () => {
+        if (view.finished) return null;
+        if (!(answers.monday || '').trim()) return COMMIT_NEEDED;
+        if (view.late && view.firstDays.length && !view.firstDays.some((d) => d.value === answers.mondayOn)) return FIRST_DAY_NEEDED;
+        return null;
+      },
       onNext: () => { commitMonday(); },
       render: () => (
         <CommitTodo
-          question={MONDAY_QUESTION}
+          question={view.late ? LATE_FIRST_QUESTION : MONDAY_QUESTION}
           text={answers.monday || ''}
           onText={(monday) => change({ monday })}
+          {...(view.late && view.firstDays.length ? { days: view.firstDays, date: answers.mondayOn || '', onDate: (mondayOn) => change({ mondayOn }) } : {})}
           strategies={view.strategies}
           strategyId={answers.mondayStrategy || view.strategies[0]?.value}
           onStrategy={(mondayStrategy) => change({ mondayStrategy })}

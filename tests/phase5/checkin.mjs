@@ -540,7 +540,7 @@ if (part('D')) {
   for (const q of QUESTIONS) {
     const words = q.question.slice(0, 40);
     if (LATER_WORDS.has(q.question)) { results.push(`NOTE  M12 words: ${q.code} question is Tim's of 5 Nov: ${q.question}`); for (const n of q.nudges || []) if (LATER_WORDS.has(n)) results.push(`NOTE  M12 words: ${q.code} nudge is Tim's of 5 Nov: ${n}`); }
-    else pass(`M12 words: ${q.code} question`, src.includes(q.question.replace(/^In the past month, on average, /, '')) || src.includes(words), q.question);
+    else pass(`M12 words: ${q.code} question`, ((core) => src.includes(core[0].toLowerCase() + core.slice(1)))(q.question.replace(/^On average, /, '')) || src.includes(words), q.question); // C7-T13: "In the past month" moved to the section's lead-in
     for (const n of q.nudges || []) if (!LATER_WORDS.has(n)) pass(`M12 words: ${q.code} "${n.slice(0, 30)}"`, src.includes(n), n);
     if (q.statement) pass(`M12 words: ${q.code} statement`, src.includes(q.statement));
     for (const o of q.options) if (!LATER.has(o.label)) pass(`M12 words: ${q.code} "${o.label}"`, src.includes(`'${o.label}'`), o.label);

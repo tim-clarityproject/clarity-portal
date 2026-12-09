@@ -98,7 +98,7 @@ export function PlanStepsDemo() {
         { key: 'mission', name: 'My Mission', state: 'done' },
         { key: 'objectives', name: 'Outcome Objectives', state: 'next' },
         { key: 'strategies', name: 'Strategies', state: 'later' },
-        { key: 'sprint', name: 'Performance Sprint 1', state: 'later' },
+        { key: 'sprint', name: 'Your first Performance Sprint', state: 'later' },
       ]}
     />
   );

@@ -51,7 +51,7 @@ export default function EmailVerificationBanner() {
       if (error && !error.message?.includes('not found')) {
         throw error;
       }
-      setMessage('Verification email sent! Check your inbox.');
+      setMessage('Verification email sent. Check your inbox.');
       setTimeout(() => setMessage(''), 5000);
     } catch (err) {
       console.error('Resend email error:', err);
