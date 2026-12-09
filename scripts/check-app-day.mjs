@@ -52,6 +52,7 @@ export const ALLOWED = {
   'src/components/design/dates.js': { n: 1, why: 'todayKey() is todayIn() with no argument by name: the date pickers\' calendar today (their earliest day and the today ring)' },
   'src/components/search/ClientSearch.jsx': { n: 1, why: `${CAL}: the search's date range over things with real dates` },
   'src/health-check/HealthCheckPage.jsx': { n: 2, why: `${CAL}: a Health Check's "as of" date when it isn't finished yet` },
+  'src/pages/guest/StraightHealthCheck.jsx': { n: 2, why: `${CAL}: the straight-in Health Check's "as of" date, as the outside page's (186)` },
   'src/lib/healthCheck/inside.js': { n: 7, why: `${CAL}: Health Check versions are named by the day they were made` },
   'src/lib/plans/toolEntries.js': { n: 1, why: `${CAL}: the date on a download's file name` },
   'src/lib/dataExport/collect.js': { n: 3, why: `${CAL}: Download my data's file and read-me dates` },

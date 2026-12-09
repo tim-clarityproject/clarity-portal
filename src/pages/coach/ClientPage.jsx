@@ -1,3 +1,4 @@
+import { ClientToolSaves } from './toolSaves';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DONT_RECORD, coachFlagWords, coachFlags } from '../../lib/agreements/signingChoices';
 import { useMeaning } from '../../lib/search/useMeaning';
@@ -624,6 +625,8 @@ export default function ClientPage() {
             )}
             {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
             <SendTool person={{ kind: 'client', key: `client:${profile.id}`, id: profile.id, name: profile.name, email: profile.email || null, organisation: null }} />
+            {/* NEXT.md 9 Dec 17:55 point 5 (186): what they saved from the coach's tool links, opening its results. */}
+            <ClientToolSaves clientId={profile.id} />
 
             {credit && (
               // A card with one figure, and a sentence rather than a bare "0 minutes" (UI tester F8; Figure's `empty`).

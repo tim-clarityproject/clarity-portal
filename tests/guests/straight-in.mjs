@@ -127,7 +127,7 @@ try {
       await shot(c.page, `${t}-2-copied`);
       // The same standing link every time.
       const again = await sql(`select count(*)::int as n from public.coach_tool_links l join public.coaches c on c.id = l.coach_id join auth.users u on u.id = c.user_id where u.email = '${account}'`);
-      check(`${t}: one standing link per tool, nothing made first`, again[0]?.n === 3, JSON.stringify(again));
+      check(`${t}: one standing link per tool, nothing made first`, again[0]?.n === 4, JSON.stringify(again));
       const url = clip ? clip.replace('Here’s the link: ', '') : `${APP}/t/${'0'.repeat(64)}`;
 
       // ---------------------------------------------------------- 2. a fresh browser: straight in

@@ -20,9 +20,12 @@ export default function OutsideFrame({ children, markHref, markLabel, width = 'f
       <main className="hc-out-pg">
         <div className="hc-out-col">
           <div className={sender ? 'hc-out-markrow' : undefined}>
-            <a className="hc-out-mark" href={markHref} target="_blank" rel="noopener noreferrer" aria-label={markLabel}>
-              <BoldCrosshair size={28} />
-            </a>
+            {/* Straight in from a coach's link (186): no link off the page, so nothing opens a new tab on a shared screen. */}
+            {markHref ? (
+              <a className="hc-out-mark" href={markHref} target="_blank" rel="noopener noreferrer" aria-label={markLabel}>
+                <BoldCrosshair size={28} />
+              </a>
+            ) : <span className="hc-out-mark" aria-hidden="true"><BoldCrosshair size={28} /></span>}
             {sender && <p className="hc-out-sender">{sender}</p>}
           </div>
           <div className={`hc-out-body hc-out-body--${width}`}>{children}</div>

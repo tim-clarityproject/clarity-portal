@@ -119,8 +119,9 @@ test('the frames draw no Back at the foot and no step counter at the top', () =>
   }
   assert.match(toolFrame, /<ToolTopRow/);
   assert.match(guided, /<ToolTopRow/);
-  // The straight-in count only where StraightInContext says so.
-  assert.match(guided, /straightIn && !last && <span className="ds-guide-count">\{stepCountWords\(/);
+  // The straight-in count only where StraightInContext says so (a step's own words first: the Health Check's
+  // "Project 2 of 7", 186).
+  assert.match(guided, /straightIn && !last && <span className="ds-guide-count">\{(whereWords \|\| )?stepCountWords\(/);
 });
 
 // B75 (cycle 5): the top row's name is the whole name while it fits, else the tool's short name, else wrapped; never cut.

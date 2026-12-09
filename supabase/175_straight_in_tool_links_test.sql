@@ -42,7 +42,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_coach, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   r := public.coach_tool_links();
   r2 := public.coach_tool_links();
-  if jsonb_array_length(r) <> 3 or r <> r2 then f := f || ('a: three standing links, the same each time ' || r::text); end if;
+  -- Four since 186 (the Health Check joined); three before it.
+  if jsonb_array_length(r) not in (3, 4) or r <> r2 then f := f || ('a: three standing links, the same each time ' || r::text); end if;
   if (r -> 0 ->> 'tool') <> 'grow' or (r -> 0 ->> 'link_path') !~ '^/t/[0-9a-f]{64}$' then f := f || ('a: the first is Get unstuck ' || r::text); end if;
   v_token := substr(r -> 0 ->> 'link_path', 4);
   if v_coach2 is not null then

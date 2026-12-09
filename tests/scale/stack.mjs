@@ -442,6 +442,15 @@ async function storageStandIn(req, res, url) {
 }
 
 async function standIn(req, res, path) {
+  // 186 (NEXT.md 9 Dec 17:55): the emails after Save on a straight-in tool, through the server's own code
+  // (api/_toolReturn.js) with the server's key, as the live route asks; nobody is signed in, as on the live route. Each
+  // email is written to STANDIN_SENT (tests/guests/tool-return-standin.mjs), never sent.
+  if (path === '/tool-return') {
+    const { toolReturnOnStandIn } = await import('../guests/tool-return-standin.mjs');
+    const body = JSON.parse(String(await readBody(req)) || '{}');
+    const out = await toolReturnOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, body, origin: req.headers.origin || '' });
+    return send(res, out.status, out.body);
+  }
   const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
   const c = claimsOf(req);
   if (!c?.sub || c.role !== 'authenticated') return send(res, 401, { ok: false, message: 'Sign in again to carry on.' });

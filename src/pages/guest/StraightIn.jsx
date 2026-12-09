@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
@@ -23,8 +23,10 @@ import {
   TOOL_NAME as PREP_NAME, emptyPrep, prepForm, prepFrom, prepTitle, tidyPrep,
 } from '../../lib/prepareConversation/model';
 import {
-  KEEP_PREFIX, TAB_PREFIX, forgetCopy, keepCopy, newCopyId, purgeOld, readCopy, saveProblem, tabCopyId, tokenOf,
+  KEEP_PREFIX, TAB_PREFIX, forgetCopy, keepCopy, newCopyId, purgeOld, readCopy, saveProblem, standInSendUrl, tabCopyId, tokenOf,
 } from '../../lib/guest/straightIn';
+import { loadWithReload } from '../../lib/loadWithReload';
+import { draftFromData, dataFromDraft } from '../alignment/alignmentFlow';
 import GetUnstuckTool from '../getUnstuck/GetUnstuckTool';
 import GuestFeedbackTool from './GuestFeedbackTool';
 import { CopyAll } from './GuestCoach';
@@ -51,6 +53,12 @@ const ADAPTERS = {
   'give-feedback': { name: FEEDBACK_NAME, empty: emptyFeedback, tidy: tidyFeedback, fromForm: feedbackFrom, toForm: feedbackForm, title: feedbackTitle },
   'prepare-conversation': { name: PREP_NAME, empty: emptyPrep, tidy: (p) => tidyPrep(p, newId), fromForm: (f) => prepFrom(f, newId), toForm: prepForm, title: prepTitle },
 };
+// The Health Check (186) runs its own page (StraightHealthCheck.jsx); its adapter is for the emailed link's way back in.
+const HEALTH_CHECK = { name: 'Strategic Alignment Health Check', own: true, fromForm: (f) => dataFromDraft(draftFromData(f || {})) };
+ADAPTERS['health-check'] = HEALTH_CHECK;
+const StraightHealthCheck = lazy(() => loadWithReload(() => import('./StraightHealthCheck')));
+/* global __CLARITY_LIVE__ */
+const LIVE = typeof __CLARITY_LIVE__ !== 'undefined' && __CLARITY_LIVE__ === true;
 const adapterOf = (tool) => (typeof tool === 'string' && Object.hasOwn(ADAPTERS, tool) ? ADAPTERS[tool] : null);
 const local = () => { try { return window.localStorage; } catch { return null; } };
 const session = () => { try { return window.sessionStorage; } catch { return null; } };
@@ -61,9 +69,13 @@ async function rpc(name, args) {
   return data;
 }
 // The server sends the queued email from the live site only; elsewhere it answers { sent: false }.
+// Off the live site with no /api, on a local stand-in, the stand-in's copy of the server's code writes the emails to its
+// sent file (186; standInSendUrl), so a suite can follow the link.
 async function askToSend(body) {
   try {
-    const r = await apiFetch('/api/guest-copy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let r = await apiFetch('/api/guest-copy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const local = standInSendUrl({ status: r.status, live: LIVE, base: import.meta.env?.VITE_SUPABASE_URL });
+    if (local) r = await globalThis.fetch(local, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!r.ok) return false;
     const j = await r.json().catch(() => null);
     return j?.sent === true;
@@ -107,7 +119,10 @@ function ComeBack({ token }) {
       const a = adapterOf(r?.tool);
       if (!r?.ok || !a || !tokenOf(r.token)) { setState(r?.error === 'used' ? 'used' : 'problem'); return; }
       const copyId = newCopyId();
-      keepCopy(local(), copyId, { tool: r.tool, plan: a.fromForm(r.form_data || {}), phase: 'saved', view: r.view, email: r.email || '', account: r.has_account === true });
+      keepCopy(local(), copyId, {
+        tool: r.tool, plan: a.fromForm(r.form_data || {}), phase: 'saved', view: r.view, email: r.email || '', account: r.has_account === true,
+        shared: r.shared !== false, reached: true,
+      });
       try { session()?.setItem(TAB_PREFIX + r.token, copyId); } catch { /* this load only */ }
       navigate(`/t/${r.token}`, { replace: true });
     }).catch(() => { if (live) setState('problem'); });
@@ -160,6 +175,7 @@ function OpenTool({ token }) {
       const a = adapterOf(r?.tool);
       if (!r?.ok || !a) { setInfo({ bad: true }); return; }
       setInfo({ tool: r.tool, coachName: String(r.coach_name || '').trim() });
+      if (a.own) return; // the Health Check keeps its own answers (StraightHealthCheck)
       setPlan(kept && kept.tool === r.tool && kept.plan ? a.tidy(kept.plan) : a.empty());
     }).catch(() => { if (live) setInfo({ bad: true, offline: true }); });
     return () => { live = false; };
@@ -181,6 +197,22 @@ function OpenTool({ token }) {
     return info.offline
       ? <Message title="This page needs a connection" line="Check your connection, then open the link again." />
       : <Message title="This link isn’t working" line="Ask your coach for a new one." />;
+  }
+  if (a.own) {
+    return (
+      <Suspense fallback={<Message title={a.name} line={null} />}>
+        <StraightHealthCheck
+          token={token}
+          copyId={copyId}
+          kept={kept && kept.tool === info.tool ? kept : null}
+          coachName={info.coachName}
+          local={local()}
+          rpc={rpc}
+          askToSend={askToSend}
+          onSignIn={() => navigate('/auth/login')}
+        />
+      </Suspense>
+    );
   }
   if (!plan) return <Message title={a.name} line={null} />;
 
