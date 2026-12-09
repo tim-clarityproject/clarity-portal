@@ -13,14 +13,14 @@ Tim walks these himself before anything is released to clients (working rule 10)
 | Job | What Tim does | Best tool | Where it stands (cycle 7) |
 |---|---|---|---|
 | J1 | Book, move and cancel a session | Google Calendar, Calendly | booking fast 32 of 35 (cycle 22); Sydney's own-zone times, Other times, arrow keys built |
-| J2 | Add a client, including one an organisation funds, and one under an organisation's existing contract (11:25) | HubSpot, Stripe new customer | Add client fast 18 of 116 (cycle 22); the waiting agreement, Ongoing and the organisation pick built; engagement kinds and organisation season contracts (C7-1125) to do |
+| J2 | Add a client, including one an organisation funds, and one under an organisation's existing contract (11:25) | HubSpot, Stripe new customer | Add client fast 28 of 116 (cycle 23; 18 in cycle 22); the waiting agreement, Ongoing and the organisation pick built; cycle 23: retainer, block of hours, pro bono as who pays, package plus extras (set sessions), workshop (152); organisation season contracts (C7-1125) to do |
 | J3 | Send and chase an invoice | Stripe Invoicing | invoicing fast 50 of 55 (cycle 22); Send a reminder (B144) and SP-17 built; SP-20, SP-21, SP-14 to do |
 | J4 | Record an outgoing | Float | built in cycle 7 (h7: one-off panel, Business or Me); a quick + on Today to do |
 | J5 | See what came in and went out this month | Float, Stripe | built in cycle 7 (h7: money in and refunds apart, B126) |
 | J6 | Add and tick to-dos with dates | Todoist | to-dos fast 27 of 27 |
 | J7 | Check Today | Sunsama | F17.4 built |
 | J8 | Send a tool | — | built; Send a tool from Leads after the first (B170) to do |
-| J9 | Write up a session | Fathom | built (080); cycle 22: hotfix 3, Fathom summaries matched or chosen (147), and B150's Write it up |
+| J9 | Write up a session | Fathom | built (080); cycle 22: hotfix 3, Fathom summaries matched or chosen (147), and B150's Write it up; cycle 23: "Matched to Dan by you" with Undo and Change |
 | J10 | Set his hours | Google Calendar working hours | F15.9 built; B110, B111 built in cycle 7 |
 
 ## Built, on branches (to merge via `next`)
@@ -602,7 +602,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | F1105-3 | Secured ahead on Overview and Cash flow | Float | h7-finances | built (h7) |
 | F1105-4 | The calm warning and Close the gap's four ways | Float | h7-finances | built (h7) |
 | F1105-5 | Business or Me per outgoing; profit counts Business only (146) | — | `146_…_test.sql`; unit | built (h7; migration 146) |
-| F1105-6 | A one-off cost in a few taps, optional receipt | Float | h7-finances | partly (cycle 22 money: the quick add on Today and Overview is built, c8-money A 20/0 and 14/0; the persona walk by c01 or c04 is still to do) |
+| F1105-6 | A one-off cost in a few taps, optional receipt | Float | h7-finances | partly (cycle 22 money: the quick add on Today and Overview is built, c8-money A 20/0 and 14/0; the persona walk by c01 or c04 is still to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
 | F1105-7 | Accountant export, Monzo CSV, bank connection, VAT on outgoings | — | — | Later (11:05 item 7) |
 | FC | FINANCES-CHECK.md's other Partly and No rows | FreeAgent, Float | — | to do (each in FINANCES-CHECK.md, Need or Later proposed) |
 
@@ -675,18 +675,18 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B141 | The agreement builder fills a session's price with a monthly package's price, in the wrong currency. | see sweep-slice2-cycle7.md | to do |
 | B142 | The Sent page shows a per-session agreement as "/month", and the check shows a 1:1 rate. | see sweep-slice2-cycle7.md | to do |
 | B143 | A package chosen after a per-session start keeps "invoiced after each session". | see sweep-slice2-cycle7.md | to do |
-| B144 | "Send it again" on an agreement invoice is offered, then refused, and there's no other way to chase. | see sweep-slice2-cycle7.md | partly (cycle 22 money: Send a reminder on every sent invoice, Send it again only where it works; `invoice-chase.test`; persona walk to do) |
+| B144 | "Send it again" on an agreement invoice is offered, then refused, and there's no other way to chase. | see sweep-slice2-cycle7.md | partly (cycle 23 persona walk: Send a reminder now works (B212 test-side fix), but Finances › Invoices offers none on a sent, not-yet-overdue invoice (B216) and the reminders line runs two sentences together (B217)) |
 | B145 | (polish) The client page's line drops the article. | see sweep-slice2-cycle7.md | to do |
-| B146 | A workshop's confirmation promises a calendar invite that isn't there. | see sweep-slice2-cycle7.md | partly (cycle 22 money: the .ics always, the no-reply organiser; `invite-notices.test` 15/15, workshop-invites 41/0 and 40/0; persona walk to do) |
+| B146 | A workshop's confirmation promises a calendar invite that isn't there. | see sweep-slice2-cycle7.md | built (cycle 23: persona walk passed as c01 and c04 at 390 and 1280, sweep-slice4-cycle23.md: one email per registrant in their own zone, the .ics with the no-reply organiser, Google and Outlook links) |
 | B147 | Leads can't be merged on a phone. | see sweep-slice2-cycle7.md | built (cycle 22 coacha: Merge with… in the touch More menu; c8-coacha merge) |
 | B148 | (polish, b) Missing exchange rates stop Sign and send with "Check your connection". | see sweep-slice2-cycle7.md | partly (cycle 22 money, 149: never blocks, the last saved rate with its day or a typed one, source kept; `coach-builder.test` 17/17; no browser test of the rate box yet) |
-| B149 | "Held before invoicing started … with no invoice" is untrue when the paid invoices aren't linked to sessions. (b, wording) | see sweep-slice2-cycle7.md | partly (cycle 22 money: "with no invoice linked to them" beside the same months' settled invoices; b12-invoiced-from 37/0; persona walk to do) |
+| B149 | "Held before invoicing started … with no invoice" is untrue when the paid invoices aren't linked to sessions. (b, wording) | see sweep-slice2-cycle7.md | partly (cycle 22 money: "with no invoice linked to them" beside the same months' settled invoices; b12-invoiced-from 37/0; persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
 | B150 | Today's session panel offers Join on Zoom for a session that ended hours ago, and no Write it up. | see sweep-slice2-cycle7.md | built (cycle 22 coacha: after the end, Write it up replaces Join on Zoom; c8-coacha write) |
 | B151 | Void and refund words (polish). | see sweep-slice2-cycle7.md | to do |
 | B152 | The second time zone reads differently in Settings and on the calendar (polish). | see sweep-slice2-cycle7.md | built (cycle 22 coacha: Settings shows the second zone the calendar uses; c8-coacha zones) |
 | B153 | Plan my day's Your day shows an organisation twice ("Harbour Rowing · Harbour Rowing") for Elena's session (polish). | see sweep-slice2-cycle7.md | built (cycle 22 coacha: `onceEach`; flows day-plan 268/0) |
 | B154 | No way back into Plan my day after Start my day (polish, for Claude). | see sweep-slice2-cycle7.md | to do |
-| B155 | A client whose sessions a running organisation agreement already funds can be billed per session to the same organisation, with no warning. (b) | see sweep-slice2-cycle7.md | partly (cycle 22 money: "Covered by CLARITY-AG-…", the warning before billing anyway; c8-money D; persona walk to do) |
+| B155 | A client whose sessions a running organisation agreement already funds can be billed per session to the same organisation, with no warning. (b) | see sweep-slice2-cycle7.md | partly (cycle 22 money: "Covered by CLARITY-AG-…", the warning before billing anyway; c8-money D; persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
 | B156 | B20 came back: the coach's own Mark as settled is shown as the client settling. | see sweep-slice2-cycle7.md | to do |
 | B157 | The coach code page asks for `coach_first_screen_lean` before the code, and fills the error log. | see sweep-slice2-cycle7.md | built (cycle 22 c56: nothing asked before aal2; `b157-early-screen.test` 2/2) |
 | B158 | Client Details shows Tags with "Add", then a second unlabelled "+ Add" under it (polish). | see sweep-slice2-cycle7.md | built (cycle 22 coacha: "Add a field"; c8-coacha.test) |
@@ -696,11 +696,11 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B162 | The first step's Strategy is filled in with one that doesn't apply. | see sweep-slice2-cycle7.md | built (cycle 22 guest: nothing pre-filled, None of these, Add a Strategy in place; cycle8-guest, step-frame) |
 | B163 | The Life balance results show the date twice. | see sweep-slice2-cycle7.md | built (cycle 22 guest: one score column for one check-in; guest-cycle8.test) |
 | B164 | (b) The Life balance questions read wrong for some areas. | see sweep-slice2-cycle7.md | partly (cycle 22 guest: the ten drafted questions are in the code behind `AREA_QUESTIONS_APPROVED = false`, waiting for Claude's approval; REPORT For Claude) |
-| B165 | (b) Switching from Pro to Executive promises a full refund within 14 days. | see sweep-slice2-cycle7.md | partly (cycle 22 money: "You'll pay the difference for the rest of this month today."; plan-offer 217/0; persona walk to do) |
+| B165 | (b) Switching from Pro to Executive promises a full refund within 14 days. | see sweep-slice2-cycle7.md | partly (cycle 22 money: "You'll pay the difference for the rest of this month today."; plan-offer 217/0; persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
 | B166 | A guest's next step doesn't reach the new account's week. | see sweep-slice2-cycle7.md | built (cycle 22 guest, 150: each next step filed on claim, "Your next step is on today's list."; 150's SQL test, cycle8-guest) |
 | B167 | (polish) The Mission is saved two ways. | see sweep-slice2-cycle7.md | to do |
 | B168 | (polish) "How do you want to be today?" cuts a long answer with no notice. | see sweep-slice2-cycle7.md | built (cycle 22 tools: "That's as much as this box holds, so a few words is enough."; persona-reviews) |
-| B169 | (polish) The wind down's first screen has stray parts. | see sweep-slice2-cycle7.md | to do |
+| B169 | (polish) The wind down's first screen has stray parts. | see sweep-slice2-cycle7.md | built (cycle 23 fixl: the eye beside the question, "Why write it down" behind the ⓘ, one unnumbered box; `winddown-first` 14/0; walked by the standing client at both sizes, twice) |
 | B170 | (coach side, outside this run) Send a tool disappears from Leads once one tool is sent. | see sweep-slice2-cycle7.md | built (cycle 22 coacha: Send a tool stays after the first send; c8-coacha sent) |
 | B171 | (polish) A finished debrief still offers Finish my debrief. | see sweep-slice2-cycle7.md | built (cycle 22 tools: a finished debrief offers Save my edit; persona-reviews) |
 | C7-SW | Sweep slice 2 re-walked, C54's invite route in the stand-in (`standin-auth`, `c54-invite-coach`) | lane 2 | done (h10) |
@@ -718,7 +718,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | C7-L6 | cal-breakit: the guest form's "Your email", the Starts box in some panels, offline calendar rows, the Los Angeles and Chicago columns, right-to-left titles | calendar | partly (cycle 22 lane2 and fixc: the stale parts fixed, one real bug fixed (a ticked second zone is saved as the coach's choice, `zoneMenuSaves`, t4-m41.test); 4 older layout failures left at twice the text size, rows C22-L1 to C22-L4) |
 | C7-L7 | week-flows poll+open+link: Open for calls' 15-minute gap gives no time; the public booked page shows the brand only | booking | passed (cycle 22 fixl: a seeded day already at its 5-call limit, and a case-sensitive title read; week-flows poll+open+link 101/0) |
 | C7-L8 | invoicing-0053 (part refund, CAD, several lines) once sent its credit note email to another scenario's organisation under load; passes alone | scenarios | watch (likely the driver's sent-file read across workers) |
-| C7-L9 | journeys, journeys-week and coach-screens (ui.mjs) need rewriting or splitting before they can run (h6) | tests | to do (test-side; not reached in cycle 22) |
+| C7-L9 | journeys, journeys-week and coach-screens (ui.mjs) need rewriting or splitting before they can run (h6) | tests | to do (test-side; not reached in cycle 23 either) |
 
 ## Cycle 22 (9 Dec; cycle 8's helpers finished after the weekly limit): NEXT.md 9 Dec 00:22, 8 Dec 19:24, 17:22, 16:40, 15:22 and 14:22
 
@@ -737,46 +737,95 @@ All built rows below are on `next`, with their lasting tests passing on the merg
 | C22-TIME-CHIP | The Time chip, Todoist's way (14:22 §2) | Todoist | `c8-coacha.test`; persona-cycle6 | built (on touch every chosen row keeps "Time": For Claude) |
 | C22-WORDS-1422 | "Call Tim on …." has one full stop and a check fails ".."; the per-session hint (14:22 §6) | — | `check-words.mjs`; `c8-coacha.test` | built |
 | C22-SYDNEY | A client books in their own zone and every free time shows (19:24 §4 h4) | Calendly | c8-coacha sydney | built (public pages keep "Show early and late times": For Claude) |
-| C22-WAITS | Make their agreement while Funded by waits: "Waiting for Alex to add ‘…’", opens by itself, Needs you row (14:22 §2 h1) | HubSpot | `c8-agreement-waits-ongoing.test` 10/10; c6-addclient 119/0 | partly (no browser test of the agreement opening by itself; persona walk to do) |
+| C22-WAITS | Make their agreement while Funded by waits: "Waiting for Alex to add ‘…’", opens by itself, Needs you row (14:22 §2 h1) | HubSpot | `c8-agreement-waits-ongoing.test` 10/10; c6-addclient 119/0 | partly (cycle 23 persona walk: the owner's Needs you never says an agreement waits on the organisation, B220, `NeedsYou.jsx:101`) |
 | C22-ONGOING | Ongoing is rolling with 30 days' notice and a minimum term pick (14:22 §2 h5) | — | `c8-agreement-waits-ongoing.test` | partly (the clause wording waits for Claude's approval: For Claude) |
-| C22-LEAD-SIGNS | New agreement from a lead keeps them a lead until they sign (148's trigger) | HubSpot deal stages | `c8-leads.test`; 148's SQL test; c8-coachb N | built (walked by suite as Alex at both sizes; persona walk to do) |
+| C22-LEAD-SIGNS | New agreement from a lead keeps them a lead until they sign (148's trigger) | HubSpot deal stages | `c8-leads.test`; 148's SQL test; c8-coachb N | built (walked by suite as Alex at both sizes; persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
 | C22-B44-PICKERS | The hidden quote record never shows in pickers | — | `c8-b44-pickers.test` 6/6; b44-lead-quote 32/0 | built |
 | C22-WORKSHOP-ARCHIVE | A past workshop with attendees is archived, not deleted | — | `c8-workshop-archive.test` 7/7; workshops-c6 X6 | built |
 | C22-ORG-PICK | Typed "Organisation" names become a pick with "Add ‘…’" | HubSpot, Pipedrive | `c8-leads.test`; c8-coachb G; crm-breakit 100/0 | built |
 | C22-STRATEGIES-ADD | The long Strategies screen: an "Add a Strategy for …" row per section, the Objective's name 16px | Todoist | `c8-strategies-add.test` 3/3; ipp-build-plan 106/0 and 108/0 | built |
 | C22-WHO-CONTACT | A person added in a lead's Who? becomes a contact (19:24 §4 h3) | Pipedrive | `c8-leads.test`; c8-coachb P; leads-flows 99/0 | built |
 | C22-UNDO-LEAD | Undo of a lead's deletion puts everything back, to-dos' link and bookings included (148) | — | `c8-leads.test`; c8-coachb U | built |
-| C22-SECURED-CAP | Secured ahead over 12 months reads "12 months or more" (19:24 §3) | Float | `finance-will-i-run-short.test` 10/10; c8-money B | partly (persona walk to do) |
-| C22-ONE-OFF-GROUP | A new one-off cost starts in the last group used, the first unpicked (19:24 §4 h7) | Float | `finance-cashflow.test`; c8-money A | partly (persona walk to do) |
-| C22-PRO-RATA | A 90-minute session is pro rata by default; a set price wins (149) | — | `c8-money-prices.test` 12/12; c8-money C; c7-h4 42/0 and 28/0 | partly (persona walk to do) |
-| C22-M30 | The currency beside the price as "US$ · Edit", repeated in the summary; Edit opens the list itself (cycle 22 lead) | Stripe | c8-money C (one-press check) | partly (persona walk to do; Add client steps, see the report) |
-| C22-FORECAST | With a balance and nothing signed coming in, the forecast warns: "Nothing signed is expected in yet" (15:22 §2) | Float | `finance-will-i-run-short.test`; h7-finances 35/0 at each size | partly (persona walk to do) |
-| C22-L1 | cal-breakit at twice the text size: the poll page's "As Mia sees it" switch runs off the side, never becoming rows (`PollPage.jsx:74`) | — | cal-breakit midnight+repeat+odd | to do (bug) |
-| C22-L2 | cal-breakit at twice the text size: Book a call's panel has 2 controls cut off | — | cal-breakit | to do (bug) |
-| C22-L3 | cal-breakit at twice the text size: the public booking page has 1 control cut off | — | cal-breakit | to do (bug) |
-| C22-L4 | cal-breakit at twice the text size: a single-use link page has 1 control cut off | — | cal-breakit | to do (bug) |
-| C22-FG1 | A guest's Create my free account doesn't fill the first name the coach typed (`guest_open` would return it) | — | — | to do (bug) |
-| C22-HC-EMAIL | The Health Check's "Email my link" says nothing on a preview (the server sends nothing there) | — | — | to do (bug; say "Nothing is sent from a preview", as the coach side does) |
+| C22-SECURED-CAP | Secured ahead over 12 months reads "12 months or more" (19:24 §3) | Float | `finance-will-i-run-short.test` 10/10; c8-money B | partly (persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
+| C22-ONE-OFF-GROUP | A new one-off cost starts in the last group used, the first unpicked (19:24 §4 h7) | Float | `finance-cashflow.test`; c8-money A | partly (persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
+| C22-PRO-RATA | A 90-minute session is pro rata by default; a set price wins (149) | — | `c8-money-prices.test` 12/12; c8-money C; c7-h4 42/0 and 28/0 | partly (persona walk to do); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
+| C22-M30 | The currency beside the price as "US$ · Edit", repeated in the summary; Edit opens the list itself (cycle 22 lead) | Stripe | c8-money C (one-press check) | partly (persona walk to do; Add client steps, see the report); cycle 23 persona walk passed (c01 and c04, 390 and 1280, sweep-slice4-cycle23.md) |
+| C22-FORECAST | With a balance and nothing signed coming in, the forecast warns: "Nothing signed is expected in yet" (15:22 §2) | Float | `finance-will-i-run-short.test`; h7-finances 35/0 at each size | partly (cycle 23 persona walk: the warning can't be reached on Alex's practice, which has signed money coming in; needs a seed with nothing signed) |
+| C22-L1 | cal-breakit at twice the text size: the poll page's "As Mia sees it" switch runs off the side, never becoming rows (`PollPage.jsx:74`) | — | cal-breakit midnight+repeat+odd | built (cycle 23 fixl: the switch measures its fit and becomes rows; cal-breakit [midnight+repeat+odd] 349/4 → 353/0; walked by the owner at 2× text, 400px) |
+| C22-L2 | cal-breakit at twice the text size: Book a call's panel has 2 controls cut off | — | cal-breakit | built (cycle 23 fixl: Book a call's Where? fits or becomes rows; cal-breakit 353/0) |
+| C22-L3 | cal-breakit at twice the text size: the public booking page has 1 control cut off | — | cal-breakit | built (cycle 23 fixl: the free-times month bar wraps; cal-breakit 353/0) |
+| C22-L4 | cal-breakit at twice the text size: a single-use link page has 1 control cut off | — | cal-breakit | built (cycle 23 fixl: as L3; cal-breakit 353/0) |
+| C22-FG1 | A guest's Create my free account doesn't fill the first name the coach typed (`guest_open` would return it) | — | — | built (cycle 23 fixl, migration 154: `guest_open` returns the first name; the sign-up is filled from router state; cycle8-guest account 8/0 at each size, guest 61/0; `fixl-c23.test`; walked by Priyanka at 390 and 1280, twice) |
+| C22-HC-EMAIL | The Health Check's "Email my link" says nothing on a preview (the server sends nothing there) | — | — | built (cycle 23 fixl: "Nothing is sent from a preview."; `hc-keep` 84/0; wording waits for approval) |
 | C22-PREVIEWS | NEXT.md 19:24 §1: the cycle prompt allows hotfix previews, the proof run on test and read-only counts on test | — | — | waiting for Tim (the edit was refused by Claude Code's permission check; Tim edits clarity-cycle-prompt.md) |
 | C22-LIMIT | NEXT.md 9 Dec 00:22 items 2 and 3: in-progress lines after each hand-back; the loop waits for the limit's reset (LIMIT-HIT.md) | — | `bash -n`; the reset parser checked on "resets 12am (Europe/London)" | built (clarity-loop.sh, swapped in between runs) |
 
 ### Sweep slice 3 (cycle 22; sweep-slice3-cycle8.md): new bugs
 | Id | What | Area | Status |
 |---|---|---|---|
-| B172 | Add client's Done with the price empty puts its mistake line below the fold, so Done seems to do nothing | Add client | to do |
+| B172 | Add client's Done with the price empty puts its mistake line below the fold, so Done seems to do nothing | Add client | built (cycle 23 kinds: the mistake line scrolled into view and its box focused, `bringProblemIntoView`; `kinds-152` part F 53/53; walked by c01 at 390 and 1280) |
 | B173 | (b) Instalments ask "Price of a session" and never show the total or each instalment | agreements | to do (b) |
 | B174 | (b) A sent agreement has no Withdraw and no "Send a reminder now" | agreements | to do (b) |
-| B175 | Add to your contacts takes a name only, and the person just added stays hidden until due | Contacts | to do |
-| B176 | The organisation page has duplicate agreement cards, says billing contact "Not added yet" despite a Buyer, and doesn't set the time zone from the city | organisations | to do |
+| B175 | Add to your contacts takes a name only, and the person just added stays hidden until due | Contacts | built (cycle 23 bugs: Email, Phone, Organisation picked or made; the record opens after Add; `coach-network.test` 36/36, `b175-contacts` 5/5 at each size; walked by c01 twice at each size) |
+| B176 | The organisation page has duplicate agreement cards, says billing contact "Not added yet" despite a Buyer, and doesn't set the time zone from the city | organisations | built (cycle 23 bugs: one "Agreements and proposals" card, Use the Buyer as billing contact, the city's time zone; `org-facts-b176.test` 4/4, `b176-org` 8/8 at each size; walked by c01 twice at each size) |
 | B177 | (b) A lead's next step with a day and time isn't on Calendar, To-dos or Today | leads | to do (b) |
 | B178 | The leads export has no currency column, and its dates are display text with no year | leads | to do |
-| B179 | "How long was it?" is a one-part switch drawn as a black block, so 45 or 75 minutes can't be recorded (`SessionPage.jsx:396`) | sessions | to do |
-| B180 | Clients shows no saved copy first; about 30 whole-table reads come first (`CoachApp.jsx:800`) | Clients | to do |
-| B181 | An organisation made during Add client reads as having no agreement, is saved in GBP for a USD engagement, and has no city | Add client | to do |
-| B182 | Close the day's "Tomorrow at a glance" says nothing is booked straight after 9 to-dos moved there; nothing shows the day is closed | Today | to do |
+| B179 | "How long was it?" is a one-part switch drawn as a black block, so 45 or 75 minutes can't be recorded (`SessionPage.jsx:396`) | sessions | built (cycle 23 bugs: the engagement's lengths and Other in 15-minute steps; `session-length-b179.test` 4/4, flows:day-calls 230/230; walked by c01 twice at each size) |
+| B180 | Clients shows no saved copy first; about 30 whole-table reads come first (`CoachApp.jsx:800`) | Clients | built (cycle 23 bugs: each coach page's own first screen while the visit is partial; new device on a slow line 21 s → 1.3 s; `b180-clients-timing` 3/3; walked by c01) |
+| B181 | An organisation made during Add client reads as having no agreement, is saved in GBP for a USD engagement, and has no city | Add client | built (cycle 23 kinds: an organisation made in place takes the client's city and country and a billing profile in the engagement's currency; its card names coaching without an agreement; `kinds-152` E; walked by c01 and c04) |
+| B182 | Close the day's "Tomorrow at a glance" says nothing is booked straight after 9 to-dos moved there; nothing shows the day is closed | Today | built (cycle 23 bugs: untimed to-dos counted with their estimate, "Day closed at 18:04." with Reopen; `close-day-glance-b182.test` 4/4, flows:day-week 151/151; walked by c01) |
 | B183 | (b) The quote's figure isn't the signed figure (£17,480 quoted, £16,606 up front signed with no question): M58 Wrong | agreements | to do (b, first) |
-| B184 | Home reads "6 one-to-ones helds" (`countNoun`, `dayReview.js:137`) | Home | to do |
-| B185 | The Team check saves the commitment's day and time but makes no to-do, then offers a blank Add to-do (`TeamCheckTool.jsx:323-345`) | Team check | to do |
+| B184 | Home reads "6 one-to-ones helds" (`countNoun`, `dayReview.js:137`) | Home | partly (cycle 23 bugs: "6 one-to-ones held", `count-noun-b184.test` 4/4 over every persona's count habits; a client persona walk is still to do) |
+| B185 | The Team check saves the commitment's day and time but makes no to-do, then offers a blank Add to-do (`TeamCheckTool.jsx:323-345`) | Team check | partly (cycle 23 bugs: the commit is one to-do through useCommitTodo, Edit edits it, Done; `team-check-commit-b185.test` 37/37, `team-check` 146/146 at 1440 and 400; a client persona walk is still to do) |
 | B186 | The unseen-characters filter strips the zero-width joiner (🏃‍♂️ splits), in JS and the database (needs a migration) | everywhere | to do |
-| B187 | (test) `journal-two-tabs.mjs` uses the calendar date, not the app's day | tests | to do |
-| B188 | `poll_page` falls back to the coach's zone, so a Chicago visitor sees UK times; the confirmed page has no zone choice (needs a migration) | booking | to do |
+| B187 | (test) `journal-two-tabs.mjs` uses the calendar date, not the app's day | tests | built (cycle 23 fixl: getAppDay; `journal-two-tabs` 12/0 in the runner) |
+| B188 | `poll_page` falls back to the coach's zone, so a Chicago visitor sees UK times; the confirmed page has no zone choice (needs a migration) | booking | built (cycle 23 fixl, migration 154: a poll opens in the person's zone, else the device's, never the coach's; the confirmed page has the zone choice; `poll-zone` 20/0; walked by Dorrit (Chicago) and Wendell (Tokyo device) at both sizes, twice) |
+
+### Cycle 23: built
+| Id | What | Best tool | Pass test | Scenario set | Status |
+|---|---|---|---|---|---|
+| C23-RETAINER | "A monthly retainer" as an engagement kind: sessions a month, length, a monthly price; Make their agreement opens the builder's retainer at its check (152) | HubSpot deal, Stripe subscription | `kinds-152.test` 9/9; `kinds-152` A 53/53 (5 runs) | AC | built (c01 at both sizes three times; c04 once at both sizes) |
+| C23-HOURS | "A block of hours": hours and an hourly rate, any way of invoicing, carried into the builder's block of hours (152) | Harvest | `kinds-152` B | AC | partly (a held session comes off the hours only once its time is logged, though the note says each session held does; a block price is taken by the agreement but no form asks it) |
+| C23-PROBONO | Pro bono is who pays, not a kind: any kind can be pro bono; never invoiced; an agreement with no money in it (152, terms funder 'none') | — | `kinds-152` C; `engagement-form.test`, `setup-carry.test` | AC | built (wording waits for approval) |
+| C23-EXTRAS | Package plus extras: "They can buy extra sessions" on a set number of sessions, each extra invoiced after it's held, carried into the agreement | Stripe Invoicing | `kinds-152` D | AC, IN | partly (not for a fixed period: what an extra is there waits for Claude or Tim) |
+| C23-WORKSHOP | "A workshop" as an engagement: day, length up to 8 hours, place, package price; the builder's one-off piece of work | Luma, Stripe | `kinds-152` E | AC | built |
+| C23-HF3-UNDO | 9 Dec 02:22 §3: "Matched to Dan by you" with Undo for 10 seconds; Today's list shows every match with its reason and Change; the session page's "From Fathom. Matched to X by you. Change" | Fathom, HubSpot | `fathom-choose` 33/33 at each size; `fathom-match.test` 11/11 | — | built (walked by c01) |
+| C23-C56-TEST | 02:22 §3: the waiting set kept across a dropped tab and the app's update reload, as well as a reload and a second tab | Google, Apple | `c56-codes` 22/22 at each size | — | built |
+| C23-B212 | (test side) the billing stand-in passes `anyTime`, as the route does | — | `invoice-chase.test` 5/5 | — | built |
+| C23-RUNNER | fathom-choose, breathe-clear, poll-zone, winddown-first, journal-two-tabs, hc-keep, team-check, b175/b176/b180, walk-c01-c23 and kinds-152 in the runner | — | the runner | — | built |
+
+### Sweep slice 4 (cycle 23; sweep-slice4-cycle23.md): new bugs
+| Id | What | Area | Status |
+|---|---|---|---|
+| B189 | (b) Settings › Notifications and Quiet hours are saved and read by nothing (C25 Broken) | settings | to do (b) |
+| B190 | Send a tool's "Email it to …" shows nothing when the server doesn't send (`SendTool.jsx:158`, the else-branch is commented out) | guests | built (cycle 23 lead: the line is code again, and the server's own words show when it gives them; `c23-lead-fixes.test` 4/4; no browser walk yet: partly) |
+| B191 | The client reads "Paused from …" before the pause starts | agreements | partly (cycle 23 lead: "Coaching pauses from … until …" before it starts, `pauseRowName`, `c23-lead-fixes.test`; persona walk to do) |
+| B192 | (b) An organisation's email and address are asked twice and kept apart; the billing contact is typed | organisations | to do (b) |
+| B193 | At 390 opening a time list drops the other box in its row below it | calendar | to do |
+| B194 | (b) No date-specific working or booking hours | hours | to do (b) |
+| B195 | The Engagement fold's rows open the edit form but show no Edit and no chevron | clients | to do |
+| B196 | (b) Logging a give or an ask doesn't count as being in touch | network | to do (b) |
+| B197 | (b) A brand-new client shows "No consent to note health details" before signing anything | clients | to do (b) |
+| B198 | **Add bank payment never suggests a client or organisation, so a payment never settles its invoice (M54 Wrong)** | money | to do (first) |
+| B199 | **Plan my day: a carried-over to-do given a time is saved on yesterday (M61 Wrong)** | Daily plan | to do (first) |
+| B200 | (b) The coach's weekly review: "What would you change?" goes nowhere | coach review | to do (b) |
+| B201 | The weekly review's bare zeros ("Summaries sent 0") | coach review | to do |
+| B202 | (b) Offer times by email is hidden in a fold and its email can't be booked from | booking | to do (b) |
+| B203 | A refused pick when offering times says nothing | booking | to do |
+| B204 | (b) A to-do reads "Overdue since Wed 9 Dec · Due today" | to-dos | to do (b) |
+| B205 | A peak moment never shows in Home's Upcoming | Home | to do |
+| B206 | (b) Prepare for a difficult conversation and the After-action review keep the commit only from a summary link | client tools | to do (b) |
+| B207 | Give difficult feedback's commit never becomes a to-do | client tools | to do |
+| B208 | The feedback script keeps the first slot's capital ("I've noticed Two filings…") | client tools | to do |
+| B209 | The browser's Back in Give difficult feedback skips a screen | client tools | to do |
+| B210 | (b) A one-off cost has no currency (US$45 saved as £45) | money | to do (b) |
+| B211 | Re-picking the same currency turns "US$ · Edit" into a full drop-down | Add client | to do |
+| B213 | (b) Cash flow's "Lowest point £99,334" beside "Cash now £23,947" | money | to do (b) |
+| B214 | (b) The earlier-sessions offer doesn't pair sessions with settled invoices near them | money | to do (b) |
+| B215 | A funder typed before organisations were records must be searched for and picked again | clients | to do |
+| B216 | Finances › Invoices offers no Send a reminder on a sent, not-yet-overdue invoice | invoices | to do |
+| B217 | "None sent yetThe last one goes on …": two sentences run together, and "last" is wrong | invoices | partly (cycle 23 lead: "The first goes on …" while none has gone; the two facts are separate spans drawn 14px apart, run together only in the page's plain text; `c23-lead-fixes.test`; persona walk to do) |
+| B218 | (b) The workshop email says "for 150 minutes", not an end time; no Reply-To without "Email clients see" | workshops | to do (b) |
+| B219 | (b) "the rest of this year" for a yearly Pro member reads as the calendar year | plans | to do (b) |
+| B220 | The owner's Needs you never says an associate's agreement waits on the organisation (`NeedsYou.jsx:101`) | Needs you | to do |
+| B221 | (b) The waiting set-up's black button is worded as a status ("Waiting for Alex to add …") | Add client | to do (b) |

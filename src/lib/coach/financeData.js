@@ -367,7 +367,10 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
   if (unsure.length) lines.push(`We couldn’t confirm the one of ${dayWordsFrom(dayOfInstant(unsure[0].sending_at), today)} went`);
   const gone = sent.length + unsure.length;
   const last = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS.at(-1)) : null;
-  if (last && gone < REMINDER_DAYS.length) lines.push(`${last >= today ? 'The last one goes on' : 'The last one was due on'} ${dayWordsFrom(last, today)}`);
+  // B217 (cycle 23): with none gone yet and the first still to come, the next one is the first, never "the last".
+  const first = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS[0]) : null;
+  if (first && gone === 0 && first >= today) lines.push(`The first goes on ${dayWordsFrom(first, today)}`);
+  else if (last && gone < REMINDER_DAYS.length) lines.push(`${last >= today ? 'The last one goes on' : 'The last one was due on'} ${dayWordsFrom(last, today)}`);
   // Owed and not drafted yet (the nightly round drafts once a night): Send a reminder now drafts it and sends it, so
   // this panel, Needs you and Finances' own list agree (Stage D, item 15).
   // The days overdue on the payer's own clock, as the nightly round counts them (`now` given: payerToday).

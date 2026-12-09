@@ -80,7 +80,7 @@ export async function emailGuestLink(linkId) {
       return { ok: true, sent: false, reason: 'preview' };
     }
     if (answer.sent === true) return { ok: true, sent: true };
-    if (answer.sent === false && answer.reason) return { ok: true, sent: false, reason: answer.reason };
+    if (answer.sent === false && answer.reason) return { ok: true, sent: false, reason: answer.reason, message: answer.message || null }; // B190: the server's why kept
     return { ok: false, message: answer.message || 'That didn’t send. Check your connection and try again.' };
   } catch {
     return { ok: false, message: 'That didn’t send. Check your connection and try again.' };

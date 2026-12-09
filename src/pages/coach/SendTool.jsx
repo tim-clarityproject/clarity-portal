@@ -10,6 +10,7 @@ import { searchQuery } from '../../lib/coach/network';
 import {
   emailGuestLink, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, healthCheckState, makeHealthCheckLink, sendGuestLink, SENDABLE_TOOLS, toolPersonFor,
 } from '../../lib/coach/guestLinks';
+import { notSentLine } from '../../lib/coach/notSentLine.js';
 import { peopleToPick, personFirst } from '../../lib/coach/sendToolPeople';
 import { Line, TextLink, useCoachPortal } from './parts';
 import { runsOut, useGuestLinkActions, useGuestLinks, useHealthCheckLinks } from './useGuestLinks';
@@ -156,7 +157,9 @@ export function SendToolPanel({ open, onClose, onMade, person = null, newName = 
       const got = await emailGuestLink(made.link_id);
       if (!got.ok) { setProblem({ at: 'email-it', text: got.message }); return; }
       setProblem(null);
-      if (got.sent) { setEmailedTo(made.first || ''); onMade?.(); } // said once, in the panel's own line (no toast over its buttons) else setProblem({ at: 'email-it', text: GUEST_WORDS.notEmailedHere, calm: true });
+      // Said once, in the panel's own line (no toast over its buttons). B190 (cycle 23): the else was inside the comment,
+      // so a send the server didn't make showed nothing.
+      if (got.sent) { setEmailedTo(made.first || ''); onMade?.(); } else setProblem({ at: 'email-it', text: notSentLine(got, GUEST_WORDS.notEmailedHere), calm: true });
     } finally { setBusy(false); }
   };
 

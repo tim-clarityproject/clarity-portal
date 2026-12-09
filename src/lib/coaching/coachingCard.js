@@ -70,7 +70,7 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
   // Ending early: who chose it, and when (Stage E UI tester, item 16), a row's words with no full stop.
   if (now.endingOn) rows.push({ key: 'ending', name: earlyEndLine({ endingOn: now.endingOn, endingBy: version.now?.ending_by, coachFirst: text(t.coachFirst) || text(coachName).split(/\s+/)[0], today, thisYear }).replace(/\.$/, ''), value: null });
   // While paused (or the pause is still to come): its dates, as the coach's page and the email say them.
-  if (now.paused && (!today || now.paused.to >= today)) rows.push({ key: 'paused', name: `Paused from ${words(now.paused.from)} to ${words(now.paused.to)}`, value: null });
+  if (now.paused && (!today || now.paused.to >= today)) rows.push({ key: 'paused', name: pauseRowName(now.paused, today, words), value: null });
   const sessions = sessionsWords(t.blocks);
   if (sessions) rows.push({ key: 'sessions', name: sessions, value: text(t.rhythm) || null });
   if (text(t.level)) rows.push({ key: 'portal', name: `The Clarity Portal, ${planName(text(t.level))} level`, value: 'Included' });
@@ -81,4 +81,13 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
     if (name) rows.push({ key: `extra:${i}`, name, value: 'Included' });
   });
   return { title, figure, rows, to: `/coaching/agreement/${version.id}` };
+}
+
+/**
+ * B191 (cycle 23; Stage E): a pause still to come reads "Coaching pauses from … until …", one running "Paused from …
+ * to …", as the coach's page says them. Without today the older words stay.
+ */
+export function pauseRowName(paused, today, words) {
+  if (today && paused.from > today) return `Coaching pauses from ${words(paused.from)} until ${words(paused.to)}`;
+  return `Paused from ${words(paused.from)} to ${words(paused.to)}`;
 }
