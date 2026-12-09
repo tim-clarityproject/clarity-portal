@@ -142,7 +142,8 @@ export default function GetUnstuckTool({
   const planRef = useRef(plan);
   planRef.current = plan;
   const placeSteps = async () => {
-    if (guest || placing.current || !todo.canAdd) return;
+    // With no Strategy yet (no plan), a step still lands on its day, as a step of the person's own day (`own`).
+    if (guest || placing.current || !todo.ready) return;
     placing.current = true;
     try {
       let made = 0;

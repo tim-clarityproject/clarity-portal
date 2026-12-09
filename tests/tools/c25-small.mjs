@@ -87,10 +87,11 @@ async function typeInto(page, loc, w) {
 // ---------------------------------------------------------------- B223
 async function wash(p, width) {
   const t = `wash ${p.id.slice(0, 3)} ${width} r${RUN}`;
-  const email = await db.makeAccount(p, `${RUN}w${width}`);
-  const { ctx, page } = await pageFor(p, width, email);
-  try {
-    for (const taps of [2, 3]) {
+  for (const taps of [2, 3]) {
+    // A fresh account for each, so the wash opens on its first question.
+    const email = await db.makeAccount(p, `${RUN}w${width}${taps}`);
+    const { ctx, page } = await pageFor(p, width, email);
+    try {
       await page.goto(`${APP}/emotional-wash`);
       const first = await until(async () => { const w = await question(page); return w ? w : null; });
       await typeInto(page, page.locator('.ds-guide-body textarea, .ds-guide-body .ds-text').first(), 'The board moved the deadline without asking me');
@@ -109,10 +110,8 @@ async function wash(p, width) {
       await page.locator('.ds-guide-body [role=radio], .ds-guide-body .ds-answer').first().click();
       const moved = await until(async () => ((await question(page)) !== now ? 'yes' : null), 4000);
       check(`${t}: a tap after reading answers and moves on`, Boolean(moved), await question(page));
-      await page.locator('.ds-guide-close, [aria-label^="Close"]').first().click().catch(() => {});
-      await page.waitForTimeout(600);
-    }
-  } finally { await ctx.close(); }
+    } finally { await ctx.close(); }
+  }
 }
 
 // ---------------------------------------------------------------- B234, client
@@ -125,8 +124,9 @@ async function unstuck(p, width) {
     await page.goto(`${APP}/get-unstuck`);
     await until(async () => ((await question(page)) === 'What do you want to achieve?' ? 1 : null));
     await typeInto(page, page.locator('.ds-guide-body .ds-text').first(), 'Get the new assistant coach settled before the season');
-    await pressNext(page); // what's working
-    await pressNext(page); // what's in the way
+    await pressNext(page); // to what's working
+    await pressNext(page); // to what's in the way
+    await pressNext(page); // to the options
     await until(async () => (/could you do/.test(await question(page)) ? 1 : null));
     await typeInto(page, page.locator('.ds-guide-body .ds-text').first(), 'Book a weekly walk-through of the drills');
     await pressNext(page);
@@ -182,6 +182,7 @@ async function guest(p, width) {
     if (await start.isVisible().catch(() => false)) await start.click();
     await until(async () => ((await question(page)) === 'What do you want to achieve?' ? 1 : null));
     await typeInto(page, page.locator('.ds-guide-body .ds-text').first(), 'Win back the Thursday squad');
+    await pressNext(page);
     await pressNext(page);
     await pressNext(page);
     await until(async () => (/could you do/.test(await question(page)) ? 1 : null));

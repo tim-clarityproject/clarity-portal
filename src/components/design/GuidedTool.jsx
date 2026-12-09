@@ -689,9 +689,12 @@ export default function GuidedTool({
     </div>
   );
 
-  // B223: answers on a step that has only just appeared take no press (the guard Next and Back have).
+  // B223: answers on a step that has only just appeared take no press (the guard Next and Back have). Only an answer
+  // (an answer box, a radio or tick, a pressed-or-not choice): a box that opens a picker or takes typing is never held.
   const guardAnswer = (e) => {
     if (Date.now() - lastMove.current >= NEXT_GUARD_MS) return;
+    const answer = e.target?.closest?.('.ds-answer, [role="radio"], [role="checkbox"], [role="option"], [aria-pressed], input[type="radio"], input[type="checkbox"]');
+    if (!answer) return;
     e.preventDefault();
     e.stopPropagation();
   };

@@ -26,7 +26,7 @@ test('item 5: the date quick picks are four chips, End of this year left out in 
 
 test('item 5: the calendar has a month-and-year jump, used by the date sheet', () => {
   const cal = read('src/components/design/Calendar.jsx');
-  assert.match(cal, /export function CalendarGrid\(\{ value, min, max, onPick, focusRef, jump = false \}\)/);
+  assert.match(cal, /export function CalendarGrid\(\{ value, min, max, onPick, focusRef, jump = false(, openOn = null)? \}\)/);
   assert.match(cal, /className="ds-cal-title-jump"/);
   assert.match(cal, /aria-label="Next year"/);
   assert.match(read('src/pages/performance/PlanListParts.jsx'), /<CalendarGrid [^>]*jump \/>/);

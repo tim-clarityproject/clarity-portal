@@ -344,10 +344,12 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
       else if (a.cityKey === q) airportHit(420, a, true);
       else if (q.length >= 3 && a.cityKey.startsWith(q)) airportHit(300, a, true);
     }
+    // Nearby: the airports near the place typed ("Dubuque" also lists Cedar Rapids' airport, 110 km away).
+    if (best) nearOf(best).forEach((n, i) => airportHit(200 - i * 10, n.airport));
     // A town too small for the list, with its state ("Galena, Illinois", "galena illinois"; B239, cycle 25): no town of
     // that name in that state, so the state's own clocks are offered ("Illinois, US · Central Time"), never a
-    // same-named place elsewhere.
-    if (!best && words.length > 1) {
+    // same-named place elsewhere. Only when no place or airport is found by its own name ("Eastern Iowa" is CID).
+    if (!best && words.length > 1 && !hits.some((h) => h.kind === 'city' || (h.kind === 'airport' && !h.byTown))) {
       for (let k = 1; k < words.length; k += 1) {
         const region = words.slice(k).join(' ');
         const s = region.length >= 2 ? loaded.states.find((x) => x.key === region || (region.length >= 4 && x.key.startsWith(region))) : null;
@@ -356,8 +358,6 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
         break;
       }
     }
-    // Nearby: the airports near the place typed ("Dubuque" also lists Cedar Rapids' airport, 110 km away).
-    if (best) nearOf(best).forEach((n, i) => airportHit(200 - i * 10, n.airport));
     // Near spellings, only when nothing else matched: "Dubuqe", "Dubque", "Heathroe".
     if (q.length >= 4 && !hits.some((h) => h.kind === 'city' || h.kind === 'airport')) {
       const max = q.length >= 7 ? 2 : 1;
