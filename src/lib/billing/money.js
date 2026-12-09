@@ -1,5 +1,6 @@
 import { addDays, dayIn, daysBetween, dayKeyWords, isZone } from '../time/index.js';
 import { CURRENCY, CURRENCY_LIST } from '../agreements/currency.js';
+import { lastReminderSent, pressChoice, RESEND_ASK_MS, sentWithinADay } from '../reminders/again.js';
 
 // Money for coaching (Phase 6b run 1; Tim's money rules, 23 Nov 2026). Plain rules with no database or Stripe, shared by
 // the coach portal, the client's pages, the server and the PDFs, and checked by tests/performance/billing-money.test.mjs.
@@ -257,30 +258,11 @@ export function stageOwed(late, drafted = []) {
  * before its day. { reminderId } | { draft: stage } | { resendId } | { none: true } (one may have gone: Send again).
  */
 export function chaseChoice(reminders = [], late = 0) {
-  const done = currentReminders(reminders);
-  const waiting = done.filter((r) => !r.sent_at && !r.sending_at).sort((a, b) => b.stage - a.stage)[0];
-  if (waiting) return { reminderId: waiting.id };
-  if (done.some((r) => !r.sent_at && r.sending_at)) return { none: true };
+  // B302: the one shared rule (src/lib/reminders/again.js), as agreements' sign reminders use it.
   const drafted = (reminders || []).map((r) => Number(r?.stage)).filter(Number.isFinite);
-  const owed = stageOwed(Math.max(0, Number(late) || 0), drafted);
-  if (owed) return { draft: owed };
-  if (!drafted.length) return { draft: REMINDER_DAYS[0] };
-  const last = lastReminderSent(reminders);
-  return last ? { resendId: last.id } : { none: true };
+  return pressChoice({ current: currentReminders(reminders), all: reminders || [], owed: stageOwed(Math.max(0, Number(late) || 0), drafted), first: REMINDER_DAYS[0] });
 }
-/** The reminder sent most recently (by its sent_at), or null. */
-export function lastReminderSent(reminders = []) {
-  return (reminders || []).filter((r) => r?.sent_at).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0] || null;
-}
-/** B282: within this long of the last reminder, Send a reminder now asks once before another goes. */
-export const RESEND_ASK_MS = 24 * 60 * 60 * 1000;
-/** The last reminder's sent_at when it went under 24 hours before `nowMs` (so Send asks first), else null. */
-export function sentWithinADay(reminders = [], nowMs = Date.now()) {
-  const last = lastReminderSent(reminders);
-  if (!last) return null;
-  const ago = Number(nowMs) - new Date(last.sent_at).getTime();
-  return ago >= 0 && ago < RESEND_ASK_MS ? last.sent_at : null;
-}
+export { lastReminderSent, sentWithinADay, RESEND_ASK_MS };
 /**
  * B281: a reminder stage may go only on its own day or after (the 3-day one any time, B144): never the 7-day one at 4
  * days overdue.

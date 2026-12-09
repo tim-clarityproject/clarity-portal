@@ -7,6 +7,7 @@ import { currentEnd, earlyEnd, isSigned, sessionsIn } from '../agreements/during
 import { quoteNumber } from '../agreements/quote.js';
 import { NOT_YET } from '../agreements/status.js';
 import { owedMinor, shownInvoiceNumber } from '../billing/money.js';
+import { pressChoice, stageOwedOf } from '../reminders/again.js';
 
 // The coach's money screens (Polish 1, Stage C, C2; M28 version 6: "client", "sent", "needs"): the words of a client's
 // Agreements and Money cards, worked out from the coach's own rows. Pure, so tests/performance/coach-money.test.mjs
@@ -252,6 +253,26 @@ export function reminderLine(first, signed, { sentDay = null, today = null, remi
 export function nextSignReminder(reminders, versionId) {
   const gone = new Set((reminders || []).filter((r) => r && r.version_id === versionId && (r.sent_at || r.sending_at)).map((r) => r.kind));
   return SIGN_REMINDER_DAYS.map((n) => `sign_${n}`).find((k) => !gone.has(k)) || null;
+}
+
+/**
+ * B302 (NEXT.md 9 Dec 17:22, item 1): an agreement's Send a reminder now follows the one reminder rule
+ * (src/lib/reminders/again.js), as invoices' do: the drafted one waiting, else the one owed today (3 or 7 days after
+ * it was sent, the nightly round's days), else the 3-day one at any time; after that the newest one sent goes again,
+ * so a press never uses up the 7-day one before its day. `daysIn`: whole days since the version was sent, on the
+ * coach's own calendar. The version's sign reminders as shared rows ({ stage: 3 | 7 }).
+ */
+export function signReminderRows(reminders, versionId) {
+  return (reminders || []).filter((r) => r && r.version_id === versionId && /^sign_\d+$/.test(r.kind || ''))
+    .map((r) => ({ ...r, stage: Number(String(r.kind).slice(5)) }));
+}
+export function signPressChoice(reminders, versionId, daysIn = 0) {
+  const rows = signReminderRows(reminders, versionId);
+  const owed = stageOwedOf(SIGN_REMINDER_DAYS, daysIn, rows.map((r) => r.stage));
+  const choice = pressChoice({ current: rows, all: rows, owed, first: SIGN_REMINDER_DAYS[0] });
+  if (choice.draft) return { ...choice, kind: `sign_${choice.draft}` };
+  const row = rows.find((r) => r.id === (choice.reminderId || choice.resendId));
+  return row ? { ...choice, kind: row.kind } : choice;
 }
 
 /** The quote's eyebrow ("Quote Q-1042") or the agreement's ("Agreement, version 1"). */

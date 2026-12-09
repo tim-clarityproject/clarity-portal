@@ -18,7 +18,7 @@ import { AGREE_TICK, FULL_NAME, pendingClause, pendingLine } from '../../lib/coa
 import { storedPdf } from '../../lib/coaching/clientAsk';
 import { isOnline } from '../../lib/connection';
 import {
-  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere, whoCallsByLink,
+  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere, whoCallsByLink, withdrawnByLink,
 } from '../../lib/oneClick/asks';
 import { cutoffButton, cutoffLine, cutoffMessage, pastCutoff } from '../../lib/coach/calendar';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
@@ -667,7 +667,9 @@ export default function OneClickPage() {
     if (!isOnline()) { setState({ loading: false, link: null, problem: LINK.offline }); return; }
     try {
       const r = await openLink(token, item);
-      setState({ loading: false, link: r.ok ? r.data : null, problem: r.ok ? null : r.message });
+      // B303 (172): an agreement link that reads ended asks whether the coach withdrew the agreement, so it can say so.
+      const withdrawn = r.ok && r.data?.kind === 'agreement' && r.data?.state === 'ended' ? await withdrawnByLink(token) : false;
+      setState({ loading: false, link: r.ok ? (withdrawn ? { ...r.data, withdrawn: true } : r.data) : null, problem: r.ok ? null : r.message });
     } catch { setState({ loading: false, link: null, problem: failedWords() }); }
   }, [token, item]);
   useEffect(() => { load(); }, [load]);
@@ -683,6 +685,7 @@ export default function OneClickPage() {
   if (!link) return <Message title={LINK.endedTitle} lines={[LINK.endedLine(null)]} />;
   if (link.state === 'run_out') return <RunOut token={token} link={link} />;
   if (link.state === 'ended') {
+    if (link.withdrawn) return <Message title={LINK.agreementTitle} lines={[LINK.withdrawnLine(link.coach_first)]} />;
     // FK14 (9 Dec): a link the coach ended says who ended it, with no self-service resend (156's `ended_by`).
     if (link.ended_by === 'coach') return <Message title={LINK.endedTitle} lines={[LINK.coachEndedLine(link.coach_first)]} />;
     return <Message title={LINK.endedTitle} lines={[link.kind === 'summary' ? LINK.summaryEndedLine(link.coach_first) : LINK.endedLine(link.coach_first)]} />;

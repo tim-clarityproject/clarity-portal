@@ -20,7 +20,9 @@ import { codeRefusal } from '../_coachCode.js';
 import { asCallerClient, canSend, emailFrom, fromAddress, supabaseOf } from '../_coachEmails.js';
 import { maySend, oneAddress } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
-import { addDays, dayIn, dayKeyWords, isZone } from '../../src/lib/time/index.js';
+import { addDays, dayIn, dayKeyWords, daysBetween, isZone } from '../../src/lib/time/index.js';
+import { RECENT_WORDS, sentWithinADay } from '../../src/lib/reminders/again.js';
+import { signPressChoice, signReminderRows } from '../../src/lib/coach/money.js';
 import { applies as coolingApplies, futureSessionRows, inWindow, ownSessions, refund14, sessionRanges } from '../../src/lib/agreements/coolingOff.js';
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { moneyText } from '../../src/lib/agreements/currency.js';
@@ -120,7 +122,9 @@ export function askedFor(body) {
     if (!versionId) return null;
     const reminder = k === 'send_first_payment_reminder' ? 'first_payment' : b.reminder;
     if (!['sign_3', 'sign_7', 'first_payment'].includes(reminder)) return null;
-    return { kind: k, versionId, reminder, text: words(b.text, 4000) || null, again: b.again === true };
+    // B302: `press` is Send a reminder now (the server picks the reminder by the one rule); `confirmed` is Send another.
+    return { kind: k, versionId, reminder, text: words(b.text, 4000) || null, again: b.again === true,
+      ...(b.press === true && reminder !== 'first_payment' ? { press: true } : {}), ...(b.press === true && b.confirmed === true ? { confirmed: true } : {}) };
   }
   if (k === 'extend') {
     const agreementId = id(b.agreementId);
@@ -260,6 +264,13 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
   async function me() {
     const { data } = await server.from('coaches').select('id, user_id, display_first_name, email').eq('id', coach.id).maybeSingle();
     return data || {};
+  }
+  /** The coach's own calendar (Settings' time zone, else UK time), as the nightly round counts the 3 and 7 days. */
+  async function coachZone() {
+    try {
+      const { data } = await server.from('coach_settings').select('time_zone').eq('coach_id', coach.id).maybeSingle();
+      return isZone(data?.time_zone) ? data.time_zone : LONDON;
+    } catch { return LONDON; }
   }
   async function profileOf(profileId) {
     if (!profileId) return null;
@@ -540,6 +551,22 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       if (!maySend(env) || !canSend(env)) return { sentAt: null, preview: true };
       const profile = await profileOf(a.profile_id);
       if (!profile?.email) throw calm(409, 'This client has no email address to send a reminder to, so add one and try again.');
+      // B302 (NEXT.md 9 Dec 17:22, item 1): Send a reminder now follows the one reminder rule (src/lib/reminders/again.js),
+      // never using up the 7-day one before its day; within 24 hours of the last it asks first (`recent`).
+      if (asked.press) {
+        const rows = (await must(server.from('agreement_reminders').select('*').eq('version_id', v.id))) || [];
+        const signRows = signReminderRows(rows, v.id);
+        const inFlight = signRows.find((r) => r.sending_at && now().getTime() - Date.parse(r.sending_at) < 120000);
+        if (inFlight) return { sentAt: null, already: true }; // a double press or another tab: one email
+        const recent = sentWithinADay(signRows, now().getTime());
+        if (recent && !asked.confirmed) throw calm(409, RECENT_WORDS, { recent });
+        const zone = await coachZone();
+        const daysIn = v.sent_at ? daysBetween(dayIn(zone, new Date(v.sent_at)), dayIn(zone, now())) : 0;
+        const choice = signPressChoice(rows, v.id, daysIn);
+        if (choice.none) throw calm(409, REMINDER_UNSURE, { unsure: true });
+        if (choice.resendId) return this._resendSign(v, terms, profile, signRows.find((r) => r.id === choice.resendId), asked.text);
+        asked = { ...asked, reminder: choice.kind };
+      }
       let { data: rem } = await server.from('agreement_reminders').select('*').eq('version_id', v.id).eq('kind', asked.reminder).maybeSingle();
       if (!rem) {
         await server.from('agreement_reminders').insert({ coach_id: coach.id, version_id: v.id, kind: asked.reminder });
@@ -567,6 +594,34 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       }
       if (outcome === 'refused') {
         await server.from('agreement_reminders').update({ sending_at: null }).eq('id', rem.id).eq('sending_at', at);
+        throw calm(502, 'That reminder didn’t send. Check your connection and try again.');
+      }
+      throw calm(502, REMINDER_UNSURE, { unsure: true });
+    },
+
+    /**
+     * B302: the newest sign reminder sent goes again, the same stage (its row's sent time moved to now). Claimed with
+     * sending_at on its sent time, so a double press or a second tab sends one; a claim left by a send that never
+     * answered is taken over after 2 minutes.
+     */
+    async _resendSign(v, terms, profile, rem, lines) {
+      if (!rem || rem.coach_id !== coach.id) throw notYours();
+      const at = now();
+      const stale = new Date(at.getTime() - 120000).toISOString();
+      const claimed = await must(server.from('agreement_reminders').update({ sending_at: at.toISOString() })
+        .eq('id', rem.id).eq('sent_at', rem.sent_at).or(`sending_at.is.null,sending_at.lt.${stale}`).select('id'));
+      if (!claimed?.length) return { sentAt: null, already: true };
+      const c = await me();
+      const doc = signReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await signLink(v.id, v.coach_id, profile.id), lines });
+      const outcome = await mail(profile.email, doc, { who: { ...c, full_name: coachName(c, terms) } });
+      if (outcome === 'sent') {
+        const sentAt = iso();
+        await server.from('agreement_reminders').update({ sent_at: sentAt, sending_at: null }).eq('id', rem.id);
+        return { sentAt, resent: rem.kind };
+      }
+      if (outcome === 'refused') {
+        // It never went: only the claim is let go, the earlier send kept.
+        await server.from('agreement_reminders').update({ sending_at: null }).eq('id', rem.id).eq('sending_at', at.toISOString());
         throw calm(502, 'That reminder didn’t send. Check your connection and try again.');
       }
       throw calm(502, REMINDER_UNSURE, { unsure: true });
@@ -997,7 +1052,7 @@ export async function coachFrom(env, token) {
 
 /** One answer for a thrown error: calm words as they are, anything else "didn't work". */
 export function answerFor(res, e) {
-  if (e?.calm) return reply(res, e.status || 409, { ok: false, calm: true, message: e.message, ...(e.unsure ? { unsure: true } : {}) });
+  if (e?.calm) return reply(res, e.status || 409, { ok: false, calm: true, message: e.message, ...(e.unsure ? { unsure: true } : {}), ...(e.recent ? { recent: e.recent } : {}) });
   return reply(res, 502, { ok: false, message: DIDNT_WORK });
 }
 

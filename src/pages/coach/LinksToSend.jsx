@@ -52,7 +52,7 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
     const opens = quote ? await supabase.from('agreement_link_opens').select('opened_at').eq('quote_id', quote.id).limit(1) : null;
     const quoteOpen = opens?.data?.[0]?.opened_at || null;
     const current = (a) => (versions.data || []).find((v) => v.agreement_id === a.id && v.version === a.current_version) || null;
-    const agreement = ags.map((a) => ({ a, v: current(a) })).find(({ a, v }) => a.agreement_kind !== 'hours' && v && ['sent', 'signed'].includes(v.status)) || null;
+    const agreement = ags.map((a) => ({ a, v: current(a) })).find(({ a, v }) => a.agreement_kind !== 'hours' && a.status !== 'cancelled' && v && ['sent', 'signed'].includes(v.status)) /* B303: a withdrawn or cancelled agreement offers no Copy link */ || null;
     const hoursAg = ags.find((a) => a.agreement_kind === 'hours' && a.status === 'signed') || null;
     setData({
       // The one to send: the newest still to settle, else the newest settled (by number, never the day the rows were made).

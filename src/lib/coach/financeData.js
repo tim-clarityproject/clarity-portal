@@ -391,7 +391,7 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
 }
 
 /**
- * B282 (NEXT.md 9 Dec 16:22): Send a reminder now within 24 hours of the last asks once, "You sent Chloe a reminder at
+ * B282 and B302 (NEXT.md 9 Dec 16:22 and 17:22): the one 24-hour question for invoices and agreements. Send a reminder now within 24 hours of the last asks once, "You sent Chloe a reminder at
  * 15:28. Send another?", the time on the coach's own clock (the shown zone, time-zones.md rule 12); one sent yesterday
  * says "yesterday at 21:10".
  */

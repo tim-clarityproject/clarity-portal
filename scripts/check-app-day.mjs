@@ -86,7 +86,7 @@ export const ALLOWED = {
   'src/pages/coach/TimePicker.jsx': { n: 2, why: `${CAL}: the booking time picker's month and today` },
   'api/_routes/billing-nightly.js': { n: 2, why: `${CAL}: invoices' due days and reminders` },
   'api/_routes/agreement-settle.js': { n: 1, why: `${CAL}: an invoice's issue date` },
-  'api/_routes/coach-agreements.js': { n: 1, why: `${CAL}: an agreement's dates` },
+  'api/_routes/coach-agreements.js': { n: 2, why: `${CAL}: an agreement's dates, and the 3 and 7 days of its sign reminders on the coach's own calendar (B302, as billing-nightly counts them)` },
   'api/_routes/coach-billing.js': { n: 3, why: `${CAL}: invoices' and arrivals' dates` },
 };
 
