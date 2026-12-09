@@ -107,7 +107,7 @@ try {
   const cardText = await card.innerText().catch(() => '');
   check('Today: "Fathom sent 3 summaries that aren\'t matched to a client yet."', cardText.includes('Fathom sent 3 summaries that aren’t matched to a client yet.'), cardText.slice(0, 200));
   check('Today: each row ends "Choose client"', (await card.locator('.ds-li').count()) === 3 && (cardText.match(/Choose client/g) || []).length === 3, cardText);
-  const matchedText = await page.locator('.cc-fathom-matched').innerText().catch(() => '');
+  const matchedText = (await page.locator('.cc-fathom-matched').innerText().catch(() => '')).replace(/\s+/g, ' ');
   check('Today: "Matched to Eddy Vantroy · Change" and "Matched to Dan Merrow · Change"', matchedText.includes('Matched to Eddy Vantroy · Change') && matchedText.includes('Matched to Dan Merrow · Change'), matchedText);
   await card.scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, '01-today');
