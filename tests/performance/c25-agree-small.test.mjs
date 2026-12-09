@@ -39,7 +39,7 @@ test('B245: a Discovery call reads "Discovery call: Søren" from its kind, old r
 
 test('B227: a lead’s Book a call starts with the lead invited and Discovery call chosen, and its link carries the email', () => {
   const page = read('src/pages/coach/LeadPage.jsx');
-  assert.match(page, /state: \{ title: bookName, kind: 'chemistry', email: lead\.email \|\| '' \}/);
+  assert.match(page, /state: \{ title: bookName, kind: 'chemistry', email: lead\.email \|\| ''(?:, leadId: lead\.id)? \}/); // B343 (cycle 30) adds the lead's id
   const book = read('src/pages/coach/BookCall.jsx');
   assert.match(book, /paste: !client && !group && start\?\.email \? String\(start\.email\)\.trim\(\) : ''/);
   assert.match(book, /forEmail: other \? start\?\.email \|\| '' : client\?\.email \|\| ''/);

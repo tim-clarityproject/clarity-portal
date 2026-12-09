@@ -2085,11 +2085,27 @@ export function linkState(link, todayKey) {
 export const LINK_STATE_WORDS = { open: 'Open', used: 'Used', expired: 'Run out', closed: 'Closed' };
 
 /** A new single-use link's row; its key is the link itself. */
-export function newLink({ id, key, coachId, purpose, forName = null, forEmail = null, callName = null, profileId = null, minutes = 30, placeKind = 'zoom', noticeHours = 24, aheadWeeks = 4, expiresOn = null }) {
+export function newLink({ id, key, coachId, purpose, forName = null, forEmail = null, callName = null, profileId = null, minutes = 30, placeKind = 'zoom', noticeHours = 24, aheadWeeks = 4, expiresOn = null, leadId = null }) {
   return {
     id, coach_id: coachId, key, purpose: cut(clean(purpose), 120), for_name: clean(forName) || null, for_email: clean(forEmail).toLowerCase() || null, call_name: clean(callName) || null, profile_id: profileId,
     minutes, place_kind: placeKind, notice_hours: noticeHours, ahead_weeks: aheadWeeks, expires_on: expiresOn, used_at: null, booking_id: null, revoked_at: null,
+    // B340 (184): the lead the link was made for, so the booking goes into that lead by its id (only when there is one,
+    // so a link not from a lead never sends a column 184 adds).
+    ...(leadId ? { lead_id: leadId } : {}),
   };
+}
+
+/**
+ * B343: who Book a call opens on. A client only by their id (a client's own Book a call); a lead's Book a call
+ * (`leadId`) never picks a client, whatever the names (two people can share one, B227, B44). A title typed on the
+ * calendar picks a client only when exactly one client has that name.
+ */
+export function bookClientOf(start, clients = []) {
+  if (start?.clientId) return clients.find((c) => c.id === start.clientId) || null;
+  if (start?.leadId || !start?.title) return null;
+  const name = String(start.title).trim().toLowerCase();
+  const same = clients.filter((c) => String(c?.name || '').trim().toLowerCase() === name);
+  return same.length === 1 ? same[0] : null;
 }
 /**
  * What a single-use booking link's Copy puts on the clipboard: the link with its note, ready to paste (Tim, 7 Dec, 20:18:

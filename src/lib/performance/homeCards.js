@@ -88,12 +88,15 @@ export function homeNeeds({ agreement = null, invoice = null, checkin = null, de
  *   travelPlans   the person's travel plans (useTravelPlans' tidyPlan rows): each flight that leaves in the window
  */
 export const UPCOMING_PEAKS = 3;
-// A flight's time on its departure city's own clock, in that place's own 12 or 24 hours (time-zones.md; never formatted
-// on its own).
-function flightClock(f) {
+// A flight's time on its departure city's own clock (time-zones.md; never formatted on its own), in the reader's own 12
+// or 24 hours, as every other row of Upcoming (B347: "5:30 pm" among 24-hour rows for a UK reader flying from New York).
+function flightClock(f, reader) {
   const zone = isZone(f?.from?.zone) ? f.from.zone : null;
   const at = zone ? instantAt(f.leaves.slice(0, 10), f.leaves.slice(11, 16), zone) : null;
-  return at ? clockWords(at, zone) : f.leaves.slice(11, 16);
+  if (at) return clockWords(at, zone, reader);
+  // No departure zone: the plan's own wall clock, still in the reader's 12 or 24 hours.
+  const hhmm = f.leaves.slice(11, 16);
+  return isZone(reader) ? clockWords(instantAt(f.leaves.slice(0, 10), hhmm, reader), reader) : hhmm;
 }
 export const UPCOMING_FLIGHTS = 2;
 export function homeUpcoming({ sessions = [], sprint = null, peakMoments = [], travelPlans = [], today, zone, now = new Date() } = {}) {
@@ -123,7 +126,7 @@ export function homeUpcoming({ sessions = [], sprint = null, peakMoments = [], t
   const flights = (Array.isArray(travelPlans) ? travelPlans : [])
     .flatMap((p) => [['out', p?.flightOut], ['home', p?.flightHome]].map(([leg, f]) => ({ p, leg, f })))
     .filter(({ f }) => f?.to?.city && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(f.leaves || '')))
-    .map((x) => ({ ...x, day: x.f.leaves.slice(0, 10), time: flightClock(x.f) }))
+    .map((x) => ({ ...x, day: x.f.leaves.slice(0, 10), time: flightClock(x.f, zone) }))
     .filter(({ day }) => day >= today && day <= until)
     .sort((a, b) => (a.f.leaves < b.f.leaves ? -1 : a.f.leaves > b.f.leaves ? 1 : 0))
     .slice(0, UPCOMING_FLIGHTS);

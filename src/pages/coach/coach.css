@@ -903,6 +903,11 @@ body:has(> #root .ui-root.cc-app) {
 /* The next-call bar inside the frame (B5): on a laptop it sits under the panel's top-right search and bell (never under
    them), its words on the page's left edge; the page's opening follows 24px under it. On a phone it runs edge to edge
    under the frame's header, as before. */
+/* B342: under 1024px the bar sticks under the sticky header (its height measured into --cc-callbar-top, CallBar), so
+   scrolling, and a toast making room for itself at the foot, never take the call out of view. */
+@media (max-width: 1023px) {
+  .ui-root .ds-frame-main > .cc-callbar { position: sticky; top: var(--cc-callbar-top, 0px); z-index: 4; }
+}
 @media (min-width: 1024px) {
   .ui-root .ds-frame-main > .cc-callbar { margin: calc(var(--btn-h) + var(--space-3)) 0 var(--space-4); }
   .ui-root .ds-frame-main > .cc-callbar .cc-callbar-in { padding: 0; max-width: none; }

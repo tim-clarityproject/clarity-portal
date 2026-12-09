@@ -794,11 +794,14 @@ export function birthdaysOn(abouts, profiles, todayKey) {
 export function inviteStateWords(state, dayOf, todayKey) {
   if (!state) return null;
   if (state.set_up_at) return `Set up ${dayWords(dayOf(state.set_up_at), todayKey)}`;
+  // B345 (184's agreed_at): a password set and the terms agreed, the authenticator still to turn on. The invite has
+  // done its job (sending it again is refused: "has set up their account already"), so it isn't offered again.
+  if (state.agreed_at) return `Password set ${dayWords(dayOf(state.agreed_at), todayKey)}, authenticator not on yet`;
   if (state.invited_at) return `Invited ${dayWords(dayOf(state.invited_at), todayKey)}, not set up yet`;
   return null;
 }
-/** True while an invited coach hasn't set up: Send the invite again is offered. */
-export const invitePending = (state) => Boolean(state?.invited_at && !state?.set_up_at);
+/** True while an invited coach hasn't set a password yet: Send the invite again is offered (B345: not after). */
+export const invitePending = (state) => Boolean(state?.invited_at && !state?.set_up_at && !state?.agreed_at);
 export const firstName = (name) => clean(name).split(' ')[0] || '';
 /** "Sam’s", "Marcus’s". */
 import { possessive } from '../possessive.js';

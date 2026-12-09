@@ -102,7 +102,7 @@ export default function LeadPage() {
   const more = [
     !won && !cold && !lqWords.action && { key: 'won', label: 'Mark as won', go: () => actions.won(lead) },
     !won && !cold && { key: 'cold', label: 'Mark as cold', go: () => setPanel('cold') },
-    !won && { key: 'link', label: 'Booking link', go: () => navigate('/coach/calendar', { state: { link: { forName: bookName, forEmail: lead.email || '', purpose: 'discovery' } } }) },
+    !won && { key: 'link', label: 'Booking link', go: () => navigate('/coach/calendar', { state: { link: { forName: bookName, forEmail: lead.email || '', purpose: 'discovery', leadId: lead.id } } }) },
     { key: 'delete', label: 'Delete', go: async () => { if (await actions.remove(lead)) navigate(cold ? '/coach/leads/cold' : '/coach/leads'); } },
   ].filter(Boolean);
 
@@ -121,7 +121,7 @@ export default function LeadPage() {
         <div className="cc-lead-acts" data-part="lead-actions">
           {lqWords.action && !cold && <TextLink onClick={() => setPanel('call')}>Log a call</TextLink>}
           <TextLink onClick={() => setPanel('note')}>Add note</TextLink>
-          {!won && <TextLink onClick={() => navigate('/coach/calendar/book', { state: { title: bookName, kind: 'chemistry', email: lead.email || '' } })}>Book a call</TextLink>}
+          {!won && <TextLink onClick={() => navigate('/coach/calendar/book', { state: { title: bookName, kind: 'chemistry', email: lead.email || '', leadId: lead.id } })}>Book a call</TextLink>}
           <TextLink aria-haspopup="dialog" onClick={() => setSendOpen(true)}>Send a tool</TextLink>
           {quoteFree && !won && <TextLink onClick={() => navigate(`/coach/agreements/new?for=lead:${lead.id}&as=quote`)}>Send a quote</TextLink>}
           {quoteFree && <TextLink onClick={() => navigate(`/coach/agreements/new?for=lead:${lead.id}`)}>New agreement</TextLink>}

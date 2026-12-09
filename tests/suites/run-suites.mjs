@@ -538,6 +538,13 @@ const SUITES = [
   { name: 'walk-c29', file: 'tests/personas/walk-c29.mjs', runs: [
     { tag: '1280-guests', env: { SIZES: '1280', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '1280-coach', env: { SIZES: '1280', PARTS: 'stage,choosing,fathom,plan,commits' } },
     { tag: '390-guests', env: { SIZES: '390', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '390-coach', env: { SIZES: '390', PARTS: 'stage,choosing,fathom,plan,commits' } }] },
+  // Cycle 30 (alerts): sweep slice 0's coach-side bugs. B340 (184: a lead's single-use link books into that lead by id),
+  // B341 and B342 (the booked and 10-minute toasts on the coach's own clock, the next-call bar kept in view on a phone),
+  // B343 (a lead's Book a call never picks a client by name), B345 (184: a password set isn't "not set up yet") and B347
+  // (Home's Upcoming in one clock setting), as c01 (London device) and c04 (Chicago device).
+  { name: 'c30-alerts', file: 'tests/coach/c30-alerts.mjs', runs: [
+    { tag: 'c01-1280', env: { PERSONA: 'c01', SIZES: '1280' } }, { tag: 'c01-390', env: { PERSONA: 'c01', SIZES: '390' } },
+    { tag: 'c04-1280', env: { PERSONA: 'c04', SIZES: '1280' } }, { tag: 'c04-390', env: { PERSONA: 'c04', SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

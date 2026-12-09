@@ -1,5 +1,5 @@
 import { pickableClients } from '../../lib/coach/pickableClients';
-import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FindOnArrival } from '../../components/search/ClientSearch';
 import PartnerApp from './PartnerApp';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -240,12 +240,27 @@ export function CallBar({ calls, now }) {
   const [briefAsked, setBriefAsked] = useState(false);
   const call = callForBar(calls, now);
   const bar = nextCallBar(call, now);
+  // B342: under 1024px the bar stays in view under the sticky header while the page scrolls (coach.css), so a toast
+  // that makes room for itself at the foot (toastPlace.js scrolls the page) never takes the call away. Its top is the
+  // header's own height, measured, since the header grows with the text size and the safe area.
+  const barRef = useRef(null);
+  const shown = Boolean(bar);
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    const head = el?.parentElement?.querySelector(':scope > .cc-header--frame');
+    if (!el || !head) return undefined;
+    const fit = () => { el.style.setProperty('--cc-callbar-top', `${head.getBoundingClientRect().height}px`); };
+    fit();
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    watch?.observe(head);
+    return () => watch?.disconnect();
+  }, [shown]);
   const brief = briefAsked ? <Suspense fallback={null}><BriefPanel sessionId={briefId} joinHref={bar?.zoom || null} onClose={() => setBriefId(null)} /></Suspense> : null;
   if (!bar) return brief;
   const open = bar.sessionId ? () => { setBriefAsked(true); setBriefId(bar.sessionId); } : (bar.briefTo ? () => navigate(bar.briefTo) : null);
   return (
     <>
-      <div className={`cc-callbar${bar.coral ? ' cc-callbar--soon' : ''}`} role="status">
+      <div ref={barRef} className={`cc-callbar${bar.coral ? ' cc-callbar--soon' : ''}`} role="status">
         <div className="cc-callbar-in">
           <span className="cc-callbar-who">{open ? <InlineLink aria-label={`${bar.name}: open the brief`} onClick={open}>{bar.name}</InlineLink> : <b>{bar.name}</b>} {bar.words}</span>
           <span className="cc-callbar-links">
@@ -336,7 +351,8 @@ function AlertToasts() {
     const zone = coachZoneOf(settings, deviceZone());
     const shown = fresh.filter((n) => toastFor(n, settings, { now, zone }));
     if (!shown.length) return;
-    const title = (n) => eventTitle(n, { bookings, sessions, when: (at) => inTitle(callWhen(at, todayKey)) });
+    // B341: the coach's own zone, worked out above, never the device's clock (time-zones.md rule 12).
+    const title = (n) => eventTitle(n, { bookings, sessions, when: (at) => inTitle(callWhen(at, todayKey, zone)) });
     toast.show(shown.length === 1 ? title(shown[0]) : `${title(shown[0])}, and ${shown.length - 1} more`);
   }, [notifications, settings, whole, toast, bookings, sessions, todayKey]);
   return null;
@@ -347,16 +363,23 @@ function AlertToasts() {
  * hours too (Tim). Each call is told once a visit.
  */
 function CallReminders({ calls, now }) {
-  const { settings } = useCoachPortal();
+  const { settings, whole } = useCoachPortal();
+  // B342: the call's time on the coach's own clock (Settings' zone, else the device's), never the device's alone.
+  const zone = coachZoneOf(settings, deviceZone());
+  // Settings' zone must be here first: a call can be known before the coach's data has loaded (a first visit on this
+  // device), and its reminder then said the device's clock. Once everything is in, a coach with no zone saved reads the
+  // device's, as every page does.
+  const zoneKnown = whole || isZone(settings?.time_zone);
   const toast = useToast();
   const told = useRef(new Set());
   useEffect(() => {
+    if (!zoneKnown) return;
     const due = callRemindersDue(calls, settings, { now, told: told.current });
     if (!due.length) return;
     due.forEach((c) => told.current.add(callKey(c)));
     const c = due[0];
-    toast.show(`Your call with ${c.name} starts at ${clockOfInstant(new Date(c.startsAt))}.`);
-  }, [calls, now, settings, toast]);
+    toast.show(`Your call with ${c.name} starts at ${clockOfInstant(new Date(c.startsAt), zone)}.`);
+  }, [calls, now, settings, toast, zone, zoneKnown]);
   return null;
 }
 
@@ -595,7 +618,11 @@ function CoachPortal() {
   // the device's own clock, never UK time on a guess (the break-it tester).
   const coachZone = [savedZone, deviceZone()].find((z) => isZone(z)) || null;
   setShownZone(coachZone); // before the pages draw, so every helper reads it; the same zone each time is a no-op
-  useEffect(() => { setShownZone(coachZone); return () => { setShownZone(null); }; }, [coachZone]);
+  // B341, B342: cleared only when the portal closes. Cleared on every change of zone (the device's until Settings' row
+  // arrives), it was null while the pages' own effects ran in that same commit (React runs every cleanup before every
+  // new effect, children first), so a toast made then read the device's clock.
+  useEffect(() => { setShownZone(coachZone); }, [coachZone]);
+  useEffect(() => () => { setShownZone(null); }, []);
   const todayKey = useToday(coachZone);
   const now = useNow();
 

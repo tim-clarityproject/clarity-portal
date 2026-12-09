@@ -8,7 +8,7 @@
 //     Nov, 21:00 UK time)".
 // The words follow the READER's zone: whoever the time is shown to.
 import { wallClock, dayIn, addDays, mustBeDay } from './instants.js';
-import { usesTwelveHour, zoneLabel } from './zones.js';
+import { isZone, usesTwelveHour, zoneLabel } from './zones.js';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LONG_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -17,9 +17,11 @@ const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const pad = (n) => String(n).padStart(2, '0');
 
 /** "7:30 am" for a US or Canadian zone, "07:30" for any other. */
-export function clockWords(instant, zone) {
+export function clockWords(instant, zone, reader = zone) {
   const w = wallClock(instant, zone);
-  if (!usesTwelveHour(zone)) return `${pad(w.hour)}:${pad(w.minute)}`;
+  // B347: `reader` is the zone whose 12 or 24 hours the words follow (the reader's own), when the clock read is another
+  // place's (a flight's departure city on the reader's Home): one clock setting for every row the reader sees.
+  if (!usesTwelveHour(isZone(reader) ? reader : zone)) return `${pad(w.hour)}:${pad(w.minute)}`;
   const hour = w.hour % 12 === 0 ? 12 : w.hour % 12;
   return `${hour}:${pad(w.minute)} ${w.hour < 12 ? 'am' : 'pm'}`;
 }

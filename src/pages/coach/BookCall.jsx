@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, bookClientOf, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
@@ -36,7 +36,7 @@ const FIRST_TIMES = 3;
 const MONTHS_AHEAD = 23;
 
 const blank = (start, data) => {
-  const client = start?.clientId ? data.clients.find((c) => c.id === start.clientId) : start?.title ? data.clients.find((c) => c.name.toLowerCase() === String(start.title).trim().toLowerCase()) : null;
+  const client = bookClientOf(start, data.clients);
   const group = start?.groupId ? data.groups.find((g) => g.id === start.groupId) : null;
   return {
     who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: !client && !group && start?.kind === 'chemistry' ? 'chemistry' : 'coaching', where: null, location: null, whoCalls: null, travel: '0',
@@ -299,6 +299,18 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
 
 // ---------------------------------------------------------------- a single-use link
 
+// B340 (184): a link made from a lead's page carries the lead's id. Before 184 the database has no such column
+// (PGRST204, 42703): the link is saved without it, as before, so making a link never fails while 184 waits.
+async function saveLink(userId, link) {
+  try {
+    return await saveRow(userId, 'coach_booking_links', link);
+  } catch (e) {
+    if (!link.lead_id || !/^(PGRST204|42703)$/.test(String(e?.code || ''))) throw e;
+    const { lead_id: _gone, ...without } = link;
+    return saveRow(userId, 'coach_booking_links', without);
+  }
+}
+
 const ENDS = [{ value: '0', label: 'No end date' }, { value: '7', label: 'In 1 week' }, { value: '14', label: 'In 2 weeks' }, { value: '28', label: 'In 4 weeks' }];
 
 /** Copies words to the clipboard; false when the browser won't (the Portal's one copy, src/lib/copyText.js). */
@@ -321,7 +333,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
     if (!open) return;
     // B84: a Discovery call for someone outside (a lead's own link carries their email too), an Extra session for a client.
     const p = linkPurposeFor(start);
-    setD({ purpose: p.value, forName: start?.forName || '', forEmail: start?.forEmail || '', callName: '', minutes: BOOKING_LENGTHS.includes(start?.minutes) ? start.minutes : p.minutes, ends: '0', notice: 24, ahead: 4, profileId: start?.profileId || null });
+    setD({ purpose: p.value, forName: start?.forName || '', forEmail: start?.forEmail || '', leadId: start?.leadId || null, callName: '', minutes: BOOKING_LENGTHS.includes(start?.minutes) ? start.minutes : p.minutes, ends: '0', notice: 24, ahead: 4, profileId: start?.profileId || null });
     setProblem(null); setMade(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, startKey]);
@@ -339,10 +351,10 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
     busy.current = true;
     const link = newLink({
       id: newId(), key: newId(), coachId: cal.coach.id, purpose: purpose.label, forName: d.forName, forEmail: d.forEmail || null, callName: d.callName.trim() || purpose.callName, profileId: d.profileId, minutes: d.minutes,
-      noticeHours: d.notice, aheadWeeks: d.ahead, expiresOn: d.ends === '0' ? null : addDays(cal.todayKey, Number(d.ends)),
+      noticeHours: d.notice, aheadWeeks: d.ahead, expiresOn: d.ends === '0' ? null : addDays(cal.todayKey, Number(d.ends)), leadId: d.leadId,
     });
     try {
-      await saveRow(cal.userId, 'coach_booking_links', link);
+      await saveLink(cal.userId, link);
       setMade(link);
       await copy(link);
     } catch {

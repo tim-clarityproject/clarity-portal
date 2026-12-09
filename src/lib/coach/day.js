@@ -1206,10 +1206,12 @@ export function nextSession(sessions, match, after) {
 }
 
 /** "Today, 12:30", "Tomorrow, 09:00", "Thu 19 Nov, 16:00" on the coach's own clock (the shown zone). */
-export function whenWords(at, todayKey) {
-  const key = dayOfInstant(at);
+export function whenWords(at, todayKey, zone = null) {
+  // `zone`: the coach's own zone, given where the words are made outside a page's drawing (a toast, B341), so they never
+  // depend on the shown zone being set at that moment; with none, the shown zone (time-zones.md rule 12).
+  const key = dayOfInstant(at, zone);
   if (!key) return '';
-  const time = clockOfInstant(at);
+  const time = clockOfInstant(at, zone);
   if (key === todayKey) return `Today, ${time}`;
   if (key === addDays(todayKey, 1)) return `Tomorrow, ${time}`;
   return `${dayWords(key, todayKey)}, ${time}`;

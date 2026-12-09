@@ -148,7 +148,7 @@ test('B205: Upcoming lists peak moments and travel flights in the next four week
   assert.ok(names.includes('Today: Board meeting'));
   assert.ok(names.includes('Today: Three-day offsite'), 'a moment running today reads Today too');
   assert.equal(rows.find((r) => r.name === 'Today: Flight to New York')?.value, '18:05');
-  assert.equal(rows.find((r) => r.name === 'Flight to London')?.value, 'Mon 14 Dec, 7:30 pm', 'New York\'s own clock and its 12 hours');
+  assert.equal(rows.find((r) => r.name === 'Flight to London')?.value, 'Mon 14 Dec, 19:30', 'New York\'s own clock, in the UK reader\'s 24 hours (B347, time-zones.md rule 5: the reader\'s 12 or 24 hours)');
   // The three soonest moments only: the regatta is the fourth here, and shows once a sooner one goes.
   assert.equal(rows.find((r) => r.name === 'World Rowing Cup regatta final'), undefined);
   const fewer = homeUpcoming({ today, zone: 'Europe/London', peakMoments: moments.filter((m) => m.id !== 'd') });
