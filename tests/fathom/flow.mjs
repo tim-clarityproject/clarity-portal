@@ -8,7 +8,8 @@
 //    and its actions to send; nothing reaches the client until Send.
 // 2. Sent: the client reads What you talked about and What you committed to on their summary link and in the portal;
 //    next session, Did it happen? on the coach's page, and the client's own answer.
-// 3. A recording that can't be matched waits on Today: Tim chooses the session; another is dismissed, keeping no words.
+// 3. A recording that can't be matched waits on Today: Tim chooses the client (hotfix 3, 147: "Which client was it?");
+//    another is dismissed after its 10 seconds of Undo, keeping no words.
 // 4. Another coach, or a sponsor, never reads any of it.
 // Prints only page words and counts, never a token or an email. Every row it makes is removed at the end.
 import { chromium } from 'playwright';
@@ -119,12 +120,15 @@ try {
   check('3 an internal call waits too', internal2.body.status === 'waiting', JSON.stringify(internal2.body));
   const today = await open('local-coach-owner@example.com', '/coach', { aal: 'aal2' });
   const card = today.page.locator('.cc-fathom-waiting');
-  check('3 Today shows A summary needs a client', (await card.count()) === 1 && /A SUMMARY NEEDS A CLIENT|A summary needs a client/.test(await card.innerText()));
+  check('3 Today shows A summary needs a client', (await card.count()) === 1 && /A SUMMARY NEEDS A CLIENT|A summary needs a client/i.test(await card.innerText()) && /aren’t matched to a client yet\./.test(await card.innerText()));
   await card.locator('.ds-li, [role=button], button').first().click();
   await today.page.waitForTimeout(600);
   const panelWords = await today.page.locator('[role=dialog]').last().innerText().catch(() => '');
-  check('3 the panel asks which session it was', /Which session was it\?/i.test(panelWords), panelWords.slice(0, 120));
-  const pick = today.page.locator('[role=dialog]').last().locator('.ds-li').first();
+  // Hotfix 3 (147): "Which client was it?", every client picked from the search; Sam has a session near it, so it joins.
+  check('3 the panel asks which client it was', /Which client was it\?/i.test(panelWords), panelWords.slice(0, 120));
+  await today.page.locator('[role=dialog]').last().getByRole('searchbox').fill('Sam Carter');
+  await today.page.waitForTimeout(300);
+  const pick = today.page.locator('[role=dialog]').last().locator('.cc-fathom-person, .cc-fathom-suggestion', { hasText: 'Sam Carter' }).first();
   if (await pick.count()) {
     await pick.click();
     await today.page.waitForTimeout(1500);
@@ -138,7 +142,8 @@ try {
     await today.page.locator('.cc-fathom-waiting .ds-li, .cc-fathom-waiting button').first().click();
     await today.page.waitForTimeout(500);
     await today.page.getByRole('button', { name: 'It wasn’t a client call' }).click();
-    await today.page.waitForTimeout(1000);
+    // Dismissed once its 10 seconds of Undo have passed (hotfix 3).
+    await today.page.waitForTimeout(11500);
   }
   const left = await sql(`select status, title, summary from public.fathom_recordings r join public.coaches c on c.id = r.coach_id join auth.users u on u.id = c.user_id where u.email = 'local-coach-owner@example.com' and r.status <> 'attached'`);
   check('3 the dismissed one keeps no words', (left || []).every((r) => r.status === 'dismissed' && !r.title && !r.summary), JSON.stringify(left).slice(0, 200));

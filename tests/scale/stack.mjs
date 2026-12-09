@@ -82,8 +82,23 @@ async function personOf(email) {
   if (r.rows[0]) people.set(key, r.rows[0]);
   return r.rows[0];
 }
+// A suite's own statements (/__sql and /__exec, as on next since cycle 7) wait until PostgREST's one connection is idle
+// and outside a transaction, then hold its queue while they run (pglite-socket's QueryQueueManager), so they never run
+// inside PostgREST's transaction as its role.
+let socketQueue = null;
+const ownPause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function ownTurn(fn) {
+  if (!socketQueue) return fn();
+  for (;;) {
+    if (!socketQueue.processing && !db.isInTransaction()) { socketQueue.processing = true; break; }
+    await ownPause(2);
+  }
+  try { return await fn(); } finally { socketQueue.processing = false; socketQueue.processQueue(); }
+}
+const ownQuery = (q, params) => ownTurn(() => db.query(q, params));
 const socket = new PGLiteSocketServer({ db, port: DB_PORT, host: '127.0.0.1', maxConnections: 1 });
 await socket.start();
+socketQueue = socket.queryQueue || null;
 console.log(`database ready on ${DB_PORT} (${people.size} people, ${Date.now() - t0} ms)`);
 
 const pgrst = spawn(PGRST_BIN, [], {
@@ -343,6 +358,16 @@ const router = createServer(async (req, res) => {
   try {
     if (url.pathname === '/__stats') { send(res, 200, stats.filter((s) => s.n > Number(url.searchParams.get('since') || 0))); return; }
     if (url.pathname === '/__seq') { send(res, 200, { seq }); return; }
+    if ((url.pathname === '/__sql' || url.pathname === '/__exec') && req.method === 'POST') {
+      // A suite's own set-up and checks, straight on the database as its owner (this stand-in only; it listens on
+      // 127.0.0.1): /__sql runs one statement and answers its rows, /__exec runs several and answers { ok: true }.
+      const q = String(await readBody(req));
+      try {
+        if (url.pathname === '/__sql') send(res, 200, (await ownQuery(q)).rows);
+        else { await ownTurn(() => db.exec(q)); send(res, 200, { ok: true }); }
+      } catch (e) { send(res, 200, { error: String(e.message || e) }); }
+      return;
+    }
     if (url.pathname === '/__session') {
       const p = await personOf(url.searchParams.get('email'));
       if (!p) { send(res, 404, { msg: 'no such person' }); return; }

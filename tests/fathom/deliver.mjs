@@ -31,17 +31,19 @@ async function sessionFacts(api, sessionId) {
  */
 export async function deliverFake({ api = API_DEFAULT, sessionId, recordingId = Math.floor(Math.random() * 1e9) + 1, id = `msg_${recordingId}`,
   summary = '## Summary\n- We talked about the board meeting and how to stay calm when the numbers are questioned.\n- We agreed the board pack goes out two days early.',
-  actions = ['Send the board pack two days early', 'Book a walk before the board meeting'], invitees = null, startsAt = null } = {}) {
+  actions = ['Send the board pack two days early', 'Book a walk before the board meeting'], invitees = null, startsAt = null, title = 'Coaching session', minutes = 60,
+  coachEmail = null } = {}) {
   const facts = sessionId ? await sessionFacts(api, sessionId) : null;
   const start = startsAt || facts?.starts_at || new Date().toISOString();
   const body = JSON.stringify({
     recording_id: recordingId,
-    title: 'Coaching session',
-    meeting_title: 'Coaching session',
+    title,
+    meeting_title: title,
     recording_start_time: new Date(Date.parse(start) + 2 * 60000).toISOString(),
-    recording_end_time: new Date(Date.parse(start) + 62 * 60000).toISOString(),
-    recorded_by: { email: facts?.coach_email || 'nobody@example.invalid', name: 'Coach' },
-    calendar_invitees: (invitees ?? (facts?.emails || [])).filter(Boolean).map((email) => ({ email, name: 'Invitee', is_external: true })),
+    recording_end_time: new Date(Date.parse(start) + (minutes + 2) * 60000).toISOString(),
+    recorded_by: { email: coachEmail || facts?.coach_email || 'nobody@example.invalid', name: 'Coach' },
+    // An invitee is an email, or { email, name } (hotfix 3: Fathom's names for Someone new).
+    calendar_invitees: (invitees ?? (facts?.emails || [])).filter(Boolean).map((i) => (typeof i === 'string' ? { email: i, name: 'Invitee', is_external: true } : { is_external: true, ...i })),
     default_summary: { template_name: 'general', markdown_formatted: summary },
     action_items: actions.map((description) => ({ description, user_generated: false, completed: false, recording_timestamp: '00:10:00' })),
     share_url: 'https://fathom.video/share/standin',

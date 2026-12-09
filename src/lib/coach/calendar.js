@@ -2136,6 +2136,25 @@ export const changedHere = (item, guests = []) => !item.google_event_id || Strin
  * @returns {{ save: [string, object][], remove: [string, string][], conflicts: { id: string, reason: 'editing', event: object, words: string }[], moved: object[], kept: string[] }}
  *   `kept`: items whose own newer change stands (they are pushed next).
  */
+/**
+ * The guests of an event read from Google (hotfix 3, 147): each attendee with an email but the coach (`self`) and rooms
+ * (`resource`), so a call booked outside the portal still says who it was with, and a Fathom summary of it finds its
+ * client (147's fathom_take reads coach_cal_guests). The replies as Google has them; nobody is invited by this.
+ */
+export function guestsFromEvent(event, item, newId) {
+  const seen = new Set();
+  const out = [];
+  for (const a of event?.attendees || []) {
+    const email = String(a?.email || '').trim().toLowerCase();
+    if (!a || a.self || a.resource || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 320 || seen.has(email)) continue;
+    seen.add(email);
+    const reply = REPLY_FROM_GOOGLE[a.responseStatus] || 'none';
+    out.push({ id: newId(), item_id: item.id, coach_id: item.coach_id, name: clean(a.displayName).slice(0, 120) || null, email, profile_id: null, reply, replied_at: null, invited_at: null, position: out.length });
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
 export function mergeFromGoogle({ items = [], guests = [], sessions = [], events = [], editingId = null, now, coachZone, coachId = null, newId, calendarOf = () => 'work' }) {
   const stamp = iso(now);
   const save = [];
@@ -2164,7 +2183,9 @@ export function mergeFromGoogle({ items = [], guests = [], sessions = [], events
         occurrence_on: series && original ? (original.length === 10 ? original : wallClock(eventTimes({ start: event.originalStartTime, end: event.originalStartTime }, series.time_zone).starts_at, zoneOr(series.time_zone)).date) : null,
         google_event_id: event.id, google_calendar_id: event.calendarId || null, google_synced_at: stamp,
       });
-      save.push([T.items, { ...made, google_etag: syncMark(event.etag, made) }]);
+      const madeGuests = guestsFromEvent(event, made, newId);
+      save.push([T.items, { ...made, google_etag: syncMark(event.etag, made, madeGuests) }]);
+      for (const g of madeGuests) save.push([T.guests, g]);
       continue;
     }
     if (!gone && event.etag && event.etag === etagOf(item)) continue;
@@ -2189,8 +2210,11 @@ export function mergeFromGoogle({ items = [], guests = [], sessions = [], events
       busy: event.transparency !== 'transparent', google_event_id: event.id, google_synced_at: stamp,
       moved_in_google_at: timeMoved && isCall ? stamp : item.moved_in_google_at ?? null,
     };
-    next.google_etag = syncMark(event.etag, next, guests);
+    // An item read from Google before its guests were kept (147) takes them now, kept in step so nothing is pushed back.
+    const addGuests = guests.some((g) => g.item_id === item.id) ? [] : guestsFromEvent(event, next, newId);
+    next.google_etag = syncMark(event.etag, next, addGuests.length ? [...guests, ...addGuests] : guests);
     save.push([T.items, next]);
+    for (const g of addGuests) save.push([T.guests, g]);
     if (timeMoved) {
       moved.push(next);
       const session = sessions.find((s) => s.id === item.session_id);
