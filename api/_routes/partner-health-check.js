@@ -45,6 +45,29 @@ export const AGAIN_REFUSED = Object.freeze({
   invalid: 'That link isn’t one of yours.',
 });
 
+/** The signed-in sender's account id, from their own sign-in (only ever used for a read made as them). */
+export function senderOf(token) {
+  try {
+    const part = String(token || '').split('.')[1] || '';
+    const sub = JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'))?.sub;
+    return typeof sub === 'string' && /^[0-9a-f-]{36}$/i.test(sub) ? sub : null;
+  } catch { return null; }
+}
+
+/**
+ * B363: the email a sender's guests reply to: their own "Email clients see" (094's coaches.email), read as the sender
+ * (their own row only, under its rules), or null: a partner, a coach with none set, or a read that didn't answer.
+ */
+export async function replyToOf(asCaller, token) {
+  const me = senderOf(token);
+  if (!me) return null;
+  try {
+    const { data } = await asCaller.from('coaches').select('email').eq('user_id', me).eq('active', true).maybeSingle();
+    const email = String(data?.email || '').trim();
+    return email && oneAddress(email) ? email : null;
+  } catch { return null; }
+}
+
 export async function sendLinkAgain({ env, origin, token, body, client = null, send = sendOutcome }) {
   const again = clean(body?.again, 200);
   if (!again) return { status: 400, body: { message: 'That didn’t work. Try again in a moment.' } };
@@ -62,7 +85,10 @@ export async function sendLinkAgain({ env, origin, token, body, client = null, s
   let emailed = false;
   if (maySend(env) && canSend(env) && oneAddress(String(data.email || ''))) {
     const doc = healthCheckLinkEmail({ firstName: clean(body?.firstName, 60), coachFirst: data.coach_name || '', link, code: data.access_code });
-    emailed = (await send(env, { to: data.email, ...emailFrom(doc) })) === 'sent';
+    // B363 (cycle 30): sent again, it replies where the first one did: the sender's "Email clients see" (094's
+    // coaches.email, Settings › Your details), read as the sender, so a partner (who reads no coach row) has none.
+    const replyTo = await replyToOf(asCaller, token);
+    emailed = (await send(env, { to: data.email, ...emailFrom(doc), ...(replyTo ? { replyTo } : {}) })) === 'sent';
     if (emailed) await Promise.resolve(asCaller.rpc('hc_link_emailed', { p_token: data.token })).catch(() => null);
   }
   return { status: 200, body: { ok: true, link, code: data.access_code, emailed, email: data.email || null, label: data.label || null } };

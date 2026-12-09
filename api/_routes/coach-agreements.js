@@ -36,7 +36,7 @@ import { blankTerms, kindOf, selfFunded } from '../../src/lib/agreements/terms.j
 import { versionFields } from '../../src/lib/coach/agreementBuilder.js';
 import { emailWords } from '../../src/lib/agreements/questions.js';
 import {
-  readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, teamMemberAgreementEmail,
+  readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignReminderEmail, teamMemberAgreementEmail,
   extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, changeReplyEmail,
 } from '../../src/lib/email/agreementEmails.js';
 
@@ -44,6 +44,8 @@ export const config = { maxDuration: 60 };
 
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
 export const DIDNT_WORK = 'That didn’t work. Try again in a moment.';
+/** B304: an organisation's agreement whose signing link has ended or run out is sent again, never reminded. */
+export const SPONSOR_LINK_GONE = 'Its signing link has run out, so make a change and send it again.';
 export const REMINDER_UNSURE = 'We couldn’t confirm that reminder went. Check before sending again.';
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -549,7 +551,10 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         amount = live[0]?.total_minor ?? firstPayment({ ...(base.terms || {}), fundedBy: base.funded_by }, base.settle_choice || 'upfront', base.terms?.extrasChosen || []);
       }
       if (!maySend(env) || !canSend(env)) return { sentAt: null, preview: true };
-      const profile = await profileOf(a.profile_id);
+      // B304 (cycle 30): an organisation's agreement is signed by its sponsor, by their own link (180 keeps it).
+      if (asked.reminder === 'first_payment' && a.kind === 'sponsor') throw calm(409, 'There’s no first payment to remind about.');
+      const signer = a.kind === 'sponsor' ? await this._sponsorSigner(a, v) : null;
+      const profile = signer || await profileOf(a.profile_id);
       if (!profile?.email) throw calm(409, 'This client has no email address to send a reminder to, so add one and try again.');
       // B302 (NEXT.md 9 Dec 17:22, item 1): Send a reminder now follows the one reminder rule (src/lib/reminders/again.js),
       // never using up the 7-day one before its day; within 24 hours of the last it asks first (`recent`).
@@ -564,7 +569,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         const daysIn = v.sent_at ? daysBetween(dayIn(zone, new Date(v.sent_at)), dayIn(zone, now())) : 0;
         const choice = signPressChoice(rows, v.id, daysIn);
         if (choice.none) throw calm(409, REMINDER_UNSURE, { unsure: true });
-        if (choice.resendId) return this._resendSign(v, terms, profile, signRows.find((r) => r.id === choice.resendId), asked.text);
+        if (choice.resendId) return this._resendSign(v, terms, profile, signRows.find((r) => r.id === choice.resendId), asked.text, a);
         asked = { ...asked, reminder: choice.kind };
       }
       let { data: rem } = await server.from('agreement_reminders').select('*').eq('version_id', v.id).eq('kind', asked.reminder).maybeSingle();
@@ -586,7 +591,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const doc = asked.reminder === 'first_payment'
         ? firstPaymentReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await settleLink(v, v.coach_id, profile.id),
           amountWords: moneyText(amount, v.currency || terms.currency || 'GBP'), lines: asked.text })
-        : signReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await signLink(v.id, v.coach_id, profile.id), lines: asked.text });
+        : await this._signReminderDoc(v, profile, c, asked.text, a);
       const outcome = await mail(profile.email, doc, { who: { ...c, full_name: coachName(c, terms) } });
       if (outcome === 'sent') {
         await server.from('agreement_reminders').update({ sent_at: iso(), sending_at: null }).eq('id', rem.id);
@@ -604,7 +609,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
      * sending_at on its sent time, so a double press or a second tab sends one; a claim left by a send that never
      * answered is taken over after 2 minutes.
      */
-    async _resendSign(v, terms, profile, rem, lines) {
+    async _resendSign(v, terms, profile, rem, lines, a = null) {
       if (!rem || rem.coach_id !== coach.id) throw notYours();
       const at = now();
       const stale = new Date(at.getTime() - 120000).toISOString();
@@ -612,7 +617,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         .eq('id', rem.id).eq('sent_at', rem.sent_at).or(`sending_at.is.null,sending_at.lt.${stale}`).select('id'));
       if (!claimed?.length) return { sentAt: null, already: true };
       const c = await me();
-      const doc = signReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await signLink(v.id, v.coach_id, profile.id), lines });
+      const doc = await this._signReminderDoc(v, profile, c, lines, a);
       const outcome = await mail(profile.email, doc, { who: { ...c, full_name: coachName(c, terms) } });
       if (outcome === 'sent') {
         const sentAt = iso();
@@ -625,6 +630,45 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         throw calm(502, 'That reminder didn’t send. Check your connection and try again.');
       }
       throw calm(502, REMINDER_UNSURE, { unsure: true });
+    },
+
+    /** The signing reminder's email: a client's (their one-click link) or, B304, a sponsor's (the link they were sent). */
+    async _signReminderDoc(v, who, c, lines, a) {
+      if (who?.sponsor) {
+        return sponsorSignReminderEmail({ sponsorFirst: firstName(who.name), orgName: who.orgName, coachFirst: c.display_first_name, link: await who.link(), lines });
+      }
+      return signReminderEmail({ firstName: firstName(who.name), coachFirst: c.display_first_name, link: await signLink(v.id, v.coach_id, who.id || a?.profile_id), lines });
+    },
+
+    /**
+     * B304 (cycle 30; Tim, NEXT.md 9 Dec 20:22, answer 3): who signs an organisation's agreement, and the link to send
+     * them again: the sponsor's open link for this version, kept by 180 as one-click links are. A link sent before 180
+     * kept only its fingerprint, so its reminder carries a new link with the same last day (the one emailed before then
+     * stops: the reminder replaces it). Never a link that has ended or run out: that agreement is sent again instead.
+     */
+    async _sponsorSigner(a, v) {
+      if (v.sponsor_signed_at || v.status !== 'sent' || a.status !== 'sent') throw calm(409, 'This agreement is already signed, so no reminder is needed.');
+      const { data: rows } = await server.from('sponsor_sign_links').select('*').eq('agreement_id', a.id).is('ended_at', null).order('created_at', { ascending: false }).limit(1);
+      const l = rows?.[0];
+      if (!l || l.version_id !== v.id || !(Date.parse(l.expires_at) > now().getTime())) throw calm(409, SPONSOR_LINK_GONE);
+      const { data: org } = a.organisation_id ? await server.from('organisations').select('name').eq('id', a.organisation_id).maybeSingle() : { data: null };
+      let made = null;
+      const link = async () => {
+        if (l.token) return linkTo(`/sign/${l.token}`);
+        if (made) return made;
+        const token = randomBytes(32).toString('hex');
+        await server.from('sponsor_sign_links').update({ ended_at: iso() }).eq('id', l.id).is('ended_at', null);
+        const row = { coach_id: l.coach_id, agreement_id: a.id, version_id: v.id, token_hash: createHash('sha256').update(token).digest('hex'),
+          sponsor_name: l.sponsor_name, sponsor_email: l.sponsor_email, sponsor_role: l.sponsor_role, expires_at: l.expires_at };
+        const kept = await server.from('sponsor_sign_links').insert({ ...row, token });
+        if (kept?.error) {
+          if (!['42703', 'PGRST204'].includes(String(kept.error.code || ''))) throw kept.error;
+          await must(server.from('sponsor_sign_links').insert(row));
+        }
+        made = linkTo(`/sign/${token}`);
+        return made;
+      };
+      return { sponsor: true, name: l.sponsor_name, email: l.sponsor_email, orgName: org?.name || v.terms?.orgName || v.terms?.fundedBy || '', link };
     },
 
     /**
@@ -972,9 +1016,16 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const expiresAt = new Date(now().getTime() + days * 86400000).toISOString();
       await server.from('sponsor_sign_links').update({ ended_at: iso() }).eq('agreement_id', a.id).is('ended_at', null);
       const token = randomBytes(32).toString('hex');
-      await must(server.from('sponsor_sign_links').insert({ coach_id: coach.id, agreement_id: a.id, version_id: v.id,
+      // B304 (180): the link itself is kept too, so Send a reminder now and Copy link hand out this same link. Before 180
+      // is on the database the column isn't there, and the link is kept as its fingerprint only, as before.
+      const linkRow = { coach_id: coach.id, agreement_id: a.id, version_id: v.id,
         token_hash: createHash('sha256').update(token).digest('hex'), sponsor_name: asked.sponsor.name, sponsor_email: asked.sponsor.email,
-        sponsor_role: asked.sponsor.role, expires_at: expiresAt }));
+        sponsor_role: asked.sponsor.role, expires_at: expiresAt };
+      const keptWhole = await server.from('sponsor_sign_links').insert({ ...linkRow, token });
+      if (keptWhole?.error) {
+        if (!['42703', 'PGRST204'].includes(String(keptWhole.error.code || ''))) throw keptWhole.error;
+        await must(server.from('sponsor_sign_links').insert(linkRow));
+      }
       const c = await me();
       const { data: org } = a.organisation_id ? await server.from('organisations').select('name').eq('id', a.organisation_id).maybeSingle() : { data: null };
       const link = linkTo(`/sign/${token}`);

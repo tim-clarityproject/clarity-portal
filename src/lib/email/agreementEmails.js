@@ -187,6 +187,30 @@ export function sponsorSignEmail({ sponsorFirst, orgName, names = [], coachFirst
   };
 }
 
+/**
+ * B304 (cycle 30; DocuSign's Resend for any signer): Send a reminder now on an organisation's agreement, to its sponsor,
+ * with the same link they were sent (180). `lines`: the coach's own words after Edit, as signReminderEmail's.
+ */
+export function sponsorSignReminderEmail({ sponsorFirst, orgName, coachFirst, link: href, lines = null }) {
+  const coach = coachLine(coachFirst);
+  const org = oneLine(orgName).slice(0, 160);
+  if (!org) throw new Error('A sponsor agreement names its organisation.');
+  return {
+    brand: 'portal',
+    subject: `Coaching agreement for ${org}`,
+    blocks: [
+      { type: 'heading', text: greeting(sponsorFirst) },
+      ...(editedBlocks(lines) || [
+        { type: 'text', text: `Just a nudge that the agreement for ${possessive(org)} coaching is waiting for your signature.` },
+        { type: 'text', text: 'If anything in it doesn’t work for you, reply to this email and I’ll look at it.' },
+      ]),
+      link('Read and sign', href),
+      { type: 'text', text: coach },
+    ],
+    footer: footer(`You get this because you’re the sponsor for ${possessive(org)} coaching.`),
+  };
+}
+
 /** CLAUDE: the sponsor's own signed copy, attached by the sender. */
 export function sponsorSignedCopyEmail({ sponsorFirst, orgName, coachFirst, fileName = '' }) {
   const coach = coachLine(coachFirst);

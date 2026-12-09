@@ -6,7 +6,7 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { possessive } from '../../lib/possessive';
 import { quoteNumber } from '../../lib/agreements/quote';
 import { shownInvoiceNumber } from '../../lib/billing/money';
-import { copiedWords, copyText, invoiceShareText, makeLink } from '../../lib/oneClick/copy';
+import { copiedWords, copyText, invoiceShareText, makeLink, signerLink } from '../../lib/oneClick/copy';
 import { Line, TextLink } from './parts';
 
 // Links to send (M29's "Coach: Copy link", Tim approved 30 Nov 2026): on a client's page, a card with Copy link on every
@@ -180,6 +180,17 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
       )}
     </>
   );
+}
+
+/** B304: Copy link beside an organisation's agreement waiting for its sponsor: the link they were emailed (180). */
+export function CopySignerLink({ agreementId, label, zone }) {
+  const toast = useToast();
+  const copy = async () => {
+    const made = await signerLink(agreementId);
+    if (!made.ok) { toast.error(made.message); return; }
+    if (await copyText(made.url)) toast.show(copiedWords(made, { zone })); else toast.error('That didn’t copy. Try again.');
+  };
+  return <TextLink aria-label={label} onClick={copy}>Copy link</TextLink>;
 }
 
 /** Copy link beside one thing on its own coach screen (M29): the agreement, the hours balance. */
