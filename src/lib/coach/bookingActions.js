@@ -43,6 +43,8 @@ export const cancelBooking = (guestKey) => ask('booking_cancel', { p_guest_key: 
 // ---------------------------------------------------------------- a poll, for one person asked
 export const loadPollPage = (voteKey) => (isKey(voteKey) ? ask('poll_page', { p_key: voteKey }) : Promise.resolve({ there: true, data: null }));
 export const sendPollVotes = (voteKey, votes) => ask('poll_vote', { p_key: voteKey, p_votes: votes });
+/** C25-POLL-ZONE (165): the visitor's zone, saved on their own row ('saved', 'not_found', 'bad_zone'; not there before 165). */
+export const sendPollZone = (voteKey, zone) => (isKey(voteKey) && zone ? ask('poll_zone', { p_key: voteKey, p_zone: zone }) : Promise.resolve({ there: false }));
 
 // ---------------------------------------------------------------- a signed-in client's own sessions
 const notYet = () => { try { const at = Number(window.localStorage.getItem(NOT_YET_KEY)); return Number.isFinite(at) && at > 0 && Date.now() - at < HOUR_MS && Date.now() >= at; } catch { return false; } };

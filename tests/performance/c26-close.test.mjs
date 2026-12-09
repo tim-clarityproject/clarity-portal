@@ -127,9 +127,24 @@ test('B255: Book a call’s month (FreeMonth) is MonthGrid’s picker: chosen fi
   assert.match(css, /\.ds-cal--picker \.ds-cal-day--sel > span \{ background: var\(--main-bg\)/);
 });
 test('B257: 165 falls back to the coach’s sign-in email, records itself, and is logged', () => {
-  const m = read('supabase/migrations/165_my_coach_email_fallback.sql');
+  const m = read('supabase/migrations/165_coach_email_and_poll_zone.sql');
   assert.match(m, /coalesce\(nullif\(btrim\(c\.email\), ''\), nullif\(btrim\(u\.email::text\), ''\)\)/);
-  assert.match(m, /select public\.record_migration\(165, '165_my_coach_email_fallback'\);/);
-  assert.match(read('supabase/MIGRATION_LOG.md'), /\| 165 \| `165_my_coach_email_fallback`/);
-  assert.match(read('docs/rules/go-live.md'), /165_my_coach_email_fallback\.sql/);
+  assert.match(m, /select public\.record_migration\(165, '165_coach_email_and_poll_zone'\);/);
+  assert.match(read('supabase/MIGRATION_LOG.md'), /\| 165 \| `165_coach_email_and_poll_zone`/);
+  assert.match(read('docs/rules/go-live.md'), /165_coach_email_and_poll_zone\.sql/);
+});
+
+// C25-POLL-ZONE (cycle 26, close; NEXT.md 9 Dec 08:22 answer 5; 165).
+test('C25-POLL-ZONE: the zone saved for them first, then this browser’s choice, then the device', async () => {
+  const { pollStartZone } = await import('../../src/lib/coach/pollZone.js');
+  assert.equal(pollStartZone({ person_zone: 'America/Chicago', time_zone: 'Europe/London' }, 'Asia/Tokyo', 'Australia/Sydney'), 'America/Chicago');
+  assert.equal(pollStartZone({ person_zone: null, time_zone: 'Europe/London' }, 'Asia/Tokyo', 'Australia/Sydney'), 'Australia/Sydney');
+  assert.equal(pollStartZone({ person_zone: null, time_zone: 'Europe/London' }, 'Asia/Tokyo', null), 'Asia/Tokyo');
+  const page = read('src/pages/coach/BookingPublic.jsx');
+  assert.match(page, /sendPollZone\(key, zone\)/, 'the zone goes with the answer');
+  assert.match(page, /rememberPollZone\(z\)/, 'remembered in the browser');
+  const m = read('supabase/migrations/165_coach_email_and_poll_zone.sql');
+  assert.match(m, /create or replace function public\.poll_zone\(p_key uuid, p_zone text\)/);
+  assert.match(m, /not public\.zone_is_real\(p_zone\)/);
+  assert.match(m, /grant execute on function public\.poll_zone\(uuid, text\) to anon, authenticated;/);
 });

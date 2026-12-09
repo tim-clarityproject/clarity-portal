@@ -440,6 +440,8 @@ const SUITES = [
   // B255 Book a call's picker, B256 early or late for the client, B265 the visitor's own time alone, B257 Email Alex past
   // the cut-off (165), B124 the per-session price on the confirm step and none when an organisation funds it.
   { name: 'c26-booking', file: 'tests/coach/c26-booking.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // C25-POLL-ZONE (165): a poll visitor's zone is saved with their answer and remembered in the browser.
+  { name: 'poll-zone-saved', file: 'tests/coach/poll-zone-saved.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'b264-carry-on', file: 'tests/agree/b264-carry-on.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 

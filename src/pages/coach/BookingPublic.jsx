@@ -10,14 +10,14 @@ import {
   pollOptionWords, questionLabel,
 } from '../../lib/coach/calendar';
 import {
-  askBookingEmail, cancelBooking, loadBookingPage, loadFreeTimes, loadMoveTimes, loadMyBooking, loadPollPage, makeBooking, moveBooking, sendPollVotes,
+  askBookingEmail, cancelBooking, loadBookingPage, loadFreeTimes, loadMoveTimes, loadMyBooking, loadPollPage, makeBooking, moveBooking, sendPollVotes, sendPollZone,
 } from '../../lib/coach/bookingActions';
 import { visitorCalendar } from '../../lib/coach/connect/visitorCalendar';
 import { shownCallName } from '../../lib/callNames.js';
 import './coach.css';
 import './booking.css';
 import ZoneSearch from '../../components/design/ZoneSearch';
-import { pollStartZone } from '../../lib/coach/pollZone';
+import { pollStartZone, rememberedPollZone, rememberPollZone } from '../../lib/coach/pollZone';
 
 // The booking pages outside the portal (Phase 6a run 3; M11's two booking
 // page screens), for people with no account:
@@ -356,7 +356,7 @@ export function PollVote() {
     loadPollPage(key).then((p) => {
       if (!live) return;
       setPage(p);
-      if (p.data) { setZone(pollStartZone(p.data, deviceZone())); setCan(Object.fromEntries((p.data.options || []).map((o) => [o.id, o.can === true]))); }
+      if (p.data) { setZone(pollStartZone(p.data, deviceZone(), rememberedPollZone())); setCan(Object.fromEntries((p.data.options || []).map((o) => [o.id, o.can === true]))); }
     }).catch(() => { if (live) setPage({ there: true, data: null, down: true }); });
     return () => { live = false; };
   }, [key]);
@@ -368,6 +368,9 @@ export function PollVote() {
   if (!p) return <Calm title="Times for a call">{BOOKING_WORDS.not_found}</Calm>;
   const meta = [p.coach_first_name ? `With ${p.coach_first_name}` : null, callPlaceLine(p.minutes, p.place_kind)].filter(Boolean);
   const head = <PageOpening label={meta.join(', ')} title={p.title} />;
+  // C25-POLL-ZONE: a zone chosen here is remembered in this browser and saved on the person's own row (165) at once, and
+  // the zone shown goes with their answers too.
+  const chooseZone = (z) => { setZone(z); rememberPollZone(z); sendPollZone(key, z).catch(() => {}); };
   if (p.status === 'confirmed' && p.confirmed) {
     // On the column's left edge (sign-in rule 49): since B188 it holds the zone choice, a form, not a short message.
     return (
@@ -375,7 +378,7 @@ export function PollVote() {
         {head}
         <p className="cc-book-done" role="status">It’s confirmed for {bookedWhenWords(p.confirmed.starts_at, zone)}.</p>
         {/* B188: the confirmed time in the visitor's own zone, with the choice to change it, as the open poll has. */}
-        <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => setZone(z)} /></div>
+        <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => chooseZone(z)} /></div>
         <div className="cc-acts cc-book-after"><AddToCalendar uid={`${key}-poll`} title={p.title} startsAt={p.confirmed.starts_at} endsAt={p.confirmed.ends_at} location={p.place_kind === 'zoom' ? 'Zoom' : ''} /></div>
       </Frame>
     );
@@ -387,6 +390,7 @@ export function PollVote() {
     busy.current = true;
     try {
       const answer = await sendPollVotes(key, Object.fromEntries(p.options.map((o) => [o.id, can[o.id] === true])));
+      if (zone) sendPollZone(key, zone).catch(() => {}); // the zone goes with the answer (165)
       const status = answer.there ? answer.data : 'not_ready';
       if (status === 'saved') { setSent(true); setProblem(null); } else setProblem(status === 'closed' ? 'This poll has closed.' : bookingWords(status));
     } catch { setProblem(failed()); } finally { busy.current = false; }
@@ -395,7 +399,7 @@ export function PollVote() {
     <Frame>
       {head}
       <p className="cc-quiet">{p.name ? `${p.name.split(' ')[0]}, which` : 'Which'} of these can you make?</p>
-      <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => setZone(z)} /></div>
+      <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => chooseZone(z)} /></div>
       <form onSubmit={send} noValidate>
         <div className="cc-poll-ticks">
           {p.options.map((o) => <Checkbox key={o.id} checked={can[o.id] === true} onChange={(on) => { setCan({ ...can, [o.id]: on }); setSent(false); }}>{pollOptionWords(o.starts_at, zone)}</Checkbox>)}

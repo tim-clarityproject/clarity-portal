@@ -1,6 +1,6 @@
 -- =============================================================================
--- 165_my_coach_email_fallback_test.sql
--- Checks supabase/migrations/165_my_coach_email_fallback.sql. RUN ORDER: after 165 (twice is fine). Dry run only, on a
+-- 165_coach_email_and_poll_zone_test.sql
+-- Checks supabase/migrations/165_coach_email_and_poll_zone.sql. RUN ORDER: after 165 (twice is fine). Dry run only, on a
 -- local stand-in (seed parts 5 and 6), never on anything hosted.
 --
 -- WHAT IT CHECKS (invented people only)
@@ -9,6 +9,8 @@
 --   c  a stranger with no coach is told nothing
 --   d  a past client is told nothing
 --   e  granted to signed-in people only, and 165 records itself
+--   f  poll_zone saves a visitor's real zone on their own row, so poll_page answers it as person_zone; a made-up zone or
+--      an unknown key changes nothing; anyone with the key may ask
 -- It ends with 165 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 do $t$
@@ -56,6 +58,17 @@ begin
   if not exists (select 1 from public.migration_log where number = 165) then f := f || 'e 165 records itself'::text; end if;
 
   update public.coaches set email = v_was where id = p.coach_id;
+
+  -- f
+  insert into public.coach_polls (id, coach_id, title, time_zone, status) values ('16500000-0000-4000-8000-000000000001', p.coach_id, 'Three-way with Ottilie Fenn', 'Europe/London', 'open');
+  insert into public.coach_poll_people (poll_id, coach_id, name, time_zone, vote_key) values ('16500000-0000-4000-8000-000000000001', p.coach_id, 'Ottilie Fenn', null, '16500000-0000-4000-8000-000000000002');
+  if public.poll_zone('16500000-0000-4000-8000-000000000002', 'America/Chicago') is distinct from 'saved' then f := f || 'f a real zone is saved'::text; end if;
+  if (public.poll_page('16500000-0000-4000-8000-000000000002')->>'person_zone') is distinct from 'America/Chicago' then f := f || 'f poll_page answers the saved zone as person_zone'::text; end if;
+  if public.poll_zone('16500000-0000-4000-8000-000000000002', 'Mars/Olympus') is distinct from 'bad_zone' then f := f || 'f a made-up zone is refused'::text; end if;
+  if (select time_zone from public.coach_poll_people where vote_key = '16500000-0000-4000-8000-000000000002') is distinct from 'America/Chicago' then f := f || 'f a refused zone changes nothing'::text; end if;
+  if public.poll_zone(gen_random_uuid(), 'Asia/Tokyo') is distinct from 'not_found' then f := f || 'f an unknown key is not_found'::text; end if;
+  if not has_function_privilege('anon', 'public.poll_zone(uuid, text)', 'execute') then f := f || 'f anyone with the key may ask'::text; end if;
+  delete from public.coach_polls where id = '16500000-0000-4000-8000-000000000001';
 
   if cardinality(f) > 0 then raise exception '165 FAILED: %', array_to_string(f, '; '); end if;
   raise notice '165 CHECKS PASSED';
