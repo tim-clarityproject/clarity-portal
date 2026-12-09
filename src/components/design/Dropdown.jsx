@@ -83,7 +83,10 @@ export default function Dropdown({
   // A drop-down shown by a press (M30's currency "Edit") opens its list at once, so the press and the pick are one
   // step, as a plain drop-down's are (NEXT.md 8 Dec 19:24 §4 h4; Add client's steps against the best tool).
   useEffect(() => {
-    if (startOpen) openList(-1, false);
+    if (!startOpen) return undefined;
+    // After the press that showed it has finished, so the list's own close-on-outside-press never sees that press.
+    const t = setTimeout(() => { boxRef.current?.focus?.(); openList(-1, false); }, 0);
+    return () => clearTimeout(t);
     // On mount only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

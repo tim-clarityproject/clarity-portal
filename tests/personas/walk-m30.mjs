@@ -115,7 +115,7 @@ try {
         const shownCur = (await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').catch(() => '')) || '';
         if (shownCur !== pair.currency) {
           const edit = panel(page).locator('[data-action="edit-currency"]').first();
-          if (await edit.count()) { await edit.click(); rec.tap(); }
+          if (await edit.count()) { await edit.click(); rec.tap(); await page.locator('.ds-listbox [role="option"]').first().waitFor({ state: 'visible', timeout: 1500 }).catch(() => {}); }
           const cur = panel(page).getByRole('combobox', { name: 'Currency' });
           if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) { await cur.click(); rec.tap(); } await page.getByRole('option', { name: pair.currency, exact: true }).click(); rec.tap();
         }

@@ -153,7 +153,7 @@ async function price({ page, s, rec, scope, state }) {
     // M30 (cycle 8; NEXT.md 8 Dec 19:24): the currency shows as "US$ · Edit" beside the price, and Edit opens the list
     // itself (cycle 22), so Edit and the pick are two steps, as the drop-down's were.
     const edit = scope.locator('[data-action="edit-currency"]').first();
-    if (await edit.count()) { await edit.click(); rec.step('opened the currency'); }
+    if (await edit.count()) { await edit.click(); rec.step('opened the currency'); await page.locator('.ds-listbox [role="option"]').first().waitFor({ state: 'visible', timeout: 1500 }).catch(() => {}); }
     const got = await pickFrom(page, scope.locator('[data-field="currency"]'), 'Currency', f.money.currency, rec);
     if (!got.picked) rec.workaround('currency-not-offered', `${f.money.currency}: ${(got.options || []).join(', ')}`);
   }
