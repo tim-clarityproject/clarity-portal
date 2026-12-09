@@ -31,6 +31,7 @@ import { chromium } from 'playwright';
 import { loadPeople, standIn } from './lib/standin.mjs';
 import { seedPlan } from './lib/seedPlan.mjs';
 import { openAs, settle } from './lib/walkCommon.mjs';
+import { addAppDays, getAppDay } from '../../src/lib/time/appDay.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -109,7 +110,9 @@ for (const l of sprints) {
   const g = people.get('p05');
   const ge = await s.makeAccount(g, 'c6sleep');
   await seedPlan(s, ge, g, 'running');
-  const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: g.timeZone }).format(new Date(Date.now() - 86400000));
+  // The app's yesterday (its day runs 04:00 to 03:59 London, time-zones.md rule 13): before 04:00 the calendar's
+  // yesterday is the app's today, whose plan would already be finished.
+  const yesterday = addAppDays(getAppDay(), -1);
   await s.sql(`insert into public.day_plans (user_id, local_date, sleep_hours, sleep_quality, status) values (md5('${ge}')::uuid, '${yesterday}', 5, 'poor', 'finished')`);
   for (const w of [390, 1280]) {
     const { ctx, page } = await openAs(browser, s, g, ge, w);
