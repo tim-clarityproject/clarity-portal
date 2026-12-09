@@ -534,7 +534,7 @@ test('bare-zero in a row (walk B, item 9): a row’s value of £0 or £0/month f
 });
 
 test('breathe (walk B, item 2): Breathe over a fixed bar’s button fails; lifted over the bar it passes', async () => {
-  const page = '<div style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;padding:12px 20px;background:var(--bg)"><button class="ds-btn ds-btn--primary" style="flex:1">Save journal</button><button class="ds-btn ds-btn--outline" style="flex:1">Save as draft</button></div><div class="ds-orb ds-orb--fixed"><button type="button" class="ds-breathe" aria-label="Breathe"></button></div>';
+  const page = '<div style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;padding:12px 20px;background:var(--bg)"><button class="ds-btn ds-btn--primary" style="flex:1">Save journal</button><button class="ds-btn ds-btn--outline" style="flex:1">Save as draft</button></div><div class="ds-orb ds-orb--fixed"><div class="ds-orb-band" aria-hidden="true"></div><button type="button" class="ds-breathe" aria-label="Breathe"></button></div>';
   let r = await check(page, { phone: true });
   assert.match(all(r), /breathe: Breathe is drawn over "Save as draft" in a fixed bar/);
   r = await check(page, { phone: true, extra: '.ui-root .ds-orb--fixed { --bottom-bar-h: 72px; }' });
@@ -543,7 +543,7 @@ test('breathe (walk B, item 2): Breathe over a fixed bar’s button fails; lifte
 
 test('breathe (FX8): a side panel drawn over Breathe hides it, so its foot’s button passes; Breathe over the panel fails', async () => {
   const panel = (z) => `<div role="dialog" aria-modal="true" style="position:fixed;top:0;right:0;bottom:0;width:390px;background:var(--bg);z-index:${z};display:flex;flex-direction:column;justify-content:flex-end"><div style="display:flex;padding:12px 20px"><button class="ds-btn ds-btn--primary" style="flex:1">Done</button></div></div>`;
-  const orb = '<div class="ds-orb ds-orb--fixed" style="z-index:100"><button type="button" class="ds-breathe" aria-label="Breathe"></button></div>';
+  const orb = '<div class="ds-orb ds-orb--fixed" style="z-index:100"><div class="ds-orb-band" aria-hidden="true"></div><button type="button" class="ds-breathe" aria-label="Breathe"></button></div>';
   let r = await check(panel(5200) + orb, { phone: true });
   assert.ok(!has(r, 'breathe'), all(r));
   r = await check(panel(10) + orb, { phone: true });
@@ -552,9 +552,12 @@ test('breathe (FX8): a side panel drawn over Breathe hides it, so its foot’s b
 
 test('breathe (NEXT-BREATHE.md, option D): the round 48px button passes on a phone; on a laptop, on the Breathe page, with words, square or coral it fails', async () => {
   const ring = '<svg class="ds-breathe-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="3"/></svg>';
-  const button = (inside = ring) => `<div class="ds-orb ds-orb--fixed"><button type="button" class="ds-breathe" aria-label="Breathe">${inside}</button></div>`;
+  const button = (inside = ring, band = true) => `<div class="ds-orb ds-orb--fixed">${band ? '<div class="ds-orb-band" aria-hidden="true"></div>' : ''}<button type="button" class="ds-breathe" aria-label="Breathe">${inside}</button></div>`;
   let r = await check(button(), { phone: true });
   assert.ok(!has(r, 'breathe'), all(r));
+  // Without its band (NEXT.md 8 Dec 19:24 §2.1) the page would scroll under the button.
+  r = await check(button(ring, false), { phone: true });
+  assert.match(all(r), /breathe: the Breathe button has no band/);
   r = await check(button(), { width: 960 });
   assert.ok(!has(r, 'breathe'), all(r));
   // On a laptop the stylesheet hides it; drawn there anyway, it fails.
