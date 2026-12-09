@@ -26,6 +26,7 @@ import { futureSessionRows } from '../agreements/coolingOff.js';
 import { shownCallName } from '../callNames.js';
 import { bookedTold, cancelledWords, noticeOwned } from './sessionNotice.js';
 import { possessive } from '../possessive.js';
+import { hoursZoneOf, sameClock } from '../time/travelZone.js';
 
 const MIN = 60000;
 const HOUR = 3600000;
@@ -60,7 +61,9 @@ const DATA_KEY = { [T.items]: 'items', [T.guests]: 'guests', [T.sessions]: 'sess
 export const HOME_ZONE = 'Europe/London';
 
 /** The coach's own clock: the zone in Settings, otherwise the device's, otherwise the UK. Always a place name. */
-export const coachZoneOf = (settings, device = null) => [settings?.time_zone, device, HOME_ZONE].find((z) => isZone(z));
+// NEXT.md 9 Dec 20:22, answer 5: a coach travelling who chose "Use Chicago time" sees Chicago (calendars.travel_zone,
+// travelZone.js's coachZoneChange) while Settings' own zone stays their booking hours' (hoursZoneOf).
+export const coachZoneOf = (settings, device = null) => [settings?.calendars?.travel_zone, settings?.time_zone, device, HOME_ZONE].find((z) => isZone(z));
 
 const zoneOr = (zone, fallback = HOME_ZONE) => (isZone(zone) ? zone : fallback);
 
@@ -1066,7 +1069,28 @@ export const hoursToSave = (hours, settings = null) => ({ working_hours: {
 export const hoursHandleWords = (edge, time) => `${edge === 'from' ? 'Start' : 'Finish'} ${time}`;
 
 /** The softly hatched spans of a day, outside the working hours: minutes from midnight. A day off is hatched whole. */
-export function outOfHours(settings, day) {
+export function outOfHours(settings, day, coachZone = null) {
+  // NEXT.md 9 Dec 20:22, answer 5: travelling with the hours left at home, the hatching follows the hours' own zone,
+  // drawn on the coach's shown clock (UK 09:00 to 17:00 is 03:00 to 11:00 in Chicago).
+  const hz = hoursZoneOf(settings, coachZone);
+  if (coachZone && hz && !sameClock(hz, coachZone)) {
+    const start = instantAt(day, '00:00', coachZone).getTime();
+    const inside = [];
+    const mid = wallClock(instantAt(day, '12:00', coachZone), hz).date;
+    for (const d of [addDays(mid, -1), mid, addDays(mid, 1)]) {
+      for (const span of workingDay(settings, d)?.spans || []) {
+        const a = Math.max(0, Math.round((instantAt(d, span.from, hz).getTime() - start) / MIN));
+        const z = Math.min(DAY_MINUTES, Math.round((instantAt(d, span.to, hz).getTime() - start) / MIN));
+        if (z > a) inside.push([a, z]);
+      }
+    }
+    inside.sort((x, y) => x[0] - y[0]);
+    const gaps = [];
+    let at = 0;
+    for (const [a, z] of inside) { if (a > at) gaps.push({ fromMin: at, toMin: a }); at = Math.max(at, z); }
+    gaps.push({ fromMin: at, toMin: DAY_MINUTES });
+    return gaps.filter((g) => g.toMin > g.fromMin);
+  }
   const h = workingDay(settings, day);
   if (!h) return [{ fromMin: 0, toMin: DAY_MINUTES }];
   // A split day is hatched between its spans too.
@@ -1875,7 +1899,7 @@ export const todosCountBusy = (settings) => Boolean(settings?.booking?.todos_bus
  * @returns {Date[]}
  */
 export function freeTimes({
-  source = 'hours', minutes, from, to, now, coachZone, clientZone = coachZone, bookerZone = clientZone, settings = null, items = [], sessions = [], busy: googleBusy = [], openBlocks = [], away = [],
+  source = 'hours', minutes, from, to, now, coachZone, clientZone = coachZone, bookerZone = clientZone, settings = null, hoursZone = hoursZoneOf(settings, coachZone), items = [], sessions = [], busy: googleBusy = [], openBlocks = [], away = [],
   callType = null, noticeHours = null, aheadWeeks = null, earlyAndLate = false, skipItemId = null, todos = [], workshops = [],
 }) {
   if (!minutes || minutes < 15) return [];
@@ -1893,13 +1917,14 @@ export function freeTimes({
   if (source === 'open') {
     for (const b of openBlocks) if (ms(b.starts_at) < hi && ms(b.ends_at) > lo && (b.call_type_id == null || b.call_type_id === (callType?.id ?? null))) windows.push([ms(b.starts_at), ms(b.ends_at)]);
     // Follow-up 17 (099): Open for calls every week, the weekly pattern from Settings, Booking.
-    for (let d = wallClock(new Date(lo), coachZone).date; d <= wallClock(new Date(hi), coachZone).date; d = addDays(d, 1)) {
-      for (const span of openHoursOn(settings, d)) windows.push([instantAt(d, span.from, coachZone).getTime(), instantAt(d, span.to, coachZone).getTime()]);
+    // NEXT.md 9 Dec 20:22, answer 5: the weekly hours are on their own zone (Settings'), whatever zone is shown.
+    for (let d = wallClock(new Date(lo), hoursZone).date; d <= wallClock(new Date(hi), hoursZone).date; d = addDays(d, 1)) {
+      for (const span of openHoursOn(settings, d)) windows.push([instantAt(d, span.from, hoursZone).getTime(), instantAt(d, span.to, hoursZone).getTime()]);
     }
   } else {
-    for (let d = wallClock(new Date(lo), coachZone).date; d <= wallClock(new Date(hi), coachZone).date; d = addDays(d, 1)) {
+    for (let d = wallClock(new Date(lo), hoursZone).date; d <= wallClock(new Date(hi), hoursZone).date; d = addDays(d, 1)) {
       const h = bookingHoursOn(settings, d);
-      for (const span of h?.spans || []) windows.push([instantAt(d, span.from, coachZone).getTime(), instantAt(d, span.to, coachZone).getTime()]);
+      for (const span of h?.spans || []) windows.push([instantAt(d, span.from, hoursZone).getTime(), instantAt(d, span.to, hoursZone).getTime()]);
     }
   }
   const busy = busySpans({ items, sessions, busy: googleBusy, from: lo - DAY_MS, to: hi + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone, workshops });
@@ -2946,7 +2971,7 @@ export function bookFromDay({ day, todayKey, coachZone, now }) {
 
 export function bookSuggestions({ minutes, zone, coachZone, settings = null, data = {}, now, days = 14, earlyAndLate = false }) {
   return freeTimes({
-    source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone, settings, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [],
+    source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, hoursZone: coachZone, clientZone: zone, bookerZone: zone, settings, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [],
     todos: data.todos || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7), earlyAndLate,
   });
 }
@@ -2981,11 +3006,14 @@ export function outsideHoursSuggestions({ minutes, zone, coachZone, settings = n
   for (let d = wallClock(new Date(now), coachZone).date, i = 0; i <= days; d = addDays(d, 1), i += 1) {
     const h = bookingHoursOn(settings, d);
     if (!h) continue;
-    edges[d] = { from: instantAt(d, h.spans[0].from, coachZone).getTime(), to: instantAt(d, h.spans[h.spans.length - 1].to, coachZone).getTime() };
+    // The working day's edges on the hours' own zone (answer 5); `d` is a coach's day, so far from home the edges may
+    // sit on a neighbouring day of the coach's clock, which the gap below measures as it is.
+    const hz = hoursZoneOf(settings, coachZone);
+    edges[d] = { from: instantAt(d, h.spans[0].from, hz).getTime(), to: instantAt(d, h.spans[h.spans.length - 1].to, hz).getTime() };
   }
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   const all = freeTimes({
-    source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone,
+    source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, hoursZone: coachZone, clientZone: zone, bookerZone: zone,
     settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7),
   });
   const best = {};
@@ -3022,7 +3050,7 @@ export function coachFreeStarts({ minutes, zone, coachZone, settings = null, dat
   const wide = {};
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   return freeTimes({
-    source: 'hours', minutes, from: instantAt(fromDay, '00:00', coachZone), to: instantAt(addDays(toDay, 1), '00:00', coachZone), now, coachZone, clientZone: zone, bookerZone: zone,
+    source: 'hours', minutes, from: instantAt(fromDay, '00:00', coachZone), to: instantAt(addDays(toDay, 1), '00:00', coachZone), now, coachZone, hoursZone: coachZone, clientZone: zone, bookerZone: zone,
     settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], todos: data.todos || [],
     noticeHours: 0, aheadWeeks: 520, earlyAndLate: true,
   });
@@ -3033,7 +3061,22 @@ export function coachFreeStarts({ minutes, zone, coachZone, settings = null, dat
  * that day (NEXT.md 8 Dec 14:22 §2): the time picker lists them first and the rest under "Other times", greyed, as
  * Google Calendar shows working hours. A day with no working hours has none inside.
  */
-export function startsInHours(times, { day, settings = null, minutes = 60 }) {
+export function startsInHours(times, { day, settings = null, minutes = 60, coachZone = null }) {
+  // NEXT.md 9 Dec 20:22, answer 5: travelling with the booking hours left at home, the hours are on their own zone, so
+  // each time on the coach's clock is measured against them as an instant.
+  const hz = hoursZoneOf(settings, coachZone);
+  if (day && coachZone && hz && !sameClock(hz, coachZone)) {
+    const windows = [];
+    const mid = wallClock(instantAt(day, '12:00', coachZone), hz).date;
+    for (const d of [addDays(mid, -1), mid, addDays(mid, 1)]) {
+      for (const span of bookingHoursOn(settings, d)?.spans || []) windows.push([instantAt(d, span.from, hz).getTime(), instantAt(d, span.to, hz).getTime()]);
+    }
+    return (times || []).filter((t) => {
+      if (minutesOfTime(t) == null) return false;
+      const a = instantAt(day, t, coachZone).getTime();
+      return windows.some(([x, z]) => a >= x && a + minutes * MIN <= z);
+    });
+  }
   const h = day ? bookingHoursOn(settings, day) : null;
   if (!h) return [];
   const spans = h.spans.map((s) => [minutesOfTime(s.from), minutesOfTime(s.to)]).filter(([a, b]) => a != null && b != null);

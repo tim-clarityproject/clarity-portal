@@ -11,6 +11,9 @@
 --   c  a link emailed 29 days ago still works; one made 40 days ago but emailed 5 days ago still works (from sending)
 --   d  a guest who started 40 days ago carries on, and a finished one still opens
 --   e  a link with no sender (someone's own) never ends; 169 is recorded
+--   f  (NEXT.md 9 Dec 20:22, answer 7) a link sent 40 days ago that 169 found unstarted (link_works_from today) still
+--      works, and alignment_sender names its sender; one whose link_works_from is 31 days ago has ended
+--   g  partner_hc_list() and coach_hc_list() answer 'works_from'; the column is there
 -- It ends with 169 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 do $t$
@@ -25,6 +28,8 @@ declare
   t_started text := repeat('a', 40) || 'b169started';
   t_done text := repeat('a', 40) || 'b169done';
   t_own text := repeat('a', 40) || 'b169own';
+  t_grace text := repeat('a', 40) || 'b169grace';
+  t_graceold text := repeat('a', 40) || 'b169graceold';
   h text := extensions.crypt('K7MPQ2', extensions.gen_salt('bf'));
 begin
   select x.user_id into v_coach from public.coaches x where x.active and x.user_id is not null order by (x.role = 'owner') desc limit 1;
@@ -36,7 +41,11 @@ begin
     (t_resent, h, 'Harbour Rowing', 'kai@example.com', 'coach', 'Rowan Pell', v_coach, 'invited', now() - interval '40 days', now() - interval '5 days', null),
     (t_started, h, 'Harbour Rowing', 'kai@example.com', 'coach', 'Rowan Pell', v_coach, 'in_progress', now() - interval '40 days', now() - interval '40 days', null),
     (t_done, h, 'Harbour Rowing', 'kai@example.com', 'coach', 'Rowan Pell', v_coach, 'complete', now() - interval '40 days', now() - interval '40 days', now() - interval '35 days'),
-    (t_own, h, 'Harbour Rowing', 'kai@example.com', 'self', null, null, 'invited', now() - interval '40 days', null, null);
+    (t_own, h, 'Harbour Rowing', 'kai@example.com', 'self', null, null, 'invited', now() - interval '40 days', null, null),
+    (t_grace, h, 'Harbour Rowing', 'kai@example.com', 'coach', 'Rowan Pell', v_coach, 'invited', now() - interval '40 days', now() - interval '40 days', null),
+    (t_graceold, h, 'Harbour Rowing', 'kai@example.com', 'coach', 'Rowan Pell', v_coach, 'invited', now() - interval '80 days', now() - interval '80 days', null);
+  update public.alignment_sessions set link_works_from = now() where token = t_grace;
+  update public.alignment_sessions set link_works_from = now() - interval '31 days' where token = t_graceold;
 
   -- a
   r := public.alignment_link_ended(t_old);
@@ -60,7 +69,22 @@ begin
   if coalesce((public.alignment_link_ended(t_own) ->> 'ended')::boolean, false) then f := f || 'e: a link with no sender has ended'::text; end if;
   if not exists (select 1 from public.migration_log where number = 169) then f := f || 'e: 169 is not recorded'::text; end if;
 
-  delete from public.alignment_sessions where token in (t_old, t_made, t_fresh, t_resent, t_started, t_done, t_own);
+  -- f
+  if coalesce((public.alignment_link_ended(t_grace) ->> 'ended')::boolean, false) then f := f || 'f: a link 169 found unstarted ended at once'::text; end if;
+  r := public._alignment_auth(t_grace, 'kai@example.com', 'K7MPQ2');
+  if r ->> 'error' = 'ended' then f := f || ('f: auth ' || r::text); end if;
+  if public.alignment_sender(t_grace) is distinct from 'Rowan Pell' then f := f || 'f: the sender is not named on a link in its 30 days from 169'::text; end if;
+  if not coalesce((public.alignment_link_ended(t_graceold) ->> 'ended')::boolean, false) then f := f || 'f: 30 days after 169 the link still works'::text; end if;
+  -- g
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'alignment_sessions' and column_name = 'link_works_from') then
+    f := f || 'g: alignment_sessions.link_works_from is missing'::text;
+  end if;
+  if position('''works_from''' in pg_get_functiondef('public.partner_hc_list()'::regprocedure)) = 0
+     or position('''works_from''' in pg_get_functiondef('public.coach_hc_list()'::regprocedure)) = 0 then
+    f := f || 'g: a sender''s list does not answer works_from'::text;
+  end if;
+
+  delete from public.alignment_sessions where token in (t_old, t_made, t_fresh, t_resent, t_started, t_done, t_own, t_grace, t_graceold);
   if array_length(f, 1) > 0 then raise exception '169 FAILED: %', array_to_string(f, ' | '); end if;
   raise notice '169 CHECKS PASSED';
 end

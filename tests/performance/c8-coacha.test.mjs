@@ -25,7 +25,7 @@ test('free times inside working hours come first; the rest sit under "Other time
   assert.match(tp, /only\.filter\(\(t\) => hoursSet\.has\(t\)\), \.\.\.only\.filter\(\(t\) => !hoursSet\.has\(t\)\)/, 'inside first, then the rest');
   assert.match(tp, /ds-tp-option--other/);
   assert.match(src('src/components/design/timePick.css'), /\.ds-tp-option--other \{ color: var\(--text-2\); \}/, 'greyed with the 4.5 to 1 grey');
-  assert.match(src('src/pages/coach/BookCall.jsx'), /inHours=\{startsInHours\(dayTimes, \{ day: ownDay, settings, minutes \}\)\}/, 'Book a call\'s own time uses it');
+  assert.match(src('src/pages/coach/BookCall.jsx'), /inHours=\{startsInHours\(dayTimes, \{ day: ownDay, settings, minutes, coachZone \}\)\}/, 'Book a call\'s own time uses it');
 });
 
 // ---------------------------------------------------------------- Country for holidays (14:22 §2)

@@ -506,7 +506,7 @@ export function CalGrid({
         {days.map((day) => {
           const lay = layoutDay(entries, day, coachZone);
           const crowd = crowdedTiles(lay.tiles, sideBySide);
-          const off = outOfHours(shownSettings, day).filter((s) => s.toMin > win.fromMin && s.fromMin < win.toMin);
+          const off = outOfHours(shownSettings, day, editing ? null : coachZone).filter((s) => s.toMin > win.fromMin && s.fromMin < win.toMin);
           return (
             <div
               key={day}

@@ -22,6 +22,8 @@ test('(a) an invoice still owed carries Pay online and the accepted ways', () =>
   const spec = invoicePdf({ ...base, payUrl: URL_, settled: { status: 'sent', paidMinor: 0 } });
   assert.deepEqual(dueBlock(spec).pay, { words: 'Pay online', url: URL_ });
   assert.ok(texts(spec).includes(PAY_WAYS));
+  // NEXT.md 9 Dec 20:22, answer 8: Tim's words.
+  assert.equal(PAY_WAYS, 'Pay online by card or bank transfer.');
   // A part payment still owes: the link stays.
   assert.ok(dueBlock(invoicePdf({ ...base, payUrl: URL_, settled: { status: 'sent', paidMinor: 10000 } })).pay);
 });

@@ -6,7 +6,7 @@ import { ownSettingsQuery } from '../lib/sharedReads';
 import { setPreferences } from '../lib/menuPins';
 import { supabase } from '../lib/supabase';
 import { deviceZone, setAppDayZone } from '../lib/time/index.js';
-import { answerZone, zoneInUse, zoneQuestion } from '../lib/time/travelZone.js';
+import { answersOnReturn, answerZone, zoneInUse, zoneQuestion } from '../lib/time/travelZone.js';
 import { useToast } from './design';
 import { closedThisVisit, closeThisVisit, ZoneQuestion } from './ZoneQuestion';
 
@@ -25,7 +25,11 @@ export function ClientZoneAsk() {
       const prefs = row.page_preferences && typeof row.page_preferences === 'object' ? row.page_preferences : {};
       const home = row.time_zone || null;
       const travel = prefs.travel_zone || null;
-      const answers = prefs.zone_answers || {};
+      let answers = prefs.zone_answers || {};
+      // "Keep" holds for this trip only (NEXT.md 9 Dec 20:22, answer 5): home again, it's forgotten quietly, so a later
+      // trip to that zone asks again.
+      const forget = answersOnReturn({ home, device: deviceZone(), answers });
+      if (forget) { answers = forget; setPreferences(userId, { zone_answers: forget }).catch(() => {}); }
       const q = zoneQuestion({ home, inUse: zoneInUse(home, travel), answers, device: deviceZone() });
       // 'set-home' is readSettings' own first save (api.js); only a real move is asked.
       if (q?.kind === 'ask' && !closedThisVisit(q.zone)) setState({ home, travel, answers, question: q });

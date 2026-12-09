@@ -1,3 +1,13 @@
+// B369 (cycle 30): the React hooks rules, as the lint the build list runs (oxlint, .oxlintrc.json) already has them:
+// rules-of-hooks an error, exhaustive-deps a warning. eslint-plugin-react-hooks isn't one of the portal's packages, so
+// the rules join only where it is installed; tests/performance/rules-of-hooks.test.mjs holds the line either way.
+let reactHooks = null;
+try {
+  reactHooks = (await import('eslint-plugin-react-hooks')).default;
+} catch {
+  reactHooks = null;
+}
+
 export default [
   {
     files: ['src/**/*.{js,jsx}'],
@@ -41,8 +51,10 @@ export default [
         queueMicrotask: 'readonly',
       },
     },
+    ...(reactHooks ? { plugins: { 'react-hooks': reactHooks } } : {}),
     rules: {
       'no-undef': 'error',
+      ...(reactHooks ? { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'warn' } : {}),
     },
   },
 ];
