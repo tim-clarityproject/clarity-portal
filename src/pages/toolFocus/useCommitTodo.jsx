@@ -23,7 +23,8 @@ import { STRATEGY_TO_CARRY_ON, commitStrategyMissing, commitStrategyOf, COMMIT_S
 // NEXT.md 9 Dec 17:22 answer 10): with several Strategies the one shared picker (CommitStrategyPick) starts on
 // "Choose a Strategy", and the step says "Choose a Strategy to carry on." until one is picked or the tick is taken off.
 // One Strategy is still the one (no picker shows).
-// Gives { tick, onNext, check, problem }: `tick` goes under the commit step's answer, `onNext` is that step's onNext;
+// Gives { tick, onNext, check, problem }: `tick` goes under the commit step's answer, `onNext` is that step's onNext
+// (it answers { added: true } when it made a new to-do, whose own toast then says so; B333);
 // a GuidedTool step adds `problem` to its own check (`check: () => mine(a) || commit.problem`), and a tool with its
 // own Next calls `check()`, which answers true, and shows the mistake under the picker, while the Strategy is missing.
 export default function useCommitTodo({ tool, answers, set, decisionId, keyName = null, tickLabel = TICK_LABEL }) {
@@ -114,6 +115,7 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
         onUndone: () => keep({ add: false, id: null, week: null }),
       });
       if (!made) keep({ id: null, week: null });
+      return { added: Boolean(made) };
     } finally {
       busy.current = false;
     }

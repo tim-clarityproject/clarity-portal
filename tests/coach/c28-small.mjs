@@ -122,26 +122,6 @@ async function toast(width) {
     await settle(page, 300);
     const box = page.getByRole('textbox', { name: 'Add lead: their name' });
     await box.fill(name);
-    // B315: a toast arriving while the sheet is open (the practice's "settled" toast comes on its own soon after the page
-    // opens; this one is shown the same way, through the page's own toast) is as tall as its words, at the top, and
-    // nothing is drawn over the sheet's box.
-    if (width < 600) {
-      const t0 = page.locator('.ds-toast.ds-toast--shown').first();
-      await until(async () => (await t0.count()) > 0, 8000);
-      await page.waitForTimeout(400);
-      const r0 = (await t0.count()) ? await t0.boundingBox() : null;
-      check(`${t}: a toast arrived while the sheet was open (the practice's own)`, Boolean(r0));
-      const strip = await page.evaluate(() => {
-        const input = document.querySelector('.ds-qa--sheet input, .ds-qa--sheet textarea');
-        const s = [...document.querySelectorAll('.ds-toast-strip')].map((e) => e.getBoundingClientRect());
-        const r = input?.getBoundingClientRect();
-        return { sheet: Boolean(input), over: Boolean(r && s.some((b) => b.bottom > r.top && b.top < r.bottom && b.height > 0)) };
-      });
-      if (r0) {
-        check(`${t}: a toast over the open sheet is as tall as its words, at the top (B315)`, r0.height <= 96 && r0.y < 200, JSON.stringify(r0));
-        check(`${t}: and nothing is drawn over the sheet's name box (B315)`, strip.sheet && !strip.over, JSON.stringify(strip));
-      }
-    }
     await shot(page, `${t}-1-quick-add`);
     await box.press('Enter');
     const shown = await until(async () => {
@@ -155,6 +135,18 @@ async function toast(width) {
     check(`${t}: a toast says the lead was added`, Boolean(shown) && said.length > 0, said);
     check(`${t}: the toast is as tall as its words, never the screen (B315)`, Boolean(r) && r.height <= 72, JSON.stringify({ r, sheetOpen }));
     if (width < 600) check(`${t}: with the sheet still open for the next name, the toast sits at the top, clear of Add and Cancel`, !sheetOpen || (r && r.y < 200), JSON.stringify({ r, sheetOpen }));
+    // B315: with the sheet still open, nothing (the toast or a strip of the page's colour) is drawn over its name box.
+    // (Before B131 the practice's burst of "settled" notices toasted over the sheet on load; since cycle 28 the sheet's
+    // own "Added to New." is the toast that arrives while it is open.)
+    if (width < 600 && sheetOpen) {
+      const strip = await page.evaluate(() => {
+        const input = document.querySelector('.ds-qa--sheet input, .ds-qa--sheet textarea');
+        const r = input?.getBoundingClientRect();
+        const s = [...document.querySelectorAll('.ds-toast-strip, .ds-toast.ds-toast--shown')].map((e) => e.getBoundingClientRect());
+        return { sheet: Boolean(input), over: Boolean(r && s.some((b) => b.bottom > r.top && b.top < r.bottom && b.height > 0)) };
+      });
+      check(`${t}: nothing is drawn over the sheet's name box (B315)`, strip.sheet && !strip.over, JSON.stringify(strip));
+    }
     await shot(page, `${t}-2-toast`);
     const [made] = await sql(`select count(*)::int n from public.coach_leads where name = ${q(name)}`);
     check(`${t}: the lead is added`, made?.n === 1, JSON.stringify(made));

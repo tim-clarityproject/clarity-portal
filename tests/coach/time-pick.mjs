@@ -104,12 +104,17 @@ const DAY = pick.toISOString().slice(0, 10);
 const COMMIT = 'Send Ines Okafor the board pack';
 
 async function pickDate(page) {
-  await page.getByRole('button', { name: /^Which day\?/ }).first().click();
+  // The one commit-day control (cycle 28): "Another day" opens the month picker (older forms: "Which day?").
+  const another = page.locator('button.ds-answer:visible', { hasText: /^Another day$/ }).last();
+  const box = (await another.count()) ? another : page.getByRole('button', { name: /^Which day\?/ }).first();
+  await box.click();
   await page.waitForTimeout(300);
+  // A Time list left open takes the first press to close (as any open list does).
+  if ((await another.count()) && (await another.getAttribute('aria-expanded')) !== 'true') { await another.click(); await page.waitForTimeout(300); }
   const num = String(pick.getUTCDate());
   const month = pick.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });
   for (let i = 0; i < 3; i += 1) {
-    const day = page.getByRole('button', { name: new RegExp(`^${num} ${month}`) }).first();
+    const day = page.getByRole('button', { name: new RegExp(`^${num} ${month}|\\b${num}\\b.*${month}`) }).first();
     if (await day.count()) { await day.click(); return; }
     await page.getByRole('button', { name: /Next month/ }).first().click().catch(() => {});
     await page.waitForTimeout(200);

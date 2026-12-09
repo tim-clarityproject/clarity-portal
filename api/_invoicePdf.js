@@ -72,7 +72,9 @@ export async function keptInvoicePdf(server, inv) {
   // (kept beside it at Send, orgFactsPath) and the invoice's state, with its evidence pages, like every other invoice.
   let org = null;
   if (inv.kind === 'org_hours') {
-    if (inv.pdf_path && asSentStamp(stamp)) {
+    // Only the send's own file: a copy this keeper made for another state (paid, then put back to owed) is never given.
+    const madeForOther = ownerUserId && inv.pdf_path?.startsWith(`${ownerUserId}/invoices/${inv.id}/`) && inv.pdf_path !== invoicePdfPath(ownerUserId, inv.id, stamp);
+    if (inv.pdf_path && asSentStamp(stamp) && !madeForOther) {
       const { data } = await server.storage.from('coach-files').download(inv.pdf_path).catch(() => ({ data: null }));
       if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), fileName: `Invoice ${shownInvoiceNumber(inv)}.pdf`, path: inv.pdf_path, made: false };
     }

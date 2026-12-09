@@ -55,7 +55,7 @@ test('B207: Give difficult feedback\'s commit is a to-do: what, its day and time
   assert.equal(COMMIT_SOURCE.feedback, 'other_tool');
   const page = readFileSync(new URL('../../src/pages/ToughConversationStep2Coaching.jsx', import.meta.url), 'utf8');
   assert.match(page, /useCommitTodo\(\{\s*tool: 'feedback'/);
-  assert.match(page, /await commit\.onNext\(\);\s*save\('finish'\)/, 'Finish makes the to-do, then saves');
+  assert.match(page, /await commit\.onNext\(\);[\s\S]{0,200}save\('finish'/, 'Finish makes the to-do, then saves (B333 passes on whether it was added)');
   assert.match(page, /\{commit\.tick\}/, 'Add to my to-dos under the answer');
 });
 

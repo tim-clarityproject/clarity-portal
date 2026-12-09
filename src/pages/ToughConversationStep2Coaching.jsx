@@ -154,7 +154,7 @@ export default function ToughConversationStep2Coaching() {
     return data[0].id;
   };
 
-  const save = async (mode) => {
+  const save = async (mode, { quiet = false } = {}) => {
     const name = suggestedName;
     if (!user || isSaving) return;
     setSaveError('');
@@ -171,7 +171,7 @@ export default function ToughConversationStep2Coaching() {
       } else {
         clearProgress();
         clearDraft();
-        navigate('/give-difficult-feedback/summary', { state: { decisionId: savedId, toast: 'Saved.' } });
+        navigate('/give-difficult-feedback/summary', { state: quiet ? { decisionId: savedId } : { decisionId: savedId, toast: 'Saved.' } });
       }
     } catch (error) {
       console.error('[ToughConversationStep2Coaching] save failed:', error);
@@ -232,8 +232,9 @@ export default function ToughConversationStep2Coaching() {
             if (isSaving) return;
             // B272 everywhere: with several Strategies the to-do waits for the person's own pick.
             if (commit.check()) return;
-            await commit.onNext();
-            save('finish');
+            const did = await commit.onNext();
+            // B333: a to-do just made says "Added to this week" with its Undo; "Saved." would cover it.
+            save('finish', { quiet: Boolean(did?.added) });
           }}
           nextLabel="Finish"
           need={askedWhen && whenMissing ? WHEN_NEEDED : null}

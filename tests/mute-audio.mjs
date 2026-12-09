@@ -29,7 +29,8 @@ function silence(type, patch) {
   // The zone question (ZoneQuestion.jsx; NEXT.md 9 Dec 17:22, item 12) asks a browser on another clock than the
   // person's saved zone once a visit. Suites that put the browser in another zone are about other jobs, so it is
   // closed for the visit there ("*"), as a person's × closes it; the zone question's own walk (tests/zone-ask/walk.mjs)
-  // and anything else that wants it set ZONE_ASK=1.
+  // and anything else that wants it set ZONE_ASK=1. Every browser, not WebKit alone (cycle 28 lead: Chromium suites
+  // on a Chicago device were blocked by it).
   for (const name of ['launch', 'launchPersistentContext']) {
     const real = type[name];
     if (typeof real !== 'function' || real.__silent) continue;
@@ -37,15 +38,16 @@ function silence(type, patch) {
       const i = name === 'launch' ? 0 : 1;
       args[i] = patch({ ...(args[i] || {}) });
       const out = await real.apply(this, args);
-      if (type.name() === 'webkit') {
-        if (name === 'launch') {
-          const newContext = out.newContext.bind(out);
-          out.newContext = async (...a) => { const ctx = await newContext(...a); await ctx.addInitScript(SILENT_PAGES); if (process.env.ZONE_ASK !== '1') await ctx.addInitScript(QUIET_ZONES); return ctx; };
-          const newPage = out.newPage.bind(out);
-          out.newPage = async (...a) => { const page = await newPage(...a); await page.addInitScript(SILENT_PAGES); return page; };
-        } else {
-          await out.addInitScript(SILENT_PAGES);
-        }
+      const webkit = type.name() === 'webkit';
+      const quietZones = process.env.ZONE_ASK !== '1';
+      if (name === 'launch') {
+        const newContext = out.newContext.bind(out);
+        out.newContext = async (...a) => { const ctx = await newContext(...a); if (webkit) await ctx.addInitScript(SILENT_PAGES); if (quietZones) await ctx.addInitScript(QUIET_ZONES); return ctx; };
+        const newPage = out.newPage.bind(out);
+        out.newPage = async (...a) => { const page = await newPage(...a); if (webkit) await page.addInitScript(SILENT_PAGES); if (quietZones) await page.addInitScript(QUIET_ZONES); return page; };
+      } else {
+        if (webkit) await out.addInitScript(SILENT_PAGES);
+        if (quietZones) await out.addInitScript(QUIET_ZONES);
       }
       return out;
     };

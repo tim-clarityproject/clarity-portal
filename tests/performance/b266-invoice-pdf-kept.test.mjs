@@ -150,3 +150,15 @@ test('B266: the one-off\'s words reach every copy: the server keeper sets `about
   assert.match(read('api/_routes/agreement-settle.js'), /keptInvoicePdf\(server, i\)/);
   assert.deepEqual(askedFor({ kind: 'invoice_pdf', invoiceId: '0b1e3c55-0d7c-4b55-9e1a-3c3b1f6e2a10' }), { kind: 'invoice_pdf', id: '0b1e3c55-0d7c-4b55-9e1a-3c3b1f6e2a10' });
 });
+
+test('B267 (b), cycle 28 lead: an organisation\'s hours invoice put back to owed never hands out its paid copy', async () => {
+  const inv = { id: 'i3', coach_id: 'c1', profile_id: 'p1', kind: 'org_hours', status: 'sent', stripe_number: 'PRACTICE-0098', issued_on: '2026-11-14', due_on: '2026-12-14',
+    terms_days: 30, currency: 'GBP', total_minor: 90000, paid_minor: 0, lowered_minor: 0, lines: [{ description: 'Coaching hours', quantity: 6, unit_amount: 15000, amount: 90000 }],
+    pdf_path: 'u-c1/invoices/i3/paid-p90000-l0-r0-v2.pdf' };
+  const server = fakeServer(inv);
+  server.files.set('u-c1/invoices/i3/paid-p90000-l0-r0-v2.pdf', Buffer.from('%PDF paid copy'));
+  const out = await keptInvoicePdf(server, server.rows.invoices[0]);
+  assert.equal(out.made, true, 'made again for its owed state, not the stored paid copy');
+  assert.notEqual(Buffer.from(out.bytes).toString('latin1'), '%PDF paid copy');
+  assert.equal(server.rows.invoices[0].pdf_path, 'u-c1/invoices/i3/sent-p0-l0-r0-v2.pdf');
+});
