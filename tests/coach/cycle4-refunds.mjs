@@ -108,7 +108,10 @@ const mailAfter = (before, re) => until(() => sent().slice(before).find((m) => r
 const openInPanel = async (page, inv) => {
   await page.goto(`${APP}/coach/finances/invoices`);
   await settle(page);
-  const row = page.locator('main').getByText(numberOf(inv), { exact: false }).first();
+  // The row that holds the number. On a phone a part-settled row's grey line leads with what's settled and drops the
+  // number when it wraps (cycle 25, 7cad729a; coach rule 49's trimmed line), so the row is found by the number it holds,
+  // never by the number's own span, which is hidden there (C26-L1).
+  const row = page.locator('main button.fin-row', { has: page.getByText(numberOf(inv), { exact: false }) }).first();
   await until(async () => (await row.count()) > 0, 12000);
   await row.click();
   const panel = page.getByRole('dialog').last();

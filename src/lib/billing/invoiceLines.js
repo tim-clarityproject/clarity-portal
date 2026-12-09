@@ -26,7 +26,8 @@ export const linesTotal = (lines) => (Array.isArray(lines) ? lines.reduce((a, l)
 
 /**
  * The lines a New invoice asks for, checked on the server: 1 to 20 of { description, quantity, unitMinor }, each a
- * whole quantity of 1 to 999 and a whole unit price in minor units; a lone line with no description takes what it's for.
+ * whole quantity of 1 to 999 and a whole unit price in minor units; the first line with no description takes what it's
+ * for, however many lines follow it (C26-L2, cycle 27: "What is it for?" was asked again as the first line's words).
  * The total stays within £1,000,000. Null when anything isn't so. `whatFor` rides on the first line (invoiceWhatFor).
  * @returns {{ description: string, quantity: number, unit_amount: number, amount: number, what_for?: string }[] | null}
  */
@@ -34,13 +35,13 @@ export function cleanLines(raw, whatFor) {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_LINES) return null;
   const forWords = typeof whatFor === 'string' ? whatFor.trim().slice(0, 200) : '';
   const out = [];
-  for (const l of raw) {
+  for (const [i, l] of raw.entries()) {
     if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
     const quantity = wholeQuantity(l.quantity);
     const unit = wholeMinor(l.unitMinor);
     if (quantity == null || unit == null) return null;
     const typed = typeof l.description === 'string' ? l.description.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-    const description = typed || (raw.length === 1 ? forWords : '');
+    const description = typed || (i === 0 ? forWords : '');
     if (!description || /[<>{}]/.test(description)) return null;
     const amount = quantity * unit;
     if (amount > MAX_TOTAL_MINOR) return null;
@@ -99,18 +100,18 @@ export function cleanEditLines(asked, whatFor, stored = [], { locked = false } =
   const was = Array.isArray(stored) ? stored : [];
   const used = new Set();
   const out = [];
-  for (const l of asked) {
+  for (const [i, l] of asked.entries()) {
     if (l.from != null) {
       const old = was[l.from];
       if (!old || used.has(l.from)) return null;
       used.add(l.from);
-      // A lone line left empty reads what it's for, as New invoice's does; otherwise an empty one keeps its words.
-      const description = l.description || (asked.length === 1 ? String(whatFor || '').trim().slice(0, 200) : '') || String(old.description || '').trim();
+      // The first line left empty reads what it's for, as New invoice's does; otherwise an empty one keeps its words.
+      const description = l.description || (i === 0 ? String(whatFor || '').trim().slice(0, 200) : '') || String(old.description || '').trim();
       if (!description) return null;
       const { what_for: _drop, ...kept } = old;
       out.push({ ...kept, description });
     } else {
-      const description = l.description || (asked.length === 1 ? String(whatFor || '').trim().slice(0, 200) : '');
+      const description = l.description || (i === 0 ? String(whatFor || '').trim().slice(0, 200) : '');
       if (!description) return null;
       out.push({ description, quantity: l.quantity, unit_amount: l.unitMinor, amount: l.quantity * l.unitMinor });
     }
