@@ -8,7 +8,12 @@ import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/c
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { draftDue, draftForm, editLinesFor, lockedWords, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf, amountProblem, poundsFromTyped, typedPounds } from '../../lib/coach/financeData';
 import { MAX_LINES } from '../../lib/billing/invoiceLines';
-import { AddLink, CardHead, Row, Rows } from '../../components/design/Blocks';
+import { AddLink, CardHead, MoreLink, Row, Rows } from '../../components/design/Blocks';
+import { useNavigate } from 'react-router-dom';
+import { pendingInvoiceWords } from '../../lib/agreements/orgInvoice';
+import { orgInvoiceRows, scheduledProfiles } from '../../lib/agreements/duringAgreement';
+import { coachZoneOf } from '../../lib/coach/calendar';
+import { deviceZone } from '../../lib/time/index.js';
 import { useMoneyBack } from './orgBilling/MoneyBack';
 import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/financeActions';
 import { moneyWords, owedMinor } from '../../lib/billing/money';
@@ -485,7 +490,9 @@ const DUE_OPTIONS = [{ value: 'in_14', label: 'In 14 days' }, { value: 'in_30', 
  * newest reminder drafted for it ('send_reminder'); Pause reminders keeps 061's pause for the client or organisation.
  */
 export function InvoicePanels({ panel, onClose }) {
-  const { userId, coach, state, agreements, agreementVersions, invoices, invoiceReminders, reminderPauses, todayKey } = useCoachPortal();
+  const portal = useCoachPortal();
+  const { userId, coach, state, agreements, agreementVersions, invoices, invoiceReminders, reminderPauses, todayKey } = portal;
+  const navigate = useNavigate();
   const names = useNames();
   const toast = useToast();
   const busy = useRef(false);
@@ -530,6 +537,11 @@ export function InvoicePanels({ panel, onClose }) {
     } finally { busy.current = false; }
   };
   const typed = form?.lines ? typedInvoiceLines(form.lines, form.currency) : null;
+  // B231: the organisation's sessions and time waiting since its last invoice, read as its own New invoice reads them.
+  const waitingFor = (orgId) => orgInvoiceRows({
+    organisationId: orgId, clients: portal.clients, sessions: portal.sessions, entries: rowsOf(state, 'time_entries'), engagements: rowsOf(state, 'engagements'),
+    sources: rowsOf(state, 'invoice_sources'), zone: coachZoneOf(portal.settings, deviceZone()), now: portal.now, covered: scheduledProfiles(agreements, agreementVersions || rowsOf(state, 'agreement_versions'), portal.clients),
+  });
   // Who it's for chosen: the currency follows them (their engagement's, their agreement's, else the organisation's;
   // invoiceCurrency.js), as Stripe opens an invoice in the customer's currency. A currency picked by hand wins (SC1).
   const pickWho = (who) => {
@@ -579,12 +591,16 @@ export function InvoicePanels({ panel, onClose }) {
   const general = problem && typeof problem === 'string' ? <p className="cc-problem" role="alert">{problem}</p> : null;
 
   if (panel?.kind === 'new') {
+    const pendingWords = form?.who?.kind === 'org' ? pendingInvoiceWords(waitingFor(form.who.id)) : null;
     return (
       <SlidePanel open onClose={onClose} title="New invoice" draftKey="fin-invoice:new"
         footer={<div className="cc-panel-foot"><TextLink onClick={() => form && sendNew(false)}>Save as a draft</TextLink><Button variant="primary" onClick={() => form && sendNew(true)}>Send in Stripe</Button></div>}>
         {form && (
           <>
             <div className="cc-field"><WhoPicker label="Who is it for?" value={form.who} onChange={pickWho} />{at('who')}</div>
+            {/* B231 (cycle 25; Stripe's pending invoice items): an organisation with sessions or time waiting since its
+                last invoice is offered its own invoice for them, as its Billing page's New invoice is. */}
+            {pendingWords && <div className="cc-field fin-pending"><MoreLink onClick={() => { onClose(); navigate(`/coach/organisations/${form.who.id}/invoices/new`); }}>{pendingWords}</MoreLink></div>}
             <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
             {/* Every currency an agreement may be in (currency.js's one list), picked, never typed (SC1). */}
             <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
@@ -724,7 +740,7 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
     // B210 (159): a cost paid in another currency opens in what was paid, its pounds worked out again on save.
     const paidIn = before?.paid_currency && Number(before.paid_minor) > 0 ? before.paid_currency : 'GBP';
     setForm(before ? { name: before.name, amount: paidIn === 'GBP' ? typedPounds(before.amount_minor) : String(toMajor(Number(before.paid_minor), paidIn)), currency: paidIn, every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
-      : { name: '', amount: '', currency: 'GBP', every: 'month', group: panel.group || (once ? lastOneOffGroup(outgoings, groups) : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
+      : { name: '', amount: '', currency: 'GBP', every: 'month', group: panel.group || (once ? lastOneOffGroup(outgoings, groups) : ''), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
     setProblem(null);
   }, [panel?.kind, panel?.id]);
   if (!panel || !form) return null;
@@ -760,9 +776,14 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
     if (ok) onClose();
   };
   const title = once ? (before ? 'Edit one-off cost' : 'Add one-off cost') : (before ? 'Edit recurring outgoing' : 'Add recurring outgoing');
+  const nameField = <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>;
+
   return (
     <SlidePanel open onClose={onClose} title={title} draftKey={`fin-outgoing:${before?.id || (once ? 'new-once' : 'new')}`}
       footer={<div className="cc-panel-foot">{before ? <TextLink onClick={remove}>Delete</TextLink> : <TextLink onClick={onClose}>Cancel</TextLink>}<Button variant="primary" onClick={save}>{before ? 'Save my edit' : once ? 'Add cost' : 'Add outgoing'}</Button></div>}>
+      {/* B254 (cycle 25; NEXT.md 9 Dec 09:22): a recurring outgoing's name comes first, and no group is picked for it
+          (nothing pre-filled that doesn't apply). A one-off keeps its amount first (11:05 item 6). */}
+      {!once && nameField}
       {/* A one-off in a few taps on a phone (11:05 item 6): the amount first, today already picked, Business by default. */}
       <div className="cc-field cc-two">
         <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder={(CURRENCY[cur]?.symbol || '£').trim()} autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
@@ -772,7 +793,7 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
       </div>
       {once && cur !== 'GBP' && paidMinor != null && <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}</p>}
       {once && <div className="cc-field"><DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
-      <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
+      {once && nameField}
       <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} /></div>
       <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
       {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}

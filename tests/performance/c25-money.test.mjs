@@ -155,3 +155,73 @@ async function worldInvoice(b, db, stripe, unitMinor) {
   for (const e of stripe.state.events.splice(0)) await handleEvent(db, e);
   return db.tables.invoices.find((i) => i.id === made.id);
 }
+
+// ------------------------------------------------------------------ C24-F1 and B253
+import { cashWarning } from '../../src/lib/finance/cashflow.js';
+import { needsYouRows } from '../../src/lib/coach/financeData.js';
+import { monthNote } from '../../src/content/pageLines/coach.js';
+import { pendingInvoiceWords } from '../../src/lib/agreements/orgInvoice.js';
+
+test('C24-F1: the warning names the FIRST month under the keep-above line with its cash, then the first under £0', () => {
+  // The sweep's second practice (forecast-1, 8 and 9): £6,500, £2,850 a month out from January, keep above £5,700.
+  const rows = [{ month: '2026-12', cash: 650000 }, { month: '2027-01', cash: 365000 }, { month: '2027-02', cash: 80000 }, { month: '2027-03', cash: -205000 }];
+  const w = cashWarning({ rows, keepAbove: 570000 });
+  assert.equal(w.words, 'Cash falls below your £5,700 in January (£3,650). It goes below £0 in March.');
+  assert.deepEqual([w.month, w.zeroMonth, w.dipMonths], ['2027-01', '2027-03', ['2027-01', '2027-02', '2027-03']]);
+  // No month under £0: one sentence.
+  assert.equal(cashWarning({ rows: rows.slice(0, 3), keepAbove: 570000 }).words, 'Cash falls below your £5,700 in January (£3,650).');
+  // Under £0 in the first month itself: never said twice.
+  assert.equal(cashWarning({ rows: [{ month: '2027-01', cash: -10000 }], keepAbove: 570000 }).words, 'Cash falls below your £5,700 in January (−£100).');
+  // Nothing signed coming in: said after, with its own stop.
+  assert.equal(cashWarning({ rows, keepAbove: 570000, nothingIn: true }).words,
+    'Cash falls below your £5,700 in January (£3,650). It goes below £0 in March. Nothing signed is expected in yet.');
+  assert.equal(cashWarning({ rows: rows.slice(0, 1), keepAbove: 570000 }), null, 'never under the line: no warning');
+});
+
+test('B253: one form, with its full stop, on Overview’s Needs you, Close the gap, Cash flow and Today', () => {
+  const words = 'Cash falls below your £5,700 in January (£3,650). It goes below £0 in March.';
+  assert.equal(needsYouRows({ cash: { needsYou: words }, today: '2026-12-09' })[0].title, words);
+  assert.equal(monthNote(words), `Settled so far. ${words}`, 'never two stops');
+  const gap = read('src/pages/coach/closeGap.jsx');
+  assert.match(gap, /<p className="cc-note fin-gap-line">\{warning\.words\}<\/p>/, 'the panel shows the words as they are');
+  assert.doesNotMatch(read('src/lib/finance/cashflow.js'), /needsYou: warning \? `\$\{warning\.words\}\.`/);
+});
+
+// ------------------------------------------------------------------ B238, C24-F2, B254, B252, B231 (the screens' own code)
+test('B238: Close the gap with nothing to chase offers New agreement and Open Leads under the line', () => {
+  const gap = read('src/pages/coach/closeGap.jsx');
+  assert.match(gap, /ways\.count === 0 && \([\s\S]{0,200}<MoreLink onClick=\{\(\) => go\('\/coach\/agreements\/new'\)\}>New agreement<\/MoreLink>\s*<MoreLink onClick=\{\(\) => go\('\/coach\/leads'\)\}>Open Leads<\/MoreLink>/);
+});
+
+test('C24-F2: with no balance and no outgoing, Cash flow draws no chart, rows or How far ahead', () => {
+  const page = read('src/pages/coach/Finances.jsx');
+  assert.match(page, /const nothingAdded = noBalance && !\(outgoings \|\| \[\]\)\.length;/);
+  const from = page.indexOf('{!nothingAdded && <>');
+  const to = page.indexOf('</>}', from);
+  assert.ok(from > 0 && to > from);
+  const hidden = page.slice(from, to);
+  for (const part of ['SegmentedControl label="How far ahead"', '<CashChart', 'fin-table']) assert.ok(hidden.includes(part), part);
+});
+
+test('B254: a recurring outgoing asks its name first and picks no group; a group of one reads by its name', () => {
+  const parts = read('src/pages/coach/financeParts.jsx');
+  assert.doesNotMatch(parts, /: 'Software'\),/);
+  assert.match(parts, /\{!once && nameField\}\s*\{\/\* A one-off/);
+  const page = read('src/pages/coach/Finances.jsx');
+  assert.match(page, /const rowTitle = \(r\) => single\(r\) \|\| r\.group;/);
+});
+
+test('B252: My Account › Coaching carries Settle my invoice on an unpaid invoice’s row', () => {
+  const page = read('src/pages/account/AccountCoaching.jsx');
+  assert.match(page, /!inv\.settled && \/\^https:/);
+  assert.match(page, /\{INVOICES\.settle\}/);
+});
+
+test('B231: Finances’ New invoice offers an organisation’s waiting sessions as its own invoice', () => {
+  assert.equal(pendingInvoiceWords([]), null);
+  assert.equal(pendingInvoiceWords([{ kind: 'session' }]), 'Invoice the 1 session since the last invoice');
+  assert.equal(pendingInvoiceWords([{ kind: 'session' }, { kind: 'session' }]), 'Invoice the 2 sessions since the last invoice');
+  assert.equal(pendingInvoiceWords([{ kind: 'entry' }]), 'Invoice the time logged since the last invoice');
+  assert.equal(pendingInvoiceWords([{ kind: 'session' }, { kind: 'entry' }]), 'Invoice the 1 session and the time logged since the last invoice');
+  assert.match(read('src/pages/coach/financeParts.jsx'), /navigate\(`\/coach\/organisations\/\$\{form\.who\.id\}\/invoices\/new`\)/);
+});

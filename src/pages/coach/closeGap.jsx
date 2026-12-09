@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Chevron, SlidePanel, useToast } from '../../components/design';
+import { Button, Chevron, MoreLink, SlidePanel, useToast } from '../../components/design';
 import { closeGapWays } from '../../lib/finance/closeGap.js';
 import { dayWordsFrom, invoiceWho } from '../../lib/coach/financeData';
 import { renewals } from '../../lib/coach/associatePay';
@@ -60,8 +60,16 @@ export function CloseGapPanel({ open, onClose }) {
     <>
       <SlidePanel open={!invoicePanel} onClose={onClose} title="Close the gap"
         footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
-        {warning ? <p className="cc-note fin-gap-line">{`${warning.words}.`}</p> : <p className="cc-note fin-gap-line">Your cash stays above your level for the next 3 months.</p>}
+        {warning ? <p className="cc-note fin-gap-line">{warning.words}</p> : <p className="cc-note fin-gap-line">Your cash stays above your level for the next 3 months.</p>}
         {ways && ways.count === 0 && <p className="cc-quiet">{warning?.nothingIn ? 'Nothing is ending soon, waiting on a follow-up, owed or due in those months, so a new agreement is the way to close it.' : 'Nothing is owed, ending soon, waiting on a follow-up or due in those months, so raising what comes in is the way to close it.'}</p>}
+        {/* B238 (cycle 25; NEXT.md 9 Dec 09:22, the approved words): with nothing to chase, the panel's own way forward,
+            never a dead end with only Done. */}
+        {ways && ways.count === 0 && (
+          <div className="fin-gap-next">
+            <MoreLink onClick={() => go('/coach/agreements/new')}>New agreement</MoreLink>
+            <MoreLink onClick={() => go('/coach/leads')}>Open Leads</MoreLink>
+          </div>
+        )}
         {ways && ways.order.map((part) => <Fragment key={part}>{{
           owed: section('Money owed to chase', ways.owed.map((w) => (
             <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"

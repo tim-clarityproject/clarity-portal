@@ -297,8 +297,9 @@ test('10. Today’s line and Needs you name the same low-cash month: the chosen 
     invoices: [{ id: 'i', status: 'draft', total_minor: 100, paid_minor: 0, currency: 'GBP', due_on: '2026-12-01' }],
   };
   const model = financeModel(rows, { today: TODAY, months: 3, nowMs: NOW_MS });
-  assert.equal(model.line.urgent, 'Cash drops £3,999 below your £2,000 in February');
-  assert.equal(needsYouRows({ cash: model.cashChosen, today: TODAY })[0].title, 'Cash drops £3,999 below your £2,000 in February.');
+  // C24-F1 (cycle 25): January is the first month under the line; February the first under £0.
+  assert.equal(model.line.urgent, 'Cash falls below your £2,000 in January (£1,001). It goes below £0 in February.');
+  assert.equal(needsYouRows({ cash: model.cashChosen, today: TODAY })[0].title, 'Cash falls below your £2,000 in January (£1,001). It goes below £0 in February.');
   // The warning looks at the next 3 months whatever the horizon, so the 6-month figure names the same month.
   assert.equal(model.cash6.needsYou, model.cashChosen.needsYou);
   const likely = financeModel(rows, { today: TODAY, months: 3, nowMs: NOW_MS, includeLikely: true });

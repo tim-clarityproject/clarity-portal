@@ -64,9 +64,10 @@ test('Today’s Finances line and Overview’s Needs you read one cash flow, ass
   const model = d.financeModel(rows, { today: TODAY, months: 6, nowMs: NOW });
   const needs = d.needsYouRows({ cash: model.cash6, invoices: [], deadlines: [], today: TODAY });
   assert.ok(model.line.urgent, 'cash dips once Maya’s pay is counted');
-  const month = model.line.urgent.replace(/^Cash drops .* in /, '');
+  const month = /^Cash falls below your £[\d,]+ in ([A-Z][a-z]+) /.exec(model.line.urgent)?.[1];
+  assert.ok(month, model.line.urgent);
   assert.equal(needs[0].key, 'cash');
-  assert.match(needs[0].title, new RegExp(`in ${month}\\.$`));
+  assert.match(needs[0].title, new RegExp(`^Cash falls below your £[\\d,]+ in ${month} \\(−?£[\\d,]+\\)\\.`));
   // Without her sessions the forecast doesn't see her pay: the reason Today must read them the way Finances does.
   const without = d.financeModel({ ...rows, associateSessions: [] }, { today: TODAY, months: 6, nowMs: NOW });
   assert.notEqual(without.cash6.end, model.cash6.end);

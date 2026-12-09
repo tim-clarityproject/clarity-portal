@@ -145,8 +145,8 @@ test('Today’s Finances line: this month against its target, low cash first, th
   const cf = f.cashFlow({ today: TODAY, months: 6, settings: { ...settings, keep_above_minor: 600000 }, lines, outgoings, invoices, versions });
   const line = f.todayFinanceLine({ today: TODAY, lines, targets, cashShort: cf.todayShort, overdueCount: f.overdueCount(invoices, TODAY) });
   assert.equal(line.figure, 'November £2,300 of £5,000');
-  assert.equal(line.urgent, 'Cash drops £1,060 below your £6,000 in November');
-  assert.equal(line.aria, 'Finances. November £2,300 of £5,000. Cash drops £1,060 below your £6,000 in November.');
+  assert.equal(line.urgent, 'Cash falls below your £6,000 in November (£4,940).');
+  assert.equal(line.aria, 'Finances. November £2,300 of £5,000. Cash falls below your £6,000 in November (£4,940).');
   const calm = f.todayFinanceLine({ today: TODAY, lines, targets, cashShort: null, overdueCount: f.overdueCount(invoices, TODAY) });
   assert.equal(calm.text, 'November £2,300 of £5,000 · 1 overdue');
   assert.equal(f.todayFinanceLine({ today: TODAY, lines, targets: [], overdueCount: 0 }).text, 'November £2,300');

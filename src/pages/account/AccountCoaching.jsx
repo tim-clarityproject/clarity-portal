@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, Chevron, Empty, ErrorMessage, Figure, MoreLink, Row, useIsPhone } from '../../components/design';
+import { Button, Card, Chevron, Empty, ErrorMessage, Figure, MoreLink, Row, useIsPhone } from '../../components/design';
 import { useCachedLoad } from '../../lib/pageCache';
 import { currentAgreement, loadHours, showsBilling } from '../../lib/coaching/agreements';
 import { HOURS_CACHE, INVOICES, accountRows, invoiceList } from '../../lib/coaching/clientMoney';
@@ -70,7 +70,16 @@ export default function AccountCoaching({ userId, coachName, startChat }) {
           {version?.fundedBy ? <Empty>{INVOICES.funded(version.fundedBy)}</Empty>
             : invoices.length ? (
               <>
-                {invoices.slice(0, 3).map((inv) => <Row key={inv.id} name={inv.number} value={inv.overdue ? `${inv.meta}, ${INVOICES.overdue.toLowerCase()}` : inv.meta} />)}
+                {/* B252 (cycle 25; Stripe's customer portal has Pay on the row): an invoice still to settle carries Settle my
+                    invoice on its own row, Stripe's secure page in a new tab, never a page further on. */}
+                {invoices.slice(0, 3).map((inv) => (
+                  <div key={inv.id} className="acct-inv">
+                    <Row name={inv.number} value={inv.overdue ? `${inv.meta}, ${INVOICES.overdue.toLowerCase()}` : inv.meta} />
+                    {!inv.settled && /^https:\/\//.test(inv.url || '') && (
+                      <div className="acct-inv-settle"><Button variant="outline" onClick={() => window.open(inv.url, '_blank', 'noopener,noreferrer')}>{INVOICES.settle}</Button></div>
+                    )}
+                  </div>
+                ))}
                 <div className="acct-card-link"><MoreLink onClick={() => navigate('/my-account/invoices')}>All invoices</MoreLink></div>
               </>
             ) : <Empty>{INVOICES.none}</Empty>}

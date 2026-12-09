@@ -73,13 +73,14 @@ test('the per-session client adds nothing ahead: no guesses, only invoices and s
   assert.deepEqual(f.cashFlow(base).rows.map((r) => r.in), without.rows.map((r) => r.in));
 });
 
-test('the warning: only when a month-end in the next 3 dips below Keep cash above, naming the month and the gap', () => {
+test('the warning: only when a month-end in the next 3 dips below Keep cash above, naming the FIRST month under the line', () => {
   const tight = f.cashFlow({ ...base, settings: { ...settings, keep_above_minor: 950000 } });
-  // Feb £8,140 and Mar £7,810 dip below £9,500; March is the lowest of the next 3 months.
+  // Feb £8,140 and Mar £7,810 dip below £9,500; February is the first month under the line (C24-F1, cycle 25: Float and
+  // Fathom name the first month, never the lowest). Nothing goes below £0, so there's no second sentence.
   assert.deepEqual(tight.warning && { month: tight.warning.month, gap: tight.warning.gap, dipMonths: tight.warning.dipMonths, words: tight.warning.words },
-    { month: '2027-03', gap: 169000, dipMonths: ['2027-02', '2027-03'], words: 'Cash drops £1,690 below your £9,500 in March' });
-  assert.equal(tight.needsYou, 'Cash drops £1,690 below your £9,500 in March.');
-  assert.equal(tight.todayShort, 'Cash drops £1,690 below your £9,500 in March');
+    { month: '2027-02', gap: 136000, dipMonths: ['2027-02', '2027-03'], words: 'Cash falls below your £9,500 in February (£8,140).' });
+  assert.equal(tight.needsYou, 'Cash falls below your £9,500 in February (£8,140).');
+  assert.equal(tight.todayShort, 'Cash falls below your £9,500 in February (£8,140).');
   // With £2,000 more in the bank it never dips in the 3 months: no warning.
   assert.equal(f.cashFlow({ ...base, settings: { ...settings, bank_balance_minor: 1100000, keep_above_minor: 950000 } }).warning, null);
 });
@@ -99,8 +100,8 @@ test('an empty forecast is never alarming: it says what’s missing (10:45 item 
   assert.equal(noIncome.missing, null);
   assert.ok(noIncome.warning, 'a balance with only outgoings still warns');
   assert.equal(noIncome.warning.nothingIn, true);
-  assert.match(noIncome.warning.words, /^Cash drops £[\d,]+ below your £999,000 in [A-Z][a-z]+\. Nothing signed is expected in yet$/);
-  assert.equal(noIncome.needsYou, `${noIncome.warning.words}.`);
+  assert.match(noIncome.warning.words, /^Cash falls below your £999,000 in [A-Z][a-z]+ \(−?£[\d,]+\)\.( It goes below £0 in [A-Z][a-z]+\.)? Nothing signed is expected in yet\.$/);
+  assert.equal(noIncome.needsYou, noIncome.warning.words);
   assert.equal(noIncome.note, null);
   assert.ok(noIncome.rows.some((r) => r.below));
   // The same with a level it never dips under: no warning, and the quiet note says what's counted.

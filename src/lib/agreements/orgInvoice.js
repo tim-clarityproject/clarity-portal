@@ -103,3 +103,18 @@ export function pricedLines({ orgName = '', rows: list = [], engagements = [], o
     : null;
   return { currency, lines: lines.map(({ currency: _c, ...l }) => l), total: lines.reduce((a, l) => a + l.amount, 0), hourly, perSession, problem };
 }
+
+/**
+ * B231 (cycle 25; Stripe's "Add pending invoice items"): what Finances' New invoice offers when the organisation picked
+ * has sessions or logged time waiting to be invoiced (orgInvoiceRows), leading to its own invoice: "Invoice the 1
+ * session since the last invoice". Null when nothing waits.
+ */
+export function pendingInvoiceWords(rows) {
+  const sessions = (rows || []).filter((r) => r.kind === 'session').length;
+  const entries = (rows || []).filter((r) => r.kind === 'entry').length;
+  if (!sessions && !entries) return null;
+  const s = sessions === 1 ? 'the 1 session' : `the ${sessions} sessions`;
+  if (sessions && entries) return `Invoice ${s} and the time logged since the last invoice`;
+  if (sessions) return `Invoice ${s} since the last invoice`;
+  return 'Invoice the time logged since the last invoice';
+}

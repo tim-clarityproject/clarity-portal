@@ -322,4 +322,6 @@
 .ui-root .fin-in-secured { display: block; color: var(--text-2); font-size: var(--fs-note); }
 .ui-root .fin-gap-line { margin: 0 0 var(--space-4); color: var(--text); }
 .ui-root .fin-gap-part { margin-top: var(--space-5); }
+/* B238 (cycle 25): New agreement and Open Leads under the line, each its own 44px row. */
+.ui-root .fin-gap-next { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-3); }
 .ui-root .fin-gap-label { margin-bottom: var(--space-2); }

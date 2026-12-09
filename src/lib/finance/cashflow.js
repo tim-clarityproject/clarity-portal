@@ -126,19 +126,23 @@ export function forecastGaps({ settings = {}, income = [] }) {
 }
 
 /**
- * The calm warning (11:05 item 4): when a month-end in the next 3 months (and the rest of this one) drops below "Keep
- * cash above", the lowest of them, named with its gap: "Cash drops £1,200 below your £5,700 in February".
- * @returns {{ month: string, gap: number, cash: number, keepAbove: number, words: string, dipMonths: string[] }|null}
+ * The calm warning (11:05 item 4; C24-F1 and B253, NEXT.md 9 Dec 09:22): when a month-end in the next 3 months (and the
+ * rest of this one) drops below "Keep cash above", the FIRST month under the line is named, with its month-end cash, and
+ * the first month under £0 follows only when there is one, as Float and Fathom name it: "Cash falls below your £5,700
+ * in January (£3,650). It goes below £0 in March." One form everywhere, each sentence with its full stop (B253).
+ * @returns {{ month: string, gap: number, cash: number, keepAbove: number, words: string, dipMonths: string[], zeroMonth: string|null }|null}
  */
 export function cashWarning({ rows = [], keepAbove = 0, nothingIn = false }) {
   const near = rows.slice(0, WARNING_MONTHS + 1).filter((r) => r.cash < keepAbove);
   if (!near.length) return null;
-  const low = near.reduce((a, r) => (r.cash < a.cash ? r : a), near[0]);
-  const gap = keepAbove - low.cash;
-  const drop = `Cash drops ${poundsWords(gap)} below your ${poundsWords(keepAbove)} in ${monthName(low.month)}`;
+  const first = near[0];
+  const gap = keepAbove - first.cash;
+  const zero = near.find((r) => r.cash < 0) || null;
+  const falls = `Cash falls below your ${poundsWords(keepAbove)} in ${monthName(first.month)} (${poundsWords(first.cash)}).`;
+  const goes = zero && zero.month !== first.month ? ` It goes below £0 in ${monthName(zero.month)}.` : '';
   // With nothing signed coming in, the line says so (15:22 §2), and Close the gap leads with renewals and leads.
-  return { month: low.month, gap, cash: low.cash, keepAbove, dipMonths: near.map((r) => r.month), nothingIn: Boolean(nothingIn),
-    words: nothingIn ? `${drop}. ${NOTHING_SIGNED_IN}` : drop };
+  return { month: first.month, gap, cash: first.cash, keepAbove, dipMonths: near.map((r) => r.month), zeroMonth: zero ? zero.month : null, nothingIn: Boolean(nothingIn),
+    words: `${falls}${goes}${nothingIn ? ` ${NOTHING_SIGNED_IN}.` : ''}` };
 }
 
 /** The bank check is asked once a month: when the balance wasn't checked this month (or ever). */
@@ -269,7 +273,7 @@ export function cashFlow(a) {
     rows,
     lowest: { cash: low.cash, month: low.month, words: low.today ? 'Today' : monthName(low.month), today: Boolean(low.today) },
     // Needs you and Today say the one calm warning (11:05 item 4), only from a forecast that knows enough.
-    needsYou: warning ? `${warning.words}.` : null,
+    needsYou: warning ? warning.words : null,
     todayShort: warning ? warning.words : null,
     todayReadout: `Today, ${poundsWords(now.cash)}`,
     notInPounds,

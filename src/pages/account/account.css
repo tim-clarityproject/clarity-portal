@@ -81,3 +81,8 @@
 
 /* Questions: the section opens straight under the tabs, with no second line under the tabs' own (UI tester P7). */
 .ui-root .acct-pane--questions .oq-section.ds-section:not(#_) { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* B252 (cycle 25): an invoice still to settle carries Settle my invoice under its row; the first keeps the card's
+   no-line-under-the-label rule. */
+.ui-root .ds-card-head + .acct-inv > .ds-li { border-top: 0; padding-top: var(--space-px6); }
+.ui-root .acct-inv-settle { padding: 0 0 var(--space-3); }

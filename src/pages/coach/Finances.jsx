@@ -653,8 +653,14 @@ function CashFlow() {
   const setMonths = (v) => saveChange(userId, 'finance_settings', { coach_id: settings.coach_id }, { cash_months: Number(v) })
     .then((status) => { if (status === 'superseded') toast.error(SUPERSEDED_MESSAGE); }).catch(() => {});
   const groups = (outgoingGroups || []).length ? outgoingGroups.map((g) => g.name) : [...OUTGOING_GROUPS];
+  const single = (r) => (r.items || []).length === 1 && r.items[0].name;
+  const rowTitle = (r) => single(r) || r.group;
+  const rowFacts = (r) => (single(r) ? r.group : r.names);
   const keepWords = settings.keep_above_minor == null ? 'About 2 months of outgoings' : 'The level you set';
   const noBalance = settings.bank_balance_minor == null && !settings.bank_checked_at;
+  // C24-F2 (cycle 25; NEXT.md 9 Dec 09:22): with no balance and no outgoing yet there's nothing to draw, so the part is
+  // the one line and Add your bank balance alone: no flat chart, no rows of £0 and no How far ahead until there's one.
+  const nothingAdded = noBalance && !(outgoings || []).length;
   if (fin.waiting) return <FirstWait />;
   return (
     <>
@@ -674,6 +680,7 @@ function CashFlow() {
         <CashWarningLine warning={cash.warning} onOpen={() => setPanel({ kind: 'gap' })} />
         {/* A balance with nothing signed coming in and no dip (15:22 §2): said once, quietly. */}
         {cash.note && <p className="cc-note fin-nothing-in">{cash.note}</p>}
+        {!nothingAdded && <>
         <div className="fin-ctl">
           <SegmentedControl label="How far ahead" options={HORIZON_OPTIONS} value={String(fin.months)} onChange={setMonths} />
           <TextLink aria-pressed={likely} onClick={() => setLikely((v) => !v)}>{likely ? 'Leave out likely deals' : 'Include likely deals'}</TextLink>
@@ -693,6 +700,7 @@ function CashFlow() {
         </div>
         {cash.notInPounds > 0 && <p className="cc-note">Money in other currencies is left out until it lands in pounds.</p>}
         <p className="cc-note">Money in comes only from invoices and signed agreements. Secured is what a signed agreement still has to come.</p>
+        </>}
       </FinPart>
 
       <FinPart title="One-off costs" add={<AddLink label="Add a one-off cost" expanded={panel?.kind === 'oneoff' && !panel.id} onClick={() => setPanel({ kind: 'oneoff' })} />}>
@@ -702,13 +710,14 @@ function CashFlow() {
 
       <FinPart title="Recurring outgoings" aside={monthlyWords(list.businessTotal)} add={<AddLink label="Add a recurring outgoing" expanded={panel?.kind === 'outgoing' && !panel.id && !panel.me} onClick={() => setPanel({ kind: 'outgoing' })} />}>
         {businessRows.length === 0 && <p className="cc-quiet fin-none">No business outgoings yet.</p>}
-        {businessRows.map((r) => <FigRow key={`b:${r.group}`} title={r.group} facts={[r.names]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'business' })} label={`${r.group}, ${monthlyWords(r.monthly)}`} />)}
+        {/* B254 (cycle 25): an outgoing's own name comes first; a group of one reads as that outgoing, its group under it. */}
+        {businessRows.map((r) => <FigRow key={`b:${r.group}`} title={rowTitle(r)} facts={[rowFacts(r)]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'business' })} label={`${rowTitle(r)}, ${monthlyWords(r.monthly)}`} />)}
       </FinPart>
 
       {/* Me (paid by the business), 11:05 item 5: Tim's own costs the business pays. The forecast counts them; profit doesn't. */}
       <FinPart title={PAID_BY_WORDS.me} aside={meRows.length ? monthlyWords(list.meTotal) : null} add={<AddLink label="Add one of your own costs" expanded={panel?.kind === 'outgoing' && !panel.id && Boolean(panel.me)} onClick={() => setPanel({ kind: 'outgoing', me: true })} />}>
         {meRows.length === 0 && <p className="cc-quiet fin-none">None of your own costs yet, such as your salary or rent.</p>}
-        {meRows.map((r) => <FigRow key={`m:${r.group}`} title={r.group} facts={[r.names]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'me' })} label={`${r.group}, ${monthlyWords(r.monthly)}`} />)}
+        {meRows.map((r) => <FigRow key={`m:${r.group}`} title={rowTitle(r)} facts={[rowFacts(r)]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'me' })} label={`${rowTitle(r)}, ${monthlyWords(r.monthly)}`} />)}
         <p className="cc-note">The cash forecast counts these. Profit, and what’s set aside for tax, counts business costs only. Your accountant confirms how you take it.</p>
       </FinPart>
 

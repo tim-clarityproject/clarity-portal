@@ -63,7 +63,7 @@ export function monthNote(urgent) {
   if (!urgent) return 'Settled so far.';
   const overdue = /^(\d+) overdue$/.exec(urgent);
   if (overdue) return `Settled so far. ${Number(overdue[1]) === 1 ? 'One invoice is' : `${count(Number(overdue[1]))} invoices are`} overdue.`;
-  return `Settled so far. ${urgent.charAt(0).toUpperCase()}${urgent.slice(1)}.`;
+  return `Settled so far. ${urgent.charAt(0).toUpperCase()}${urgent.slice(1)}${/\.$/.test(urgent) ? '' : '.'}`;
 }
 
 export const CALENDAR_LINE = 'Your coaching sessions, calls and visits in one place.';

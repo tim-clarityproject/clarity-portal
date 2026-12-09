@@ -30,7 +30,7 @@ export function todayFinanceLine({ today, lines, targets = [], cashShort = null,
     // Overdue alone, for a card that shows the cash warning on its own line (Today's This month card, 11:05 item 4).
     overdue: overdueCount > 0 ? `${overdueCount} overdue` : null,
     text: urgent ? `${figure} · ${urgent}` : figure,
-    aria: `Finances. ${figure}.${urgent ? ` ${urgent.charAt(0).toUpperCase()}${urgent.slice(1)}.` : ''}`,
+    aria: `Finances. ${figure}.${urgent ? ` ${urgent.charAt(0).toUpperCase()}${urgent.slice(1)}${/\.$/.test(urgent) ? '' : '.'}` : ''}`,
   };
 }
 

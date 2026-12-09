@@ -130,8 +130,9 @@ test('low cash: the Needs you line, Today’s short note, and none when cash sta
   const dip = f.cashFlow({ today: TODAY, months: 3, settings: { ...base, bank_balance_minor: 1000000, keep_above_minor: 360000 },
     outgoings: [{ name: 'Salary', group_name: 'Your pay', amount_minor: 280000, every: 'month', starts_on: '2026-01-28' }],
     repeating: [{ name: 'Seats', amount_minor: 100000, per: 'month' }] });
-  assert.equal(dip.needsYou, 'Cash drops £1,800 below your £3,600 in February.');
-  assert.equal(dip.todayShort, 'Cash drops £1,800 below your £3,600 in February');
+  // C24-F1 and B253 (cycle 25): the first month under the line with its month-end cash, one form with its full stop.
+  assert.equal(dip.needsYou, 'Cash falls below your £3,600 in February (£1,800).');
+  assert.equal(dip.todayShort, 'Cash falls below your £3,600 in February (£1,800).');
 });
 
 test('a new one-off cost starts in the last group used; the very first starts unpicked (NEXT.md 8 Dec 19:24 §4 h7)', async () => {
