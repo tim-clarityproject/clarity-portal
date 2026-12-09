@@ -409,6 +409,9 @@ const SUITES = [
   // and Change from the session page.
   // Cycle 27 (client; NEXT.md 9 Dec 16:22): B154 Plan my day again, B283 pinned notes, B284 a note found lands in view,
   // B285 the funder's invoices and the hint, B289 Leads' duplicate hint; two test coaches, each at 1280 and 390.
+  // Cycle 28 (small): B309 (calendar items on Tomorrow at a glance), B315 (the toast over Quick add's sheet), B307 (Lead
+  // reports' By stage card) and B314 (the Health Check's start page: the masked email and a pasted code).
+  { name: 'c28-small', file: 'tests/coach/c28-small.mjs', runs: [{ tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
   { name: 'c27-client', file: 'tests/coach/c27-client.mjs', runs: [{ tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
   { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // B188 (cycle 23, fixl; 154): a poll's own page in the visitor's own zone, the confirmed page with the zone choice.
@@ -416,7 +419,8 @@ const SUITES = [
   // B169 (cycle 23, fixl): the wind down's first screen, the eye beside the question and one unnumbered box.
   { name: 'winddown-first', file: 'tests/winddown/first-screen.mjs', runs: [{ tag: '390+1280', env: { SIZES: '390,1280' } }] },
   // B187 (cycle 23, fixl): the Journal in two tabs, on the app's day.
-  { name: 'journal-two-tabs', file: 'tests/polish/journal-two-tabs.mjs' },
+  // B313 (cycle 28): at 390 too, typed through the phone's full-screen editor.
+  { name: 'journal-two-tabs', file: 'tests/polish/journal-two-tabs.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // The outside Health Check's Keep your results, with C22-HC-EMAIL's preview answer (cycle 23, fixl): the page on the dev
   // server, its database and /api answered in the page (tests/healthcheck/hc-shared.mjs). The report goes to the run's shots.
   { name: 'hc-keep', file: 'tests/healthcheck/flow.mjs', app: 'dev', runs: [{ tag: 'keep', env: { ONLY: '^keep', SIZES: '1440,400', MODES: 'light,dark' } }] },

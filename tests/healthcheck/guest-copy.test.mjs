@@ -311,3 +311,36 @@ test('the link’s email for the start page: by the token’s hash, only while t
   assert.equal(res.statusCode, 400);
   assert.equal(calls.length, before, 'a wrong token asks nobody');
 });
+
+// B314 (C7-T12 for the Health Check): the start page's email comes from the server by the link's own token, only while
+// the link isn't switched off, on previews too, never sending.
+test('a Health Check link’s email for its start page: by its token, only while it isn’t switched off, never sending', async () => {
+  const TOKEN = 'Hc_-token0123456789abcdefghijklmnopqrstuvw'; // 43 characters, URL-safe base64 as 075 makes them
+  let row = { respondent_email: GUEST, link_disabled: false };
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    calls.push({ url: u, key: init?.headers?.apikey });
+    if (u.startsWith(`${ENV.SUPABASE_URL}/rest/v1/alignment_sessions?`)) return { ok: true, status: 200, json: async () => (row ? [row] : []) };
+    throw new Error('the test reached outside the stand-ins');
+  };
+  delete process.env.VERCEL_ENV;
+  let { res, sent } = await ask({ kind: 'hc-email', token: TOKEN });
+  assert.deepEqual([res.statusCode, res.body, sent.length], [200, { ok: true, email: GUEST }, 0]);
+  assert.ok(calls[0].url.includes(`token=eq.${TOKEN}`) && calls[0].url.includes('select=respondent_email,link_disabled'));
+  assert.equal(calls[0].key, ENV.SUPABASE_SERVICE_ROLE_KEY);
+  row = { respondent_email: GUEST, link_disabled: true };
+  ({ res } = await ask({ kind: 'hc-email', token: TOKEN }));
+  assert.deepEqual(res.body, { ok: false }, 'a switched-off link gives nothing');
+  row = { respondent_email: 'a@example.invalid,b@example.invalid', link_disabled: false };
+  ({ res } = await ask({ kind: 'hc-email', token: TOKEN }));
+  assert.deepEqual(res.body, { ok: false }, 'never a list');
+  row = null;
+  ({ res } = await ask({ kind: 'hc-email', token: TOKEN }));
+  assert.deepEqual(res.body, { ok: false });
+  const before = calls.length;
+  for (const bad of ['short', 'a&b=c'.repeat(10), null]) {
+    ({ res } = await ask({ kind: 'hc-email', token: bad }));
+    assert.equal(res.statusCode, 400);
+  }
+  assert.equal(calls.length, before, 'a wrong token asks nobody');
+});

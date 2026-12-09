@@ -716,14 +716,17 @@ export async function runDay({ browser, report, parts }) {
     await dialog(page).locator('textarea').fill('Leave Thursday afternoon clear for writing.');
     await press(page, 'Finish the review');
     await settle(page, 600);
-    pass(`${tag}: Finish the review says “Review saved”, and the week keeps the rating and what was typed`, (await toast(page)) === 'Review saved' && (await week())?.review?.change === 'Leave Thursday afternoon clear for writing.' && Boolean((await week())?.reviewed_at) && (await week())?.energy === 'good', `${await toast(page)} ${JSON.stringify((await week())?.review)}`);
+    pass(`${tag}: Finish the review says “Review saved”, and the week keeps the rating and what was typed`, /^Review saved\b/.test(await toast(page)) && (await week())?.review?.change === 'Leave Thursday afternoon clear for writing.' && Boolean((await week())?.reviewed_at) && (await week())?.energy === 'good', `${await toast(page)} ${JSON.stringify((await week())?.review)}`);
     // (Friday afternoon: Plan my day isn't offered after 12:00, so with both done no offer is left.)
     pass(`${tag}: a reviewed week isn’t offered its review or its rating again, and never two offers at once`, (await page.locator('.cc-today-notnow').count()) <= 1 && !/weekly review|Rate my energy/i.test(await offer(page)), await offer(page) || 'none');
     pass(`${tag}: the week is the coach’s own row`, (await week())?.coach_id === ME);
     await t.done();
 
     // ---- 10. The evening: Close the day
-    t = await openAt(EVE, { ...o, tag: `${tag}, the evening` });
+    // B309: tomorrow's discovery call (a calendar item, not a session) is on the glance too.
+    const discovery = { id: 'b3090000-0000-4000-8000-000000000001', coach_id: ME, kind: 'chemistry', title: 'Lucy Fairbairn', calendar: 'work', busy: true, all_day: false, removed: false,
+      starts_at: new Date(2026, 10, 18, 16, 0).toISOString(), ends_at: new Date(2026, 10, 18, 16, 30).toISOString(), time_zone: 'Europe/London', place_kind: 'zoom' };
+    t = await openAt(EVE, { ...o, tag: `${tag}, the evening`, seed: (rows) => ({ ...rows, coach_cal_items: [...(rows.coach_cal_items || []), discovery] }) });
     page = t.page;
     const dayRow = async () => (await t.rowsNow('coach_days')).find((d) => d.day === TODAY) || null;
     pass(`${tag}: in the evening the one offer is Close my day`, /Close my day/.test(await offer(page)));
@@ -740,6 +743,9 @@ export async function runDay({ browser, report, parts }) {
     // B182 (sweep slice 3): the to-dos just moved there are on tomorrow's list, counted, never "Nothing is booked".
     const glanceText = flat(await dialog(page).innerText());
     pass(`${tag}: tomorrow at a glance lists the 6 to-dos just moved there (B182)`, !/Nothing is booked for tomorrow/.test(glanceText) && /\b([6-9]|1\d) to-dos have no time yet, ~/.test(glanceText) && (await dialog(page).locator('[aria-label="Tomorrow’s to-dos with no time"] .cc-today-still').count()) >= 6, glanceText.slice(0, 300));
+    // (Device only: this walk's "there" stand-in holds no calendar, 051, without `cal: true`; the real database's walk is
+    // tests/coach/c28-small.mjs part glance.)
+    if (o.db !== 'there') pass(`${tag}: tomorrow at a glance lists tomorrow’s discovery call at 16:00 (B309)`, /16:00 ?Discovery call: Lucy Fairbairn/.test(glanceText), glanceText.slice(0, 300));
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 800);
     pass(`${tag}: Close the day says “Day closed”, and the day is kept as closed with what was moved`, (await toast(page)) === 'Day closed' && Boolean((await dayRow())?.closed_at) && (await dayRow())?.shutdown?.moved === 6, `${await toast(page)} ${JSON.stringify(await dayRow()).slice(0, 120)}`);
     pass(`${tag}: a closed day offers nothing more`, (await offer(page)) === '');

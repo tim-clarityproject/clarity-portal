@@ -3,7 +3,11 @@
 // (tests/scale/stack.mjs), muted, nothing leaves this machine; it writes one journal for the standing client and
 // deletes it again.
 //
-//   node --import ./tests/scores/register.mjs tests/polish/journal-two-tabs.mjs --app http://localhost:5930 --api http://127.0.0.1:54930
+//   node --import ./tests/scores/register.mjs tests/polish/journal-two-tabs.mjs --app http://localhost:5930 --api http://127.0.0.1:54930 [--width 390]
+//
+// B313 (sweep slice 3): at a phone's width (--width 390, or WIDTH=390) tapping the box opens the full-screen editor, so
+// the writing is typed there (tap, the editor's box, Escape), as a person does; fill() on the page's own box went round
+// the editor and doubled the text.
 //
 // 1. Two tabs of one browser: what tab A saves reaches tab B at once (its BroadcastChannel), with the line.
 // 2. Then B writes: B's writing is the latest, saved, and reaches A with the line; the database holds B's.
@@ -20,6 +24,8 @@ const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i
 const APP = opt('app', process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
 const API = opt('api', process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54400').replace(/\/$/, '');
 for (const u of [APP, API]) if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(u).hostname)) { console.error('Local stand-in only.'); process.exit(2); }
+const WIDTH = Number(opt('width', process.env.WIDTH || '1280'));
+const PHONE = WIDTH < 600;
 const CLIENT = 'local-client@example.com';
 const LINE = 'This entry changed on another device. You’re seeing the latest.';
 
@@ -38,7 +44,7 @@ const saved = async () => ((await (await rest(`daily_journals?user_id=eq.${me}&j
 
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 async function context() {
-  const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const c = await browser.newContext(PHONE ? { viewport: { width: WIDTH, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: WIDTH, height: 900 } });
   await c.route('**/*', (r) => { const u = new URL(r.request().url()); return ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) || /^(data|blob):/.test(u.protocol) ? r.continue() : r.abort('blockedbyclient'); });
   await c.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(session) });
   return c;
@@ -50,6 +56,16 @@ const openJournal = async (page) => {
   await page.waitForTimeout(600);
 };
 const line = (page) => page.getByText(LINE, { exact: true }).count();
+// Writing as a person does: on a laptop in the page's own box; on a phone through the full-screen editor it opens.
+async function write(page, text) {
+  if (!PHONE) { await box(page).fill(text); return; }
+  await box(page).tap();
+  const editor = page.locator('[role=dialog] textarea').last();
+  await editor.waitFor({ timeout: 8000 });
+  await editor.fill(text);
+  await page.keyboard.press('Escape');
+  await page.locator('[role=dialog] textarea').last().waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
+}
 
 try {
   await clean();
@@ -60,7 +76,7 @@ try {
   await openJournal(b);
 
   // 1. A saves; B hears at once.
-  await box(a).fill('Written in tab A first.');
+  await write(a, 'Written in tab A first.');
   const aSaved = await until(async () => (await saved())?.body_text === 'Written in tab A first.', 10000);
   check(Boolean(aSaved), 'tab A’s writing saves as you type');
   const bGot = await until(async () => (await box(b).inputValue()) === 'Written in tab A first.' && (await line(b)) === 1, 8000);
@@ -68,7 +84,7 @@ try {
   check((await line(a)) === 0, 'tab A, which wrote it, says nothing');
 
   // 2. B writes on: B's is the latest, and reaches A.
-  await box(b).fill('Written in tab A first. Then tab B carried on.');
+  await write(b, 'Written in tab A first. Then tab B carried on.');
   check((await line(b)) === 0, 'the line goes once B types');
   const bSaved = await until(async () => (await saved())?.body_text === 'Written in tab A first. Then tab B carried on.', 10000);
   check(Boolean(bSaved), 'B’s writing, the latest, is what the database keeps');
@@ -76,8 +92,8 @@ try {
   check(Boolean(aGot), 'tab A takes the latest, with the line', await box(a).inputValue());
 
   // 3. Typing not yet saved is kept: A types and, before its save, B saves too. A's typing is later, so it wins.
-  await box(b).fill('B again, a moment earlier.');
-  await box(a).fill('A typed last, so A is the latest.');
+  await write(b, 'B again, a moment earlier.');
+  await write(a, 'A typed last, so A is the latest.');
   const last = await until(async () => (await saved())?.body_text === 'A typed last, so A is the latest.', 10000);
   check(Boolean(last), 'the writing typed last is kept', (await saved())?.body_text);
   check(Boolean(await until(async () => (await box(b).inputValue()) === 'A typed last, so A is the latest.', 8000)), 'and the other tab shows it', await box(b).inputValue());
@@ -88,7 +104,7 @@ try {
   const c = await two.newPage();
   await openJournal(c);
   await until(async () => (await box(c).inputValue()) === 'A typed last, so A is the latest.', 8000);
-  await box(c).fill('Finished on the phone.');
+  await write(c, 'Finished on the phone.');
   check(Boolean(await until(async () => (await saved())?.body_text === 'Finished on the phone.', 10000)), 'the other device’s writing saves');
   await a.evaluate(() => window.dispatchEvent(new Event('focus')));
   const aSees = await until(async () => (await box(a).inputValue()) === 'Finished on the phone.' && (await line(a)) === 1, 8000);
@@ -103,5 +119,5 @@ try {
   await browser.close();
 }
 const failed = results.filter((r) => !r).length;
-console.log(`\n${results.length - failed} passed, ${failed} failed`);
+console.log(`\n${results.length - failed} passed, ${failed} failed (at ${WIDTH})`);
 process.exit(failed ? 1 : 0);

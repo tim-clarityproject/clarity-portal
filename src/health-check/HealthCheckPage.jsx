@@ -19,7 +19,8 @@ import { ErrorMessage, Loading } from '../components/design/Status';
 import { SentenceInfo } from '../components/design/TermInfo';
 import TextField from '../components/design/TextField';
 import { useToast } from '../components/design/toastContext';
-import { healthCheckCoachLine } from '../lib/guest/rules';
+import { cleanEmail, codeFromPaste, healthCheckCoachLine, maskEmail } from '../lib/guest/rules';
+import { healthCheckLinkEmail } from '../lib/guest/copyEmail';
 import { BackLink, ExampleReport, GuideCard, GuidePanel, HealthCheckEye, HealthCheckResults, HealthCheckTool, readWatched } from '../pages/healthCheck';
 import OutsideFrame from './OutsideFrame';
 import { useStepHistory } from './stepHistory';
@@ -122,6 +123,21 @@ function Page() {
   const [ret, setRet] = useState(returning);
   const [email, setEmail] = useState(firstAccess?.email || '');
   const [code, setCode] = useState(firstAccess?.code || '');
+  // B314 (C7-T12, as guest links): the email the link was sent to shows masked with "Not you?", so only the code is
+  // typed; it comes from the server, never the address, and fills the box only while nothing has been typed there.
+  const [linkEmail, setLinkEmail] = useState('');
+  const [notMe, setNotMe] = useState(false);
+  const typedEmail = useRef(false);
+  const emailRef = useRef(null);
+  const codeRef = useRef(null);
+  useEffect(() => {
+    if (!token || firstAccess?.email) return undefined;
+    let live = true;
+    healthCheckLinkEmail(token).then((e) => { if (live && e) { setLinkEmail(e); if (!typedEmail.current) setEmail(e); } });
+    return () => { live = false; };
+  }, [token, firstAccess]);
+  const startEmail = firstAccess?.email || linkEmail;
+  const masked = !notMe && cleanEmail(startEmail) && email === startEmail ? maskEmail(startEmail) : '';
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState('');
   const [watched, setWatched] = useState(readWatched);
@@ -518,6 +534,18 @@ function Page() {
     start(result.session, { email: e.trim(), code: cleanCode(c) });
   }, [token, start, endLink]);
 
+  // B314 (C7-T12): a whole code, typed or pasted, moves on by itself once there is an email: nothing else to press.
+  const takeCode = (value, pasted = false) => {
+    const next = (pasted && codeFromPaste(value)) || cleanCode(value);
+    setCode(next);
+    setOpenError('');
+    if (next.length === 6 && looksLikeEmail(email)) open(email, next);
+  };
+  // The masked email arrives after the first draw: the code box then takes the cursor, as DocuSign's access code does.
+  const hasMask = phase === 'signin' && Boolean(masked);
+  // (After the screen's own heading focus, which showPhase asks for in the same frame: the code box's label says where it is.)
+  useEffect(() => { if (hasMask) requestAnimationFrame(() => codeRef.current?.focus({ preventScroll: true })); }, [hasMask]);
+
   // A reload in the same tab opens straight away.
   useEffect(() => {
     if (phase === 'boot' && firstAccess) open(firstAccess.email, firstAccess.code);
@@ -725,17 +753,34 @@ function Page() {
                     : newCode === 'waiting' ? 'Your access code has changed, so only you can open your answers. Check your email for the new one.'
                   : ret ? 'Enter the same email and access code to pick up where you left off.' : 'Find your access code in the email with your link.'}
             </p>
-            <TextField className="hc-out-field" label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            {masked ? (
+              <div className="hc-out-field ds-guest-for">
+                <p className="ds-guest-for-line">
+                  <span className="ds-guest-for-label">Email</span>
+                  <span className="ds-guest-for-email" aria-label={`Email ${masked}`}>{masked}</span>
+                </p>
+                <Button variant="text" onClick={() => { setNotMe(true); setEmail(''); typedEmail.current = true; setTimeout(() => emailRef.current?.focus(), 0); }}>Not you?</Button>
+              </div>
+            ) : (
+              <TextField ref={emailRef} className="hc-out-field" label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => { typedEmail.current = true; setEmail(e.target.value); }} />
+            )}
             <TextField
+              ref={codeRef}
               className="hc-out-field"
               label="Access code"
               autoComplete="one-time-code"
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
-              maxLength={6}
               value={code}
-              onChange={(e) => setCode(cleanCode(e.target.value))}
+              onPaste={(e) => {
+                // B314: the email's whole line pasted ("Your access code: K7MP2Q. Rowan") gives its code, as guest links do.
+                const text = e.clipboardData?.getData('text') || '';
+                if (!text) return;
+                e.preventDefault();
+                takeCode(text, true);
+              }}
+              onChange={(e) => takeCode(e.target.value)}
             />
             {openError && <div className="hc-out-problem"><ErrorMessage>{openError}</ErrorMessage></div>}
             {['sent', 'unsent', 'waiting'].includes(newCode) && <p className="hc-out-sent"><Button variant="text" onClick={resendCode}>{newCode === 'unsent' ? 'Send it again' : 'Didn’t get it? Send it again'}</Button></p>}

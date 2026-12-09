@@ -70,3 +70,23 @@ export async function guestLinkEmail(token) {
     return '';
   }
 }
+
+/**
+ * B314 (C7-T12 for the Health Check): the email a Health Check link was sent to, from the server (never the address), so
+ * the start page shows it masked with "Not you?". '' when there is none, the link is switched off, or no server answers.
+ * @param {string} token the Health Check link's token
+ * @returns {Promise<string>} never throws
+ */
+export async function healthCheckLinkEmail(token) {
+  try {
+    const res = await apiFetch('/api/guest-copy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, kind: 'hc-email' }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body?.ok === true && typeof body.email === 'string' ? cleanEmail(body.email) : '';
+  } catch {
+    return '';
+  }
+}

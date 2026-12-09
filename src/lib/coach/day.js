@@ -1465,16 +1465,31 @@ export function dayLine({ sessions = [], todos = [], dayKey }) {
 /**
  * Close the day's "Tomorrow at a glance" (B182, sweep slice 3; Sunsama's shutdown shows tomorrow's whole list, timed or
  * not): the timed calls and to-dos in time order (dayLine), then tomorrow's to-dos with no time, and the step's line.
+ * B309: `events` (the Calendar's entries for the day) adds its other calendar items, all-day ones first.
  * "Nothing is booked for tomorrow yet." only when both are empty; untimed to-dos are counted with their estimates (one
  * with none counts 15 minutes, as Settings' busy time does).
  */
-export function tomorrowGlance({ sessions = [], todos = [], dayKey }) {
-  const timed = dayLine({ sessions, todos, dayKey });
+export function tomorrowGlance({ sessions = [], todos = [], dayKey, events = [] }) {
+  const timed = [...glanceEvents(events, dayKey), ...dayLine({ sessions, todos, dayKey })]
+    .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.time.localeCompare(b.time) || (a.kind === b.kind ? 0 : a.kind === 'event' ? -1 : 1));
   const untimed = sortDay((todos || []).filter((t) => !t.done_at && !t.deleted_at && t.planned_on === dayKey && !timeWords(t.planned_time)));
   const minutes = untimed.reduce((n, t) => n + (Number(t.minutes) || 15), 0);
   const n = untimed.length;
   const untimedLine = n ? `${n === 1 ? 'One to-do has' : `${n} to-dos have`} no time yet, ~${minutesWords(minutes)} in all.` : '';
   return { timed, untimed, untimedLine, empty: !timed.length && !n };
+}
+
+/**
+ * B309 (against B182): the day's calendar items for the glance, from the Calendar's own entries (`calendarEntries` with
+ * `showTodos: false`): discovery calls, a poll confirmed as a call, holds and the coach's other events, timed ones that
+ * start on the day and all-day ones that cover it. Entries that are a coaching session are left out here, since
+ * `dayLine` lists the day's sessions already (Sunsama's shutdown and Google Calendar's day both show every event).
+ * @returns {{ kind: 'event', id: string, time: string, allDay: boolean, minutes: number|null, title: string, sub: string }[]}
+ */
+export function glanceEvents(entries = [], dayKey) {
+  return (entries || [])
+    .filter((e) => e && e.type === 'item' && !e.session && e.title && (e.allDay ? e.fromDay <= dayKey && e.toDay >= dayKey : e.fromDay === dayKey))
+    .map((e) => ({ kind: 'event', id: String(e.key), time: e.allDay ? '' : clockTime(e.startsAt), allDay: Boolean(e.allDay), minutes: e.allDay ? null : Number(e.minutes) || null, title: e.title, sub: e.sub || '' }));
 }
 
 /** "Day closed at 18:04." (B182): Today's line once the day is closed, the time on the coach's own clock. */
