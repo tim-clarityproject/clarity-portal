@@ -459,6 +459,16 @@ const SUITES = [
   // (a withdrawn agreement has no Copy link; its link says who withdrew it, 172), by c01 with p09 and c04 with p13.
   // Cycle 29, agree: B310 (the builder keeps a package's count; the length decides the end), B286 (Cancel their place,
   // told), 174 (the reminder log), two coach personas at 1280 and 390.
+  // Cycle 30, agree: B304 (an organisation's agreement waiting for its sponsor: Copy link and Send a reminder now, the
+  // same link, 180; withdrawn, it ends) and B362 (a team agreement lists its people's sessions), c01 and c04, 1280 and 390.
+  { name: 'c30-agree', file: 'tests/agree/c30-agree.mjs', runs: [
+    { tag: 'org-c01-1280', env: { PART: 'org', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'org-c01-390', env: { PART: 'org', WIDTH: '390', PERSONA: 'c01' } },
+    { tag: 'org-c04-390', env: { PART: 'org', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'org-c04-1280', env: { PART: 'org', WIDTH: '1280', PERSONA: 'c04' } },
+    { tag: 'team-c01-1280', env: { PART: 'team', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'team-c04-390', env: { PART: 'team', WIDTH: '390', PERSONA: 'c04' } },
+  ] },
   { name: 'c29-agree', file: 'tests/agree/c29-agree.mjs', runs: [
     { tag: 'builder-c01-1280', env: { PART: 'builder', WIDTH: '1280', PERSONA: 'c01' } },
     { tag: 'builder-c01-390', env: { PART: 'builder', WIDTH: '390', PERSONA: 'c01' } },

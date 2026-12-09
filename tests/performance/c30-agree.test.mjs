@@ -93,6 +93,7 @@ test('B362: a team agreement lists its people\'s coaching sessions from its star
   const page = read('src/pages/coach/agreements/AgreementPage.jsx');
   assert.match(page, /agreementSessions\(\{ agreement: a, terms: t, sessions: p\.sessions, zone, left: /);
   assert.match(page, /teamPersonOf\(s\)/);
+  assert.match(page, /a && \(a\.profile_id \|\| isSigned\(v\)\) \? agreementSessions/, 'a team agreement not yet signed holds none');
 });
 
 // ---------------------------------------------------------------- B304
@@ -169,6 +170,15 @@ test('B304: a link sent before 180 (its fingerprint only) is replaced by the rem
   await assert.rejects(signed.press(), (e) => e.calm && /already signed/.test(e.message));
 });
 
+test('B304: a reminder that didn\'t send never ends the sponsor\'s emailed link (a link from before 180)', async () => {
+  const p = sponsorPractice('2026-12-09T21:10:00Z', linkRow({ token: null }));
+  const db = p.db;
+  const api = agreementsApi({ db, server: db, coach: RC, env: LIVE, now: () => p.clock.value, send: async () => 'refused' });
+  await assert.rejects(api.sendReminder(askedFor({ kind: 'send_sign_reminder', versionId: SV.id, reminder: 'sign_3', press: true })), (e) => e.calm && /didn’t send/.test(e.message));
+  assert.equal(db.tables.sponsor_sign_links.length, 1, 'the new link went again');
+  assert.equal(db.tables.sponsor_sign_links[0].ended_at, null, 'the emailed link still works');
+});
+
 test('B304: sponsorSend keeps the link it emails (180), and before 180 keeps its fingerprint only, as before', async () => {
   for (const before180 of [false, true]) {
     const db = fakeDb({ agreements: [{ ...SAG }], agreement_versions: [{ ...SV }], coaches: [RC], organisations: [ORG], sponsor_sign_links: [], signatures: [] });
@@ -221,4 +231,20 @@ test('B337: organisation invoices and their facts JSON join the 6-year clean-up 
   assert.match(read('supabase/MIGRATION_LOG.md'), /\| 182 \|/);
   assert.match(read('docs/rules/go-live.md'), /182_org_invoices_six_years/);
   assert.match(read('supabase/088_complaint_sends_test.sql'), /number = 182\) then '7:0' else '6:0'/);
+});
+
+test('B304: the nightly round drafts an organisation\'s signing reminders too (its page promises one), and Send uses the sponsor\'s link', async () => {
+  const { agreementsNightly } = await import('../../api/_routes/billing-nightly.js');
+  const p = sponsorPractice('2026-12-10T05:00:00Z');
+  const out = await agreementsNightly({ server: p.db, now: () => new Date('2026-12-10T05:00:00Z'), fetchRates: async () => [] });
+  assert.equal(out.signReminders, 1, 'day 3 after Mon 7 Dec');
+  const [drafted] = p.db.tables.agreement_reminders;
+  assert.equal(drafted.kind, 'sign_3');
+  assert.equal(drafted.version_id, SV.id);
+  // Needs you's Send of that drafted reminder
+  const api = agreementsApi({ db: p.db, server: p.db, coach: RC, env: LIVE, now: () => new Date('2026-12-10T09:00:00Z'), send: async (_e, m) => { p.sent.push(m); return 'sent'; } });
+  const r = await api.sendReminder(askedFor({ kind: 'send_sign_reminder', versionId: SV.id, reminder: 'sign_3' }));
+  assert.ok(r.sentAt);
+  assert.equal(p.sent[0].to, 'margaret.hale@example.com');
+  assert.ok(JSON.stringify(p.sent[0].doc).includes(`/sign/${TOKEN}`));
 });

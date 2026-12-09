@@ -14,7 +14,7 @@
 //
 // Environment variables (Vercel): SUPABASE_SERVICE_ROLE_KEY, the Supabase URL and anon key, RESEND_API_KEY and
 // COACH_EMAIL_FROM (or the guest one), STRIPE_SECRET_KEY (for cancel_14 only; a live key on the live site only).
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { codeRefusal } from '../_coachCode.js';
 import { asCallerClient, canSend, emailFrom, fromAddress, supabaseOf } from '../_coachEmails.js';
@@ -591,8 +591,13 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const doc = asked.reminder === 'first_payment'
         ? firstPaymentReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await settleLink(v, v.coach_id, profile.id),
           amountWords: moneyText(amount, v.currency || terms.currency || 'GBP'), lines: asked.text })
-        : await this._signReminderDoc(v, profile, c, asked.text, a);
-      const outcome = await mail(profile.email, doc, { who: { ...c, full_name: coachName(c, terms) } });
+        : null;
+      let outcome = null;
+      try {
+        outcome = await mail(profile.email, doc || await this._signReminderDoc(v, profile, c, asked.text, a), { who: { ...c, full_name: coachName(c, terms) } });
+      } finally {
+        await profile.settle?.(outcome === 'sent');
+      }
       if (outcome === 'sent') {
         await server.from('agreement_reminders').update({ sent_at: iso(), sending_at: null }).eq('id', rem.id);
         return { sentAt: iso() };
@@ -617,8 +622,12 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         .eq('id', rem.id).eq('sent_at', rem.sent_at).or(`sending_at.is.null,sending_at.lt.${stale}`).select('id'));
       if (!claimed?.length) return { sentAt: null, already: true };
       const c = await me();
-      const doc = await this._signReminderDoc(v, profile, c, lines, a);
-      const outcome = await mail(profile.email, doc, { who: { ...c, full_name: coachName(c, terms) } });
+      let outcome = null;
+      try {
+        outcome = await mail(profile.email, await this._signReminderDoc(v, profile, c, lines, a), { who: { ...c, full_name: coachName(c, terms) } });
+      } finally {
+        await profile.settle?.(outcome === 'sent');
+      }
       if (outcome === 'sent') {
         const sentAt = iso();
         await server.from('agreement_reminders').update({ sent_at: sentAt, sending_at: null }).eq('id', rem.id);
@@ -655,20 +664,26 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       let made = null;
       const link = async () => {
         if (l.token) return linkTo(`/sign/${l.token}`);
-        if (made) return made;
+        if (made) return made.url;
         const token = randomBytes(32).toString('hex');
-        await server.from('sponsor_sign_links').update({ ended_at: iso() }).eq('id', l.id).is('ended_at', null);
-        const row = { coach_id: l.coach_id, agreement_id: a.id, version_id: v.id, token_hash: createHash('sha256').update(token).digest('hex'),
+        const row = { id: randomUUID(), coach_id: l.coach_id, agreement_id: a.id, version_id: v.id, token_hash: createHash('sha256').update(token).digest('hex'),
           sponsor_name: l.sponsor_name, sponsor_email: l.sponsor_email, sponsor_role: l.sponsor_role, expires_at: l.expires_at };
         const kept = await server.from('sponsor_sign_links').insert({ ...row, token });
         if (kept?.error) {
           if (!['42703', 'PGRST204'].includes(String(kept.error.code || ''))) throw kept.error;
           await must(server.from('sponsor_sign_links').insert(row));
         }
-        made = linkTo(`/sign/${token}`);
-        return made;
+        made = { id: row.id, url: linkTo(`/sign/${token}`) };
+        return made.url;
       };
-      return { sponsor: true, name: l.sponsor_name, email: l.sponsor_email, orgName: org?.name || v.terms?.orgName || v.terms?.fundedBy || '', link };
+      // The old link ends only once the reminder carrying the new one went; otherwise the new one goes again, so the
+      // sponsor's emailed link never stops working for a reminder that didn't send.
+      const settle = async (went) => {
+        if (!made) return;
+        if (went) await server.from('sponsor_sign_links').update({ ended_at: iso() }).eq('id', l.id).is('ended_at', null);
+        else await server.from('sponsor_sign_links').delete().eq('id', made.id);
+      };
+      return { sponsor: true, name: l.sponsor_name, email: l.sponsor_email, orgName: org?.name || v.terms?.orgName || v.terms?.fundedBy || '', link, settle };
     },
 
     /**

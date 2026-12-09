@@ -58,7 +58,8 @@ export default function AgreementPage() {
   const t = useMemo(() => v?.terms || {}, [v]);
   // B362 (cycle 30): a team agreement's sessions are its people's, each until the day they left it.
   const engagementRows = rowsOf(p.state, 'engagements');
-  const sessions = useMemo(() => (a ? agreementSessions({ agreement: a, terms: t, sessions: p.sessions, zone, left: exclusionsOf(engagementRows) }) : []), [a, t, p.sessions, zone, engagementRows]);
+  // A team agreement not yet signed holds none: its people's sessions belong to the one in force.
+  const sessions = useMemo(() => (a && (a.profile_id || isSigned(v)) ? agreementSessions({ agreement: a, terms: t, sessions: p.sessions, zone, left: exclusionsOf(engagementRows) }) : []), [a, v, t, p.sessions, zone, engagementRows]);
   // Cycle 4, B38 (DocuSign shows an envelope's history on the envelope): while a version waits to be signed (the first
   // one, or a change), its Sent, Opened, reminder and run-out day show here, as the Sent page reads them, with a row
   // to the Sent page.
