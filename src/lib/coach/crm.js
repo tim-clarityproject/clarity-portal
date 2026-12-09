@@ -401,7 +401,28 @@ export const LEAD_COLUMNS = [
   { key: 'value', label: 'Value', sorts: [['value_desc', 'Highest first'], ['value', 'Lowest first']], only: [['lo', 'Under £10,000'], ['hi', '£10,000 or more'], ['none', 'Not set']], edit: 'type' },
 ];
 /** The More menu on every list row, in order ("Edit stage", never "Change": rule 29am). */
-export const LEAD_ROW_MENU = [['edit', 'Edit details'], ['stage', 'Edit stage'], ['call', 'Log a call'], ['select', 'Select'], ['cold', 'Mark as cold']];
+// B147 (cycle 7's sweep): "Merge with…" on every lead's More menu, so leads can be merged on a phone too (Pipedrive's
+// Merge with another person: pick the other from a search), as well as by ticking two on a laptop.
+export const LEAD_ROW_MENU = [['edit', 'Edit details'], ['stage', 'Edit stage'], ['call', 'Log a call'], ['select', 'Select'], ['merge', 'Merge with…'], ['cold', 'Mark as cold']];
+
+/**
+ * B147: the other leads one lead could be merged with, for "Merge with…": never itself, never a won lead's client
+ * twice; the typed words narrow by name, email or organisation; with nothing typed, the likeliest first (a shared word
+ * in the name, then the same email domain), then A to Z. At most `max`.
+ */
+export function mergeCandidates(lead, leads = [], typed = '', max = 8) {
+  if (!lead) return [];
+  const words = (v) => lower(v).split(/[^\p{L}\p{N}@.]+/u).filter((w) => w.length > 1);
+  const mine = new Set(words(lead.name));
+  const domain = (e) => (lower(e).split('@')[1] || '');
+  const q = lower(typed).trim();
+  const score = (l) => (words(l.name).some((w) => mine.has(w)) ? 2 : 0) + (domain(lead.email) && domain(lead.email) === domain(l.email) ? 1 : 0);
+  return (leads || [])
+    .filter((l) => l && l.id !== lead.id && !(lead.won_at && l.won_at))
+    .filter((l) => !q || [l.name, l.email, l.organisation].some((v) => lower(v).includes(q)))
+    .sort((a, b) => score(b) - score(a) || lower(a.name).localeCompare(lower(b.name)))
+    .slice(0, max);
+}
 
 const SORT_KEYS = {
   name: (l) => lower(l.name), name_desc: (l) => lower(l.name),

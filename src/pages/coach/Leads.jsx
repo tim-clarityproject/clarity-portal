@@ -16,7 +16,7 @@ import { EditCell, MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal, useNa
 import { BarDrop, ListBar, PersonRow } from './peopleParts';
 import { PickTick, useEvenCards, useTouchFirst } from './Clients';
 import { MORE, SAVE_PROBLEM, useLeadActions, useLeadData, useStartStages } from './leadParts';
-import { AddLeadPanel, ColdPanel, EditLeadPanel, ExportLeadsPanel, ImportLeadsPanel, LeadFilterPanel, LogCallPanel, MergeLeadsPanel, StagesPanel } from './LeadPanels';
+import { AddLeadPanel, ColdPanel, EditLeadPanel, ExportLeadsPanel, ImportLeadsPanel, LeadFilterPanel, LogCallPanel, MergeLeadsPanel, MergeWithPanel, StagesPanel } from './LeadPanels';
 import { FieldPanel } from './Settings';
 import './leftovers.css';
 import './leads.css';
@@ -110,6 +110,7 @@ export default function Leads() {
   const [editing, setEditing] = useState(null); // { kind: 'edit' | 'call' | 'cold', id }
   const [field, setField] = useState(null);
   const [mergePair, setMergePair] = useState(null);
+  const [mergeFrom, setMergeFrom] = useState(null); // B147: the lead whose "Merge with…" is open
   const leadOf = (id) => all.find((l) => l.id === id) || null;
   const editingLead = (kind) => (editing?.kind === kind ? open.find((l) => l.id === editing.id) || leadOf(editing.id) : null);
 
@@ -295,6 +296,7 @@ export default function Leads() {
     if (key === 'stage') { setMenu(`stage:${lead.id}`); return; }
     setMenu(null);
     if (key === 'select') pick(lead.id, true);
+    else if (key === 'merge') setMergeFrom(lead.id);
     else setEditing({ kind: key, id: lead.id });
   };
 
@@ -346,7 +348,7 @@ export default function Leads() {
         {LEAD_LAYOUTS.slice(0, 2).map((l) => <MenuItem key={l.value} checked={layout === l.value} onClick={() => { setList({ ...list, layout: l.value }); setMenu(null); }}>{l.label}</MenuItem>)}
       </PopMenu>
       {(filtersOn > 0 || viewName) && (
-        <p className="cc-pnote cc-lead-line"><span>{sentOn ? `${GUEST_WORDS.sentFilter}: ${leadCountWords(filtered.length, open.length)}.` : `${leadCountWords(filtered.length, open.length)}.`}</span><TextLink onClick={() => setList({ ...list, filters: EMPTY_LEAD_FILTERS, viewId: null })}>Clear</TextLink></p>
+        <p className="cc-pnote cc-lead-line"><span>{sentOn ? `${GUEST_WORDS.sentFilter}: ${leadCountWords(filtered.length, open.length)}.` : `${leadCountWords(filtered.length, open.length)}.`}</span><TextLink onClick={() => setList({ ...list, filters: EMPTY_LEAD_FILTERS, viewId: null })}>Clear</TextLink>{/* B170: with "Sent a tool" on, Send a tool stays on the page after the first send, not only in the empty state. */}{sentOn && filtered.length > 0 && <TextLink onClick={() => { setAddName(''); setSendingNew(true); }}>{GUEST_WORDS.send}</TextLink>}</p>
       )}
       {waiting && (
         <p className="cc-pnote cc-lead-line">
@@ -546,6 +548,7 @@ export default function Leads() {
       <LogCallPanel lead={editingLead('call')} onClose={() => setEditing(null)} />
       <ColdPanel lead={editingLead('cold')} onClose={() => setEditing(null)} />
       <MergeLeadsPanel pair={mergePair} onClose={() => setMergePair(null)} />
+      <MergeWithPanel lead={mergeFrom ? leadOf(mergeFrom) : null} leads={all} onClose={() => setMergeFrom(null)} onPick={(other) => { const a = leadOf(mergeFrom); setMergeFrom(null); setMergePair({ a, b: other }); }} />
       <FieldPanel draft={field} setDraft={setField} appliesTo="lead" />
     </div>
   );

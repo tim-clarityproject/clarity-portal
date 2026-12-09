@@ -34,8 +34,8 @@ const NO_ANSWER = 'That didn’t go through. Check your connection and try again
  * of day pills whose last one was cut at 390 (C5-9).
  */
 function Times({ starts, zone, minutes, chosen, onChoose }) {
-  const [earlyLate, setEarlyLate] = useState(false);
-  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} earlyLate={earlyLate} setEarlyLate={(v) => { setEarlyLate(v); onChoose(null); }} />;
+  // NEXT.md 8 Dec 19:24 §4 (h4): every free time in the client's own zone, early and late ones too (Calendly).
+  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} everyTime />;
 }
 
 /**

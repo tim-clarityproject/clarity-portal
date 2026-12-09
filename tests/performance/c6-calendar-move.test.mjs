@@ -61,7 +61,7 @@ test('the dragged, made, held and pending tiles are never coral: a dashed outlin
   assert.match(css, /\.cc-cal-tile--pending \{[^}]*dashed var\(--text\)/);
   assert.match(css, /\.cc-cal-tile--new \{[^}]*dashed var\(--text\)/);
   const parts = src('src/pages/coach/calendarParts.jsx');
-  assert.match(parts, /withPending\(given, pending, coachZone\)/, 'CalGrid draws the pending move');
+  assert.match(parts, /withPending\(given, pending \|\| keyPending, coachZone\)/, 'CalGrid draws the pending move (a drag\'s ask, or a run of arrow presses)');
   assert.match(parts, /e\.pending \? ' cc-cal-tile--pending'/);
   const panels = src('src/pages/coach/calendarPanels.jsx');
   assert.match(panels, /pending=\{panels\.pending\}/, 'the Calendar hands the open ask to the grid');
@@ -83,6 +83,27 @@ test('an arrow key takes a call 15 minutes or a day on, and a told call goes thr
   const panels = src('src/pages/coach/calendarPanels.jsx');
   assert.match(panels, /const nudge = \(e, step\) => \(fixedHere\(e\) \? false : move\(e, nudgeTo\(e, step, cal\.coachZone\)\)\);/);
   assert.doesNotMatch(panels, /cal\.run\(nudgeEntry/);
+});
+
+test('arrow presses add up and are asked once: after a second\'s rest or Enter (NEXT.md 8 Dec 14:22 §2)', () => {
+  const e = entryOf();
+  assert.equal(cal.KEY_SETTLE_MS, 1000);
+  let run = { entry: e, minutes: 0, days: 0 };
+  for (const step of [{ minutes: 15 }, { minutes: 15 }, { minutes: 15 }, { days: 1 }]) run = cal.addKeyStep(run, step);
+  assert.deepEqual({ minutes: run.minutes, days: run.days }, { minutes: 45, days: 1 });
+  assert.equal(run.entry, e, 'the run keeps the entry as it was before the first press');
+  const shown = cal.keyRunPending(run, LON);
+  assert.equal(shown.key, e.key);
+  assert.equal(shown.startsAt.toISOString(), at('2026-12-09', '10:45'), 'shown 45 minutes later on Wednesday meanwhile');
+  assert.equal(shown.endsAt - shown.startsAt, 60 * 60000, 'the same length');
+  assert.equal(cal.keyRunPending(cal.addKeyStep(cal.addKeyStep({ entry: e }, { minutes: 15 }), { minutes: -15 }), LON), null, 'back where it was: nothing pending, nothing asked');
+  // Over the clocks going back (London, Sun 25 Oct 2026): a day on keeps the wall-clock time.
+  const oct = { ...e, startsAt: new Date(at('2026-10-24', '10:00')), endsAt: new Date(at('2026-10-24', '11:00')) };
+  assert.equal(cal.keyRunPending({ entry: oct, minutes: 0, days: 1 }, LON).startsAt.toISOString(), at('2026-10-25', '10:00'));
+  const parts = src('src/pages/coach/calendarParts.jsx');
+  assert.match(parts, /keyTimer\.current = setTimeout\(settleKeys, KEY_SETTLE_MS\)/, 'one ask after the keys rest');
+  assert.match(parts, /e\.key === 'Enter' \|\| e\.key === ' '\)\) \{ e\.preventDefault\(\); settleKeys\(\); return; \}/, 'Enter asks at once');
+  assert.match(parts, /onNudge\?\.\(run\.entry, \{ minutes: run\.minutes, days: run\.days \}\)/, 'one move for the whole run');
 });
 
 // ---------------------------------------------------------------- 3. the time line opens the picker

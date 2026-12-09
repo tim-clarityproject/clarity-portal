@@ -327,12 +327,11 @@ function useLinkTimes(token, on, aheadWeeks = 4, ask = null) {
 }
 
 function Picker({ token, on, zone, setZone, minutes, chosen, setChosen, aheadWeeks, ask = null }) {
-  const [earlyLate, setEarlyLate] = useState(false);
   const [starts] = useLinkTimes(token, on, aheadWeeks, ask);
   return (
     <>
       {starts === null ? <div role="status" aria-label="Loading" /> : (
-        <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={setChosen} earlyLate={earlyLate} setEarlyLate={(v) => { setEarlyLate(v); setChosen(null); }} />
+        <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={setChosen} everyTime /* 19:24 §4 (h4): every free time, early and late too */ />
       )}
       <ZoneLine zone={zone} onZone={(z) => { setZone(z); setChosen(null); }} />
     </>

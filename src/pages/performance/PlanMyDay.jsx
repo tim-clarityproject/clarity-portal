@@ -549,6 +549,7 @@ function PlanFlow({ userId, date, today, loaded }) {
     if (converting.current) return;
     const added = values.find((v) => !view.picks.includes(v));
     const removed = view.picks.find((v) => !values.includes(v));
+    setLastPicked(added || null);
     let keys = values.filter((v) => !v.startsWith('night:'));
     if (added?.startsWith('night:')) {
       if (!view.nightStrategyId) return;
@@ -698,6 +699,9 @@ function PlanFlow({ userId, date, today, loaded }) {
   // B99 (cycle 6; Todoist): a chosen to-do can take a time, an optional chip under its row with the one time picker.
   // The time is today's (planned_on is the plan's day), on the person's own clock (107), and the summary and Home show it.
   const [timeOpen, setTimeOpen] = useState(null);
+  // 14:22 §2 (h8, Todoist's way): a to-do's time shows only once it's set; until then "Time" shows on the row just
+  // tapped, or on hover and keyboard focus (`day-time-chip--quiet` in design.css), never on every chosen row.
+  const [lastPicked, setLastPicked] = useState(null);
   const todoRowOf = (id) => [...(data.todos || []), ...(data.looseTodos || []), ...(data.backlogTodos || [])].find((t) => t.id === id) || null;
   const setTodoTime = (id, time) => {
     const row = todoRowOf(id);
@@ -716,7 +720,7 @@ function PlanFlow({ userId, date, today, loaded }) {
       <>
         <button
           type="button"
-          className={`ds-lrow-chip day-time-chip${t ? ' ds-lrow-chip--set' : ''}`}
+          className={`ds-lrow-chip day-time-chip${t ? ' ds-lrow-chip--set' : ''}${!t && timeOpen !== option.id && lastPicked !== option.value ? ' day-time-chip--quiet' : ''}`}
           aria-expanded={timeOpen === option.id}
           aria-label={t ? `Time for ${option.label}, ${words}` : `Add a time for ${option.label}`}
           onClick={() => setTimeOpen((x) => (x === option.id ? null : option.id))}

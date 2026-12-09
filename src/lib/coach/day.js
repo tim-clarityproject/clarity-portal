@@ -479,6 +479,9 @@ function clock12(h, m, half) {
  * means no day.
  * @param {{ todayKey: string, lists?: object[], tags?: object[], clients?: object[], leads?: object[], defaultDay?: string|null }} ctx
  */
+/** The list picker's offer for a typed "#name" that matches no list (NEXT.md 8 Dec 14:22 §2): "Add list ‘Offsite’". */
+export const addListWords = (name) => `Add list ‘${clean(name)}’`;
+
 export function parseQuickAdd(text, { todayKey, lists = [], tags = [], clients = [], leads = [], defaultDay = null } = {}) {
   let rest = ` ${String(text || '').replace(/\s+/g, ' ')} `;
   const out = {
@@ -1006,13 +1009,19 @@ export const whoCallsOf = (v) => (v === 'client' ? 'client' : 'coach');
 export const theyCallLine = (mobile) => (String(mobile || '').trim()
   ? `They'll call you on ${String(mobile).trim()}, your number in Settings.`
   : 'Add your mobile in Settings, under Your details, so they have a number to call.');
+/** A place said at a sentence's end, with exactly one stop (NEXT.md 8 Dec 14:22 §6: "Call Tim on …." had two): a place
+ * typed with its own full stop keeps one; one ending in "…", "!" or "?" takes none. */
+export const placeAtEnd = (place) => {
+  const t = String(place || '').trim().replace(/\.+$/u, '').trim();
+  return /[…!?]$/u.test(t) ? t : `${t}.`;
+};
 /** The place as the client reads it: "Tim will call you on +44 7700 900123.", "Call Tim on +44 7700 900123." (they call), "It’s at Saltash Rowing Club.", or null on Zoom. */
 export function clientPlaceLine({ kind = 'zoom', place = null, whoCalls = 'coach' } = {}, coachFirst = '') {
   const named = String(coachFirst || '').trim();
   const who = named || 'Your coach';
-  if (kind === 'phone' && whoCalls === 'client') return place ? `Call ${named || 'your coach'} on ${place}.` : `Call ${named || 'your coach'} at the time.`;
-  if (kind === 'phone') return place ? `${who} will call you on ${place}.` : `${who} will call you.`;
-  if (kind === 'in_person') return place ? `It’s at ${place}.` : 'It’s in person.';
+  if (kind === 'phone' && whoCalls === 'client') return place ? `Call ${named || 'your coach'} on ${placeAtEnd(place)}` : `Call ${named || 'your coach'} at the time.`;
+  if (kind === 'phone') return place ? `${who} will call you on ${placeAtEnd(place)}` : `${who} will call you.`;
+  if (kind === 'in_person') return place ? `It’s at ${placeAtEnd(place)}` : 'It’s in person.';
   return null;
 }
 /**
@@ -1536,6 +1545,25 @@ export function joinStillOpen(session, now) {
   if (!Number.isFinite(start)) return false;
   const minutes = Number(session.minutes) > 0 ? Number(session.minutes) : 60;
   return new Date(now).getTime() < start + minutes * 60000;
+}
+
+/** B153: the facts under a call, each said once (case and spaces aside), in order. */
+export const onceEach = (facts) => {
+  const seen = new Set();
+  return (facts || []).filter((f) => { const k = String(f ?? '').trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+};
+
+/**
+ * B150: whether a session's panel offers Write it up: it has ended (its start plus its minutes, 60 when unknown), its
+ * summary isn't sent, and it was held or nothing is said yet (a no-show or a cancellation has nothing to write up).
+ */
+export function writeUpNow(session, now) {
+  if (!session || sessionSent(session)) return false;
+  if (session.outcome && session.outcome !== 'held') return false;
+  const start = new Date(session.starts_at).getTime();
+  if (!Number.isFinite(start)) return false;
+  const minutes = Number(session.minutes) > 0 ? Number(session.minutes) : 60;
+  return new Date(now).getTime() >= start + minutes * 60000;
 }
 
 /**

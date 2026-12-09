@@ -5,18 +5,18 @@ import { AuthContext } from '../../context/AuthContext';
 import { AddButton, Button, Card, Checkbox, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
 import { CHOICE_WORDS, choiceRows, choicesToSave, FIELD_CHOICES_MAX } from '../../lib/coach/fieldChoices';
 import { cleanTime, clockText } from '../../components/design/clockTimes';
-import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, todayIn, zoneLabel } from '../../lib/time';
+import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, todayIn, zoneCountry, zoneLabel } from '../../lib/time';
 import { shownPlace } from '../../lib/time/placeSearch';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
-import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
+import { newId, removeRow, rowsOf, saveRow, saveRows, keyOf } from '../../lib/coach/store';
 import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, countsSessions, coverState, dayWords, firstName, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { isCurrency, moneyText, toMinor } from '../../lib/agreements/currency';
-import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
+import { coachZoneOf, HOURS_NAMES, secondZoneLabel, secondZonePatch, startingSecondZone } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
 import { settingsSectionsFor } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
@@ -34,7 +34,7 @@ import BookingSettings from './BookingSettings';
 import { calendarShown, CONNECT_WORDS, connectionRows } from '../../lib/coach/calendar';
 import { useCalSync } from './calSync';
 import { GoogleCalendarSwitches } from './googleCalendars';
-import { CALENDAR_GROUPS } from '../../lib/coach/googleBusy';
+import { CALENDAR_GROUPS, holidayCountryName, holidayCountryOf, holidayCountryPlan, TG as TGOOGLE } from '../../lib/coach/googleBusy';
 import { EMAIL_SETTINGS, GMAIL_WORDS } from '../../lib/coach/crm';
 import { setEmailStandIn, useEmailAddresses } from './crmParts';
 import './crm.css';
@@ -359,7 +359,9 @@ function WorkingHours() {
 }
 
 function TimeZones() {
-  const { settings } = useCoachPortal();
+  const p = useCoachPortal();
+  const { settings } = p;
+  const coachZone = coachZoneOf(settings, deviceZone());
   const saved = useSaved();
   const toast = useToast();
   const saveSettings = useSettingsSave();
@@ -379,16 +381,38 @@ function TimeZones() {
     const next = on ? all.filter((z) => list.includes(z) || z === zone) : list.filter((z) => z !== zone);
     saved(() => saveSettings({ time_zones: next, second_time_zone: next.includes(second) ? second : null }), { onUndo: () => saveSettings({ time_zones: list, second_time_zone: second }) }).catch(() => {});
   };
+  // B152: the row says what the calendar's second column actually shows (its own place name too), and is edited with the
+  // same place search as the column's own "Which place?", saved the same way (secondZonePatch).
+  const chosen = settings?.calendars?.second_zone_chosen === true;
+  const shownSecond = startingSecondZone({ items: p.calItems, sessions: p.sessions, clients: p.clients, settings, now: new Date(), coachZone });
+  const keptPlace = settings?.calendars?.second_zone_place;
+  // 14:22 §2: "Country for holidays", as Google Calendar's holiday setting, from a picked place; the time zone's country until then.
+  const holidayCountry = holidayCountryOf(settings, coachZone);
+  const saveHolidayCountry = async (country) => {
+    const plan = holidayCountryPlan(settings, p.googleCalendars, { country, coachZone, coachId: p.coach.id });
+    await saveSettings(plan.patch);
+    if (plan.calendars.length) await saveRows(p.userId, plan.calendars.map((c) => [TGOOGLE.calendars, c]));
+  };
   return (
     <>
       <SettingRow
         label="Second time zone"
-        value={second}
-        words={second ? zonePlace(second) : 'None'}
-        editor={({ value, setValue }) => <Dropdown label="Second time zone" options={list.map((z) => ({ value: z, label: zonePlace(z) }))} value={value} onChange={setValue} />}
-        onSave={(v) => saved(() => saveSettings({ second_time_zone: v || null }), { onUndo: () => saveSettings({ second_time_zone: second }) })}
+        value={{ zone: shownSecond, place: keptPlace?.zone === shownSecond ? keptPlace.place : null }}
+        words={secondZoneLabel(shownSecond, settings)}
+        editor={({ value, setValue }) => <ZoneSearch label="Second time zone" zone={value?.zone || null} place={value?.place || null} readerZone={coachZone} onChange={setValue} />}
+        check={(v) => (v?.zone && isZone(v.zone) ? null : 'Choose a place to carry on.')}
+        onSave={(v) => saved(() => saveSettings(secondZonePatch(settings, v.zone, v)), { onUndo: () => saveSettings({ second_time_zone: second, calendars: settings.calendars || {} }) })}
       />
-      <p className="cc-note">It shows beside your own time on the calendar, and the calendar’s time column offers every city on your list.</p>
+      <p className="cc-note">{chosen ? 'It shows beside your own time on the calendar, and the calendar’s time column offers every city on your list.' : 'It shows beside your own time on the calendar. Until you choose one, it’s where your next client is.'}</p>
+      <SettingRow
+        label="Country for holidays"
+        value={null}
+        words={holidayCountryName(holidayCountry) || 'Not chosen yet'}
+        editor={({ value, setValue }) => <ZoneSearch label="Country for holidays" zone={value?.zone || null} place={value?.place || null} readerZone={coachZone} onChange={setValue} />}
+        check={(v) => (v?.zone && zoneCountry(v.zone) ? null : 'Choose a place in the country to carry on.')}
+        onSave={(v) => saved(() => saveHolidayCountry(zoneCountry(v.zone)), { onUndo: () => saveHolidayCountry(holidayCountry) })}
+      />
+      <p className="cc-note">Its public holidays show on your calendar, as Google Calendar shows them.</p>
       <div className="cc-setrow">
         <span className="cc-setrow-label">Your list</span>
         <span className="cc-setrow-value">{list.length} {list.length === 1 ? 'city' : 'cities'}</span>
