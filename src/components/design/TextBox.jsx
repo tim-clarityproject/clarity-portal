@@ -32,6 +32,8 @@ import './design.css';
 //               (FocusWriter.jsx), a full-screen writing page; Done puts
 //               people back in the same place. On a laptop the box stays
 //               in the page and grows.
+// onWriterDone: focus mode's Done also finishes the tool (B276: the
+//               Journal with one box), after putting people back.
 const COUNT_FROM = 20;
 const TAP_SLOP_PX = 10;
 
@@ -50,6 +52,7 @@ const TextBox = forwardRef(function TextBox({
   className = '',
   onKeyDown,
   focusMode = false,
+  onWriterDone = null,
   ...rest
 }, forwardedRef) {
   const autoId = useId();
@@ -173,6 +176,7 @@ const TextBox = forwardRef(function TextBox({
           placeholder={placeholder}
           maxLength={maxLength}
           saveState={saveState}
+          onDone={onWriterDone ? () => { closeWriter(); onWriterDone(); } : null}
         />
       )}
     </div>

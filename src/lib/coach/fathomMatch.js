@@ -10,6 +10,29 @@ import { possessive } from '../possessive.js';
 
 const HOUR = 3600 * 1000;
 
+/** A name as 164's _fathom_name_key: folded, punctuation made spaces, a title ("Dr", "Mr", …) left off; '' for a title alone. */
+export const nameKey = (name) => fold(String(name || '').replace(/[^\p{L}\p{N}\s'-]+/gu, ' ')).replace(/^((dr|mr|mrs|ms|miss|mx|prof|sir|dame)\s+)+/, '').replace(/^(dr|mr|mrs|ms|miss|mx|prof|sir|dame)$/, '').trim();
+
+/**
+ * Whether an invitee is the coach (164's _fathom_coach_own; NEXT.md 9 Dec 10:35 item 3): any of the coach's addresses,
+ * or the coach's own name ("Tim", "Tim Dutton", "Dr Tim Dutton", or "Dr" alone) unless the email is a client's or a
+ * lead's (a client also called Tim). `coach`: { emails, firstName, fullName }; `known`: emails of clients and leads.
+ */
+export function isCoachOwn(invitee, { emails = [], firstName = '', fullName = '' } = {}, known = new Set()) {
+  const email = emailOf(invitee?.email);
+  if (email && (emails || []).some((e) => emailOf(e) === email)) return true;
+  const raw = String(invitee?.name || '').trim();
+  if (!raw || (email && known.has(email))) return false;
+  const key = nameKey(raw);
+  if (!key) return true;
+  const full = nameKey(fullName);
+  return key === nameKey(firstName) || (full && (key === full || key === full.split(' ')[0])) || false;
+}
+const knownEmails = (clients = [], leads = []) => new Set([
+  ...(clients || []).flatMap((c) => [emailOf(c?.email), ...(Array.isArray(c?.fathom_emails) ? c.fathom_emails.map(emailOf) : [])]),
+  ...(leads || []).map((l) => emailOf(l?.email)),
+].filter(Boolean));
+
 /** Lower case, accents and curly quotes folded, spaces made one. */
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -59,11 +82,12 @@ const SCORE = { calendar: 4, email: 4, remembered: 3, full: 2, attendee: 2, firs
  * Never chooses: a name shared by two people suggests both.
  * @returns {{ kind: 'client'|'lead', id: string, name: string, why: string, score: number }[]}
  */
-export function fathomSuggestions(recording, { clients = [], leads = [], calItems = [], calGuests = [], coachFirstName = '', coachEmails = [], max = 5 } = {}) {
+export function fathomSuggestions(recording, { clients = [], leads = [], calItems = [], calGuests = [], coachFirstName = '', coachFullName = '', coachEmails = [], max = 5 } = {}) {
   if (!recording) return [];
   const at = ms(recording.starts_at || recording.received_at);
-  const mine = new Set((coachEmails || []).map(emailOf).filter(Boolean));
-  const invitees = (Array.isArray(recording.invitees) ? recording.invitees : []).filter((i) => !mine.has(emailOf(i?.email)));
+  const coach = { emails: coachEmails, firstName: coachFirstName, fullName: coachFullName };
+  const known = knownEmails(clients, leads);
+  const invitees = (Array.isArray(recording.invitees) ? recording.invitees : []).filter((i) => !isCoachOwn(i, coach, known));
   const inviteeEmails = new Set(invitees.map((i) => emailOf(i?.email)).filter(Boolean));
   const inviteeNames = invitees.map((i) => i?.name).filter(Boolean);
   const coachFirst = fold(coachFirstName);
@@ -84,7 +108,7 @@ export function fathomSuggestions(recording, { clients = [], leads = [], calItem
     const reasons = [];
     if (p.kind === 'client' && near.some((i) => i.profile_id === p.id)) reasons.push('calendar');
     else if (guestsNear.some((g) => (p.kind === 'client' && g.profile_id === p.id) || (email && emailOf(g.email) === email))) reasons.push('calendar');
-    if (email && inviteeEmails.has(email)) reasons.push('email');
+    if ((email && inviteeEmails.has(email)) || (p.kind === 'client' && Array.isArray(p.fathom_emails) && p.fathom_emails.some((e) => inviteeEmails.has(emailOf(e))))) reasons.push('email');
     const first = fold(name).split(' ')[0];
     const whole = fold(name).includes(' ');
     if (whole && hasWords(title, name)) reasons.push('full');
@@ -130,12 +154,31 @@ export function sessionThatDay(recording, profileId, sessions = []) {
     .sort((a, b) => Math.abs(ms(a.starts_at) - at) - Math.abs(ms(b.starts_at) - at))[0] || null;
 }
 
-/** Fathom's own name and email for "Someone new": the first invitee who isn't the coach. */
-export function someoneNew(recording, coachEmails = []) {
-  const mine = new Set((coachEmails || []).map(emailOf).filter(Boolean));
-  const i = (Array.isArray(recording?.invitees) ? recording.invitees : []).find((x) => emailOf(x?.email) && !mine.has(emailOf(x.email)));
+/** Fathom's own name and email for "Someone new": the first invitee who isn't the coach (by address or name, 164). */
+export function someoneNew(recording, coachEmails = [], { firstName = '', fullName = '' } = {}) {
+  const coach = { emails: coachEmails, firstName, fullName };
+  const i = (Array.isArray(recording?.invitees) ? recording.invitees : []).find((x) => emailOf(x?.email) && !isCoachOwn(x, coach));
   const name = String(i?.name || '').trim();
   return { name: name && !/^invitee$/i.test(name) ? name : '', email: emailOf(i?.email) || '' };
+}
+
+/**
+ * "Remember <email> for Dan?" (NEXT.md 9 Dec 10:35 item 4, 10:40 item 3 b; HubSpot's extra email on a contact): after the
+ * coach chose a client for a recording, the first invitee email that isn't the coach's (address or name), isn't the
+ * client's own or already remembered for them, and isn't another client's or a lead's. Null when there's nothing to ask.
+ * Kept by 164's client_fathom_email_add for Fathom matching only, never for sending.
+ */
+export function rememberOffer(recording, client, { clients = [], leads = [], coachEmails = [], coachFirstName = '', coachFullName = '' } = {}) {
+  if (!recording || !client || recording.matched_by !== 'coach' || recording.lead_id) return null;
+  const coach = { emails: coachEmails, firstName: coachFirstName, fullName: coachFullName };
+  const own = new Set([emailOf(client.email), ...(client.fathom_emails || []).map(emailOf)].filter(Boolean));
+  const others = knownEmails((clients || []).filter((c) => c.id !== client.id), leads);
+  for (const i of (Array.isArray(recording.invitees) ? recording.invitees : [])) {
+    const email = emailOf(i?.email);
+    if (!email || own.has(email) || others.has(email) || isCoachOwn(i, coach)) continue;
+    return email;
+  }
+  return null;
 }
 
 /** Matched recordings Today still shows ("Matched to Dan Mayes · Edit"): matched by the portal, not by Tim, while
@@ -194,4 +237,10 @@ export const FATHOM_WORDS = Object.freeze({
   fromFathom: (name, by) => `From Fathom. Matched to ${name}${MATCHED_WHY[by] ? ` ${MATCHED_WHY[by]}` : ''}.`,
   edit: 'Edit',
   check: 'Check it',
+  // 164: "Remember <email> for Dan?" on the session page after the coach chose the client.
+  remember: (email, first) => `Remember ${email} for ${first}?`,
+  rememberYes: 'Remember',
+  rememberNo: 'Not now',
+  remembered: (first) => `Remembered. Fathom calls from it now match ${first}.`,
+  rememberRefused: 'That email can’t be remembered for them.',
 });

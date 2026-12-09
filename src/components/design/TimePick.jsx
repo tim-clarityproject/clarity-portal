@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
+import DisclosureArrow from './DisclosureArrow';
 import { QUARTER_TIMES, clockText, cleanTime, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn } from './clockTimes';
 import './timePick.css';
 
@@ -18,6 +19,9 @@ import './timePick.css';
 // so a busy time can't be picked.
 // inHours: of those `times`, the ones inside the coach's working hours (NEXT.md 8 Dec 14:22 §2, as Google Calendar shows
 // working hours): they come first, and the rest follow under "Other times", greyed but still taken.
+// pickOnly: picked from the list, never typed (B272's Time, cycle 26; NEXT.md 9 Dec 11:22: "a picker in 15-minute steps,
+// like Length, never typed"): the box can't be typed into, no keyboard rises on a phone, and it carries the drop-down's
+// chevron; Up, Down, Enter and Escape still move and take.
 export const NO_TIME = 'No time';
 export const OTHER_TIMES = 'Other times';
 
@@ -58,6 +62,7 @@ export function showClear(listEl) {
 
 export default function TimePick({
   label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null, times = null, inHours = null,
+  pickOnly = false,
 }) {
   const autoId = useId();
   const boxId = id || autoId;
@@ -115,8 +120,9 @@ export default function TimePick({
 
   const placeholderWords = placeholder || (optional ? 'Add a time' : 'Pick a time');
   return (
-    <div className={`ds-tp ${className}`.trim()}>
+    <div className={`ds-tp${pickOnly ? ' ds-tp--pick' : ''} ${className}`.trim()}>
       <FieldLabel label={label} htmlFor={boxId} />
+      <div className="ds-tp-wrap">
       <input
         ref={(el) => { input.current = el; if (inputRef) inputRef.current = el; }}
         id={boxId}
@@ -126,6 +132,8 @@ export default function TimePick({
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="done"
+        readOnly={pickOnly}
+        inputMode={pickOnly ? 'none' : undefined}
         disabled={disabled}
         aria-autocomplete="list"
         aria-expanded={open}
@@ -135,10 +143,11 @@ export default function TimePick({
         placeholder={placeholderWords}
         value={typed ?? clockText(chosen)}
         data-time={chosen || ''}
-        onFocus={(e) => { taken.current = false; if (!open) openList(); e.currentTarget.select(); }}
+        onFocus={(e) => { taken.current = false; if (!open) openList(); if (!pickOnly) e.currentTarget.select(); }}
         onClick={() => { if (!open) { taken.current = false; openList(); } }}
         onBlur={() => { if (!taken.current && (open || typed != null)) take(leaveWith(typed, chosen, { optional })); else close(); }}
         onChange={(e) => {
+          if (pickOnly) return;
           const words = e.target.value;
           taken.current = false;
           setTyped(words);
@@ -171,6 +180,8 @@ export default function TimePick({
           }
         }}
       />
+      {pickOnly && <DisclosureArrow open={open} />}
+      </div>
       <div ref={list} className="ds-tp-list" id={listId} role="listbox" aria-label={label ? `Times for ${String(label).replace(/\?$/, '').toLowerCase()}` : 'Times'} hidden={!open}>
         {open && rows.map((t, i) => [
           i === firstOther && <div key="other-times" role="presentation" className="ds-tp-group ds-label">{OTHER_TIMES}</div>,

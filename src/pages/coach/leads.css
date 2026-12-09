@@ -138,6 +138,10 @@
 @media (hover: hover) {
   .ui-root .cc-stagebar-step:not(.is-now):hover .cc-stagebar-mark { background: var(--text-2); }
 }
+/* B262 (cycle 26): on a phone the whole bar is one button that lists the stages (the steps inside it only draw). */
+.ui-root .cc-stagebar-open { all: unset; box-sizing: border-box; display: flex; gap: var(--space-1); width: 100%; cursor: pointer; border-radius: var(--radius-btn); -webkit-tap-highlight-color: transparent; }
+.ui-root .cc-stagebar-open:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
+.ui-root .cc-stagebar--phone .cc-stagebar-step { cursor: inherit; }
 .ui-root .cc-stagebar-step:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
 @container (min-width: 520px) {
   .ui-root .cc-stagebar-names { display: flex; }

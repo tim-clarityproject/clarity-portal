@@ -6,6 +6,16 @@
    floats; here the box keeps its place at the row's top). */
 .ui-root .ds-tp { align-self: start; }
 .ui-root .ds-tp-box { width: 100%; font-variant-numeric: tabular-nums lining-nums; }
+/* pickOnly (B272's Time, cycle 26): picked, never typed; the drop-down's chevron at the right, no caret, as Dropdown. */
+.ui-root .ds-tp-wrap { position: relative; }
+.ui-root .ds-tp--pick .ds-tp-box { cursor: pointer; caret-color: transparent; padding-right: calc(var(--box-pad-x) + var(--space-5)); }
+.ui-root .ds-tp--pick .ds-tp-wrap > .ds-chevron-line {
+  position: absolute;
+  right: var(--box-pad-x);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
 .ui-root .ds-tp-list:not([hidden]) {
   position: relative;
   margin-top: var(--space-2);

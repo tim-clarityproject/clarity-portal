@@ -10,7 +10,7 @@ import { TextLink, useCoachPortal } from './parts';
 import { AddClientPanel } from './ClientPanels';
 import { AddLeadPanel } from './LeadPanels';
 import {
-  FATHOM_WORDS as WORDS, fathomMinutes, fathomSuggestions, matchedToShow, peopleToPick, sessionThatDay, someoneNew, suggestionSub,
+  FATHOM_WORDS as WORDS, fathomMinutes, fathomSuggestions, matchedToShow, peopleToPick, rememberOffer, sessionThatDay, someoneNew, suggestionSub,
 } from '../../lib/coach/fathomMatch';
 
 // "A summary needs a client" (Phase 6c, 080; hotfix 3, 147; Tim, 8 Dec 16:40). A Fathom recording the portal couldn't
@@ -77,8 +77,9 @@ export default function FathomWaiting({ waiting }) {
   const shownLeads = isOwner ? leads : [];
   const coachEmails = useMemo(() => [coach?.email].filter(Boolean), [coach?.email]);
   const coachFirstName = coach?.display_first_name || coach?.first_name || '';
-  const suggestions = useMemo(() => (open ? fathomSuggestions(open, { clients, leads: shownLeads, calItems, calGuests, coachFirstName, coachEmails }) : []),
-    [open, clients, shownLeads, calItems, calGuests, coachFirstName, coachEmails]);
+  const coachFullName = coach?.full_name || '';
+  const suggestions = useMemo(() => (open ? fathomSuggestions(open, { clients, leads: shownLeads, calItems, calGuests, coachFirstName, coachFullName, coachEmails }) : []),
+    [open, clients, shownLeads, calItems, calGuests, coachFirstName, coachFullName, coachEmails]);
   const list = useMemo(() => peopleToPick(q, { clients, leads: shownLeads, max: q ? 12 : 8 }).filter((p) => !suggestions.some((s) => s.kind === p.kind && s.id === p.id)),
     [q, clients, shownLeads, suggestions]);
   // Change from the session page (`/coach?fathom=<id>`): the panel opens on that summary, matched or waiting.
@@ -203,7 +204,7 @@ export default function FathomWaiting({ waiting }) {
     toast.error(WORDS.failed);
   };
 
-  const fromFathom = open ? someoneNew(open, coachEmails) : { name: '', email: '' };
+  const fromFathom = open ? someoneNew(open, coachEmails, { firstName: coachFirstName, fullName: coachFullName }) : { name: '', email: '' };
   const kinds = BOOK_KINDS.map((k) => ({ value: k.value, label: k.label }));
   return (
     <>
@@ -304,7 +305,12 @@ export default function FathomWaiting({ waiting }) {
  */
 export function FathomMatchLine({ session, name, sent }) {
   const navigate = useNavigate();
+  const toast = useToast();
+  const portal = useCoachPortal();
+  const { clients = [], leads = [], coach, userId } = portal || {};
   const [rec, setRec] = useState(null);
+  const [asked, setAsked] = useState(false); // "Not now" or answered: the question goes for this visit
+  const [busy, setBusy] = useState(false);
   const id = session?.id;
   const fromFathom = session?.summary_source === 'fathom';
   useEffect(() => {
@@ -315,11 +321,42 @@ export function FathomMatchLine({ session, name, sent }) {
     return () => { live = false; };
   }, [id, fromFathom, sent]);
   if (!rec || sent) return null;
+  // "Remember <email> for Dan?" (164): after the coach chose this client, an address of theirs Fathom saw, kept on their
+  // profile for matching the next call only (never for sending).
+  const client = clients.find((c) => c.id === (rec.profile_id || session?.profile_id)) || null;
+  const offer = asked ? null : rememberOffer(rec, client, {
+    clients, leads, coachEmails: [coach?.email].filter(Boolean), coachFirstName: coach?.display_first_name || '', coachFullName: coach?.full_name || '',
+  });
+  const first = (client?.name || name || '').trim().split(/\s+/)[0] || 'them';
+  const remember = async () => {
+    if (busy || !offer || !client) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc('client_fathom_email_add', { p_profile: client.id, p_email: offer });
+    setBusy(false);
+    if (error) { toast.error(WORDS.failed); return; }
+    setAsked(true);
+    if (data === 'saved' || data === 'already') {
+      noteRows(userId, [['client_profiles', { ...client, fathom_emails: [...(client.fathom_emails || []), offer] }]]);
+      toast.saved({ message: WORDS.remembered(first) });
+    } else toast.error(WORDS.rememberRefused);
+  };
   return (
-    <p className="cc-quiet cc-ses-fathom" data-fathom-match="">
-      {WORDS.fromFathom(name || 'this client', rec.matched_by)}
-      {' '}
-      <TextLink onClick={() => navigate(`/coach?fathom=${rec.id}`)} aria-label={`${WORDS.edit} who this summary was with`}>{WORDS.edit}</TextLink>
-    </p>
+    <>
+      <p className="cc-quiet cc-ses-fathom" data-fathom-match="">
+        {WORDS.fromFathom(name || 'this client', rec.matched_by)}
+        {' '}
+        <TextLink onClick={() => navigate(`/coach?fathom=${rec.id}`)} aria-label={`${WORDS.edit} who this summary was with`}>{WORDS.edit}</TextLink>
+      </p>
+      {offer && (
+        <p className="cc-quiet cc-ses-fathom cc-ses-fathom-remember" data-fathom-remember="">
+          <span className="ds-address">{WORDS.remember(offer, first)}</span>
+          {' '}
+          <span className="cc-ses-fathom-acts">
+            <TextLink onClick={remember} aria-label={`Remember ${offer} for ${first}`}>{WORDS.rememberYes}</TextLink>
+            <TextLink onClick={() => setAsked(true)}>{WORDS.rememberNo}</TextLink>
+          </span>
+        </p>
+      )}
+    </>
   );
 }

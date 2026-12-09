@@ -18,6 +18,8 @@ import './design.css';
 // Done, Escape or a swipe down on the top closes it; TextBox puts people
 // back where they were with what they wrote in the box. Text is saved as
 // it's typed (the page's useAutosave), so nothing needs saving by hand.
+// onDone (B276, cycle 26): Done alone (never Escape or the swipe) also finishes the tool, where the box is its only
+// question (the Journal: Day One has one Done).
 
 const SWIPE_CLOSE_PX = 80;
 
@@ -32,6 +34,7 @@ const FocusWriter = forwardRef(function FocusWriter({
   placeholder,
   maxLength,
   saveState,
+  onDone = null,
 }, forwardedRef) {
   const scope = useThemeScope();
   const pageRef = useRef(null);
@@ -85,7 +88,7 @@ const FocusWriter = forwardRef(function FocusWriter({
         >
           <div className="ds-focus-bar">
             <SaveStatus state={saveState} />
-            <button type="button" className="ds-focus-done" onClick={() => onCloseRef.current?.()}>Done</button>
+            <button type="button" className="ds-focus-done" onClick={() => (onDone ? onDone() : onCloseRef.current?.())}>Done</button>
           </div>
           <div className="ds-focus-head">
             <h2 className="ds-focus-question">{question}</h2>

@@ -24,19 +24,23 @@
         "only pro bono is not invoiced",
         "billed to the organisation needs one paying",
         "split invoices only for a split",
-        "a split is billed in split invoices"
+        "a split is billed in split invoices",
+        "a workshop is never invoiced per session",
+        "a workshop is never invoiced monthly",
+        "a block of hours is never invoiced monthly",
+        "a block of hours is never invoiced per session"
       ],
       "fast": {
-        "rows": 116,
-        "pairs": 2583,
-        "pairsCovered": 2583,
+        "rows": 117,
+        "pairs": 2577,
+        "pairsCovered": 2577,
         "valuesCovered": 76,
         "ok": true
       },
       "full": {
         "rows": 1000,
-        "pairs": 2583,
-        "pairsCovered": 2583,
+        "pairs": 2577,
+        "pairsCovered": 2577,
         "valuesCovered": 76,
         "ok": true
       }

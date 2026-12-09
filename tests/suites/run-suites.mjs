@@ -451,6 +451,12 @@ const SUITES = [
   // C25-POLL-ZONE (165): a poll visitor's zone is saved with their answer and remembered in the browser.
   { name: 'poll-zone-saved', file: 'tests/coach/poll-zone-saved.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'b264-carry-on', file: 'tests/agree/b264-carry-on.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26 (small): B272 the Time audit's Strategy never picked for the person and its Time picked in 15-minute steps;
+  // B276 one Done finishes a phone Journal entry. Two people from tests/personas at each size.
+  { name: 'c26-small', file: 'tests/tools/c26-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26 (small, the coach): B262 the phone stage list with Undo, B258 the ticks inside the card, B260 and B261 a
+  // group's lines, Fathom's two real shapes and "Remember <email> for Dan?" (164).
+  { name: 'c26-small-coach', file: 'tests/coach/c26-small-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

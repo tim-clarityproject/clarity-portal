@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
 import { idFromAddress } from '../../lib/coach/address';
 import { Button, InlineChoice, MultiChoice, PageHeader, SlidePanel, Stat, StatGroup, TextField, useToast } from '../../components/design';
 import { memberChoices, membersToAdd, MEMBER_WORDS, NEW_MEMBER } from '../../lib/coach/groupMembers';
@@ -34,8 +35,17 @@ export default function GroupPage() {
   const [engDraft, setEngDraft] = useState(null);
   const [addingSession, setAddingSession] = useState(false);
   useEffect(() => { if (adding) { setF({ picked: [], q: '', name: '', email: '', counts: 'group' }); setProblem(null); } }, [adding]);
+  // B261 (cycle 26): a group of the practice that isn't this coach's says whose it is ("This group is Alex's."), never
+  // that it has gone (164's coach_group_owner_name; null for a group that truly isn't there).
+  const [whose, setWhose] = useState(null);
+  useEffect(() => {
+    if (group || !id) { setWhose(null); return undefined; }
+    let live = true;
+    supabase.rpc('coach_group_owner_name', { p_group: id }).then(({ data, error }) => { if (live && !error && typeof data === 'string' && data.trim()) setWhose(data.trim()); }, () => {});
+    return () => { live = false; };
+  }, [group, id]);
   if (!group) {
-    return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients?tab=groups')} /><PageHeader title="Group" /><p className="cc-quiet">This group isn’t here any more.</p></div></div>;
+    return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients?tab=groups')} /><PageHeader title="Group" /><p className="cc-quiet">{whose ? `This group is ${possessive(whose)}.` : 'This group isn’t here any more.'}</p></div></div>;
   }
   const members = rowsOf(state, 'coach_group_members').filter((m) => m.group_id === group.id).sort((a, b) => a.name.localeCompare(b.name));
   const engagement = currentEngagement(rowsOf(state, 'engagements'), { groupId: group.id });
@@ -87,7 +97,8 @@ export default function GroupPage() {
               <Line
                 key={m.id}
                 title={m.profile_id ? <a href={`/coach/clients/${m.profile_id}`} className="cc-past-name" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(`/coach/clients/${m.profile_id}`); }}>{m.name}</a> : m.name}
-                small={own ? `Counts against ${possessive(first)} own engagement` : 'Counts against the group’s engagement'}
+                // B260 (cycle 26): with no group engagement there is nothing to count against, so no line.
+                small={own ? `Counts against ${possessive(first)} own engagement` : engagement ? 'Counts against the group’s engagement' : null}
               >
                 <span className="cc-line-actions">
                   {m.profile_id && <TextLink aria-label={`Count ${m.name} against ${own ? 'the group’s engagement' : 'their own engagement'}`} onClick={() => done(() => saveRow(userId, 'coach_group_members', { ...m, counts_against: own ? 'group' : 'own' }), 'Saved', () => saveRow(userId, 'coach_group_members', m))}>{own ? 'Use the group’s' : 'Use their own'}</TextLink>}
