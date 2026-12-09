@@ -131,9 +131,9 @@ export default function Calendar({ side = null }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const startHours = () => { setHours(workingHours(cal.settings)); if (!grid) go({ view: isPhone ? 'day' : 'week' }); };
   const doneHours = async () => {
-    const next = hoursToSave(hours);
+    const next = hoursToSave(hours, cal.settings);
     setHours(null);
-    if (JSON.stringify(next.working_hours) !== JSON.stringify(hoursToSave(workingHours(cal.settings)).working_hours)) await cal.saveSettings(next, HOURS_SAVED);
+    if (JSON.stringify(next.working_hours) !== JSON.stringify(hoursToSave(workingHours(cal.settings), cal.settings).working_hours)) await cal.saveSettings(next, HOURS_SAVED);
   };
   // The Schedule lists from its first day, so it is headed "From today" (tidy follow-up 3, run 6's 20).
   const title = view === 'schedule' ? scheduleTitle(day, cal.todayKey) : view === 'month' ? monthTitle(day) : range.title;

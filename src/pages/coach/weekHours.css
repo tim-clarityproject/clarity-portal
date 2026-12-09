@@ -7,7 +7,11 @@
 .ui-root .cc-wh-name { flex: 1 1 auto; min-width: 0; font-size: var(--fs-text); color: var(--text); }
 .ui-root .cc-wh-state { font-size: var(--fs-note); color: var(--text-2); white-space: nowrap; }
 .ui-root .cc-wh-span { margin-top: var(--space-2); }
-.ui-root .cc-wh-times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: end; }
+.ui-root .cc-wh-times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: start; }
+/* B193: the cells sit at the top, so a time list opened in one never drops its neighbour below it. */
 .ui-root .cc-wh-times > :only-child, .ui-root .cc-wh-times:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .ui-root .cc-wh-acts { margin-top: var(--space-1); }
 .ui-root .cc-wh-save { margin-top: var(--space-3); }
+
+/* B194: the date-specific hours under the week. */
+.ui-root .cc-wh-dates-label { margin-top: var(--space-4); }

@@ -20,7 +20,7 @@ import {
   hourBeforeReminderAt, dayWords as zoneDayWords, timeWords, EARLY_AND_LATE_LABEL, GAP_MINUTES, zoneCountry,
 } from '../time/index.js';
 import { clean, cut, firstName, minutesWords, parseHours as parseHoursTyped, parsePeople } from './model.js';
-import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, sessionLengthOk, TODO_DEFAULT_MINUTES, priorityOf, WEEK_KEYS, daySpans, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
+import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, sessionLengthOk, TODO_DEFAULT_MINUTES, priorityOf, WEEK_KEYS, daySpans, hoursSpansOn, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
 import { countFigure, countWords } from './numbers.js';
 import { futureSessionRows } from '../agreements/coolingOff.js';
 import { shownCallName } from '../callNames.js';
@@ -995,8 +995,11 @@ export function nudgeHours(hours, key, edge, steps) {
   return moveHours(hours, key, edge, minutesOfTime(day[edge]) + steps * HOURS_STEP);
 }
 
-/** What Done saves: the settings' working_hours (a day off is left out, as 049 keeps it). */
-export const hoursToSave = (hours) => ({ working_hours: Object.fromEntries(WEEK_ORDER.filter((k) => hours[k]).map((k) => [k, { from: hours[k].from, to: hours[k].to, ...(hours[k].more?.length ? { more: hours[k].more } : {}) }])) });
+/** What Done saves: the settings' working_hours (a day off is left out, as 049 keeps it); a date's own hours kept (B194). */
+export const hoursToSave = (hours, settings = null) => ({ working_hours: {
+  ...Object.fromEntries(WEEK_ORDER.filter((k) => hours[k]).map((k) => [k, { from: hours[k].from, to: hours[k].to, ...(hours[k].more?.length ? { more: hours[k].more } : {}) }])),
+  ...(settings?.working_hours?.dates && Object.keys(settings.working_hours.dates).length ? { dates: settings.working_hours.dates } : {}),
+} });
 
 /** "Start 09:00", "Finish 18:30": a handle's words. */
 export const hoursHandleWords = (edge, time) => `${edge === 'from' ? 'Start' : 'Finish'} ${time}`;
@@ -1729,7 +1732,7 @@ export function hoursProblem(typed, off = 'Not working') {
 export function bookingHoursOn(settings, day) {
   const own = settings?.booking_hours && typeof settings.booking_hours === 'object' && Object.keys(settings.booking_hours).length ? settings.booking_hours : null;
   if (!own) { const h = workingDay(settings, day); return h ? { from: h.from, to: h.to, spans: h.spans } : null; }
-  const spans = daySpans(own[WEEK_KEYS[dow(day)]]);
+  const spans = hoursSpansOn(own, day, WEEK_KEYS[dow(day)]);
   return spans.length ? { from: spans[0].from, to: spans[0].to, spans } : null;
 }
 
@@ -1741,10 +1744,11 @@ export function bookingHoursOn(settings, day) {
 export function openHoursOn(settings, day) {
   const week = settings?.booking?.open_hours;
   if (!week || typeof week !== 'object') return [];
-  return daySpans(week[WEEK_KEYS[dow(day)]]);
+  return hoursSpansOn(week, day, WEEK_KEYS[dow(day)]);
 }
-/** Whether a weekly Open for calls pattern is set. */
-export const hasOpenWeek = (settings) => WEEK_KEYS.some((k) => daySpans(settings?.booking?.open_hours?.[k]).length > 0);
+/** Whether a weekly Open for calls pattern is set (a date's own hours count too: B194). */
+export const hasOpenWeek = (settings) => WEEK_KEYS.some((k) => daySpans(settings?.booking?.open_hours?.[k]).length > 0)
+  || Object.values(settings?.booking?.open_hours?.dates || {}).some((x) => Array.isArray(x) && x.length > 0);
 
 /**
  * Everything that takes the coach's time between two instants, for booking

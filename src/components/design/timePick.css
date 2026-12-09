@@ -2,6 +2,9 @@
    field (56px, 52 on a phone, through .ds-field); the list sits in the page's flow under it, as the place search's
    does, so it is never cut off by a panel or a phone's screen, and scrolls past six rows of 44px. */
 .ui-root .ds-tp { min-width: 0; }
+/* B193: in a row of two, a time list opening in one box never drops the other box below it (Google Calendar's list
+   floats; here the box keeps its place at the row's top). */
+.ui-root .ds-tp { align-self: start; }
 .ui-root .ds-tp-box { width: 100%; font-variant-numeric: tabular-nums lining-nums; }
 .ui-root .ds-tp-list:not([hidden]) {
   position: relative;
