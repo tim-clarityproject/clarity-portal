@@ -36,11 +36,14 @@ export const nobodyPays = (d) => d?.funder === NOBODY;
 export const payerOfDraft = (d) => (nobodyPays(d) ? NOBODY : fundable(d?.kind) && d?.funder === 'org' ? 'org' : 'self');
 /**
  * Package plus extras (152): the kinds whose client can buy extra sessions as they go: a set number of sessions, whose
- * sessions held beyond its count are the extras. A fixed period has no count to be beyond, so it isn't offered until
- * Tim says what an extra is there (For Claude, cycle 23).
+ * sessions held beyond its count are the extras; and (cycle 25; NEXT.md 9 Dec 08:22 answer 2) a fixed period with a
+ * number of sessions a month (each month in advance at a session's price), whose extras are the sessions beyond that
+ * month's number. A fixed period with no number includes every session, so "They can buy extra sessions" isn't offered.
  */
-export const EXTRAS_KINDS = Object.freeze(['sessions']);
-export const takesExtras = (d) => EXTRAS_KINDS.includes(d?.kind) && !nobodyPays(d);
+export const EXTRAS_KINDS = Object.freeze(['sessions', 'fixed_period']);
+/** A fixed period's sessions a month, when it has a number (each month in advance at a session's price), else null. */
+export const periodMonthCount = (d) => (d?.kind === 'fixed_period' && d.invoicing === 'monthly_advance' && Number(d.sessionsAMonth ?? monthCountOf(d)) > 0 ? Number(d.sessionsAMonth ?? monthCountOf(d)) : null);
+export const takesExtras = (d) => EXTRAS_KINDS.includes(d?.kind) && !nobodyPays(d) && (d.kind !== 'fixed_period' || periodMonthCount(d) != null);
 /** A block of hours' hours, picked (152). */
 export const HOUR_COUNTS = Object.freeze([...Array.from({ length: 20 }, (_, i) => i + 1), 25, 30, 40, 50, 60, 75, 100]);
 
@@ -162,8 +165,10 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     funder: proBono ? NOBODY : e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
     fundedText: e.organisation_id ? null : e.funded_by || null,
     // B124: a client who books when they like is invoiced per session unless the coach picked another way.
-    invoicing: e.invoicing || (e.kind === PER_SESSION_KIND && !proBono ? 'per_session' : null),
-    ...(!e.invoicing && e.kind === PER_SESSION_KIND && !proBono ? { invoicingDefault: true } : {}),
+    invoicing: e.invoicing || (!proBono && STARTS_ON[e.kind]) || null,
+    ...(!e.invoicing && STARTS_ON[e.kind] && !proBono ? { invoicingDefault: true } : {}),
+    // Cycle 25: the way it was saved with, kept even where the kind no longer offers it (a retainer's "Monthly").
+    keptInvoicing: e.invoicing || null,
     // 114: a split's organisation share, and what each way of invoicing asks.
     split: e.split_percent == null ? null : Number(e.split_percent),
     instalments: e.instalments == null ? null : Number(e.instalments),
@@ -204,9 +209,12 @@ export function priceSummary(d) {
   if (!Number.isInteger(price) || price <= 0 || !CURRENCY[c]) return null;
   const unit = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
   const per = { session: 'a session', package: d.kind === 'workshop' ? 'for the workshop' : 'for the package', month: 'a month', hour: 'an hour' }[unit] || 'a session';
-  // A block of hours (152) says what the whole block comes to.
-  const block = unit === 'hour' && Number(d.hours) > 0 ? ` ${d.hours === 1 ? '1 hour is' : `${d.hours} hours are`} ${moneyText(Math.round(price * Number(d.hours)), c)}.` : '';
-  return `${moneyText(price, c)} ${per}, in ${CURRENCY[c].name}.${block}`;
+  // A block of hours (cycle 25; 08:22): the sum, "20 hours × US$200 = US$4,000", from whichever price was given.
+  if (d.kind === 'hours') {
+    const sum = blockSum(d);
+    return sum ? `${sum.hours === 1 ? '1 hour' : `${sum.hours} hours`} × ${moneyText(sum.rateMinor, c)} = ${moneyText(sum.blockMinor, c)}, in ${CURRENCY[c].name}.` : null;
+  }
+  return `${moneyText(price, c)} ${per}, in ${CURRENCY[c].name}.`;
 }
 
 /** 149's length_prices from the form: only a length still offered, with a price typed for it; null when none. */
@@ -235,7 +243,7 @@ export function draftProblem(d, { orgName = '' } = {}) {
   // package up front its count), so every invoice is drafted from here with nothing typed twice.
   const funded = fundable(d.kind) && d.funder === 'org';
   const inv = invoicingProblem({ invoicing: d.invoicing, kind: d.kind, sessions: d.sessions, price: d.price, funder: payerOfDraft(d), split: funded ? d.split ?? null : null,
-    instalments: d.instalments, depositPercent: d.depositPercent, depositMinor: d.depositMinor ?? null, sessionsAMonth: monthCountOf(d), hours: d.hours });
+    instalments: d.instalments, depositPercent: d.depositPercent, depositMinor: d.depositMinor ?? null, sessionsAMonth: monthCountOf(d), hours: d.hours, keep: d.keptInvoicing, pricePer: d.pricePer });
   if (inv) return inv;
   // Package plus extras (152): switched on, it needs the price of an extra session.
   if (takesExtras(d) && d.extras && !(Number.isInteger(d.extraPrice) && d.extraPrice > 0 && d.extraPrice <= 100000000)) return { at: 'extra-price', line: 'Type the price of an extra session to carry on.' };
@@ -246,13 +254,18 @@ export function draftProblem(d, { orgName = '' } = {}) {
 /** The kind a client books when they like (B124): invoiced per session from the start. */
 export const PER_SESSION_KIND = 'pay_as_you_go';
 /**
+ * The way a kind starts ticked on (picked, and changeable where it has others): Per session for a client who books when
+ * they like (B124); each month in advance for a monthly retainer, its one way (cycle 25; NEXT.md 9 Dec 08:22).
+ */
+export const STARTS_ON = Object.freeze({ [PER_SESSION_KIND]: 'per_session', retainer: 'monthly_advance' });
+/**
  * B124 (NEXT.md 8 Dec 11:22): "How are they invoiced?" can never be left empty. Save on the engagement form asks for it
  * in one line beside the question (draftProblem's shape, at 'invoicing'); pro bono has nothing to choose.
  */
 export function invoicingMissing(d) {
   if (!d || d.invoicing) return null;
   const funded = fundable(d.kind) && d.funder === 'org';
-  if (!invoicingOptions(d.kind, payerOfDraft(d), { split: funded && Boolean(d.split) }).length) return null;
+  if (!invoicingOptions(d.kind, payerOfDraft(d), { split: funded && Boolean(d.split), keep: d.keptInvoicing }).length) return null;
   return { at: 'invoicing', line: 'Choose how they’re invoiced to carry on.' };
 }
 
@@ -289,7 +302,7 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
   const funded = fundable(d.kind) && d.funder === 'org';
   const split = funded && Number.isInteger(d.split) && d.split >= 1 && d.split <= 99 ? d.split : null;
   const nobody = nobodyPays(d);
-  const invoiced = !nobody && Boolean(d.invoicing) && invoicingOptions(d.kind, funded ? 'org' : 'self', { split: Boolean(split) }).some((o) => o.value === d.invoicing);
+  const invoiced = !nobody && Boolean(d.invoicing) && invoicingOptions(d.kind, funded ? 'org' : 'self', { split: Boolean(split), keep: d.keptInvoicing }).some((o) => o.value === d.invoicing);
   const way = invoiced ? d.invoicing : null;
   const row = {
     ...(before || {}),
@@ -333,7 +346,8 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     deposit_percent: way === 'deposit' && !(Number(d.depositMinor) > 0) ? d.depositPercent : null,
     deposit_minor: way === 'deposit' && Number(d.depositMinor) > 0 ? d.depositMinor : null,
     // 131: what the price is the price of (a session's stays null, as every engagement before 131 reads).
-    price_per: invoiced && priceUnit(d.kind, way) !== 'session' ? priceUnit(d.kind, way) : null,
+    // A block of hours (cycle 25) keeps the price it was given: its hourly rate, or the price for the block ('package').
+    price_per: invoiced && d.kind === 'hours' ? (d.pricePer === 'package' ? 'package' : 'hour') : invoiced && priceUnit(d.kind, way) !== 'session' ? priceUnit(d.kind, way) : null,
     rest_due_on: way === 'deposit' ? (d.restDue || restDueDefault(d.starts, today)) : null,
     // A retainer's sessions a month (152) are its own; each month in advance at a session's price says how many.
     sessions_a_month: d.kind === 'retainer' ? (Number.isInteger(d.perMonth) ? d.perMonth : null)
@@ -356,20 +370,22 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
 export function keepPriceUnit(d, patch) {
   // B124 (NEXT.md 8 Dec 11:22): "Per session: books when they like" starts on Per session (picked, and can be changed),
   // so "How are they invoiced?" is never left empty for it. `invoicingDefault` says the form chose it, not the coach.
-  if (patch.kind === PER_SESSION_KIND && !nobodyPays({ ...d, ...patch }) && !('invoicing' in patch) && !invoicingOptions(PER_SESSION_KIND, d.funder === 'org' ? 'org' : 'self', { split: Boolean(d.split) }).some((o) => o.value === d.invoicing)) {
-    patch = { ...patch, invoicing: 'per_session', invoicingDefault: true };
-  } else if (patch.kind && patch.kind !== PER_SESSION_KIND && d.invoicingDefault && !('invoicing' in patch)) {
+  // Cycle 25 (08:22): a monthly retainer starts ticked on "Each month in advance", its one way, as a Stripe subscription.
+  if (STARTS_ON[patch.kind] && !nobodyPays({ ...d, ...patch }) && !('invoicing' in patch) && !invoicingOptions(patch.kind, d.funder === 'org' ? 'org' : 'self', { split: Boolean(d.split) }).some((o) => o.value === d.invoicing)) {
+    patch = { ...patch, invoicing: STARTS_ON[patch.kind], invoicingDefault: true };
+  } else if (patch.kind && !STARTS_ON[patch.kind] && d.invoicingDefault && !('invoicing' in patch)) {
     // The form's own Per session start goes with the kind that made it: another kind starts unchosen, as before B124.
     patch = { ...patch, invoicing: null, invoicingDefault: false };
   }
   // 152: a kind that can't be invoiced the way chosen (a workshop monthly) starts its way unchosen; who pays nobody
   // (pro bono) has no way, price or share.
-  if (patch.kind && d.invoicing && !('invoicing' in patch) && !invoicingOptions(patch.kind, payerOfDraft({ ...d, ...patch }), { split: Boolean(d.split) }).some((o) => o.value === d.invoicing)) {
+  if (patch.kind && d.invoicing && !('invoicing' in patch) && !invoicingOptions(patch.kind, payerOfDraft({ ...d, ...patch }), { split: Boolean(d.split), keep: d.keptInvoicing }).some((o) => o.value === d.invoicing)) {
     // The organisation's own start (B29) moves with the kind: billed to it, or the kind's first way (a workshop, up front).
     const restart = d.invoicingFromOrg && payerOfDraft({ ...d, ...patch }) === 'org' ? orgStartWay(patch.kind) : null;
     patch = { ...patch, invoicing: restart, invoicingDefault: false, invoicingFromOrg: Boolean(restart) };
   }
   if (patch.funder === NOBODY) patch = { ...patch, invoicing: null, invoicingDefault: false, split: null, price: null, extras: false, extraPrice: null };
+  else if (patch.funder && nobodyPays(d) && STARTS_ON[d.kind] && !('invoicing' in patch)) patch = { ...patch, invoicing: STARTS_ON[d.kind], invoicingDefault: true };
   const next = { ...d, ...patch };
   const was = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
   const now = next.invoicing ? priceUnit(next.kind, next.invoicing) : 'session';
@@ -441,4 +457,48 @@ export function sessionLengthChoices(lengths = [], minutes = null, { started = f
   const taps = [...new Set([...(started || !wide ? usual : []), ...lengths].map(Number).filter((n) => ok(n) && (wide || usual.includes(n))))].sort((a, b) => a - b);
   const m = Number(minutes);
   return { taps, other: wide && ok(m) && !taps.includes(m), canOther: wide };
+}
+
+/** The usual session lengths the one Length menu offers after the engagement's own (NEXT.md 9 Dec 08:22 answer 4). */
+export const MENU_LENGTHS = Object.freeze([30, 45, 60, 75, 90, 120]);
+/** "Other…", the menu's last answer, which opens the 15-minute picker. */
+export const OTHER_LENGTH = 'other';
+/**
+ * B179 (cycle 25; NEXT.md 9 Dec 08:22 answer 4, Google Calendar's and Calendly's duration menu): a session's length is
+ * one "Length" drop-down at every size, never typed: the engagement's own lengths first (the usual one first), then the
+ * usual 30, 45, 60, 75, 90 and 120 minutes, then "Other…", which opens a picker in 15-minute steps (otherLengths). A
+ * length saved that is none of these (a Fathom 50 minutes) is listed after the engagement's. Before 118 only 30, 60 and
+ * 90 can be saved (050's check), with no Other. { options: [{ value, label }], other }: `other` is true while the saved
+ * length is one only the picker holds (never: every saved length is in the menu).
+ */
+export function lengthMenu(lengths = [], minutes = null, { wide = true } = {}) {
+  const ok = (n) => Number.isInteger(n) && n >= 5 && n <= 600;
+  const allowed = (n) => ok(n) && (wide || [30, 60, 90].includes(n));
+  const own = [...new Set((lengths || []).map(Number).filter(allowed))];
+  const m = Number(minutes);
+  const saved = allowed(m) && !own.includes(m) && !MENU_LENGTHS.includes(m) ? [m] : [];
+  const usual = (wide ? MENU_LENGTHS : [30, 60, 90]).filter((n) => !own.includes(n) && !saved.includes(n));
+  const options = [...own, ...saved, ...usual].map((n) => ({ value: String(n), label: lengthWords(n) }));
+  return { options: wide ? [...options, { value: OTHER_LENGTH, label: 'Other…' }] : options };
+}
+
+/**
+ * A block of hours' price (cycle 25; NEXT.md 9 Dec 08:22 answer 2): asked as "Hourly rate" or "Price for the block", a
+ * two-way pick, whichever is filled working out the other, so nothing is asked twice. The draft keeps the one typed
+ * (`price`) and which it is (`pricePer`: 'package' for the block, else the hourly rate). { hours, rateMinor, blockMinor,
+ * by } or null until the hours and a price are there.
+ */
+export const BLOCK_PRICE_ASKS = Object.freeze([{ value: 'hour', label: 'Hourly rate' }, { value: 'package', label: 'Price for the block' }]);
+export function blockSum(d) {
+  const hours = Number(d?.hours);
+  const price = Number(d?.price);
+  if (!(hours > 0) || !Number.isInteger(price) || price <= 0) return null;
+  if (d.pricePer === 'package') return { hours, rateMinor: Math.round(price / hours), blockMinor: price, by: 'package' };
+  return { hours, rateMinor: price, blockMinor: Math.round(price * hours), by: 'hour' };
+}
+/** Switching the pick carries the price across (20 hours at US$200 becomes US$4,000 for the block), never empties it. */
+export function blockPricePick(d, by) {
+  if ((d?.pricePer === 'package' ? 'package' : 'hour') === by) return {};
+  const sum = blockSum(d);
+  return { pricePer: by, price: sum ? (by === 'package' ? sum.blockMinor : sum.rateMinor) : d?.price ?? null };
 }

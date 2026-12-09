@@ -65,9 +65,8 @@ try {
     await page.goto(`${APP}/coach/sessions/${ses}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     const was = (await sql(`select minutes from public.coach_sessions where id = '${ses}'`))?.[0]?.minutes;
-    await tap(page.locator('.cc-ses-long [role=radio]', { hasText: 'Other' }));
-    await page.waitForTimeout(300);
-    await tap(page.getByRole('combobox', { name: /^How long\?/ }));
+    // Cycle 25: the one Length menu holds 75 minutes itself (NEXT.md 9 Dec 08:22 answer 4).
+    await tap(page.getByRole('combobox', { name: /^Length/ }));
     await tap(page.getByRole('option', { name: '1 hour 15 minutes', exact: true }));
     await page.waitForTimeout(1200);
     await record(page, '4-session-75');

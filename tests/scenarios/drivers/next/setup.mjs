@@ -42,6 +42,10 @@ function kindForBilling(v, kind, rec) {
   if (PACKAGE_BILLING.includes(v.invoicing) && (kind === 'Ongoing' || kind === 'A monthly retainer')) { rec.note('package-has-an-end', `${v.engagement}, ${v.invoicing}: a fixed period at its package price`); return 'A fixed period'; }
   if (PACKAGE_BILLING.includes(v.invoicing) && kind === 'Per session: books when they like') { rec.note('package-is-a-set-of-sessions', `${v.invoicing}: a set number of sessions they book when they like`); return 'A set number of sessions'; }
   if (v.invoicing === 'monthly_advance' && kind === 'Per session: books when they like') { rec.note('advance-is-ongoing', 'each month in advance: ongoing coaching'); return 'Ongoing'; }
+  // Cycle 25 (NEXT.md 9 Dec 08:22): paying per session is the per-session kind's job (C6-EP3): a retainer is a monthly
+  // price by definition, and a block of hours is paid for in advance, so a client paying for each session held is set up
+  // as the per-session client they are.
+  if (v.invoicing === 'per_session_after' && (kind === 'A monthly retainer' || kind === 'A block of hours')) { rec.note('per-session-is-its-own-kind', `${v.engagement}, paid per session: Per session`); return 'Per session: books when they like'; }
   return kind;
 }
 
@@ -203,6 +207,17 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   const way = INVOICED[v.invoicing];
   const offered = (await scope.locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts().catch(() => [])).map((t) => t.trim());
   let ok = Boolean(way) && (await choose(scope, 'invoicing', way, rec, `invoiced: ${way}`));
+  // Cycle 25 (NEXT.md 9 Dec 08:22): a retainer has one way, ticked ("Each month in advance", a Stripe subscription), a
+  // block of hours and a workshop are paid for in advance (up front, instalments, a deposit then the rest). A split is
+  // said in Who pays? (Both) and an organisation paying in Who pays?, so for those the kind's own way, already ticked or
+  // first, is what's sold, each invoice going to its payer: noted, never a workaround.
+  const ownWay = ['retainer', 'hours', 'workshop'].includes(state.kind);
+  if (!ok && ownWay && (v.invoicing === 'split_invoices' || v.invoicing === 'org_billed')) {
+    const ticked = scope.locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').first();
+    if (await ticked.count()) ok = true;
+    else for (const w of offered) { if (await choose(scope, 'invoicing', w, rec, `invoiced: ${w}`)) { ok = true; break; } }
+    if (ok) rec.note('payer-in-who-pays', `${state.kind}, ${v.invoicing}: the kind's own way, each invoice to its payer`);
+  }
   state.wayKept = ok;
   await page.waitForTimeout(150);
   // What the way asks (114), every answer picked: 3 instalments; a 30% deposit (the rest's day kept as offered); each

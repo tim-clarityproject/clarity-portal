@@ -106,6 +106,8 @@ const SUITES = [
   // Link the club, B210 a one-off cost in US dollars (159, run a second time and its SQL test), B196 a give is being in
   // touch, B213 the lowest point, C23-HOURS a held session off a block of hours; at 1280 and 390.
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
+  // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
+  { name: 'c25-kinds', file: 'tests/coach/c25-kinds.mjs', sql: ['tests/scenarios/seed-scenarios.sql'] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

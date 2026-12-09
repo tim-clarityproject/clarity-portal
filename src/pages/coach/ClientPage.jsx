@@ -26,7 +26,7 @@ import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '
 import {
   birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, shownEngagementName, fieldFromTyped, fieldValue, fieldWords, firstName,
   gettingStarted, isEmail, minutesClocked, minutesWords, possessive, quickContacts, runningEntry, sessionsLeft,
-  timeCredit, viewAskState,
+  timeCredit, hoursLeftLine, hoursLeftParts, viewAskState,
 } from '../../lib/coach/model';
 import { EmailPanel } from './LeadPanels';
 import { carriedTimeline, leadTimeline } from '../../lib/coach/crm';
@@ -619,8 +619,9 @@ export default function ClientPage() {
 
             {credit && (
               // A card with one figure, and a sentence rather than a bare "0 minutes" (UI tester F8; Figure's `empty`).
-              <Card label="Time credit left">
-                <Figure value={minutesWords(credit.left)} empty={credit.total ? 'All the time credit has been used.' : 'No time credit is set for this engagement yet.'} />
+              // A block of hours (cycle 25; NEXT.md 9 Dec 08:22 answer 2): "12 of 20 hours left", each held session off it.
+              <Card label={engagement.kind === 'hours' ? 'Hours left' : 'Time credit left'} data-part="block-left">
+                <Figure value={engagement.kind === 'hours' && credit.left > 0 ? hoursLeftParts(credit).value : minutesWords(credit.left)} unit={engagement.kind === 'hours' && credit.left > 0 ? hoursLeftParts(credit).unit : undefined} empty={credit.total ? (engagement.kind === 'hours' ? 'All the hours in this block have been used.' : 'All the time credit has been used.') : 'No time credit is set for this engagement yet.'} />
                 {credit.total > 0 && <Row name="Used so far" value={`${minutesWords(credit.used)} of ${minutesWords(credit.total)}`} />}
               </Card>
             )}
@@ -711,7 +712,9 @@ export default function ClientPage() {
                       {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', `${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`)}</Detail>}
                       {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
                       <Detail label="Booked as" edit>{engCell('Booked as', bookedAsWords(engagement))}</Detail>
-                      {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
+                      {credit && engagement.kind !== 'hours' && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
+                      {/* A block of hours (cycle 25): "12 of 20 hours left", each held session off it. */}
+                      {credit && engagement.kind === 'hours' && <Detail label="Hours left">{hoursLeftLine(credit)}</Detail>}
                       {engagement.price_minor != null && engagement.currency && <Detail label={PRICE_LABELS[unitOfRow(engagement)]} edit>{engCell(PRICE_LABELS[unitOfRow(engagement)], moneyText(Number(engagement.price_minor), engagement.currency))}</Detail>}
                       {engagement.funded_by && (
                         <Detail label="Funded by">

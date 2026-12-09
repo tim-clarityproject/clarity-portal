@@ -108,7 +108,8 @@ try {
       check(`A ${at} a retainer asks its sessions a month, length, place and start, never a count or how often`, /How many sessions a month\?/.test(text) && /Usual length/.test(text) && !/How many sessions\?|How often\?/.test(text), text.slice(0, 400));
       await pick(page, 'How many sessions a month?', '2 sessions a month');
       const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
-      check(`A ${at} a retainer is invoiced by the month`, ways.join('|') === 'Monthly|Each month in advance', ways.join('|'));
+      // Cycle 25 (NEXT.md 9 Dec 08:22): one way, ticked.
+      check(`A ${at} a retainer is invoiced each month in advance, its one way`, ways.join('|') === 'Each month in advance', ways.join('|'));
       await radio(page, 'invoicing', 'Each month in advance').click();
       await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('1200');
       await shot(page, `a-retainer-${at}`);
@@ -132,7 +133,7 @@ try {
       await radio(page, 'invoicing', 'A package up front').click();
       await panel(page).getByRole('textbox', { name: 'Hourly rate' }).fill('200');
       const line = await panel(page).locator('[data-line="price-summary"]').innerText().catch(() => '');
-      check(`B ${at} the summary says the rate and the block's whole`, line === 'US$200 an hour, in US dollars. 10 hours are US$2,000.', line);
+      check(`B ${at} the summary says the block's sum (cycle 25)`, line === '10 hours × US$200 = US$2,000, in US dollars.', line);
       await shot(page, `b-hours-${at}`);
       const { q, text } = await makeAgreement(page);
       const c = await client(who.email);

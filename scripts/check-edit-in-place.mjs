@@ -26,6 +26,7 @@ export const PAGES = [
 /** Values shown read-only on purpose, each with why. */
 export const READ_ONLY = [
   { file: 'src/pages/coach/ClientPage.jsx', label: 'Time credit', reason: 'Worked out from the hours bought and the hours clocked; it changes by adding a pack or clocking time, both offered beside it.' },
+  { file: 'src/pages/coach/ClientPage.jsx', label: 'Hours left', reason: 'A block of hours worked out from the hours bought and each session held (cycle 25); the hours bought are edited in Edit engagement beside it, a session\'s length on its own page.' },
   { file: 'src/pages/coach/ClientPage.jsx', label: 'Funded by', reason: 'Opens the organisation that funds the coaching; who funds it is the engagement’s, edited in the engagement’s form with its agreement.' },
 ];
 

@@ -235,7 +235,7 @@ try {
       const { ctx, page } = await pageAs(OWNER, width);
       await openClient(page, id);
       const text = await page.locator('main').innerText();
-      check(`G ${at} C23-HOURS the held 90 minutes came off the 10 hours by itself`, /10 hours, 8 hours 30 minutes left/.test(text), (text.match(/Time credit[^\n]*\n?[^\n]*/) || [''])[0]);
+      check(`G ${at} C23-HOURS the held 90 minutes came off the 10 hours by itself`, /8 hours 30 minutes of 10 hours left/.test(text), (text.match(/Hours left[^\n]*\n?[^\n]*/) || [''])[0]); // cycle 25's words
       await shot(page, `g-hours-${at}`);
       await ctx.close();
     }
