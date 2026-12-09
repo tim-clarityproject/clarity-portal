@@ -24,7 +24,7 @@ const U2 = '22222222-2222-4222-8222-222222222222';
 const U3 = '33333333-3333-4333-8333-333333333333';
 
 test('the new ways are offered for a set number of sessions, and a split never bills the organisation alone', () => {
-  assert.deepEqual(invoicingOptions('sessions', 'self').map((o) => o.label), ['A package up front', 'A package in instalments', 'A deposit, then the rest', 'Monthly', 'Each month in advance', 'Per session']);
+  assert.deepEqual(invoicingOptions('sessions', 'self').map((o) => o.label), ['A package up front', 'A package in instalments', 'A deposit, then the rest', 'Monthly, for the sessions held', 'Each month in advance', 'Per session']);
   assert.ok(!invoicingOptions('pay_as_you_go', 'self').some((o) => o.value === 'monthly_advance'), 'a client who books when they like isn’t billed in advance');
   assert.ok(!invoicingOptions('ongoing', 'self').some((o) => ['instalments', 'deposit', 'up_front'].includes(o.value)), 'a package needs a set number');
   assert.ok(invoicingOptions('sessions', 'org').some((o) => o.value === 'organisation'));

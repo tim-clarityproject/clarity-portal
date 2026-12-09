@@ -98,7 +98,7 @@ try {
       await dlg.locator('[data-field="runs"]').getByRole('radio', { name: '6 months' }).click();
       await dlg.locator('[data-field="place"]').getByRole('radio', { name: 'By phone' }).click();
       check(`P ${width} by phone, her mobile is there already`, (await dlg.locator('[data-field="place-detail"] input').inputValue()).replace(/\s/g, '') === P.mobile);
-      await dlg.locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly', exact: true }).click();
+      await dlg.locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly, for the sessions held', exact: true }).click();
       await dlg.getByRole('textbox', { name: 'Price of a session' }).fill('300');
       check(`P ${width} a Phoenix client's price starts in US dollars`, /USD/.test(await dlg.locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
       await shot(page, `P-${width}-coaching`);

@@ -638,7 +638,7 @@ export async function runDay({ browser, report, parts }) {
     await dialog(page).getByLabel('Name', { exact: true }).fill('Wells and Co coaching');
     // B124 (cycle 7, NEXT.md 8 Dec 11:22): an engagement is never saved without how they're invoiced, so this older one
     // is given its way (Monthly, with a session's price if it has none) along with the name edit.
-    const way = dialog(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly', exact: true });
+    const way = dialog(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly, for the sessions held', exact: true });
     if (await way.isVisible().catch(() => false) && !(await way.isChecked().catch(() => false))) {
       await way.click(); await settle(page, 300);
       const price = dialog(page).getByRole('textbox', { name: 'Price of a session' }).first();

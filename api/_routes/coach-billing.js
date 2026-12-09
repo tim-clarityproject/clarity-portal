@@ -104,6 +104,17 @@ export function realDay(day) {
   return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 }
 
+/**
+ * B321 (cycle 29): who a payment against an invoice is from, for its row in payments: { organisation_id } for an
+ * invoice that settles to the organisation, else { profile_id } for a client's own, else nothing.
+ */
+export function paymentPayer(inv) {
+  if (inv?.settles_to === 'organisation' && inv.organisation_id) return { organisation_id: inv.organisation_id };
+  if (inv?.profile_id) return { profile_id: inv.profile_id };
+  if (inv?.organisation_id) return { organisation_id: inv.organisation_id };
+  return {};
+}
+
 /** A whole number of pence sent as a JSON number, 1 to 100,000,000; never true, an array, "0x10" or "1e3". */
 export const strictMinor = (v) => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 100000000 ? v : null);
 
@@ -892,8 +903,10 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const amount = owedMinor(inv);
       await stripe.markPaidByHand(inv.stripe_invoice_id);
       const at = paidOn ? paidAtFor(paidOn, { zone: coachZone, today: coachToday, now: now() }) : now().toISOString();
+      // B321 (cycle 29): the payment names who paid, as partPayment's does: the invoice's organisation when it settles to
+      // the organisation, else its client. Without it a bank payment settling the rest of an invoice was nobody's.
       await server.from('payments').insert({ invoice_id: inv.id, coach_id: coach.id, amount_minor: amount, currency, landed_gbp_minor: currency === 'GBP' ? amount : landedMinor,
-        added_by_coach: true, paid_at: at, method: method || 'bank_transfer' });
+        added_by_coach: true, paid_at: at, method: method || 'bank_transfer', ...paymentPayer(inv) });
       // The pending mark goes with it (127; a database before 127 has no such columns, so they're left out there).
       await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: (Number(inv.paid_minor) || 0) + amount, updated_at: at,
         ...('settle_due_at' in inv ? { settle_pending: null, settle_due_at: null } : {}) }).eq('id', inv.id);

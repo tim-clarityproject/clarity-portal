@@ -23,8 +23,8 @@ const KIND_VALUE = {
 // Cycle 5, F17.3 (114): instalments, a deposit then the rest and each month in advance are ways of their own; split
 // invoices are said in Who pays? (Both), so the engagement is invoiced monthly, each month's draft one per payer.
 const INVOICED = {
-  upfront_full: 'A package up front', monthly_arrears: 'Monthly', per_session_after: 'Per session', org_billed: 'Billed to the organisation',
-  instalments: 'A package in instalments', deposit_then_rest: 'A deposit, then the rest', monthly_advance: 'Each month in advance', split_invoices: 'Monthly',
+  upfront_full: 'A package up front', monthly_arrears: 'Monthly, for the sessions held', per_session_after: 'Per session', org_billed: 'Billed to the organisation',
+  instalments: 'A package in instalments', deposit_then_rest: 'A deposit, then the rest', monthly_advance: 'Each month in advance', split_invoices: 'Monthly, for the sessions held',
 };
 // Where the way exists but this kind can't take it (a package needs a set number of sessions; in advance needs coaching
 // that runs), the workaround says so.
@@ -208,7 +208,7 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   const offered = (await scope.locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts().catch(() => [])).map((t) => t.trim());
   let ok = Boolean(way) && (await choose(scope, 'invoicing', way, rec, `invoiced: ${way}`));
   // Cycle 25: a retainer's billing after the month reads "At the end of each month".
-  if (!ok && way === 'Monthly' && v.invoicing === 'monthly_arrears') ok = await choose(scope, 'invoicing', 'At the end of each month', rec, 'invoiced: At the end of each month');
+  if (!ok && way === 'Monthly, for the sessions held' && v.invoicing === 'monthly_arrears') ok = await choose(scope, 'invoicing', 'At the end of each month', rec, 'invoiced: At the end of each month');
   // Cycle 25 (NEXT.md 9 Dec 08:22): a retainer has one way, ticked ("Each month in advance", a Stripe subscription), a
   // block of hours and a workshop are paid for in advance (up front, instalments, a deposit then the rest). A split is
   // said in Who pays? (Both) and an organisation paying in Who pays?, so for those the kind's own way, already ticked or
@@ -232,7 +232,7 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   if (!ok) {
     rec.workaround(MISSING_WAY[v.invoicing] || (v.invoicing === 'upfront_full' ? 'up-front-needs-a-set-of-sessions' : 'settle-way-not-offered'), `${v.invoicing}: offered ${offered.join(', ') || 'nothing'}`);
     // The nearest way a coach would pick, so the rest of the job can go on.
-    for (const w of ['Monthly', 'Per session', 'A package up front']) { if (await choose(scope, 'invoicing', w, rec, `invoiced: ${w}`)) { ok = true; break; } }
+    for (const w of ['Monthly, for the sessions held', 'Per session', 'A package up front']) { if (await choose(scope, 'invoicing', w, rec, `invoiced: ${w}`)) { ok = true; break; } }
   }
   state.invoicing = ok;
   await page.waitForTimeout(150);

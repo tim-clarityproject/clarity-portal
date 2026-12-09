@@ -28,7 +28,9 @@ export const INVOICING = Object.freeze([
   { value: 'up_front', label: 'A package up front' },
   { value: 'instalments', label: 'A package in instalments' },
   { value: 'deposit', label: 'A deposit, then the rest' },
-  { value: 'monthly', label: 'Monthly' },
+  // B325 (sweep slice 4, approved 9 Dec 18:22 item 4): "Monthly" and "Each month in advance" read the same, so it says what
+  // it bills. A monthly price (a retainer, ongoing coaching) bills no sessions, so wayFor reads it "At the end of each month".
+  { value: 'monthly', label: 'Monthly, for the sessions held' },
   { value: 'monthly_advance', label: 'Each month in advance' },
   { value: 'per_session', label: 'Per session' },
   { value: 'organisation', label: 'Billed to the organisation' },
@@ -135,7 +137,7 @@ const KIND_WAYS = Object.freeze({
 /** The ways a kind offered before cycle 25, kept for an engagement saved with one (never offered to a new one). */
 const KEPT_WAYS = Object.freeze({ retainer: ['organisation'], hours: ['per_session', 'organisation'] });
 /** A way's words for this kind: a retainer billed after the month reads "At the end of each month" (08:22). */
-const wayFor = (kind, o) => (kind === 'retainer' && o.value === 'monthly' ? { ...o, label: 'At the end of each month' } : o);
+const wayFor = (kind, o) => (o.value === 'monthly' && priceUnit(kind, 'monthly') === 'month' ? { ...o, label: 'At the end of each month' } : o);
 export function invoicingOptions(kind, funder = 'self', { split = false, keep = null } = {}) {
   // Pro bono (152: who pays is nobody, any kind; an older row's own kind) isn't invoiced.
   if (kind === 'pro_bono' || funder === 'none') return [];
