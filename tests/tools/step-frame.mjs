@@ -217,6 +217,16 @@ async function answer(page, words, n) {
       await page.getByRole('button', { name: /Next month/ }).first().click().catch(() => {});
     }
   }
+  // The commit's Strategy (B162, NEXT.md 8 Dec 15:22 §3.8): nothing is pre-filled, so the person picks one of their
+  // Strategies (the first), or None of these when there are none, from the drop-down.
+  const strategy = page.getByRole('combobox', { name: 'Which Strategy does it serve?' }).first();
+  if (await strategy.count() && /ds-dd--empty/.test(await strategy.getAttribute('class').catch(() => '') || '')) {
+    await strategy.click().catch(() => {});
+    const opts = page.locator('[role=listbox]:visible [role=option]');
+    await opts.first().waitFor({ timeout: 3000 }).catch(() => {});
+    if (await opts.count()) await opts.first().click().catch(() => {});
+    await page.waitForTimeout(300);
+  }
   const groups = page.locator('[role=radiogroup]:visible');
   for (let g = 0; g < await groups.count(); g += 1) {
     const grp = groups.nth(g);

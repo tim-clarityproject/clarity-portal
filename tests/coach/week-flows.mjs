@@ -560,8 +560,10 @@ async function run() {
     const itemsWas = (await mine('coach_cal_items')).length;
     // Cycle 6 (Calendly): a full day is greyed, so a sixth call can't be picked; a time within 15 minutes of a call isn't offered.
     pass(`${tag}: a day that has 5 calls is greyed, so a sixth can't be picked`, (await pickOwnDay(dialog(page), 27)) === false);
-    const took = await bookOwnTime(dialog(page), page, 18, '16:00');
-    pass(`${tag}: and a time that ends as another call starts isn't offered: calls keep 15 minutes between them`, took && took !== '16:00' && (await mine('coach_cal_items')).length === itemsWas, String(took));
+    // Sat 21 Nov: one call, 08:30 to 9:30, and nothing else before it, so 07:30 for 60 minutes is free but for the 15
+    // minutes calls keep between them (Wed 18 Nov, used before, has 5 calls with its two sessions, so it is greyed).
+    const took = await bookOwnTime(dialog(page), page, 21, '07:30');
+    pass(`${tag}: and a time that ends as another call starts isn't offered: calls keep 15 minutes between them`, took && took !== '07:30' && (await mine('coach_cal_items')).length === itemsWas, String(took));
     await closePanel(page);
 
     if (t.there) {
@@ -600,7 +602,7 @@ async function run() {
       const booking = store.rows.coach_bookings.find((b) => b.name === 'Grace Liu');
       const item = store.rows.coach_cal_items.find((i) => i.id === booking?.item_id);
       await g.page.getByText('You’re booked').first().waitFor({ timeout: 10000 }).catch(() => {});
-      pass(`${tag}: she is booked: "You’re booked for Mon 23 Nov, 7:00 am Los Angeles time."`, /You’re booked[\s\S]*Mon 23 Nov, 7:00 am Los Angeles time\./.test(await g.words()), (await g.words()).slice(0, 200));
+      pass(`${tag}: she is booked: "You’re booked for Mon 23 Nov, 7:00 am Los Angeles time."`, /You’re booked/i.test(await g.words()) && /Mon 23 Nov, 7:00 am Los Angeles time\./.test(await g.words()), (await g.words()).slice(0, 200));
       pass(`${tag}: booking makes the item, the booking and the lead, anchored to her zone`, store.rows.coach_cal_items.length === counts.items + 1 && store.rows.coach_bookings.length === counts.bookings + 1 && store.rows.coach_leads.length === counts.leads + 1 && item?.kind === 'chemistry' && item?.time_zone === 'America/Los_Angeles' && onQuarterHour(booking.starts_at, 'America/Los_Angeles') && store.rows.coach_leads.some((l) => l.booking_id === booking.id && l.source === 'chemistry_page' && l.status === 'new'));
       pass(`${tag}: the page's address becomes her own link, with Add to calendar, and says to keep it to move or cancel`, g.page.url() === `${APP}/book/mine/${booking.guest_key}` && (await g.page.getByRole('button', { name: 'Add to calendar', exact: true }).count()) === 1 && /Bookmark this page to move or cancel later\./.test(await g.words()) /* Polish 1, Stage C (71f316c7) */);
       pass(`${tag}: a confirmation is asked of the server by her key, and none is claimed sent on a build that isn't live`, store.calls.includes('api /api/booking-email') && !/confirmation is on its way/.test(await g.words()));
@@ -661,7 +663,8 @@ async function run() {
       await g.page.getByLabel('Your email').fill('priya@example.invalid');
       await g.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(g.page, 1000);
       await g.page.getByText('You’re booked').first().waitFor({ timeout: 10000 }).catch(() => {});
-      pass(`${tag}: it books once`, /You’re booked/.test(await g.words()) && Boolean(t.store.rows.coach_booking_links.find((l) => l.id === made.id).used_at), (await g.words()).slice(0, 160));
+      // The page title is drawn in Nekst capitals, and innerText reads it as drawn ("YOU’RE BOOKED").
+      pass(`${tag}: it books once`, /You’re booked/i.test(await g.words()) && Boolean(t.store.rows.coach_booking_links.find((l) => l.id === made.id).used_at), (await g.words()).slice(0, 160));
       const again = await guestPage(t.store, when, { theme: 'dark' });
       await again.open(`/book/link/${made.key}`);
       pass(`${tag}: used a second time, it is refused calmly and offers no time`, /This link has already been used\. Ask for a new one\./.test(await again.words()) && (await again.page.locator('.cc-book-time').count()) === 0);

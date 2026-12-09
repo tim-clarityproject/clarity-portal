@@ -102,6 +102,12 @@ async function personOf(email) {
   if (r.rows[0]) people.set(key, r.rows[0]);
   return r.rows[0];
 }
+// The people already read, read again (their creation times), kept as the same entries so lookups by id still work.
+async function rereadPeople() {
+  if (!people.size) return;
+  const r = await ownQuery(`select lower(u.email) as email, u.created_at from auth.users u where lower(u.email) = any($1)`, [[...people.keys()]]);
+  for (const row of r.rows) { const p = people.get(row.email); if (p) p.created_at = row.created_at; }
+}
 const socket = new PGLiteSocketServer({ db, port: DB_PORT, host: '127.0.0.1', maxConnections: 1 });
 await socket.start();
 socketQueue = socket.queryQueue || null;
@@ -550,7 +556,11 @@ const router = createServer(async (req, res) => {
       const q = String(await readBody(req));
       try {
         if (url.pathname === '/__sql') send(res, 200, (await ownQuery(q)).rows);
-        else { await ownTurn(() => db.exec(q)); send(res, 200, { ok: true }); }
+        else { await ownTurn(() => db.exec(q)); }
+        // A suite that gives an account another creation time (a standing client standing in for a client made after
+        // go-live, the hotfix of 8 Dec) is seen by the next session: the people already read take the new times.
+        if (/auth\.users/i.test(q)) await rereadPeople();
+        if (url.pathname === '/__exec') send(res, 200, { ok: true });
       } catch (e) { send(res, 200, { error: String(e.message || e) }); }
       return;
     }
