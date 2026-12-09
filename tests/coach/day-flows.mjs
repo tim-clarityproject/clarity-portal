@@ -468,7 +468,19 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: before the call is written up Priya has 2 of 6 to go, on her page, the board and Today`, before.page === '2' && /2 of 6 to go/.test(before.card) && before.attention === 'Priya has 2 sessions left.', JSON.stringify(before));
 
     await go(page, `/coach/sessions/${EXTRA.priya}`);
-    pass(`${tag}: a call that has ended opens as “It went ahead”, 60 minutes`, (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && /60 minutes/.test(await page.locator('.cc-ses-long [aria-checked=true], .cc-ses-long [aria-pressed=true]').first().innerText().catch(() => '')));
+    pass(`${tag}: a call that has ended opens as “It went ahead”, 60 minutes`, (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && /60 min/.test(await page.locator('.cc-ses-long [aria-checked=true], .cc-ses-long [aria-pressed=true]').first().innerText().catch(() => '')));
+    // B179 (sweep slice 3): "How long was it?" offers the usual lengths and Other, never one part, and 75 minutes is
+    // recorded through Other's 15-minute picker (as the engagement form's), then put back to 60.
+    const lengthTaps = await page.locator('.cc-ses-long [role=radio]').allInnerTexts();
+    pass(`${tag}: “How long was it?” offers several lengths and Other, never a one-part switch (B179)`, lengthTaps.length >= 3 && lengthTaps.some((t) => /45 min/.test(t)) && lengthTaps.some((t) => /Other/.test(t)), JSON.stringify(lengthTaps));
+    await page.locator('.cc-ses-long [role=radio]', { hasText: 'Other' }).click(); await settle(page, 400);
+    await pick(page, 'How long\\?', '1 hour 15 minutes');
+    await settle(page, 1200);
+    // Saved, it is one of the session's own taps, shown chosen (or Other's picker showing it).
+    const seventyFive = await page.evaluate(() => [document.querySelector('.cc-ses-long [aria-checked=true]')?.innerText || '', document.querySelector('.cc-ses-long [role=combobox]')?.innerText || ''].join(' | '));
+    pass(`${tag}: 75 minutes is recorded through Other (B179)`, /75 min|1 hour 15 minutes/.test(seventyFive), seventyFive);
+    await page.locator('.cc-ses-long [role=radio]', { hasText: '60 min' }).click(); await settle(page, 1200);
+    pass(`${tag}: … and put back to 60 with one tap (B179)`, /60 min/.test(await page.locator('.cc-ses-long [aria-checked=true]').first().innerText().catch(() => '')));
     const RECAP = 'Thanks for today, Priya.\n\nWe looked at the theatre list and what you take home from it. You chose the two handovers that matter most.';
     await page.getByLabel('Summary for Priya').fill(RECAP);
     for (const [i, title] of ['Hand the Thursday list to Dr Osei', 'Block 30 minutes after each list', 'Read the handover checklist'].entries()) {

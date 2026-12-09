@@ -216,7 +216,8 @@ function dayChecks(table, r) {
   }
   if (table === 'coach_sessions') {
     if (!['coaching', 'group', 'three_way', 'review', 'chemistry', 'other'].includes(r.kind ?? 'coaching')) bad('kind');
-    if (![30, 60, 90].includes(r.minutes ?? 60)) bad('minutes');
+    // 118 replaced 050's 30, 60 or 90 with any 15-minute length from 15 to 240 (session_length_ok).
+    { const m = r.minutes ?? 60; if (!(Number.isInteger(m) && m >= 15 && m <= 240 && m % 15 === 0)) bad('minutes'); }
     if (r.outcome != null && !['held', 'late_cancel', 'no_show', 'moved'].includes(r.outcome)) bad('outcome');
     if ((r.profile_id != null) === (r.group_id != null)) bad('a client or a group');
     if (r.waived && r.outcome !== 'late_cancel') bad('waived only when cancelled late');
