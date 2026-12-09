@@ -1,6 +1,7 @@
 import { formatDocDate, getLocalDateKey } from '../../dateFormatter';
 import { dayKeyWords } from '../../time/index.js';
 import { QUESTIONS, TOOL_NAME, tidyPrep } from '../../prepareConversation/model';
+import { clockText } from '../../../components/design/clockTimes.js';
 
 // Prepare for a difficult conversation as a document for the shared PDF template (the Friday pack, part 4). Action
 // first: when and where, then every answer in the questions' own order, under the summary's own labels. Only what was
@@ -21,7 +22,7 @@ export function prepareConversationPdf({ plan, person = '', today = null }) {
   const date = today || new Date();
   const todayKey = typeof date === 'string' ? date.slice(0, 10) : getLocalDateKey(date);
   const day = p.whenOn ? dayKeyWords(p.whenOn, { year: true, today: todayKey }) : '';
-  const when = [day, oneLine(p.whenWhere)].filter(Boolean).join(', ');
+  const when = [day, day ? clockText(p.whenTime) : '', oneLine(p.whenWhere)].filter(Boolean).join(', ');
   const pairs = p.pushback.filter((x) => oneLine(x.point) || oneLine(x.answer));
   // At a glance stays short (pdf.md rule 12; the UI tester): the day, and how much push-back is planned for.
   const glance = [

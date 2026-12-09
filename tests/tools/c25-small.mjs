@@ -141,7 +141,7 @@ async function unstuck(p, width) {
     await pressNext(page);
     const said = await words(page.locator('.ds-guide-page'));
     check(`${t}: Next with no day says what's missing`, said.includes('Pick a day for each next step to carry on.') && (await question(page)) === 'What will you do?', said.slice(0, 300));
-    await pickDay(page, body.locator('button.ds-date').first(), day);
+    await pickDay(page, body.getByRole('button', { name: 'Another day' }).first(), day);
     await pickTime(page, body.getByRole('combobox', { name: 'Time' }).first(), '09:30');
     await shot(page, `${t}-2-day-time`);
     await pressNext(page);
@@ -192,7 +192,7 @@ async function guest(p, width) {
     await page.locator('.ds-guide-body .ds-answer').first().click();
     await pressNext(page);
     check(`${t}: a guest's commit asks "What will you do?" with Which day?`, (await question(page)) === 'What will you do?' && (await page.locator('.ds-guide-body').getByText('Which day?', { exact: true }).count()) === 1, await question(page));
-    await pickDay(page, page.locator('.ds-guide-body button.ds-date').first(), day);
+    await pickDay(page, page.locator('.ds-guide-body').getByRole('button', { name: 'Another day' }).first(), day);
     await shot(page, `${t}-1-commit`);
     await pressNext(page);
     const dayWords = new Date(`${day.key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');

@@ -109,7 +109,8 @@ async function walk(p, width) {
     await nextIn(page);
     await onQuestion(page, Q.when);
     // Finish (a day picked) and the saved summary's script.
-    await page.locator('button.ds-date').first().click();
+    // The one commit-day control (cycle 29): "Another day" opens the month picker.
+    await page.getByRole('button', { name: 'Another day' }).first().click();
     await page.waitForTimeout(300);
     await page.getByRole('button', { name: 'Next month' }).first().click();
     await page.getByRole('button', { name: /^15 [A-Z][a-z]+ 20\d\d$/ }).first().click();

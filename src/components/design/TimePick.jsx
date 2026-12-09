@@ -3,6 +3,7 @@ import FieldLabel from './FieldLabel';
 import DisclosureArrow from './DisclosureArrow';
 import { QUARTER_TIMES, UNREADABLE_TIME, clockText, cleanTime, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn, unreadableTime } from './clockTimes';
 import { ErrorMessage } from './Status';
+import { afterPress } from './afterPress';
 import './timePick.css';
 
 // The one time picker (doc item 4; BUILD-LIST T4, F1 to F6), Google Calendar's time box: the box shows the time on the
@@ -85,6 +86,19 @@ export default function TimePick({
   const list = useRef(null);
   const taken = useRef(false); // a row was just taken: the blur that follows changes nothing
 
+  // When a pointer last went down anywhere while the list was open (B338): a blur that follows it waits for its click.
+  const pressedAt = useRef(0);
+  useEffect(() => {
+    if (!open) return undefined;
+    const mark = () => { pressedAt.current = Date.now(); };
+    document.addEventListener('pointerdown', mark, true);
+    document.addEventListener('mousedown', mark, true);
+    return () => {
+      document.removeEventListener('pointerdown', mark, true);
+      document.removeEventListener('mousedown', mark, true);
+    };
+  }, [open]);
+
   const nearest = (t) => (only ? nearestIn(only, t) : nearestIndex(t));
   const rowOf = (t) => { const i = nearest(t); if (i < 0) return -1; return only ? rows.indexOf(only[i]) : i + offset; };
   const openList = () => {
@@ -150,7 +164,14 @@ export default function TimePick({
         data-time={chosen || ''}
         onFocus={(e) => { taken.current = false; if (!open) openList(); if (!pickOnly) e.currentTarget.select(); }}
         onClick={() => { if (!open) { taken.current = false; openList(); } }}
-        onBlur={() => { if (!pickOnly && !taken.current && unreadableTime(typed)) refuse(); else if (!taken.current && (open || typed != null)) take(leaveWith(typed, chosen, { optional })); else close(); }}
+        onBlur={() => {
+          const leave = () => { if (!pickOnly && !taken.current && unreadableTime(typed)) refuse(); else if (!taken.current && (open || typed != null)) take(leaveWith(typed, chosen, { optional })); else close(); };
+          // B338 (cycle 29): left by a press elsewhere, the list closes only once that press has landed. Closed at once,
+          // the page shrank under the pointer (the list's room gone, the scroll pulled back), so the press ended on
+          // something else and the first tap on "Another day" only closed the list. Tab and other keys close it at once.
+          if (open && Date.now() - pressedAt.current < 1000) afterPress(leave);
+          else leave();
+        }}
         onChange={(e) => {
           if (pickOnly) return;
           const words = e.target.value;

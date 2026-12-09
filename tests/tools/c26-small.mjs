@@ -64,7 +64,8 @@ async function person(p, tag) {
 }
 
 async function pickDay(page, today, n) {
-  await page.locator('button.ds-date').last().click();
+  // The one commit-day control (cycle 29): "Another day" opens the month picker.
+  await page.getByRole('button', { name: 'Another day' }).last().click();
   await page.waitForTimeout(300);
   const key = addDay(today, n);
   const on = new Date(`${key}T12:00:00Z`);

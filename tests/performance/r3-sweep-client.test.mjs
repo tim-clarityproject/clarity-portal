@@ -129,11 +129,12 @@ test('B100: when is a picked day and time, where its own words, kept in the form
 });
 
 test('B100: the signed-in and guest screens pick the day and time', () => {
-  for (const p of ['src/pages/ToughConversationStep2Coaching.jsx', 'src/pages/guest/GuestFeedbackTool.jsx']) {
-    const src = read(p);
-    assert.match(src, /<DatePicker label=\{WHEN_LABELS\.day\}/, p);
-    assert.match(src, /<TimePick label=\{WHEN_LABELS\.time\} optional/, p);
-  }
+  // The guest's screen keeps the date picker; the signed-in one is the one commit-day control since cycle 29
+  // (C28-COMMIT-DAY: Today, Tomorrow, Next Monday, Another day, and the optional Time).
+  const guest = read('src/pages/guest/GuestFeedbackTool.jsx');
+  assert.match(guest, /<DatePicker label=\{WHEN_LABELS\.day\}/);
+  assert.match(guest, /<TimePick label=\{WHEN_LABELS\.time\} optional/);
+  assert.match(read('src/pages/ToughConversationStep2Coaching.jsx'), /<CommitDay label=\{WHEN_LABELS\.day\}[^\n]*onTime=\{setWhenTime\} timeLabel=\{WHEN_LABELS\.time\}/);
 });
 
 test('B101: a skipped part never puts "Not answered" into the script', () => {

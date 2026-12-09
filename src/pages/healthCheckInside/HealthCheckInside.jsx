@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { PageOpening,
-  AddButton, Button, CalmCard, Card, DatePicker, ErrorMessage, LoadError, TextBox, todayKey, Loading, OfferRow, OneOffTip, PdfPanel, PlayButton, ResultsSection,
+  AddButton, Button, CalmCard, Card, ErrorMessage, LoadError, TextBox, Loading, OfferRow, OneOffTip, PdfPanel, PlayButton, ResultsSection,
   TitleIcons, VersionList, VersionRow, WhoSees, useCoachName, useOffer, useToast,
 } from '../../components/design';
 import { HEALTH_CHECK_GUIDE_OFFER } from '../../lib/offers';
@@ -26,6 +26,7 @@ import {
 import { BackLink, CardHeadRow, EXAMPLE_META, ExampleReport, GuidePanel, HealthCheckCompare, HealthCheckResults, HealthCheckTool } from '../healthCheck';
 import TextField from '../../components/design/TextField';
 import useCommitTodo from '../toolFocus/useCommitTodo';
+import CommitDay from '../toolFocus/CommitDay';
 // M7b version 52.2's shared parts (the results' cards, the questions' look), then the inside's own.
 import '../../health-check/outside.css';
 import './inside.css';
@@ -914,7 +915,8 @@ function NextStepCard({ versionId, step, onStep, onSave }) {
         />
         {/* A mistake is one line straight under the box or choice it's about. */}
         {problem === NEXT_STEP.textNeeded && <ErrorMessage>{problem}</ErrorMessage>}
-        <DatePicker label={NEXT_STEP.day} value={kept.date} min={todayKey()} onChange={(date) => { set({ date }); if (problem) setProblem(null); }} />
+        {/* The one commit-day control (cycle 29, C28-COMMIT-DAY), with its optional Time (B323). */}
+        <CommitDay label={NEXT_STEP.day} date={kept.date} onDate={(date) => { set({ date }); if (problem) setProblem(null); }} time={kept.time || ''} onTime={(time) => set({ time })} />
         {problem === NEXT_STEP.dayNeeded && <ErrorMessage>{problem}</ErrorMessage>}
         {commit.tick}
         <div><Button variant="outline" onClick={press}>{NEXT_STEP.save}</Button></div>

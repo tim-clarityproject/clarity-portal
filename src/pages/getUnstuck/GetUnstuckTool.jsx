@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DatePicker,
   GuidedSummary,
   GuidedTool,
   MultiChoice,
@@ -8,16 +7,15 @@ import {
   NextSteps,
   RowList,
   TextBox,
-  TimePick,
   Timer,
   ToolTodoPanel,
   GuestEye,
   WhoSees,
   useCoach,
   useToast,
-  todayKey,
   useToolTodo,
 } from '../../components/design';
+import CommitDay from '../toolFocus/CommitDay';
 import { clockText } from '../../components/design/clockTimes';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
 import { newId } from '../../lib/syncQueue';
@@ -324,9 +322,9 @@ export default function GetUnstuckTool({
                 linkRef={(el) => { linkRefs.current[a.id] = el; }}
                 onLink={() => setAdding(a.id)}
               >
-                <div className="d6-when-row d6-when-row--two gu-when">
-                  <DatePicker label={WHEN_LABELS.day} value={a.on || ''} min={todayKey()} onChange={(on) => onPlan((p) => setAct(p, a.id, { on }))} />
-                  <TimePick label={WHEN_LABELS.time} optional value={a.time || ''} onChange={(time) => onPlan((p) => setAct(p, a.id, { time }))} />
+                {/* The one commit-day control (cycle 29, C28-COMMIT-DAY): Today, Tomorrow, Next Monday, Another day, then Time. */}
+                <div className="d6-when-row gu-when">
+                  <CommitDay label={WHEN_LABELS.day} date={a.on || ''} onDate={(on) => onPlan((p) => setAct(p, a.id, { on }))} time={a.time || ''} onTime={(time) => onPlan((p) => setAct(p, a.id, { time }))} timeLabel={WHEN_LABELS.time} />
                 </div>
               </NextStepRow>
             );

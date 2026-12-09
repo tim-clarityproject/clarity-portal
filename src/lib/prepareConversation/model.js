@@ -6,6 +6,8 @@
 // link (guest tool 'prepare-conversation'), so a guest's answers move into their account as they are.
 
 import { cleanTodo } from '../draft6Tools/commitTodo.js';
+import { clock } from '../draft6Tools/shared.js';
+import { clockText } from '../../components/design/clockTimes.js';
 
 export const TOOL_NAME = 'Prepare for a difficult conversation';
 export const TOOL_TYPE = 'difficult-conversation';
@@ -50,7 +52,7 @@ const realDay = (v) => {
 /** A new, empty plan (You and the coach by default). */
 export const emptyPrep = () => ({
   success: '', mine: '', theirs: '', agree: '', before: '', pushback: [], missing: '', integrity: '', opening: '', hold: '',
-  whenOn: '', whenWhere: '', howItWent: '', todo: null, shared: true,
+  whenOn: '', whenTime: '', whenWhere: '', howItWent: '', todo: null, shared: true,
 });
 
 /** Whatever a tab, a draft or a row kept, read into a plan the screens can always draw (get-unstuck rule 15). */
@@ -70,6 +72,8 @@ export function tidyPrep(kept, makeId = () => Math.random().toString(36).slice(2
       return { id, point: str(p.point), answer: str(p.answer) };
     });
   out.whenOn = realDay(k.whenOn ?? k.when_on);
+  // The day's optional time (B323, cycle 29); it counts only with a day (a time picked first waits for its day).
+  out.whenTime = clock(k.whenTime ?? k.when_time);
   out.whenWhere = str(k.whenWhere ?? k.when_where);
   out.howItWent = str(k.howItWent ?? k.how_it_went);
   const t = k.todo && typeof k.todo === 'object' ? k.todo : null;
@@ -93,7 +97,7 @@ export function prepForm(p) {
     success: t.success, mine: t.mine, theirs: t.theirs, agree: t.agree, before: t.before,
     pushback: filledPairs(t).map(({ id, point, answer }) => ({ id, point, answer })),
     missing: t.missing, integrity: t.integrity, opening: t.opening, hold: t.hold,
-    when_on: t.whenOn || null, when_where: t.whenWhere, how_it_went: t.howItWent,
+    when_on: t.whenOn || null, when_time: (t.whenOn && t.whenTime) || null, when_where: t.whenWhere, how_it_went: t.howItWent,
     todo: t.todo, shared_with_coach: t.shared,
   };
 }
@@ -115,7 +119,7 @@ export function prepRows(p, { dayWords = (d) => d } = {}) {
     const out = list.map((x) => (typeof x === 'string' ? { text: x.trim() } : x)).filter((x) => x.text);
     return out.length ? out : [{ text: 'You skipped this.' }];
   };
-  const when = [t.whenOn ? dayWords(t.whenOn) : '', t.whenWhere].filter((x) => String(x).trim());
+  const when = [t.whenOn ? dayWords(t.whenOn) : '', t.whenOn ? clockText(t.whenTime) : '', t.whenWhere].filter((x) => String(x).trim());
   // The commit first (action first), then the questions in their own order; short labels, so each stays on one
   // line at twice the text size (the UI tester). The same order as the PDF (src/lib/pdf/docs/prepareConversation.js).
   return [

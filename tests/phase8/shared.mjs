@@ -385,6 +385,13 @@ export async function rateTeam(page, { stopAfter = Infinity, people = M10.people
     await page.locator('.ds-guide-body textarea').first().fill(TEAM_COMMIT);
     // Its day is picked with the one date picker (B46): three days from now.
     await pickCommitDay(page, 3);
+    // B272 everywhere (cycle 28): with several Strategies the person picks the one it serves; nothing is picked for them.
+    const strategy = page.locator('.ds-guide-body .d6-commit-todo button.ds-dd').first();
+    if (await strategy.count() && (await strategy.innerText()).trim() === 'Choose a Strategy') {
+      await strategy.click();
+      await page.getByRole('option').first().click();
+      await page.waitForTimeout(300);
+    }
     await pressNext(page);
   }
   await title(page).waitFor({ timeout: 15000 });

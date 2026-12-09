@@ -81,7 +81,9 @@ const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 
 /** Picks a day in the date picker under `label`, n days from today, from its calendar (next month when needed). */
 async function pickDay(page, label, n) {
-  const box = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
+  const dateBox = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
+  // The one commit-day control (cycle 29): "Another day" opens the month picker.
+  const box = (await dateBox.count()) ? dateBox : page.getByRole('button', { name: 'Another day' }).last();
   await box.click();
   await page.waitForTimeout(300);
   const on = addDays(n);
@@ -92,6 +94,8 @@ async function pickDay(page, label, n) {
     await page.getByRole('button', { name: /Next month/ }).first().click();
   }
   await page.waitForTimeout(250);
+  // The commit-day control shows the day picked as its own chosen answer ("Fri 18 Dec").
+  if (!(await dateBox.count())) return text(page.locator('.commit-days [role="radio"][aria-checked="true"]').last());
   return text(box);
 }
 async function pickTime(page, label, time) {
@@ -199,6 +203,8 @@ async function b91(p, width, run) {
     check(`${tag}: the Past row opens the review`, page.url().endsWith(yesterday), page.url());
     // b92: the review, to its next chance.
     await page.locator('.ds-guide-question').waitFor();
+    // A step that has only just appeared takes no tap on its answers (B223).
+    await page.waitForTimeout(700);
     await page.locator('.ds-guide-body button').first().click();
     await page.waitForTimeout(500);
     await typeInto(page, page.getByRole('textbox', { name: /What helped/ }), 'Sleep by ten and a walk before it');

@@ -95,7 +95,13 @@ several many most more less few one two three four five six seven eight nine ten
 last next half our my your their we you they everyone everybody someone somebody nobody people
 when whenever since after before during while until recently lately yesterday today often sometimes always never
 in on at for from with without by about over under across between again also too just only even still not
-clients client customers customer team colleagues staff deadlines meetings work reports report emails`.split(/\s+/));
+clients client customers customer team colleagues staff deadlines meetings work reports report emails
+to be please
+tell let give send check keep stop start make take get ask show share agree own plan book call email reply finish
+deliver update write meet help bring put use try do set review raise flag speak talk listen respond follow focus
+prepare come move change copy include note confirm commit sort fix hand pass read sign file submit`.split(/\s+/));
+// B322 (cycle 29): the need slot ("So, what I need from you is …") is usually asked as an action, "Tell me by
+// Tuesday", so the ordinary verbs a request starts with are lower-cased there too, as B208 decided for the first slot.
 
 /** A typed answer as the script reads it mid-sentence: an ordinary first word lower-cased, a name or "I" never. */
 export function midSentence(text) {

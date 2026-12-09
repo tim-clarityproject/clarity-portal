@@ -83,7 +83,7 @@ export default function PrepareConversationTool({
       onNext: guest ? undefined : commit.onNext,
       // The shared box and its day (Draft 6's parts): the box first, then the day, never in the past.
       render: () => (
-        <BoxAndWhen question={QUESTIONS.when} text={plan.whenWhere} onText={(whenWhere) => set({ whenWhere: whenWhere.slice(0, TEXT_MAX) })} date={plan.whenOn} onDate={(whenOn) => set({ whenOn })} after={guest ? null : commit.tick} />
+        <BoxAndWhen question={QUESTIONS.when} text={plan.whenWhere} onText={(whenWhere) => set({ whenWhere: whenWhere.slice(0, TEXT_MAX) })} date={plan.whenOn} onDate={(whenOn) => set({ whenOn })} time={plan.whenTime} onTime={(whenTime) => set({ whenTime })} after={guest ? null : commit.tick} />
       ),
     },
   ];
@@ -123,6 +123,7 @@ export default function PrepareConversationTool({
 
   return (
     <GuidedTool
+      browserBack
       calm
       name={TOOL_NAME}
       steps={steps}

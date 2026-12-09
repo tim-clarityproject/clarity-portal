@@ -126,6 +126,7 @@ function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, 
 
   return (
     <GuidedTool
+      browserBack
       name={PM.TOOL_NAME}
       steps={steps}
       draftKey={draftKey}

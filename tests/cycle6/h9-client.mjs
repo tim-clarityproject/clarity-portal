@@ -215,7 +215,8 @@ async function b46(p, width, run) {
     await panel.waitFor({ state: 'hidden' }).catch(() => {});
     await nextIn(page);
     for (let i = 0; i < 3; i += 1) {
-      await page.waitForTimeout(500);
+      // A one-tap step moves 150ms after its tap, and a step that has just appeared takes no tap for 400ms (B223).
+      await page.waitForTimeout(700);
       await page.locator('.ds-guide-body .ds-answer').nth(3).click();
     }
     await until(async () => /What’s working well/.test(await text(page.locator('.ds-guide-question'))));

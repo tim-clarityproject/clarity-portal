@@ -196,7 +196,7 @@ export default function ToughConversationStep1Feedback() {
         </FormField>
         <div className="tc-script">
           <p className="tc-script-sent">
-            I've noticed{' '}
+            I’ve noticed{' '}
             <span className={displayObservation ? 'tc-filled' : 'tc-blank'}>{displayObservation || '_______________'}</span>
             . The impact of that is{' '}
             <span className={displayImpact ? 'tc-filled' : 'tc-blank'}>{displayImpact || '_______________'}</span>

@@ -72,7 +72,9 @@ const done = async (page) => { const d = page.getByRole('button', { name: 'Done'
 const write = async (page, box, text) => { await box.click(); await sleep(250); const open = page.locator('.ds-focus textarea').first(); if (await open.isVisible().catch(() => false)) { await open.fill(text); await done(page); } else await box.fill(text); };
 const next = async (page) => { await done(page); await sleep(500); await page.locator('.ds-guide-next').click(); await sleep(700); };
 const pickDay = async (page) => {
-  await page.locator('.ds-date').first().click();
+  // The one commit-day control (cycles 28 and 29): "Another day" opens the month picker where there's no date box.
+  const box = page.locator('.ds-date').first();
+  if (await box.count()) await box.click(); else await page.getByRole('button', { name: 'Another day' }).first().click();
   await page.getByRole('button', { name: 'Next month' }).click();
   await page.getByRole('button', { name: /^15 [A-Z][a-z]+ 20\d\d$/ }).first().click();
   await sleep(300);
@@ -118,7 +120,7 @@ try {
       await page.getByText('What part of this is within your control?').click();
       await next(page);
       await write(page, page.locator('textarea').first(), 'Thursday at 4, in the small meeting room');
-      if (await page.locator('.ds-date').count()) await pickDay(page);
+      if (await page.locator('.ds-date').count() || await page.getByRole('button', { name: 'Another day' }).count()) await pickDay(page);
       await next(page);
       await page.locator('.ds-guide-next').click();
       await page.getByText('Here’s when you’ll have the conversation.').waitFor({ timeout: 15000 });

@@ -144,7 +144,8 @@ async function claim(p, width) {
     await pressNext(page);
     await until(async () => ((await question(page)) === 'What will you do?' ? 1 : null));
     const body = page.locator('.ds-guide-body');
-    await pickDay(page, body.locator('button.ds-date').first(), day);
+    // The one commit-day control (cycle 29): "Another day" opens the month picker.
+    await pickDay(page, body.getByRole('button', { name: 'Another day' }).first(), day);
     await pickTime(page, body.getByRole('combobox', { name: 'Time' }).first(), time);
     await shot(page, `${t}-2-commit`);
     await pressNext(page);

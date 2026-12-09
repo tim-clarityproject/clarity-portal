@@ -108,7 +108,7 @@ export default function ToughConversationSummary() {
 
         {/* With no script there's no band at all (C6-8, cycle 6: an empty band and a Copy script with nothing to copy). */}
         {script && (
-          <div className="tc-script" data-field="tc-script">
+          <div className="tc-script tc-script--sum" data-field="tc-script">
             <p className="tc-script-sent"><span className="tc-filled">{script}</span></p>
           </div>
         )}

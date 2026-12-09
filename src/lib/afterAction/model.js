@@ -7,6 +7,8 @@
 // were, on /review-summary (isNewReview tells them apart). No migration.
 
 import { cleanTodo } from '../draft6Tools/commitTodo.js';
+import { clock } from '../draft6Tools/shared.js';
+import { clockText } from '../../components/design/clockTimes.js';
 import { notLowerQuestion } from '../performance/debriefScalingWords.js';
 
 export const TOOL_NAME = 'After-action review';
@@ -90,7 +92,7 @@ export const realDay = (v) => {
 /** A new, empty review. `subject`: what it looks back on, { kind: 'peak' | 'plan' | 'own', ref, on, name }. */
 export const emptyReview = () => ({
   subject: { kind: '', ref: '', on: '', name: '' },
-  meant: '', happened: '', difference: '', score: null, lower: '', higher: '', line: '', keep: '', change: '', changeOn: '',
+  meant: '', happened: '', difference: '', score: null, lower: '', higher: '', line: '', keep: '', change: '', changeOn: '', changeTime: '',
   todo: null,
 });
 
@@ -114,6 +116,8 @@ export function tidyReview(kept) {
   out.score = cleanScore(k.score);
   out.line = LINE_VALUES.has(k.line) ? k.line : '';
   out.changeOn = realDay(k.changeOn ?? k.change_on);
+  // The day's optional time (B323, cycle 29); it counts only with a day (a time picked first waits for its day).
+  out.changeTime = clock(k.changeTime ?? k.change_time);
   const t = k.todo && typeof k.todo === 'object' ? k.todo : null;
   out.todo = keptTodo(t);
   return out;
@@ -138,7 +142,7 @@ export function reviewContent(r) {
     v: VERSION, reviewType: REVIEW_TYPE,
     subject: t.subject, meant: t.meant, happened: t.happened, difference: t.difference,
     score: t.score, lower: t.lower, higher: t.higher, line: t.line, keep: t.keep,
-    change: t.change, changeOn: t.changeOn || null, todo: t.todo,
+    change: t.change, changeOn: t.changeOn || null, changeTime: (t.changeOn && t.changeTime) || null, todo: t.todo,
   });
 }
 
@@ -169,7 +173,8 @@ export function reviewRows(r, { dayWords = (d) => d } = {}) {
     const out = list.map((x) => (typeof x === 'string' ? { text: x.trim() } : x)).filter((x) => x.text);
     return out.length ? out : [{ text: 'You skipped this.' }];
   };
-  const change = [t.change.trim(), t.changeOn ? dayWords(t.changeOn) : ''].filter(Boolean);
+  const when = t.changeOn ? [dayWords(t.changeOn), clockText(t.changeTime)].filter(Boolean).join(', ') : '';
+  const change = [t.change.trim(), when].filter(Boolean);
   const lower = lowerQuestion(t.score);
   const higher = higherQuestion(t.score);
   const rows = [

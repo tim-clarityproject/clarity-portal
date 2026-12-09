@@ -137,6 +137,7 @@ function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, on
 
   return (
     <GuidedTool
+      browserBack
       name={MP.TOOL_NAME}
       steps={steps}
       draftKey={draftKey}
