@@ -16,6 +16,7 @@
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54910 APP_URL=http://127.0.0.1:4910 SHOTS=<folder> \
 //     node --import ./tests/scores/register.mjs tests/coach/kinds-152.mjs
 // Browsers are muted (register.mjs).
+import { pickCount } from './quickPick.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -59,6 +60,7 @@ const settle = (page, ms = 700) => page.waitForLoadState('networkidle').catch(()
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 const panel = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 const pick = async (page, label, option) => {
+  if (/^How many/.test(label)) { await pickCount(page, panel(page), label, option); return; }
   if (label === 'Currency') { const edit = panel(page).locator('[data-action="edit-currency"]').first(); if (await edit.count()) { await edit.click(); await page.locator('.ds-listbox [role="option"]').first().waitFor({ state: 'visible', timeout: 1500 }).catch(() => {}); } }
   if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) await panel(page).getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();

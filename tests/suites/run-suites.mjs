@@ -96,6 +96,10 @@ const SUITES = [
   // Cycle 23 (wrong): B198 a bank payment settles its invoice, B199 Plan my day's carried to-do on today, B207 the feedback
   // commit's to-do, B216 Send a reminder now on every sent invoice, B220 the owner's waiting row (155), at 1280 and 390.
   { name: 'c23-wrong', file: 'tests/coach/c23-wrong.mjs', sent: true },
+  // Cycle 24 (setup): one session's one-tap count and no rhythm, B211 the currency's re-pick, B195 Edit engagement, B215
+  // Link the club, B210 a one-off cost in US dollars (159, run a second time and its SQL test), B196 a give is being in
+  // touch, B213 the lowest point, C23-HOURS a held session off a block of hours; at 1280 and 390.
+  { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

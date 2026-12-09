@@ -322,7 +322,7 @@ export default function ClientPage() {
   // Saved for any reason but a typed count, the engagement carries the count as it stands now (never the one it was loaded with).
   const asKept = (e) => engagementToSave(e, allSessions, sessionPeople, sessionsOlder);
   const typeHeld = (total) => done(() => saveRow(userId, 'engagements', withHeldTyped(engagement, total, counted.sessions_recorded)), 'Saved', () => saveRow(userId, 'engagements', asKept(engagement)));
-  const credit = timeCredit(engagement, packs, entries, now);
+  const credit = timeCredit(engagement, packs, entries, now, mySessions);
   const pinned = notes.filter((n) => n.pinned).slice(0, 3);
   const org = organisations.find((o) => o.id === profile.organisation_id) || null;
   const contacts = quickContacts(profile);
@@ -725,6 +725,8 @@ export default function ClientPage() {
                       {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', INVOICING.find((o) => o.value === engagement.invoicing)?.label)}</Detail>}
                       {isOwner && <EngagementInvoicing engagement={engagement} profile={profile} />}
                       <div className="cc-acts">
+                        {/* B195 (cycle 24): the rows open the form, and a visible way in says so (HubSpot's pencil): the panel's own name. */}
+                        <TextLink data-action="edit-engagement" onClick={() => setEngDraft(draftFrom(engagement))}>Edit engagement</TextLink>
                         {offersPack(engagement, packs) && <TextLink onClick={() => setPanel('pack')}>Add session pack</TextLink>}
                         <TextLink onClick={() => done(() => saveRow(userId, 'engagements', asKept({ ...engagement, status: 'ended' })), 'Engagement ended', () => saveRow(userId, 'engagements', asKept(engagement)))}>End this engagement</TextLink>
                       </div>

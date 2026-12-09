@@ -70,6 +70,21 @@ const FIELDS = {
 };
 export const fieldsFor = (kind) => FIELDS[kind] || FIELDS.sessions;
 export const asks = (kind, field) => fieldsFor(kind).includes(field);
+/**
+ * What this draft asks (cycle 24): its kind's questions, less any its own answers make meaningless. A set number of
+ * sessions that is one session has no rhythm, so "How often?" isn't asked (kept as none: the agreement reads "As we
+ * agree", fromEngagement.js).
+ */
+/**
+ * Sessions a month for each month in advance: the one picked, else what how often suggests, never more than a set
+ * number of sessions holds (cycle 24: one session, with no rhythm asked, is one a month, not the rhythm's default 2).
+ */
+export function monthCountOf(d) {
+  if (d?.sessionsAMonth != null) return d.sessionsAMonth;
+  const n = sessionsAMonthFor(asksOf(d, 'every') ? d?.every : null);
+  return d?.kind === 'sessions' && Number(d?.sessions) > 0 ? Math.min(n, Number(d.sessions)) : n;
+}
+export const asksOf = (d, field) => asks(d?.kind, field) && !(field === 'every' && d?.kind === 'sessions' && Number(d?.sessions) === 1);
 /** Whether the form asks the price of a session: Per session always, any other kind once it's invoiced (follow-up 17). */
 export const asksPrice = (d) => asks(d.kind, 'price') || Boolean(d.invoicing);
 /** Whether a kind can be funded by an organisation (pro bono is nobody's to fund). */
@@ -203,7 +218,7 @@ export function lengthPricesOf(d) {
 
 /** The first thing missing or wrong, as { at, line }, or null. Pressed too early, the form says what's missing. */
 export function draftProblem(d, { orgName = '' } = {}) {
-  const need = (f) => asks(d.kind, f);
+  const need = (f) => asksOf(d, f);
   if (need('sessions') && !(Number.isInteger(d.sessions) && d.sessions >= 1 && d.sessions <= 1000)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
   if (need('perMonth') && !(Number.isInteger(d.perMonth) && d.perMonth >= 1 && d.perMonth <= 12)) return { at: 'perMonth', line: 'Choose how many sessions a month to carry on.' };
   if (need('hours') && !(Number(d.hours) > 0 && Number(d.hours) <= 10000)) return { at: 'hours', line: 'Choose how many hours to carry on.' };
@@ -220,7 +235,7 @@ export function draftProblem(d, { orgName = '' } = {}) {
   // package up front its count), so every invoice is drafted from here with nothing typed twice.
   const funded = fundable(d.kind) && d.funder === 'org';
   const inv = invoicingProblem({ invoicing: d.invoicing, kind: d.kind, sessions: d.sessions, price: d.price, funder: payerOfDraft(d), split: funded ? d.split ?? null : null,
-    instalments: d.instalments, depositPercent: d.depositPercent, depositMinor: d.depositMinor ?? null, sessionsAMonth: d.sessionsAMonth ?? sessionsAMonthFor(d.every), hours: d.hours });
+    instalments: d.instalments, depositPercent: d.depositPercent, depositMinor: d.depositMinor ?? null, sessionsAMonth: monthCountOf(d), hours: d.hours });
   if (inv) return inv;
   // Package plus extras (152): switched on, it needs the price of an extra session.
   if (takesExtras(d) && d.extras && !(Number.isInteger(d.extraPrice) && d.extraPrice > 0 && d.extraPrice <= 100000000)) return { at: 'extra-price', line: 'Type the price of an extra session to carry on.' };
@@ -289,7 +304,7 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     place: asks(d.kind, 'place') ? (d.placeKind && d.placeKind !== 'zoom' && !(d.placeKind === 'phone' && d.whoCalls === 'client') ? String(d.place || '').trim().slice(0, 200) || null : null) : (before ? before.place ?? null : null),
     // 130: who calls on a phone engagement; null is the coach (You call them), so a row from before 130 never waits for it.
     who_calls: asks(d.kind, 'place') ? (d.placeKind === 'phone' && d.whoCalls === 'client' ? 'client' : null) : (before ? before.who_calls ?? null : null),
-    every_weeks: keep('every', 'every_weeks', d.every && d.every !== BOOK ? Number(d.every) : null),
+    every_weeks: keep('every', 'every_weeks', asksOf(d, 'every') && d.every && d.every !== BOOK ? Number(d.every) : null),
     starts_on: keep('starts', 'starts_on', d.starts || null),
     ends_on: keep('ends', 'ends_on', d.ends || null),
     // A block of hours (152): the hours bought, kept as the time credit the sessions and logged time draw down.
@@ -322,7 +337,7 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     rest_due_on: way === 'deposit' ? (d.restDue || restDueDefault(d.starts, today)) : null,
     // A retainer's sessions a month (152) are its own; each month in advance at a session's price says how many.
     sessions_a_month: d.kind === 'retainer' ? (Number.isInteger(d.perMonth) ? d.perMonth : null)
-      : way === 'monthly_advance' && priceUnit(d.kind, way) === 'session' ? (d.sessionsAMonth ?? sessionsAMonthFor(d.every)) : null,
+      : way === 'monthly_advance' && priceUnit(d.kind, way) === 'session' ? monthCountOf(d) : null,
     status: before?.status || 'active',
   };
   // 149: a price set for another length. Sent only when one is set, or to clear one set before (held until 149 is there).
@@ -359,6 +374,14 @@ export function keepPriceUnit(d, patch) {
   const was = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
   const now = next.invoicing ? priceUnit(next.kind, next.invoicing) : 'session';
   return was !== now && d.price != null && !('price' in patch) ? { ...patch, price: null } : patch;
+}
+
+/** B215 (cycle 24): the organisation on record with exactly the name typed before organisations were records, or null. */
+export function sameNameOrg(organisations, typed) {
+  const want = String(typed || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!want) return null;
+  const hits = (organisations || []).filter((o) => String(o.name || '').trim().toLowerCase().replace(/\s+/g, ' ') === want);
+  return hits.length === 1 ? hits[0] : null;
 }
 
 /** The organisations that match what's typed, best first (a name starting with it, then containing it). */

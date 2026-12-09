@@ -248,7 +248,10 @@ export function cashFlow(a) {
     const end = r.month === thisMonth ? `End of ${monthName(r.month)} (so far)` : `End of ${monthName(r.month)}`;
     r.readout = `${end}, ${poundsWords(r.cash)}, in ${poundsWords(r.in)}${r.inSecured ? ` (${poundsWords(r.inSecured)} secured)` : ''}, out ${poundsWords(r.out)}`;
   }
-  const low = rows.reduce((best, r) => (r.cash < best.cash ? r : best), rows[0]);
+  // B213 (cycle 24; Float's lowest balance counts today's): today's cash is a point too, so the lowest point is never
+  // above Cash now. Today wins a tie, the nearest point first.
+  const lowRow = rows.reduce((best, r) => (r.cash < best.cash ? r : best), rows[0]);
+  const low = now.cash <= lowRow.cash ? { cash: now.cash, month: thisMonth, today: true } : lowRow;
   const warning = known ? cashWarning({ rows, keepAbove, nothingIn: gaps.nothingIn }) : null;
   return {
     known,
@@ -264,7 +267,7 @@ export function cashFlow(a) {
     taxPot: rows.at(-1).taxPot,
     taxPotNow: soFar.pot,
     rows,
-    lowest: { cash: low.cash, month: low.month, words: monthName(low.month) },
+    lowest: { cash: low.cash, month: low.month, words: low.today ? 'Today' : monthName(low.month), today: Boolean(low.today) },
     // Needs you and Today say the one calm warning (11:05 item 4), only from a forecast that knows enough.
     needsYou: warning ? `${warning.words}.` : null,
     todayShort: warning ? warning.words : null,

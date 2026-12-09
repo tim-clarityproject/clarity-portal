@@ -19,6 +19,7 @@
 //     node --import ./tests/scores/register.mjs tests/coach/f173-invoicing-ways.mjs
 // or through tests/suites/run-suites.mjs (--only f173-invoicing-ways). It writes to the stand-in; start it again from the
 // snapshot to run it twice. Browsers are muted.
+import { pickCount } from './quickPick.mjs';
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -210,7 +211,7 @@ try {
     const dlg = page.getByRole('dialog', { name: /Add engagement/ });
     await dlg.waitFor();
     await dlg.locator('[data-field="kind"]').getByRole('radio', { name: 'A set number of sessions' }).click();
-    await pick(page, dlg.locator('[data-field="sessions"]'), 'How many sessions?', '8 sessions');
+    await pickCount(page, dlg.locator('[data-field="sessions"]'), 'How many sessions?', '8 sessions');
     await dlg.locator('[data-field="every"]').getByRole('radio', { name: 'Weekly' }).click();
     await dlg.locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click();
     await dlg.locator('[data-field="invoicing"]').getByRole('radio', { name: 'A deposit, then the rest' }).click();

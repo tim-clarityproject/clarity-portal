@@ -25,6 +25,7 @@
 //
 // It writes to the snapshot (two clients, three organisations, sessions, an agreement, invoices); start the stand-in
 // again from the snapshot to run it twice. Browsers are muted (register.mjs).
+import { pickCount } from './quickPick.mjs';
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -402,8 +403,7 @@ try {
     await until(async () => (await step(page)) === 'coaching');
     await panel(page).getByRole('radio', { name: 'An organisation' }).click();
     await makeOrg(page, panel(page).getByRole('combobox', { name: 'Funded by' }), Z.club);
-    await panel(page).getByRole('combobox', { name: 'How many sessions?' }).click();
-    await page.getByRole('option', { name: '10 sessions', exact: true }).click();
+    await pickCount(page, panel(page), 'How many sessions?', '10 sessions');
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
     await panel(page).getByRole('radio', { name: '60 min' }).click();
     check('Z B29 funded by the club, it starts on Billed to the organisation', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' }).getAttribute('aria-checked')) === 'true');

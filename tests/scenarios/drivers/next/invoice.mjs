@@ -164,6 +164,19 @@ async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
   }
   if (pattern === 'split_invoices') r.workaround('no-split-invoice', `${f.organisation} and ${f.person.name} each owe half: two invoices typed by hand`);
   if (pattern === 'deposit_then_rest') r.workaround('no-deposit-then-rest', 'the rest is a second invoice to remember');
+  // C23-L1 (cycle 24): an organisation is invoiced in its own currency (its billing profile's, invoiceCurrency.js, as
+  // Stripe opens an invoice in the customer's), which is the scenario's. The stand-in's sponsors are shared by name across
+  // scenarios (Wexcombe Family Trust funds thirteen of Add client's, in six currencies), so another scenario's agreement
+  // had left the profile in its own currency and New invoice rightly opened in that one (invoicing-0048, 9 steps for 8).
+  // Each scenario's organisation is set to say its own currency first, so what's checked is that New invoice carries it.
+  const payingOrg = ['organisation', 'sponsor'].includes(v.payer) || pattern === 'org_billed' ? (v.payer === 'sponsor' && f.sponsor ? f.sponsor : f.organisation) : null;
+  if (payingOrg && state.coach?.id) {
+    const [org] = await rest.get(`organisations?name=eq.${encodeURIComponent(payingOrg)}&select=id`).catch(() => []);
+    if (org) {
+      const [prof] = await rest.get(`org_billing_profiles?organisation_id=eq.${org.id}&coach_id=eq.${state.coach.id}&select=id,currency`).catch(() => []);
+      if (prof && prof.currency !== f.money.currency) { r.note('org-currency-set', `${payingOrg}: ${prof.currency} from another scenario, set to ${f.money.currency}`); await rest.patch(`org_billing_profiles?id=eq.${prof.id}`, { currency: f.money.currency }).catch(() => {}); }
+    }
+  }
   await page.goto(`${app}/coach/finances`);
   // A New invoice left open by an earlier visit comes back with its draft (SlidePanel's draftKey): used as it is.
   const dlg = page.getByRole('dialog', { name: 'New invoice' }).last();

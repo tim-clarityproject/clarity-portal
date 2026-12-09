@@ -3,7 +3,7 @@ import { isOnline } from '../connection.js';
 import { isOffline } from '../friendlyError.js';
 import { isNotThere } from '../coachingRules.js';
 import { apiFetch } from '../readShare.js';
-import { isSignatureImage, nameOk, signError, tidyAgreements } from './agreementRules.js';
+import { isSignatureImage, nameOk, newestUsable, signError, tidyAgreements } from './agreementRules.js';
 
 export * from './agreementRules.js';
 
@@ -62,17 +62,20 @@ export async function loadSigning(userId, versionId) {
 
 const SIG_COLUMNS = 'id,kind,image,typed_name,created_at';
 
-/** The saved signature: the newest drawn one, or null (also before 061, or with no connection). */
-export async function loadSavedSignature(userId) {
+/**
+ * The saved signature: the newest drawn one, or null (also before 061, or with no connection). `typedToo` (the coach's
+ * own Sign and send; cycle 24, DocuSign's Adopt your signature): a signature typed to sign an agreement is adopted too,
+ * so the next agreement signs from its check in one press, as one drawn already did (M28 version 6).
+ */
+export async function loadSavedSignature(userId, { typedToo = false } = {}) {
   if (!userId || missing) return null;
-  const res = await supabase.from('signatures').select(SIG_COLUMNS).eq('user_id', userId).eq('kind', 'drawn')
-    .order('created_at', { ascending: false }).limit(1);
+  const res = await supabase.from('signatures').select(SIG_COLUMNS).eq('user_id', userId).in('kind', typedToo ? ['drawn', 'typed'] : ['drawn'])
+    .order('created_at', { ascending: false }).limit(5);
   if (res.error) {
     if (notThere(res)) return null;
     throw res.error;
   }
-  const row = res.data?.[0];
-  return row && isSignatureImage(row.image) ? row : null;
+  return newestUsable(res.data || [], { typedToo });
 }
 
 /** The person's signatures made at or before `at` (newest first), for a signed PDF's signing record. */

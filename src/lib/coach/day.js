@@ -1259,7 +1259,7 @@ export function attentionRows({ clients = [], engagements = [], packs = [], entr
     if (left && left.total > 0 && left.left <= 2 && left.held > 0) {
       rows.push({ key: `l:${c.id}`, profileId: c.id, name: c.name, line: `${leftWords(engagement, packs)}.`.replace(/^(\d+ sessions? left)\.$/, `${first} has $1.`).replace(/^No sessions left\.$/, `${first} has no sessions left.`), short: leftWords(engagement, packs), action: 'Offer a renewal', to: `/coach/renewals/${c.id}`, later: true });
     }
-    const credit = timeCredit(raw, packs, entries, now);
+    const credit = timeCredit(raw, packs, entries, now, mine);
     if (credit && credit.total > 0 && credit.left <= 180) {
       rows.push({ key: `c:${c.id}`, profileId: c.id, name: c.name, line: `${minutesWords(credit.left)} of time credit ${credit.left === 60 || credit.left === 1 ? 'is' : 'are'} left.`, action: `Open ${possessive(first)} page`, to: `/coach/clients/${c.id}` });
     }

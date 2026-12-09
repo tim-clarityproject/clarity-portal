@@ -170,7 +170,9 @@ export default function Clients() {
   // step that asked nothing new. (Polish 1's rule 10 Quick add stays for to-dos and other lists.)
 
   const { rows, packs, entries, values } = useClientRows();
-  const ctx = useMemo(() => ({ fields, values, packs, entries, tags, organisations, now: new Date() }), [fields, values, packs, entries, tags, organisations]);
+  // C23-HOURS (cycle 24): a block of hours counts its held sessions too, so the lines read the hours as the client's page does.
+  const coachSessions = portal.sessions;
+  const ctx = useMemo(() => ({ fields, values, packs, entries, tags, organisations, sessions: coachSessions || [], now: new Date() }), [fields, values, packs, entries, tags, organisations, coachSessions]);
   // The table needs a laptop's width; a tablet and a phone offer the list and the board.
   const noTable = useNarrowerThan(1100);
   const layout = noTable && list.layout === 'table' ? 'list' : list.layout;
@@ -338,7 +340,7 @@ export default function Clients() {
       <b>{r.profile.name}</b>
       <small>{orgName(r.profile.organisation_id) || (r.admin ? `${possessive(r.coachName)} client` : 'Self-funded')}</small>
       <span>{when(r)}</span>
-      <span>{engagementLine(r.engagement, packs, entries, ctx.now, { toGo: true }) || 'No engagement yet'}</span>
+      <span>{engagementLine(r.engagement, packs, entries, ctx.now, { toGo: true, sessions: ctx.sessions }) || 'No engagement yet'}</span>
     </>
   );
   const menuRow = menu?.startsWith('card:') ? shown.find((r) => r.profile.id === menu.slice(5)) || null : null;
@@ -485,7 +487,7 @@ export default function Clients() {
                   </td>
                   {visible.map((c) => {
                     if (c.key === 'next') return <td key={c.key}>{when(r)}</td>;
-                    if (c.key === 'left') return <td key={c.key}>{engagementLine(r.engagement, packs, entries, ctx.now)}</td>;
+                    if (c.key === 'left') return <td key={c.key}>{engagementLine(r.engagement, packs, entries, ctx.now, { sessions: ctx.sessions })}</td>;
                     if (c.key === 'last') return <td key={c.key}>{r.profile.last_contact_on ? dayWords(r.profile.last_contact_on, todayKey) : ''}</td>;
                     if (r.admin) return <td key={c.key} />;
                     const v = fieldValue(c.field, values, r.profile.id);

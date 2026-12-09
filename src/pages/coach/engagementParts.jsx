@@ -4,9 +4,9 @@ import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, Sw
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, HOUR_COUNTS, NOBODY, nobodyPays, payerOfDraft, PER_MONTH, takesExtras, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksOf, monthCountOf, asksPrice, sameNameOrg, draftOf, HOUR_COUNTS, NOBODY, nobodyPays, payerOfDraft, PER_MONTH, takesExtras, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
-import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, orgStartWay, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
+import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, orgStartWay, PRICE_LABELS, priceUnit, restDueDefault, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
 import { CURRENCY, CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
@@ -33,7 +33,6 @@ const MONEY_CURRENCIES = CURRENCY_LIST.map((c) => ({ value: c, label: c }));
 // price here, and a lead's value (cycle 4, B32), named by `label`.
 export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price', currencyShown = true, currencyPick = false }) {
   const [typing, setTyping] = useState(null);
-  const [editCurrency, setEditCurrency] = useState(false);
   const shown = typing ?? (value != null && Number.isFinite(value) ? moneyText(Number(value), currency) : '');
   return (
     <div className="cc-two cc-price" data-field={field}>
@@ -56,22 +55,32 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
       {currencyShown && !currencyPick && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
       {/* M30 (NEXT.md 8 Dec 19:24 §4 h4): on an engagement the currency is a visible pick beside the price, "US$ · Edit",
           so a coach can't miss which currency it is; Edit opens the list itself (one press, then the pick). */}
-      {currencyShown && currencyPick && (
-        <div data-field="currency" data-currency={currency} className="cc-currency-pick">
-          {editCurrency
-            ? <Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} startOpen onChange={(c) => { onCurrency(c); setEditCurrency(false); }} />
-            : (
-              <>
-                <span className="cc-field-label">Currency</span>
-                <p className="cc-currency-line">
-                  <span data-line="currency-shown">{currencySymbol(currency)}</span>
-                  <span aria-hidden="true"> · </span>
-                  <TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink>
-                </p>
-              </>
-            )}
-        </div>
-      )}
+      {currencyShown && currencyPick && <CurrencyEdit currency={currency} onCurrency={onCurrency} />}
+    </div>
+  );
+}
+
+/**
+ * M30's currency beside an amount, "US$ · Edit" (NEXT.md 8 Dec 19:24 §4 h4): Edit opens the list itself (one press,
+ * then the pick), and however the list closes (a pick, the same pick again, Escape) the compact line comes back (B211).
+ * `options`: the currencies offered (every money currency by default).
+ */
+export function CurrencyEdit({ currency, onCurrency, options = MONEY_CURRENCIES }) {
+  const [editCurrency, setEditCurrency] = useState(false);
+  return (
+    <div data-field="currency" data-currency={currency} className="cc-currency-pick">
+      {editCurrency
+        ? <Dropdown label="Currency" options={options} value={currency} startOpen onChange={(c) => { onCurrency(c); setEditCurrency(false); }} onClosed={() => setEditCurrency(false)} />
+        : (
+          <>
+            <span className="cc-field-label">Currency</span>
+            <p className="cc-currency-line">
+              <span data-line="currency-shown">{currencySymbol(currency)}</span>
+              <span aria-hidden="true"> · </span>
+              <TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink>
+            </p>
+          </>
+        )}
     </div>
   );
 }
@@ -123,13 +132,40 @@ function LengthPrices({ draft, set }) {
   );
 }
 
+/**
+ * A count picked in one tap (cycle 24; the usual length's own pattern: the common answers as answer boxes, then Other
+ * opening the whole list, so nothing is typed and the usual pick is one press, not a list opened and chosen).
+ * `quick`: the answers shown; `all`: every answer Other offers; `words(n)`: the list's words for n.
+ */
+export function QuickCount({ label, quick, all, words, value, onChange, field }) {
+  const [other, setOther] = useState(false);
+  const inQuick = value != null && quick.includes(value);
+  const shownOther = other || (value != null && !inQuick);
+  const choice = shownOther ? 'other' : value == null ? null : String(value);
+  return (
+    <>
+      <InlineChoice label={label} options={[...quick.map((n) => ({ value: String(n), label: String(n) })), { value: 'other', label: 'Other' }]} value={choice}
+        onChange={(v) => { if (v === 'other') { setOther(true); return; } setOther(false); onChange(Number(v)); }} />
+      {shownOther && (
+        <div className="cc-field" data-field={`${field}-other`}>
+          <Dropdown label="Another number" placeholder="Choose how many" options={all.concat(value != null && !all.includes(value) ? [value] : []).map((n) => ({ value: String(n), label: words(n) }))}
+            value={value == null || inQuick ? null : String(value)} onChange={(v) => onChange(Number(v))} />
+        </div>
+      )}
+    </>
+  );
+}
+/** The counts most set (cycle 24): sessions, hours. Every other count is one Other away. */
+export const QUICK_SESSIONS = Object.freeze([1, 3, 6, 8, 10, 12]);
+export const QUICK_HOURS = Object.freeze([5, 10, 15, 20, 30]);
+
 export const NO_ORG = { name: '', contact: '', email: '' };
 const COVERED = 'covered';
 const problemLine = (problem, key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
 
 /** The kind of engagement and only its own fields (follow-up 16). `before`: the engagement being edited, or null. */
 export function KindFields({ draft, set, problem, before = null, showKind = true, phone = '' }) {
-  const need = (f) => asks(draft.kind, f);
+  const need = (f) => asksOf(draft, f);
   const lengthChoice = draft.minutes == null ? null : LENGTHS.includes(draft.minutes) ? String(draft.minutes) : 'other';
   const [alsoOpen, setAlsoOpen] = useState(false);
   const at = (k) => problemLine(problem, k);
@@ -139,28 +175,24 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
       {showKind && <div className="cc-field" data-field="kind"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind} onChange={(v) => set(keepPriceUnit(draft, { kind: v }))} /></div>}
       {need('sessions') && (
         <div className="cc-field" data-field="sessions">
-          <Dropdown
-            label="How many sessions?"
-            placeholder="Choose how many"
-            options={SESSION_COUNTS.concat(draft.sessions > 50 ? [draft.sessions] : []).map((n) => ({ value: String(n), label: countWords(n, 'session') }))}
-            value={draft.sessions == null ? null : String(draft.sessions)}
-            onChange={(v) => set({ sessions: Number(v) })}
-          />
+          <QuickCount label="How many sessions?" field="sessions" quick={QUICK_SESSIONS} all={[...SESSION_COUNTS]} words={(n) => countWords(n, 'session')}
+            value={draft.sessions == null ? null : Number(draft.sessions)} onChange={(n) => set({ sessions: n })} />
           {at('sessions')}
         </div>
       )}
       {/* 152: a retainer's sessions a month, and a block of hours' hours, each picked. */}
       {need('perMonth') && (
         <div className="cc-field" data-field="perMonth">
-          <Dropdown label="How many sessions a month?" placeholder="Choose how many" options={PER_MONTH.concat(draft.perMonth && !PER_MONTH.includes(draft.perMonth) ? [draft.perMonth] : []).map((n) => ({ value: String(n), label: n === 1 ? '1 session a month' : `${n} sessions a month` }))}
+          {/* Cycle 24: six answers, so answer boxes (one tap), an older saved count kept as one more. */}
+          <InlineChoice label="How many sessions a month?" options={PER_MONTH.concat(draft.perMonth && !PER_MONTH.includes(draft.perMonth) ? [draft.perMonth] : []).map((n) => ({ value: String(n), label: String(n) }))}
             value={draft.perMonth == null ? null : String(draft.perMonth)} onChange={(v) => set({ perMonth: Number(v) })} />
           {at('perMonth')}
         </div>
       )}
       {need('hours') && (
         <div className="cc-field" data-field="hours">
-          <Dropdown label="How many hours?" placeholder="Choose how many" options={HOUR_COUNTS.concat(draft.hours && !HOUR_COUNTS.includes(draft.hours) ? [draft.hours] : []).map((n) => ({ value: String(n), label: n === 1 ? '1 hour' : `${n} hours` }))}
-            value={draft.hours == null ? null : String(draft.hours)} onChange={(v) => set({ hours: Number(v) })} />
+          <QuickCount label="How many hours?" field="hours" quick={QUICK_HOURS} all={[...HOUR_COUNTS]} words={(n) => (n === 1 ? '1 hour' : `${n} hours`)}
+            value={draft.hours == null ? null : Number(draft.hours)} onChange={(n) => set({ hours: n })} />
           <p className="cc-note">Each session held, and any time you log, comes off the hours.</p>
           {at('hours')}
         </div>
@@ -243,6 +275,7 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
   // keeps the name asked (funded_by) until the owner adds it (orgAsks.js; 126 links it then).
   const owner = isOwner ? null : ownerFirst(coaches) || 'the owner';
   const asked = !isOwner && !draft.orgId && Boolean(draft.fundedText);
+  const sameNamed = !draft.orgId && draft.fundedText ? sameNameOrg(orgs, draft.fundedText) : null;
   const pickOrg = (p) => {
     if (p.id) { set({ orgId: p.id, agreementId: null, fundedText: null }); setNewOrg(NO_ORG); return; }
     if (p.ask) { set({ orgId: null, agreementId: null, fundedText: p.ask }); setNewOrg(NO_ORG); return; }
@@ -267,7 +300,10 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
         <>
           <div className="cc-field" data-field="organisation">
             <OrganisationPick label="Funded by" organisations={orgs} value={draft.orgId} newName={draft.orgId ? '' : asked ? draft.fundedText : newOrg.name} canAdd={isOwner} askOwner={owner} asked={asked} onPick={pickOrg} />
-            {isOwner && !draft.orgId && !newOrg.name && draft.fundedText && <p className="cc-note">{`Typed before: “${draft.fundedText}”. Pick the organisation to link it.`}</p>}
+            {isOwner && !draft.orgId && !newOrg.name && draft.fundedText && (sameNamed
+              // B215 (cycle 24; NEXT.md 9 Dec 07:22): an organisation of that very name is on record, so it's one tap.
+              ? <p className="cc-currency-line" data-line="link-funder"><span>{`Typed before: “${draft.fundedText}”.`}</span> <TextLink data-action="link-funder" onClick={() => pickOrg({ id: sameNamed.id })}>{`Link ${sameNamed.name}`}</TextLink></p>
+              : <p className="cc-note">{`Typed before: “${draft.fundedText}”. Pick the organisation to link it.`}</p>)}
           </div>
           {draft.orgId && isOwner && !orgs.find((o) => o.id === draft.orgId)?.billing_email && (
             // The organisation's billing email, where its record has none yet: the invoices for this coaching go there.
@@ -335,7 +371,8 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
       {/* 114: what each way asks, every answer picked (how many instalments, the deposit and the rest's day, sessions a month). */}
       {draft.invoicing === 'instalments' && (
         <div className="cc-field" data-field="instalments">
-          <Dropdown label="How many instalments?" placeholder="Choose how many" options={INSTALMENT_COUNTS.map((n) => ({ value: String(n), label: `${n} instalments` }))}
+          {/* Cycle 24: five answers, so answer boxes (one tap). */}
+          <InlineChoice label="How many instalments?" options={INSTALMENT_COUNTS.map((n) => ({ value: String(n), label: String(n) }))}
             value={draft.instalments ? String(draft.instalments) : null} onChange={(v) => set({ instalments: Number(v) })} />
           {problemLine(problem, 'instalments')}
         </div>
@@ -361,7 +398,7 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
       {draft.invoicing === 'monthly_advance' && unit === 'session' && (
         <div className="cc-field" data-field="month-count">
           <Dropdown label="Sessions a month" options={MONTH_COUNTS.map((n) => ({ value: String(n), label: n === 1 ? '1 session' : `${n} sessions` }))}
-            value={String(draft.sessionsAMonth ?? sessionsAMonthFor(draft.every))} onChange={(v) => set({ sessionsAMonth: Number(v) })} />
+            value={String(monthCountOf(draft))} onChange={(v) => set({ sessionsAMonth: Number(v) })} />
           {problemLine(problem, 'month-count')}
         </div>
       )}

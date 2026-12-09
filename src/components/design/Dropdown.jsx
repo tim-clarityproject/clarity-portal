@@ -50,6 +50,7 @@ export default function Dropdown({
   className = '',
   search = null,
   startOpen = false,
+  onClosed = null,
 }) {
   const isPhone = useIsPhone();
   const baseId = useId();
@@ -79,6 +80,15 @@ export default function Dropdown({
   };
 
   const close = () => setOpen(false);
+  // B211 (cycle 24): whoever showed the list by a press hears when it closes, however it closed (a pick, the same pick
+  // again, Escape, a press outside), so a compact "US$ · Edit" comes back and the control never changes its shape.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) { wasOpen.current = true; return; }
+    if (wasOpen.current) { wasOpen.current = false; onClosed?.(); }
+  // onClosed is the caller's; only the list's opening and closing matter here.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // A drop-down shown by a press (M30's currency "Edit") opens its list at once, so the press and the pick are one
   // step, as a plain drop-down's are (NEXT.md 8 Dec 19:24 §4 h4; Add client's steps against the best tool).

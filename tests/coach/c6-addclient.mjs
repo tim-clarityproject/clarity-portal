@@ -20,6 +20,7 @@
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54600 APP_URL=http://127.0.0.1:4600 SHOTS=<folder> \
 //     node --import ./tests/scores/register.mjs tests/coach/c6-addclient.mjs
 // Or: tests/suites/run-suites.mjs --only c6-addclient. It writes to the snapshot; start the stand-in again to rerun.
+import { pickCount } from './quickPick.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -92,6 +93,7 @@ async function toCoaching(page) {
 }
 const radio = (page, name) => panel(page).getByRole('radio', { name, exact: true });
 async function pickOption(page, label, option) {
+  if (/^How many/.test(label)) { await pickCount(page, panel(page), label, option); return; }
   await panel(page).getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
@@ -104,7 +106,9 @@ async function pickerPart(width) {
     await openSetUp(page, `Ines Carvalho ${tag}${width}`, `ines.${tag}.${width}@example.com`);
     await toCoaching(page);
     await radio(page, 'A set number of sessions').click();
-    const box = panel(page).getByRole('combobox', { name: 'How many sessions?' });
+    // Cycle 24: the usual counts are answer boxes; the whole list (the see-through check's) is under Other.
+    await panel(page).getByRole('radiogroup', { name: 'How many sessions?' }).getByRole('radio', { name: 'Other', exact: true }).click();
+    const box = panel(page).getByRole('combobox', { name: 'Another number' });
     await box.scrollIntoViewIfNeeded();
     await box.click();
     if (width >= 600) {
@@ -138,8 +142,8 @@ async function pickerPart(width) {
       check(`picker ${width}: the sheet fits on screen and scrolls inside itself`, m.top >= 0 && m.bottom <= m.h + 1 && m.scrolls, JSON.stringify(m));
     }
     await shot(page, `picker-${width}-sessions-open`);
-    await page.getByRole('option', { name: '10 sessions', exact: true }).click();
-    check(`picker ${width}: picking from it works`, /10 sessions/.test(await box.innerText()));
+    await page.getByRole('option', { name: '11 sessions', exact: true }).click();
+    check(`picker ${width}: picking from it works`, /11 sessions/.test(await box.innerText()));
     note(`picker ${width} (Alex): Add client › coaching › A set number › How many sessions? opened: solid, above, scrolls; picked 10`);
   } finally { await ctx.close(); }
 }

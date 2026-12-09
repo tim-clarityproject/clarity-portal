@@ -32,12 +32,12 @@ export function saveWords(answer, error) {
 // flow can be followed; the live site never does. An associate's agreement is signed and waits for the owner's
 // approval instead (065's approval 'waiting'); the owner's Approve and send sends it from the associate.
 
-/** The coach's saved signature (the newest drawn one), or null; undefined while it is being read. */
+/** The coach's saved signature (the newest drawn one, or typed: cycle 24), or null; undefined while it is being read. */
 export function useSavedSignature(userId) {
   const [saved, setSaved] = useState(undefined);
   useEffect(() => {
     let live = true;
-    loadSavedSignature(userId).then((row) => { if (live) setSaved(row || null); }, () => { if (live) setSaved(null); });
+    loadSavedSignature(userId, { typedToo: true }).then((row) => { if (live) setSaved(row || null); }, () => { if (live) setSaved(null); });
     return () => { live = false; };
   }, [userId]);
   return saved;
