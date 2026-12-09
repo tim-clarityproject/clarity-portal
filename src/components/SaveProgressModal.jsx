@@ -25,7 +25,7 @@ export default function SaveProgressModal({ formData, currentPage, isOpen, onClo
     <Popup
       open={isOpen}
       onClose={onClose}
-      title={saved ? 'Progress Saved!' : 'Save Your Progress?'}
+      title={saved ? 'Progress saved' : 'Save Your Progress?'}
       footer={saved ? null : (
         <>
           <Button variant="primary" onClick={handleSave}>Save & Exit</Button>

@@ -57,6 +57,7 @@ import {
   RISK_QUESTION,
   SLEEP_MAX_HOURS,
   SLEEP_QUALITY_OPTIONS,
+  WAY_FULL_LINE,
   WAY_MAX,
   WAY_SUGGESTIONS,
   answersFromRow,
@@ -911,6 +912,8 @@ function PlanFlow({ userId, date, today, loaded }) {
         return (
           <div>
             <TextBox ariaLabel="How you want to be today" lines="one" maxLength={WAY_MAX} value={answers.way} onChange={(way) => change({ way })} />
+            {/* B168: the box stops at WAY_MAX, so say so once it's reached, never a silent cut (as the Journal's limit line). */}
+            {(answers.way || '').length >= WAY_MAX && <p className="day-quiet-line" role="status">{WAY_FULL_LINE}</p>}
             {/* Behind a quiet link, never shown by default (Stage E, decision 10; question rule 9). */}
             <RecentLink count={view.recent.length}>
               {pick(view.recent, 'Ways of being you’ve used recently')}

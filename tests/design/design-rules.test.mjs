@@ -662,6 +662,9 @@ test('progress (P15): a progress line empty at step 1 fails; a short filled star
   assert.ok(rules(r).includes('progress'), r.problems.join('; '));
   r = await check(line(11));
   assert.ok(!rules(r).includes('progress'), r.problems.join('; '));
+  // C7-T14: a long tool's first share (a third of 1 in 27, about 1.2%) passes; there's no 8% floor.
+  r = await check(line(1.2));
+  assert.ok(!rules(r).includes('progress'), r.problems.join('; '));
 });
 
 test('bare-zero (F8): "0 minutes" as a headline figure fails; a sentence instead passes', async () => {

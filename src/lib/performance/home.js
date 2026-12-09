@@ -110,7 +110,7 @@ export function isComingBack(lastBefore, today) {
 
 /**
  * The plan's four steps for someone new (M2 planSteps): My Mission,
- * Outcome Objectives, Strategies and Performance Sprint 1, each done,
+ * Outcome Objectives, Strategies and Your first Performance Sprint (C7-L1: never a numbered sprint), each done,
  * next (the first not done) or not yet.
  */
 export function planSteps({ mission = false, objectives = 0, strategies = 0, sprint = false }) {
@@ -118,7 +118,7 @@ export function planSteps({ mission = false, objectives = 0, strategies = 0, spr
     { key: 'mission', name: 'My Mission', done: Boolean(mission) },
     { key: 'objectives', name: 'Outcome Objectives', done: objectives > 0 },
     { key: 'strategies', name: 'Strategies', done: strategies > 0 },
-    { key: 'sprint', name: 'Performance Sprint 1', done: Boolean(sprint) },
+    { key: 'sprint', name: 'Your first Performance Sprint', done: Boolean(sprint) },
   ];
   const next = steps.findIndex((s) => !s.done);
   return steps.map((s, i) => ({ ...s, state: s.done ? 'done' : i === next ? 'next' : 'later' }));

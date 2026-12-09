@@ -7,18 +7,28 @@
 // shows only where Next would be blocked or isn't there.
 
 /**
- * The progress line's width (0 to 100). Step 1 shows a short filled start (at least 8%, the example's first step; a
- * third of a step's share when the steps are few), the last step is full, and a draw never shows less than the one
+ * The progress line's width (0 to 100). Step 1 shows a short filled start (a third of one step's share; the 8% floor
+ * went in cycle 8, C7-T14), the last step is full, and a draw never shows less than the one
  * before on the same step or a later one, even when the steps ahead grew (answers that add questions): only Back
  * shows an earlier step's own share. `prev` is { step, width } from the last draw, or null.
  */
 export function progressWidth({ step, steps, last = false, prev = null }) {
   const n = Math.max(1, steps);
-  const start = Math.max(8, 100 / n / 3);
+  // A third of one step's share, with no 8% floor (C7-T14, NEXT.md 8 Dec 17:22 §3.9): every screen moves the line on.
+  const start = 100 / n / 3;
   // From the start's share to full, in even steps.
   const raw = last || (n > 1 && step >= n) ? 100 : n > 1 ? start + ((Math.max(1, step) - 1) / (n - 1)) * (100 - start) : start;
   if (prev && step >= prev.step && raw < prev.width) return prev.width;
   return Math.min(100, raw);
+}
+
+/**
+ * A tool with uneven parts (GuidedTool's progress 'percent': the First check-in, the Monthly review): the step's own
+ * percent, from a third of one step's share, full on the last step. No 8% floor (C7-T14), so each screen moves it on.
+ */
+export function percentWidth({ percent, steps, last = false }) {
+  if (last) return 100;
+  return Math.min(100, Math.max(100 / Math.max(1, steps) / 3, Number(percent) || 0));
 }
 
 /** The words a screen reader hears for the progress line: how far along, never a step count. */

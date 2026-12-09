@@ -50,8 +50,11 @@ test('every answer is one the scoring library and 029 take, and the questions fo
     }
   }
   assert.equal(QUESTIONS.length, 22);
-  // Past-month questions say "on average" (Tim, 22 Oct); sitting and travel aren't past-month averages.
-  for (const q of QUESTIONS.filter((x) => x.question.startsWith('In the past month'))) assert.match(q.question, /^In the past month, on average, /);
+  // "In the past month" is said once, on each section's first screen, never in a question (C7-T13, NEXT.md 8 Dec 17:22
+  // §3.6); a quantity keeps "On average" (Tim, 22 Oct), and the questions fit a phone in at most two short lines.
+  for (const q of QUESTIONS) assert.doesNotMatch(q.question, /past month/i, q.code);
+  for (const code of ['H1', 'H4', 'H5']) assert.match(QUESTIONS.find((q) => q.code === code).question, /^On average, /);
+  for (const q of QUESTIONS) assert.ok(q.question.length <= 100, `${q.code} is ${q.question.length} characters`);
   assert.equal(QUESTIONS.find((q) => q.code === 'H6').question, 'On a typical workday, how many hours do you spend sitting?');
   // Sleep quality uses the portal's five words, Fair stored as 'ok' (part 4, 3 Nov).
   assert.deepEqual(QUESTIONS.find((q) => q.code === 'H2').options.map((o) => o.label), ['Very poor', 'Poor', 'Fair', 'Good', 'Very good']);
@@ -61,7 +64,7 @@ test('every answer is one the scoring library and 029 take, and the questions fo
   assert.equal(QUESTIONS.find((q) => q.code === 'H5').nudges[0], 'Count weights, resistance bands or bodyweight training.');
   // Software: the task first, then the statement (writing rule 51).
   const s1 = QUESTIONS.find((q) => q.code === 'S1');
-  assert.equal(s1.question, 'In the past month, on average, how often was this true?');
+  assert.equal(s1.question, 'How often was this true?');
   assert.equal(s1.statement, 'When things went wrong, I bounced back quickly.');
 });
 
@@ -153,7 +156,7 @@ test('Home: the First check-in card for a new coaching client, then the monthly 
   const first = checkinPrompt({ hasCoach: true, coachName: 'Tim', checkins: [draft], today: TODAY });
   assert.equal(first.question, 'Ready to finish your first check-in?');
   assert.deepEqual(first.lines, ['You’re about halfway through.', 'It helps Tim get the most from your first session.']);
-  assert.equal(first.time, '~3 minutes');
+  assert.equal(first.time, '~7 minutes');
   assert.equal(first.action.label, 'Finish my first check-in');
   const card = homeSuggestion({ today: TODAY, hour: 9, person: 'new', hasCoach: true, firstCheckin: first });
   assert.equal(card.question, 'Ready to finish your first check-in?');
@@ -167,10 +170,10 @@ test('Home: the First check-in card for a new coaching client, then the monthly 
   assert.equal(checkinPrompt({ hasCoach: true, coachName: 'Tim', checkins: [], today: TODAY }).action.label, 'Start my first check-in');
 
   const monthly = checkinPrompt({ hasCoach: false, coachName: null, checkins: [{ month: '2026-09-01', kind: 'monthly', status: 'finished' }], today: TODAY });
-  assert.deepEqual([monthly.question, monthly.action.label, monthly.time], ['Your monthly review is ready.', 'Start my monthly review', '~3 minutes']);
+  assert.deepEqual([monthly.question, monthly.action.label, monthly.time], ['Your monthly review is ready.', 'Start my monthly review', '~7 minutes']);
   const lines = quietLines({ person: 'new', hasCoach: false, mission: null, joinedDaysAgo: 20, checkin: monthly });
   assert.deepEqual(lines.map((q) => q.key), ['mission']); // the check-in waits for the card
-  assert.equal(monthly.time, '~3 minutes');
+  assert.equal(monthly.time, '~7 minutes');
   // Gone once done.
   assert.equal(checkinPrompt({ hasCoach: false, checkins: [{ month: '2026-10-01', kind: 'monthly', status: 'finished' }], today: TODAY }), null);
   assert.equal(quietLines({ person: 'sprint', hasCoach: false, checkin: null }).length, 0);
@@ -198,7 +201,8 @@ test('the goals, the toasts and the words around them', () => {
   assert.ok(g[0].example.ceo && g[0].example.coach && g[0].example.leader);
   assert.deepEqual(cleanGoals({ G1: 'Lead well', G3: ['A', '', 'C', 'D'], G9: 'x', G2: '  ' }), { G1: 'Lead well', G3: ['A', '', 'C'] });
   assert.equal(finishToastWords({ kind: 'first', coachName: 'Tim', sharing: true }), 'Saved. Tim will see this before your first session.');
-  assert.equal(finishToastWords({ kind: 'monthly', coachName: 'Tim', sharing: true }), 'Saved. Your coach can see it before your next session.');
+  // C7-T5 (NEXT.md 8 Dec 17:22 §3.3): the Monthly review names the coach as the First check-in does.
+  assert.equal(finishToastWords({ kind: 'monthly', coachName: 'Tim', sharing: true }), 'Saved. Tim will see this before your next session.');
   assert.equal(finishToastWords({ kind: 'monthly', coachName: 'Tim', sharing: false }), 'Saved. Your next monthly review is in a month.');
   assert.equal(whoSeesLines({ coachName: 'Tim', sharing: true })[2], 'You can switch off Tim’s view any time in My Account.');
   assert.deepEqual(whoSeesLines({ coachName: null }), ['Only you see your answers.', 'Your organisation never sees them.']);
@@ -288,7 +292,7 @@ test('a definition is behind the ⓘ beside its term, each with its own fixed he
   const c = await import('../../src/lib/performance/checkin.js');
   const { HELP_KEYS } = await import('../../src/lib/hiddenHelp.js');
   const h9 = c.QUESTIONS.find((q) => q.code === 'H9');
-  assert.deepEqual(c.termParts(h9), { before: 'In the past month, on average, how often did you have a ', term: 'heavy drinking session', after: '?' });
+  assert.deepEqual(c.termParts(h9), { before: 'How often did you have a ', term: 'heavy drinking session', after: '?' });
   assert.deepEqual(c.termExplain(h9), { title: 'What counts as a heavy drinking session', lines: ['Count 6 or more units for women, or 8 or more for men.', '8 units is about 4 pints of lower-strength beer.'] });
   assert.deepEqual([...c.TERM_CODES], ['H1', 'H4', 'H5', 'H8', 'H9', 'H14']);
   for (const code of c.TERM_CODES) {

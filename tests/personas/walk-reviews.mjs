@@ -32,8 +32,9 @@ const TOOL = argv[argv.indexOf('--tool') + 1];
 if (!['debrief', 'checkin', 'monthly', 'guest', 'hc'].includes(TOOL)) { console.log('--tool debrief|checkin|monthly|guest|hc'); process.exit(2); }
 const A = parseArgs(argv, {
   api: 'http://127.0.0.1:54790', app: 'http://127.0.0.1:4790',
-  out: join(HERE, 'runs', 'reviews-c7', TOOL),
-  shots: join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle7-shots/h9', TOOL),
+  // Cycle 8 (tools): the records the time labels' medians are made from (tool-medians.mjs) and their shots.
+  out: join(HERE, 'runs', 'reviews-c8', TOOL),
+  shots: join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle8-shots/tools', TOOL),
 });
 mkdirSync(A.out, { recursive: true }); mkdirSync(A.shots, { recursive: true });
 const { API, APP } = A;
@@ -88,7 +89,7 @@ function wordsFor(p, a, f, k = 0) {
   const pick = (x) => (Array.isArray(x) ? x[k % x.length] : x);
   const tests = [
     [/why not a/i, a.whyNotLower], [/went well/i, a.wentWell], [/in the way of progress before/i, a.before],
-    [/got in the way|get in the way/i, a.gotInWay], [/change next week/i, a.change], [/first on Monday/i, a.first],
+    [/got in the way|get in the way/i, a.gotInWay], [/change (next|this) week/i, a.change], [/first on Monday|will you do first\?/i, a.first],
     [/really useful/i, a.coachUseful], [/year on/i, a.yearOn], [/prompting/i, a.prompting], [/3 things|three things/i, a.three],
     [/challenged/i, a.challenged], [/do first, and when|first, and when/i, a.monthFirst],
     [/^goal\b|what do you want|success look like|want to happen/i, TOOL === 'guest' && GUEST_TOOL[p.id.slice(0, 3)] !== 'grow' ? a.feedback[0] : a.unstuck[0]],
@@ -231,8 +232,15 @@ async function walk(p, w, run) {
           await dd.click(); rec.taps += 1; rec.pickers += 1; await page.waitForTimeout(250); await page.getByRole('option').first().click().catch(() => {}); rec.taps += 1; await page.waitForTimeout(250);
         }
       }
+      // A commit's day (C7-T10, C7-T3), picked as answers: the time-poor and low do it today, everyone else tomorrow.
+      const dayGroup = col.getByRole('radiogroup', { name: 'Which day?' });
+      if (await dayGroup.count() && !(await dayGroup.locator('[aria-checked=true]').count())) {
+        const want = p.timePoor || p.low ? 'Today' : 'Tomorrow';
+        const d = dayGroup.getByRole('radio', { name: want }).first();
+        if (await d.count()) { await d.click(); rec.taps += 1; rec.pickers += 1; rec.did.push(`picked ${want}`); await page.waitForTimeout(300); }
+      }
       // One answer from a list: chosen by how the person's month went (more anxious, more pain when low).
-      const choices = col.locator('[role=radio]:visible, button.ds-answer:visible');
+      const choices = col.locator('[role=radio]:visible:not(.commit-days [role=radio]), button.ds-answer:visible:not(.commit-days .ds-answer)');
       const nc = await choices.count();
       if (nc && !(await col.locator('[aria-checked=true], [aria-pressed=true].ds-answer').count()) && !/Out of 10/i.test(f.question)) {
         const worse = /anxious|tense|pain|injury|heavy drinking/i.test(f.question);

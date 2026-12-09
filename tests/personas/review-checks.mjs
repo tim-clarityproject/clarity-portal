@@ -9,20 +9,27 @@
 //          questions) wraps inside its column: it never runs past the screen's edge on a phone.
 //   C7-T2  while the week's debrief is open, Home always offers it: as the one suggestion ("Start my debrief") or in
 //          What needs you ("Your weekly debrief", open until its day), at any hour, as the person in Dubuque saw it.
-//   C7-T10 the Monthly review's "What will you do first, and when?" is answered with a day picked, not typed: the to-do
-//          it makes keeps that day.
+//   C7-T10 the Monthly review's "What will you do first, and when?" is answered with a day picked, not typed (Today,
+//          Tomorrow, Next Monday or Another day): once a step is written its day is required, the to-do keeps it, and
+//          skipping the whole question makes no to-do (cycle 8, NEXT.md 8 Dec 17:22 §2 and 19:24).
+//   Cycle 8 (tools; NEXT.md 8 Dec 17:22 §3): C7-T5 the coach named on the Monthly review's first screen and toast; C7-T8
+//          one next-step ask (suggestions behind See an example, the summary shows the commitment with its day); C7-T13
+//          "These questions are about the past month." once; C7-T14 the progress line moves from the first screen;
+//          C7-T3 a late debrief asks "What will you do first?" with the days from today to Sunday under "This week";
+//          C7-T15 "Tap a day to fill it in."; C7-T16 no "!" in the debrief's heading.
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { loadPeople, standIn } from './lib/standin.mjs';
 import { seedPlan } from './lib/seedPlan.mjs';
+import { ANON_KEY } from '../scale/local-keys.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || process.env.API_URL || 'http://127.0.0.1:54790';
 const APP = process.env.APP_URL || 'http://127.0.0.1:4790';
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(API) || !/^http:\/\/(127\.0\.0\.1|localhost)/.test(APP)) { console.log('The local stand-in only.'); process.exit(2); }
 const SIZES = (process.env.SIZES || '390,1280').split(',').map(Number);
-const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/cycle7-shots/h9/checks');
+const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/cycle8-shots/tools/checks');
 mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0; let fail = 0;
@@ -125,9 +132,62 @@ try {
       }
     }
 
-    // ------------------------------------------------------------------ C7-T10
+    // ------------------------------------------------------------------ C7-T10, T5, T8, T13, T14 (the Monthly review)
     {
       const { ctx: c3, page: pg, email } = await grace(w, `t10-${w}`, { firstDone: true });
+      await pg.goto(`${APP}/monthly-review`, { waitUntil: 'networkidle' });
+      await pg.waitForTimeout(1200);
+      const first = (await pg.locator('.ds-guide-col').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
+      check(`C7-T5 ${w}: the Monthly review's first screen names the coach`, /Alex reads this before your next session\./.test(first), first.slice(0, 300));
+      await pg.getByRole('button', { name: 'Start my monthly review' }).click();
+      let reached = false; let leadIn = null; const widths = [];
+      for (let i = 0; i < 40; i += 1) {
+        await pg.waitForTimeout(450);
+        const qq = await questionOf(pg);
+        widths.push(Number(await pg.locator('[role=progressbar]').first().getAttribute('aria-valuenow').catch(() => 'NaN')));
+        if (/past month/i.test(qq)) check(`C7-T13 ${w}: no question repeats "the past month"`, false, qq);
+        if (leadIn == null) leadIn = /These questions are about the past month\./.test(await pg.locator('.ds-guide-col').last().innerText().catch(() => ''));
+        if (/What will you do first, and when/.test(qq)) { reached = true; break; }
+        // The first answer of each one-tap question (a hard month: something to work on, so the summary had a next step).
+        const radio = pg.locator('.ds-guide-col [role=radio]:visible');
+        if (i > 0 && await radio.count() && !(await pg.locator('.ds-guide-col [role=radio][aria-checked=true]').count())) { await radio.first().click().catch(() => {}); await pg.waitForTimeout(400); continue; }
+        const skip = pg.locator('button:visible', { hasText: /^Skip this step$/ });
+        const next = pg.locator('.ds-guide-next:visible').first();
+        if (await skip.count()) await skip.first().click().catch(() => {}); else if (await next.count()) await next.click().catch(() => {}); else break;
+      }
+      check(`C7-T13 ${w}: the section's first question says "These questions are about the past month." once`, leadIn === true);
+      check(`C7-T14 ${w}: the progress line moves on from the first screen to the third`, widths.length >= 3 && widths[0] > 0 && widths[1] > widths[0] && widths[2] > widths[1], widths.slice(0, 4).join(', '));
+      check(`C7-T10 ${w}: the commit question is reached`, reached);
+      const days = pg.getByRole('radiogroup', { name: 'Which day?' });
+      check(`C7-T10 ${w}: "…and when?" offers Today, Tomorrow and another day to pick`, await days.count() > 0
+        && await days.getByRole('radio', { name: 'Today' }).count() > 0 && await days.getByRole('radio', { name: 'Tomorrow' }).count() > 0
+        && await pg.getByRole('button', { name: 'Another day' }).count() > 0);
+      const examples = pg.getByRole('button', { name: 'See an example' });
+      check(`C7-T8 ${w}: the area's suggestions sit behind See an example on the commit question`, await examples.count() > 0);
+      if (reached && await days.count()) {
+        await pg.locator('.ds-guide-col textarea:visible').first().fill('Book my two days off for January');
+        await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(700);
+        const still = /What will you do first, and when/.test(await questionOf(pg));
+        const words = (await pg.locator('.ds-guide-col').last().innerText()).replace(/\s+/g, ' ');
+        check(`C7-T10 ${w}: a step written without a day can't move on, and says why`, still && /Choose a day to carry on\./.test(words), words.slice(0, 300));
+        await days.getByRole('radio', { name: 'Tomorrow' }).click(); await pg.waitForTimeout(300);
+        await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(1200);
+        const summary = (await pg.locator('.ds-guide-col').last().innerText()).replace(/\s+/g, ' ');
+        await pg.screenshot({ path: join(SHOTS, `t10-summary-${w}.png`), fullPage: true });
+        check(`C7-T8 ${w}: the summary shows the commitment with its day, and no second ask`, /Your next step/i.test(summary) && /Book my two days off for January/.test(summary) && /It’s in your to-dos for /.test(summary) && !/One next step/i.test(summary), summary.slice(0, 500));
+        const fin = pg.locator('button:visible', { hasText: /^Finish my monthly review$/ });
+        let toast = '';
+        if (await fin.count()) { await fin.click(); await pg.waitForTimeout(400); toast = (await pg.locator('.ds-toast').allInnerTexts().catch(() => [])).join(' '); await pg.waitForTimeout(1100); }
+        check(`C7-T5 ${w}: the Monthly review's toast names the coach`, /Saved\. Alex will see this before your next session\./.test(toast), toast);
+        const rows = await s.sql(`select text, planned_on::text as on, created_on::text as made from public.todos where user_id = md5(${q(email)})::uuid and text = 'Book my two days off for January'`);
+        const tomorrow = rows[0] ? new Date(Date.parse(`${rows[0].made}T12:00:00Z`) + 86400000).toISOString().slice(0, 10) : null;
+        check(`C7-T10 ${w}: the to-do keeps the day picked (Tomorrow)`, rows.length === 1 && rows[0].on === tomorrow, JSON.stringify(rows));
+      }
+      await c3.close();
+    }
+    // C7-T10: skipping the whole question still works and makes no to-do.
+    {
+      const { ctx: c5, page: pg, email } = await grace(w, `t10s-${w}`, { firstDone: true });
       await pg.goto(`${APP}/monthly-review`, { waitUntil: 'networkidle' });
       await pg.waitForTimeout(1200);
       await pg.getByRole('button', { name: 'Start my monthly review' }).click();
@@ -139,23 +199,135 @@ try {
         const next = pg.locator('.ds-guide-next:visible').first();
         if (await skip.count()) await skip.first().click().catch(() => {}); else if (await next.count()) await next.click().catch(() => {}); else break;
       }
-      check(`C7-T10 ${w}: the commit question is reached`, reached);
-      const picker = pg.getByRole('button', { name: 'Pick a date' });
-      check(`C7-T10 ${w}: "…and when?" offers a day to pick`, await picker.count() > 0);
-      if (reached && await picker.count()) {
-        await pg.locator('.ds-guide-col textarea:visible').first().fill('Book my two days off for January');
-        await picker.click(); await pg.waitForTimeout(300);
-        const day = pg.locator('[role=dialog] button:visible:not([disabled])', { hasText: /^(1\d|2\d)$/ }).first();
-        const dayNum = Number((await day.innerText()).trim());
-        await day.click(); await pg.waitForTimeout(300);
-        await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(1200);
-        await pg.screenshot({ path: join(SHOTS, `t10-after-commit-${w}.png`) });
-        const fin = pg.locator('button:visible', { hasText: /^Finish my monthly review$/ });
-        if (await fin.count()) { await fin.click(); await pg.waitForTimeout(1500); }
-        const rows = await s.sql(`select text, planned_on::text as on from public.todos where user_id = md5(${q(email)})::uuid and text = 'Book my two days off for January'`);
-        check(`C7-T10 ${w}: the to-do keeps the day picked`, rows.length === 1 && Number(String(rows[0].on || '').slice(8, 10)) === dayNum, JSON.stringify(rows));
+      const skip = pg.locator('button:visible', { hasText: /^Skip this step$/ });
+      check(`C7-T10 ${w}: an empty commit offers Skip this step`, reached && await skip.count() > 0);
+      if (await skip.count()) { await skip.first().click(); await pg.waitForTimeout(1000); }
+      const fin = pg.locator('button:visible', { hasText: /^Finish my monthly review$/ });
+      if (await fin.count()) { await fin.click(); await pg.waitForTimeout(1500); }
+      const rows = await s.sql(`select count(*)::int as n from public.todos where user_id = md5(${q(email)})::uuid and source = 'other_tool' and created_on >= current_date - 1`);
+      check(`C7-T10 ${w}: skipped, the review finishes and makes no to-do`, await fin.count() === 0 && rows[0].n === 0, JSON.stringify(rows));
+      await c5.close();
+    }
+
+    // ------------------------------------------------------------------ C7-T3, T15, T16 (a late debrief)
+    // seedPlan's Sprint 1 started last week's Monday: from Monday to Wednesday week 1's debrief is still open and the
+    // new week has started (late); Friday to Sunday it's week 2's own debrief (Draft 11's Monday question).
+    {
+      const { ctx: c6, page: pg, email } = await grace(w, `t3-${w}`);
+      await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'networkidle' });
+      await pg.waitForTimeout(1500);
+      const dow = await pg.evaluate(() => new Date().getDay());
+      const late = dow >= 1 && dow <= 3;
+      let reached = false; let fillLine = null; let heading = ''; let sawWeek = false;
+      for (let i = 0; i < 30; i += 1) {
+        await pg.waitForTimeout(450);
+        const qq = await questionOf(pg);
+        const col = (await pg.locator('.ds-guide-col').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
+        if (/numbers/i.test(qq) || /Tap a day to fill it in\./.test(col)) fillLine = fillLine || /Tap a day to fill it in\./.test(col);
+        if (late && /This week’s to-dos|Next week’s to-dos/i.test(col)) { sawWeek = true; check(`C7-T3 ${w}: a late debrief's week heading reads "This week"`, /This week’s to-dos/i.test(col) && !/Next week’s to-dos/i.test(col), col.slice(0, 200)); }
+        if (/What will you do first/.test(qq)) { reached = true; break; }
+        if (/Out of 10/.test(qq)) { await pg.getByRole('radio', { name: '7' }).first().click().catch(() => {}); continue; }
+        const skip = pg.locator('button:visible', { hasText: /^Skip this step$/ });
+        const next = pg.locator('.ds-guide-next:visible').first();
+        if (await skip.count()) await skip.first().click().catch(() => {}); else if (await next.count()) await next.click().catch(() => {}); else break;
       }
-      await c3.close();
+      check(`C7-T15 ${w}: an empty day shows "Tap a day to fill it in."`, fillLine === true);
+      if (late) check(`C7-T3 ${w}: the week's to-dos step was reached`, sawWeek);
+      const qq = await questionOf(pg);
+      if (late) {
+        check(`C7-T3 ${w}: a late debrief asks "What will you do first?"`, qq === 'What will you do first?', qq);
+        const days = pg.getByRole('radiogroup', { name: 'Which day?' });
+        const labels = await days.getByRole('radio').allInnerTexts().catch(() => []);
+        check(`C7-T3 ${w}: its days run from Today to Sunday`, labels[0] === 'Today' && /^Sun /.test(labels[labels.length - 1] || '') && !labels.some((l) => /Mon /.test(l)), labels.join(' / '));
+        await pg.locator('.ds-guide-col textarea:visible').first().fill('Call the ward manager about rotas');
+        await days.getByRole('radio', { name: 'Today' }).click(); await pg.waitForTimeout(300);
+        await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(1200);
+        const rows = await s.sql(`select planned_on::text as on, created_on::text as made from public.todos where user_id = md5(${q(email)})::uuid and text = 'Call the ward manager about rotas'`);
+        check(`C7-T3 ${w}: the to-do keeps the day picked`, rows.length === 1 && rows[0].on === rows[0].made, JSON.stringify(rows));
+      } else {
+        check(`C7-T3 ${w}: Friday to Sunday keep "What will you do first on Monday?"`, !reached || /on Monday\?$/.test(qq), qq);
+      }
+      heading = await questionOf(pg);
+      check(`C7-T16 ${w}: the summary's heading has no "!"`, !/!/.test(heading), heading);
+      // B171: a finished debrief reopened offers Save my edit, never Finish my debrief again.
+      const finish = pg.locator('button:visible', { hasText: /^Finish my debrief$/ });
+      if (await finish.count()) {
+        await finish.click(); await pg.waitForTimeout(1500);
+        await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1500);
+        const foot = (await pg.locator('.ds-guide-foot').allInnerTexts().catch(() => [])).join(' ');
+        check(`B171 ${w}: a finished debrief reopened says Save my edit, not Finish my debrief`, /Save my edit/.test(foot) && !/Finish my debrief/.test(foot), foot);
+      }
+      await pg.screenshot({ path: join(SHOTS, `t3-debrief-${w}.png`), fullPage: true });
+      await c6.close();
+    }
+
+    // ------------------------------------------------------------------ B168 (the Daily plan's way of being)
+    {
+      const { ctx: c9, page: pg } = await grace(w, `b168-${w}`);
+      await pg.goto(`${APP}/daily-plan`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1200);
+      let reached = false;
+      for (let i = 0; i < 16; i += 1) {
+        const tq = await pg.locator('.ds-tool-q, .ds-guide-question').first().innerText().catch(() => '');
+        if (/How do you want to be today/.test(tq)) { reached = true; break; }
+        const radio = pg.locator('.ds-tool [role=radio]:visible, .ds-guide-col [role=radio]:visible');
+        if (await radio.count() && !(await pg.locator('.ds-tool [role=radio][aria-checked=true], .ds-guide-col [role=radio][aria-checked=true]').count())) { await radio.first().click().catch(() => {}); await pg.waitForTimeout(500); continue; }
+        const skip = pg.locator('button:visible', { hasText: /^Skip this step$/ });
+        const next = pg.locator('.ds-guide-next:visible, .ds-tool-next:visible').first();
+        if (await skip.count()) await skip.first().click().catch(() => {}); else if (await next.count()) await next.click().catch(() => {}); else break;
+        await pg.waitForTimeout(500);
+      }
+      check(`B168 ${w}: the Daily plan's "How do you want to be today?" is reached`, reached);
+      if (reached) {
+        const box = pg.locator('.ds-tool input:visible, .ds-tool textarea:visible, .ds-guide-col input:visible, .ds-guide-col textarea:visible').first();
+        await box.fill('Calm and present with every patient and nurse, even before the operating list starts');
+        await pg.waitForTimeout(300);
+        const col = (await pg.locator('.ds-tool, .ds-guide-col').last().innerText()).replace(/\s+/g, ' ');
+        check(`B168 ${w}: a full box says so, never a silent cut`, /That’s as much as this box holds, so a few words is enough\./.test(col), col.slice(0, 300));
+        await pg.screenshot({ path: join(SHOTS, `b168-way-${w}.png`) });
+      }
+      await c9.close();
+    }
+
+    // ------------------------------------------------------------------ 17:22 §3.12 (the Health Check link)
+    // The link's first screen gives its time and says it can be picked up again; reopening the same link on another
+    // device, with the same email and code, carries on where they stopped (answers save as they're typed).
+    {
+      const coach = await (await fetch(`${API}/__session?email=local-coach-owner@example.com&aal=aal2`)).json();
+      const email = `persona-hc-resume-${w}-${Date.now().toString(36)}@example.com`;
+      const r = await fetch(`${API}/rest/v1/rpc/coach_hc_create`, { method: 'POST', headers: { apikey: ANON_KEY, Authorization: `Bearer ${coach.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_label: 'Wren Halloway', p_email: email }) });
+      const link = await r.json();
+      check(`3.12 ${w}: a Health Check link is made`, r.ok && link.link_path, link.message);
+      const openLink = async (ctx) => {
+        const pg = await ctx.newPage(); pg.setDefaultTimeout(10000);
+        await pg.goto(`${APP}${link.link_path}`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(900);
+        const welcome = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');
+        const begin = pg.getByRole('button', { name: 'Begin the Health Check' });
+        if (await begin.count()) { await begin.click(); await pg.waitForTimeout(600); }
+        const boxes = pg.locator('input:visible');
+        await boxes.nth(0).fill(email); await boxes.nth(1).fill(link.access_code);
+        await pg.locator('button.ds-btn--primary:visible').first().click(); await pg.waitForTimeout(1800);
+        return { pg, welcome };
+      };
+      const size = { viewport: { width: w, height: w < 600 ? 844 : 900 }, reducedMotion: 'reduce', locale: 'en-GB' };
+      const c7 = await browser.newContext(size);
+      const { pg, welcome } = await openLink(c7);
+      check(`3.12 ${w}: the link's first screen says "~15 minutes" and "You can stop and come back to this link."`, /~15 minutes/.test(welcome) && /You can stop and come back to this link\./.test(welcome), welcome.slice(0, 400));
+      // The objective, then on to the next question; then stop (the tab closes).
+      let q1 = await questionOf(pg);
+      for (let i = 0; i < 4 && !/trying to achieve/i.test(q1); i += 1) { await pg.locator('.ds-guide-next:visible').first().click().catch(() => {}); await pg.waitForTimeout(700); q1 = await questionOf(pg); }
+      await pg.locator('.ds-guide-col textarea:visible').first().fill('Win the regional league with a fitter squad');
+      await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(900);
+      const q2 = await questionOf(pg);
+      await pg.waitForTimeout(2500);
+      await c7.close();
+      // Another device, the same link.
+      const c8 = await browser.newContext(size);
+      const { pg: pg2 } = await openLink(c8);
+      const back = await questionOf(pg2);
+      await pg2.screenshot({ path: join(SHOTS, `hc-resume-${w}.png`) });
+      const kept = await pg2.evaluate(() => document.body.innerText).then((t) => /Win the regional league/.test(t)).catch(() => false);
+      check(`3.12 ${w}: reopening the link carries on where they stopped (at "${q2.slice(0, 40)}")`, back === q2 || kept, `${back} | ${q2}`);
+      await c8.close();
     }
   }
 } finally {

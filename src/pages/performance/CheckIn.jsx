@@ -102,7 +102,8 @@ import { PORTAL_NAME } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
-import { COMMIT_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { PLAN_FIRST_QUESTION, commitDayOptions, commitDayProblem, commitTodo, dayAfter, shortDay } from '../../lib/performance/commitQuestions';
+import { LEAD_IN_CODES, PAST_LEAD_IN, coachReadsLine } from '../../lib/performance/checkin';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import { firstTodoPlace } from '../../lib/performance/sprintStart';
@@ -485,7 +486,8 @@ function CheckinFlow({ userId, today, month, loaded }) {
       key: 'start',
       name: 'Start',
       question: 'What would make coaching really useful for you?',
-      nudges: ['Let’s start with 5 questions about that.', 'Then your first Hardware and Software review.'],
+      // The coach by name first (C7-T5, NEXT.md 8 Dec 17:22 §3.3), only with a coach who sees the answers.
+      nudges: [coachReadsLine({ coachName: coach, sharing }), 'Let’s start with 5 questions about that.', 'Then your first Hardware and Software review.'].filter(Boolean),
       nudgeInfo: { label: 'What are Hardware and Software?', explain: HARDWARE_SOFTWARE_EXPLAIN, helpKey: 'checkin-hardware-software' },
       nextLabel: 'Start with my goals',
       render: () => <WhoSeesFold coach={coach} sharing={sharing} />,
@@ -494,7 +496,9 @@ function CheckinFlow({ userId, today, month, loaded }) {
       key: 'start',
       name: 'Start',
       question: 'Ready to look back on your month?',
-      nudges: ['Answer for the past month, on average.'],
+      // "The past month" is said on each section's first question now (C7-T13), so this screen names the coach
+      // instead (C7-T5).
+      ...(coachReadsLine({ coachName: coach, sharing }) ? { nudges: [coachReadsLine({ coachName: coach, sharing })] } : {}),
       nextLabel: 'Start my monthly review',
       // No Skip here: skipping the opening screen would only open the first question.
       required: true,
@@ -540,6 +544,8 @@ function CheckinFlow({ userId, today, month, loaded }) {
     // Nothing under a question (question rule 9). A definition sits behind an ⓘ beside its
     // term (5e rule 3; Stage E, decision 10): "See an example" holds examples only.
     question: questionWithTerm(q),
+    // "In the past month" once, on each section's first screen (C7-T13, NEXT.md 8 Dec 17:22 §3.6).
+    ...(LEAD_IN_CODES.includes(q.code) ? { nudges: [PAST_LEAD_IN] } : {}),
     ...(first ? { skipLabel: 'Skip this step', skipMoves: true } : {}),
     // One answer moves on by itself, with no Next (Tim, 5 Nov, 10:23); the drinks keep Next.
     oneTap: !q.drinks,
@@ -585,6 +591,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
         ensureCheckin={ensureCheckin}
         month={month}
         eye={null}
+        commitment={!first && planStrategies.length ? { todo: answers._firstTodo || null, day: answers._firstOn || null } : null}
       />
     ),
   };
@@ -599,7 +606,8 @@ function CheckinFlow({ userId, today, month, loaded }) {
   const commitFirst = async () => {
     const t = commitTodo(latest.current.answers._first, latest.current.answers._firstStrategy, planStrategies);
     const sv = sprint.data ? sprintPageView(sprint.data, { today }) : null;
-    if (!t || committing.current || !sv) return;
+    // Words need their day (C7-T10, NEXT.md 8 Dec 17:22 §2): without one nothing is made (Skip this step).
+    if (!t || committing.current || !sv || commitDayProblem({ text: t.text, day: latest.current.answers._firstOn })) return;
     const inAnswers = latest.current.answers._firstTodo;
     const had = (inAnswers && commitLive(inAnswers) ? inAnswers : null) || madeCommit();
     if (had && had.text === t.text && had.strategyId === t.strategyId) return;
@@ -646,13 +654,21 @@ function CheckinFlow({ userId, today, month, loaded }) {
       committing.current = false;
     }
   };
+  // The one next-step ask (C7-T8, 17:22 §3.4): the summary's suggestions for the area to work on sit behind "See an
+  // example" here, and the summary shows the commitment with its day, never a second ask.
+  const workOnExamples = results.workOn ? optionsToOffer(results.workOn.key, {}, today).map((o) => o.text) : [];
   const commitStep = !first && planStrategies.length ? [{
     key: 'first',
     name: 'First step',
     question: PLAN_FIRST_QUESTION,
-    required: !finishedBefore,
+    // Once a step is written it needs its day: Today, Tomorrow, Next Monday or another day (C7-T10, NEXT.md 8 Dec
+    // 17:22 §2, as Build your plan's first step). Skipping the whole question still works, and makes no to-do: Skip
+    // this step shows while Next is blocked.
+    skipLabel: 'Skip this step',
+    skipMoves: true,
+    ...(workOnExamples.length ? { example: workOnExamples } : {}),
     eye,
-    check: () => (finishedBefore || (answers._first || '').trim() ? null : COMMIT_NEEDED),
+    check: () => (finishedBefore ? null : commitDayProblem({ text: answers._first, day: answers._firstOn })),
     onNext: () => { commitFirst(); },
     render: () => (
       <CommitTodo
@@ -664,6 +680,8 @@ function CheckinFlow({ userId, today, month, loaded }) {
         onStrategy={(v) => patchAnswers((a) => ({ ...a, _firstStrategy: v }))}
         date={answers._firstOn || ''}
         onDate={(v) => patchAnswers((a) => ({ ...a, _firstOn: v }))}
+        days={commitDayOptions(today)}
+        anotherDay
         time={answers._firstTime || ''}
         onTime={(v) => patchAnswers((a) => ({ ...a, _firstTime: v }))}
       />
@@ -858,7 +876,7 @@ function ChangeNote({ change }) {
  * The results (M12 kresults and mresults), shared by the tool's last
  * screen and the saved check-in's page.
  */
-function Results({ userId, today, kind, coach, results, points, goals, note, sprint, checkinId, ensureCheckin, month, eye }) {
+function Results({ userId, today, kind, coach, results, points, goals, note, sprint, checkinId, ensureCheckin, month, eye, commitment = null }) {
   const first = kind === 'first';
   const r = results;
   return (
@@ -884,7 +902,14 @@ function Results({ userId, today, kind, coach, results, points, goals, note, spr
       )}
 
       {/* Three words at most in capitals (5e rule 29b): M12 drew "One thing to work on". */}
-      {r.workOn && (
+      {/* With a commit question the step was asked there (C7-T8): the summary shows it with its day, no second ask. */}
+      {commitment && commitment.todo && (
+        <Section title="Your next step" as="h3" className="ck-sec">
+          <p className="ck-one-added">{commitment.todo.text}</p>
+          {commitment.day && <p className="ck-one-line">{`It’s in your to-dos for ${commitment.day === today ? 'today' : commitment.day === dayAfter(today, 1) ? 'tomorrow' : shortDay(commitment.day)}.`}</p>}
+        </Section>
+      )}
+      {!commitment && r.workOn && (
         <Section title="One next step" as="h3" className="ck-sec">
           <WorkOn userId={userId} today={today} kind={kind} coach={coach} workOn={r.workOn} sprint={sprint} checkinId={checkinId} ensureCheckin={ensureCheckin} month={month} />
         </Section>

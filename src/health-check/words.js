@@ -289,3 +289,8 @@ export const endedLine = (name) => {
   const first = String(name || '').replace(/\s+/g, ' ').trim().split(' ')[0] || '';
   return `Ask ${first || 'the person who sent it'} for a new one.`;
 };
+
+/** The link's first screen, beside Begin: its walked median rounded up (C7-T4, NEXT.md 8 Dec 17:22 §3.12). */
+export const HC_TIME = '~15 minutes';
+/** Under Begin (17:22 §3.12): answers save as they're typed and the same link picks up where they stopped. */
+export const HC_STOP_LINE = 'You can stop and come back to this link.';

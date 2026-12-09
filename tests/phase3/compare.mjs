@@ -241,9 +241,9 @@ function measure({ side, frame, CORAL, MINT, BANNED, guided, scope }) {
   // Approved wording: help panels' "For example: …" (writing rule 23), the
   // tough-week opening word for word (rule 20), M6's link "Not sure?
   // Answer 3 questions" (a label, kept as drawn), the celebration word for
-  // word (writing rule 19: "Great week, Sam! You smashed your standard."),
+  // word (writing rule 19, calm since C7-T16: "Great week, Sam. You beat your standard."),
   // and the stepper's empty value, drawn as M5 draws it (a placeholder, not words).
-  const approved = [/^For example: /, /^Not your strongest (week|sprint)\. What still went well\?$/, /^Not sure\? Answer 3 questions$/, /^Great (week|sprint)(, [^!]+)?! You (smashed your standard|averaged \d+%)\.$/, /^–$/];
+  const approved = [/^For example: /, /^Not your strongest (week|sprint)\. What still went well\?$/, /^Not sure\? Answer 3 questions$/, /^Great (week|sprint)(, [^.]+)?\. You (beat your standard|averaged \d+%)\.$/, /^–$/];
   for (const l of lines) {
     if (approved.some((re) => re.test(l))) continue;
     const plain = l.replace(/\bDr\. /g, 'Dr ').replace(/\be\.g\. /gi, 'eg ').replace(/\d\.\d/g, '0');
@@ -440,7 +440,7 @@ const ALLOWED = [
   { screen: /debrief/, side: 'mock', re: /^(share with tim|only you can see this debrief\.|tim will see this week's scores, your objective figures and your three answers\.)$/, why: 'the test client has no coach, so there is no share row (step 3: no coach, no row)' },
   { screen: /debrief/, side: 'mock', re: /^in a row, including this one$/, why: 'a full sentence (writing rule 48, 26 Oct rule 9): “You’ve debriefed 3 weeks in a row, including this one.” (step 3)' },
   { screen: /debrief/, side: 'app', re: /^(you've debriefed # weeks in a row, including this one\.|this week starts your streak\.)$/, why: 'a full sentence (writing rule 48, 26 Oct rule 9) for M1’s “In a row, including this one” (step 3)' },
-  { screen: /debrief/, side: 'both', re: /^(here's your week, sam\.|great week, sam! you smashed your standard\.|what went well is saved with your week\.)$/, why: 'data: the seeded week 3 is at the standard, so the celebration shows (writing rule 19); the mock-up’s week is below it' },
+  { screen: /debrief/, side: 'both', re: /^(here's your week, sam\.|great week, sam\. you beat your standard\.|what went well is saved with your week\.)$/, why: 'data: the seeded week 3 is at the standard, so the celebration shows (writing rule 19); the mock-up’s week is below it' },
   { screen: /debrief/, side: 'mock', re: /^fill in any day you missed, or leave it empty\.$/, why: 'writing rule 5 bans “missed”: “Fill in any day you didn’t log, or leave it empty.” (step 3)' },
   { screen: /debrief/, side: 'app', re: /^fill in any day you didn't log, or leave it empty\.$/, why: 'writing rule 5 bans “missed”: “Fill in any day you didn’t log, or leave it empty.” (step 3)' },
   { screen: /debrief/, side: 'mock', re: /^(not yet, by # <month> #|done)$/, why: 'milestones say “reached” (decisions 26 Oct, 11:43): “Not reached yet, due by …” (step 3)' },

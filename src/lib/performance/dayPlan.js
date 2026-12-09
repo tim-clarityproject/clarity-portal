@@ -18,6 +18,8 @@ import { sleepQualityWord } from './words';
 
 export const MAX_DAY_STRATEGIES = 2;  // one recommended, two at most
 export const WAY_MAX = 60;            // M5's box (the table allows 120)
+/** Under the box once it's full (B168, sweep slice 2): a few words is the answer, and the box says it's full. */
+export const WAY_FULL_LINE = 'That’s as much as this box holds, so a few words is enough.';
 export const DAY_TEXT_MAX = 300;      // grateful_for, biggest_risk, risk_response
 export const SLEEP_MAX_HOURS = 14;    // M5's stepper stops here
 

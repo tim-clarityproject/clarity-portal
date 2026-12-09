@@ -16,10 +16,10 @@ import {
 } from '../../src/lib/performance/index.js';
 
 test('the opening: great at or above the standard (on the shown figure), calm below', () => {
-  assert.deepEqual(reviewOpening(86, 85, 'Sam'), { great: true, question: 'Great sprint, Sam! You averaged 86%.' });
+  assert.deepEqual(reviewOpening(86, 85, 'Sam'), { great: true, question: 'Great sprint, Sam. You averaged 86%.' });
   assert.equal(reviewOpening(84.5, 85, 'Sam').great, true); // shown as 85%
   assert.equal(reviewOpening(84.4, 85, 'Sam').question, 'Not your strongest sprint. What still went well?');
-  assert.equal(reviewOpening(90, 85, null).question, 'Great sprint! You averaged 90%.');
+  assert.equal(reviewOpening(90, 85, null).question, 'Great sprint. You averaged 90%.');
   assert.equal(reviewOpening(null, 85, 'Sam').question, 'Let’s look back on this sprint.');
 });
 

@@ -7,7 +7,7 @@ import { linkFromPartner, requestAlignmentEmail } from '../lib/alignmentEmail';
 import { formatDocDate, getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
 import { emptyDraft, draftFromData, dataFromDraft } from '../pages/alignment/alignmentFlow';
 import { at, clampStep, firstGap, stepFromJson, stepToJson } from './flow';
-import { HEALTH_DATA_NOTICE, READING, endedLine } from './words';
+import { HC_STOP_LINE, HC_TIME, HEALTH_DATA_NOTICE, READING, endedLine } from './words';
 import { Button } from '../components/design/Button';
 import ButtonNote from '../components/design/ButtonNote';
 import { Card } from '../components/design/Blocks';
@@ -695,10 +695,13 @@ function Page() {
           {/* One job: watch the Quick guide. Begin stays quiet until it has been watched. */}
           <GuideCard onWatched={() => setWatched(true)} onOpenPanel={() => setPanel('guide')} />
           <div className="hc-out-begin">
-            <ButtonNote beside note="~15 minutes">
+            <ButtonNote beside note={HC_TIME}>
               <Button variant={watched ? 'primary' : 'outline'} onClick={() => { setRet(false); showPhase('signin'); }}>Begin the Health Check</Button>
             </ButtonNote>
           </div>
+          {/* Answers save as they're typed, and the same link with the same email and code picks up where they stopped
+              (the sign-in's "Welcome back"), so the first screen says so (NEXT.md 8 Dec 17:22 §3.12; walked in cycle 8). */}
+          {token && <p className="hc-out-stop">{HC_STOP_LINE}</p>}
         </OutsideFrame>
         {guide}
       </div>

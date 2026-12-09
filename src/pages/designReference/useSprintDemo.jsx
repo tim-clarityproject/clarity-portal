@@ -185,7 +185,7 @@ function sprintSteps(a, set, role, openCalendar) {
       key: 'bounce',
       name: 'Bouncing back',
       label: 'Software · Bouncing back',
-      question: 'In the past month, on average, how often was this true?',
+      question: 'How often was this true?',
       render: () => (
         <div>
           <StatementPanel>When things went wrong, I bounced back quickly.</StatementPanel>

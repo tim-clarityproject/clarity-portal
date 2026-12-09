@@ -1,0 +1,388 @@
+{
+  "person": "p12-sceptic-ops-director",
+  "name": "Brian Holcroft",
+  "tool": "debrief",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true,
+    "skipper": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Out of 10, how did week 1 go?",
+      "questionLines": 1,
+      "progress": 3,
+      "body": "1 2 3 4 5 6 7 8 9 10",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "skipped it"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-01.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Here’s week 1 in numbers.",
+      "questionLines": 1,
+      "progress": 11,
+      "body": "Mon 30 Nov to Sun 6 Dec Tap a day to fill it in. Daily production meeting at 8 Production meeting held Yes or no each day, aim for 5 days a week Mo Tu We Th Fr Sa Su 0 of 5 days 0% UNPLANNED WINS No unplanned wins this week yet.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Production meeting held, Monday 30 Nov: not logged",
+        "Production meeting held, Tuesday 1 Dec: not logged",
+        "Production meeting held, Wednesday 2 Dec: not logged",
+        "Production meeting held, Thursday 3 Dec: not logged",
+        "Production meeting held, Friday 4 Dec: not logged",
+        "Production meeting held, Saturday 5 Dec: not logged",
+        "Production meeting held, Sunday 6 Dec: not logged",
+        "Add an unplanned win"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 68,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose the first two",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-02.png",
+      "humanSeconds": 25
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "This past week, how much did you feel tense, restless, nervous or anxious?",
+      "questionLines": 3,
+      "progress": 22,
+      "body": "Not at all A little Moderately Quite a lot Very much",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not at all",
+        "A little",
+        "Moderately",
+        "Quite a lot",
+        "Very much"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "skipped it"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-03.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "Where are your Outcome Objectives now?",
+      "questionLines": 2,
+      "progress": 33,
+      "body": "On-time delivery % Last week 84 CNC line running Not reached yet, due by 10 Apr 2027 Mark as done",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Mark as done"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-04.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What went well this week?",
+      "questionLines": 1,
+      "progress": 44,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 15,
+      "taps": 2,
+      "typed": 29,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-05.png",
+      "humanSeconds": 25
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What got in the way?",
+      "questionLines": 1,
+      "progress": 56,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-06.png",
+      "humanSeconds": 24
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What will you change this week?",
+      "questionLines": 1,
+      "progress": 67,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 15,
+      "taps": 2,
+      "typed": 36,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-07.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 8,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What’s planned for this week?",
+      "questionLines": 1,
+      "progress": 78,
+      "body": "Mon 7 Dec to Sun 13 Dec THIS WEEK’S TO-DOS Halden spindle date Daily production meeting at 8 Production meeting format Get the supplier to commit dates Habits carry on with the same targets. You can change them in the sprint.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a to-do"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 56,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-08.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 9,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What will you do first?",
+      "questionLines": 1,
+      "progress": 89,
+      "body": "Which day? Today Tomorrow Thu 10 Dec Fri 11 Dec Sat 12 Dec Sun 13 Dec Which Strategy does it serve? Daily production meeting at 8",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today",
+        "Tomorrow",
+        "Thu 10 Dec",
+        "Fri 11 Dec",
+        "Sat 12 Dec",
+        "Sun 13 Dec",
+        "Daily production meeting at 8"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 40,
+      "taps": 3,
+      "typed": 27,
+      "pickers": 1,
+      "did": [
+        "typed 1 box",
+        "picked Tomorrow",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-09.png",
+      "humanSeconds": 37
+    },
+    {
+      "n": 10,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "Here’s your week, Brian.",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Week 1 Performance score 40% Your usual range appears after 6 weeks. Debrief streak 1week This week starts your streak. Share with Alex Only you can see this debrief. PATTERNS IN YOUR NUMBERS Patterns in your numbers appear once there’s enough data, usually after 8 to 12 weeks. Weeks with fewer than 4 days logged are left out, so logging most days helps. Download my PDF",
+      "foot": [
+        "Finish my debrief"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "How your Performance score is worked out",
+        "Download my PDF"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 95,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my debrief\""
+      ],
+      "flags": [],
+      "namesCoach": true,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-10.png",
+      "humanSeconds": 30
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Get parts out the door on time without burning my lads out. Plan WEEK 2 OF 8 PERFORMANCE SPRINT This sprint runs from Mon 30 Nov to Sun 24 Jan 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score 40% Week 1. Length 8 weeks Performance standard 85% Take a recovery week LOG TODAY Today This week Tue 8 Dec Production meeting held 0 of 5 days this week No Yes TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Halden spindle date Daily production meeting at 8 Production meeting format Get the supplier to commit dates Check the overnight output. Wed 9 Dec Daily production meeting at 8 LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Week 1 debriefed at 40%.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-99-end.png"
+  },
+  "home": {
+    "text": "My Mission Get parts out the door on time without burning my lads out. TUESDAY 8 DECEMBER GOOD EVENING, BRIAN Start my wind down Not tonight Search everything LOG TODAY View your week Production meeting held 0 of 5 days this week No Yes Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU , 2 View all Your first check-in ~6 minutes Your weekly debrief Open until Wed 9 Dec UPCOMING My coaching Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p12-sceptic-ops-director-debrief-390-r2-00-home.png"
+  },
+  "wayIn": "not on Home: typed the address",
+  "errors": [],
+  "totals": {
+    "screens": 10,
+    "taps": 17,
+    "typedChars": 119,
+    "humanSeconds": 230,
+    "progress": [
+      3,
+      11,
+      22,
+      33,
+      44,
+      56,
+      67,
+      78,
+      89,
+      100
+    ],
+    "coachNamedOn": 1,
+    "flags": [
+      "question wraps to 3 lines on a phone"
+    ],
+    "finished": true
+  }
+}

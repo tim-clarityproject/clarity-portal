@@ -61,7 +61,7 @@
 //   title-wrap    a page title on two lines that fits its column on one (F12: room kept for a My Mission box that
 //                 isn't there, or wider than the box)
 //   edge          a page opening not on the frame's left edge: the frame's padding on a laptop, 20px under 1024px (F15)
-//   progress      a tool's progress line with less than 8% filled: step 1 shows a short filled start (P15)
+//   progress      a tool's progress line with nothing filled: step 1 shows a short filled start (P15; no 8% floor, C7-T14)
 //   bare-zero     also a nought with its unit in words ("0 minutes") as a headline figure (F8); a price among prices
 //                 (data-price: the Free plan's "£0" beside the others, M28 s-levels) is not one (Stage D)
 //   coral-fill    any coral background, a mistake's included: a mistake is one coral line of words (Tim, 26 Nov, 15:55)
@@ -903,7 +903,9 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     const track = fill.parentElement;
     if (!seen(track)) continue;
     const tw = track.getBoundingClientRect().width;
-    if (tw > 0 && fill.getBoundingClientRect().width < tw * 0.08 - 0.5) say('progress', `the progress line is ${Math.round(fill.getBoundingClientRect().width)}px of ${Math.round(tw)}px filled (step 1 shows a short filled start)`);
+    // Any short start passes: the 8% floor went in cycle 8 (C7-T14, NEXT.md 8 Dec 17:22 §3.9), so a long tool's line
+    // moves on from the first screen; an empty line on a step still fails.
+    if (tw > 0 && fill.getBoundingClientRect().width < 1) say('progress', `the progress line is ${Math.round(fill.getBoundingClientRect().width)}px of ${Math.round(tw)}px filled (step 1 shows a short filled start)`);
   }
 
   // add: "+ Add" in a card's head is the square (walk item 4, Tim, 27 Nov, option B): 32 by 32, the soft surface grey with

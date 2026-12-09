@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const TOOL = argv[argv.indexOf('--tool') + 1];
-const dir = join(HERE, 'runs', 'reviews-c7', TOOL || '');
+const dir = join(HERE, 'runs', argv.includes('--c7') ? 'reviews-c7' : 'reviews-c8', TOOL || '');
 if (!TOOL || !existsSync(dir)) { console.log('--tool debrief|checkin|monthly|guest|hc (walked first)'); process.exit(2); }
 const logs = readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
 const people = new Set(logs.map((l) => l.person));

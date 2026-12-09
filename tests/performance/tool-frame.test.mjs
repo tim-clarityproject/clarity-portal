@@ -9,14 +9,14 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { progressWidth, progressWords, stepSkip, toolNameForm } from '../../src/components/design/stepFrame.js';
+import { percentWidth, progressWidth, progressWords, stepSkip, toolNameForm } from '../../src/components/design/stepFrame.js';
 import { toolShortName } from '../../src/lib/navigation.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 test('the line starts with a short filled start and is full on the last step, whatever the count', () => {
   for (const steps of [2, 3, 5, 7, 11, 14, 40]) {
-    assert.ok(progressWidth({ step: 1, steps }) >= 8, `step 1 of ${steps}`);
+    assert.ok(progressWidth({ step: 1, steps }) > 0, `step 1 of ${steps}`);
     assert.equal(progressWidth({ step: steps, steps }), 100, `last of ${steps}`);
     assert.equal(progressWidth({ step: 2, steps, last: true }), 100, 'a step marked last is full');
     let prev = null;
@@ -26,7 +26,29 @@ test('the line starts with a short filled start and is full on the last step, wh
       prev = { step, width: w };
     }
   }
-  assert.equal(progressWidth({ step: 1, steps: 1 }), Math.max(8, 100 / 3));
+  assert.equal(progressWidth({ step: 1, steps: 1 }), 100 / 3);
+});
+
+// C7-T14 (NEXT.md 8 Dec 17:22 §3.9): the First check-in's line stayed at 8% for its first three screens (27 steps);
+// with no floor every screen moves it on, from the first.
+test('a long tool’s line moves on every screen from the first (no 8% floor)', () => {
+  for (const steps of [23, 27, 29, 40]) {
+    let prev = -1;
+    for (let i = 0; i < steps; i += 1) {
+      const percent = Math.round((i / (steps - 1)) * 100);
+      const w = percentWidth({ percent, steps, last: i === steps - 1 });
+      assert.ok(w > prev, `screen ${i + 1} of ${steps} moves on (${prev} to ${w})`);
+      assert.ok(w > 0, 'something shows from the first screen');
+      prev = w;
+    }
+    let p2 = null;
+    for (let step = 1; step <= steps; step += 1) {
+      const w = progressWidth({ step, steps, prev: p2 });
+      if (p2) assert.ok(w > p2.width, `even steps: ${step} of ${steps} moves on`);
+      p2 = { step, width: w };
+    }
+    assert.ok(progressWidth({ step: 2, steps }) < 8, 'no floor holds the second screen at 8%');
+  }
 });
 
 test('it only ever moves forward: questions added ahead never pull it back; only Back shows an earlier share', () => {
