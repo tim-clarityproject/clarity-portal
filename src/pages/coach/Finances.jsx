@@ -31,6 +31,7 @@ import {
   CashChart, download, FigRow, FinFigures, FinPart, IncomeChart, InvoicePanels, OutgoingPanel, ReceiptField, settingsOf, useDone, useFinance, useSaveSettings, WhoPicker,
 } from './financeParts';
 import { InvoicesTab, OtherTab, PricingTab } from './FinancesMore';
+import { isProBono } from '../../lib/coach/engagementInvoice';
 import './todos.css';
 import './finances.css';
 
@@ -416,8 +417,8 @@ function Money() {
   // the middle of your packages'). Never income, never counted towards targets.
   const fy = financialYear(todayKey, model.startMonth);
   const engagements = rowsOf(fin.state, 'engagements');
-  const proBonoIds = new Set(engagements.filter((e) => e.kind === 'pro_bono').map((e) => e.id));
-  const proBonoProfiles = new Set(engagements.filter((e) => e.kind === 'pro_bono').map((e) => e.profile_id));
+  const proBonoIds = new Set(engagements.filter((e) => isProBono(e)).map((e) => e.id));
+  const proBonoProfiles = new Set(engagements.filter((e) => isProBono(e)).map((e) => e.profile_id));
   const rates = (packages || []).filter((p) => Number(p.hours) > 0 && Number(p.personal_price_minor ?? p.org_price_minor) > 0).map((p) => Number(p.personal_price_minor ?? p.org_price_minor) / Number(p.hours)).sort((a, b) => a - b);
   const hourly = rates.length ? Math.round(rates[Math.floor(rates.length / 2)]) : 0;
   const pro = proBono({ sessions: (fin.sessions || []).filter((s) => proBonoIds.has(s.engagement_id) || (!s.engagement_id && proBonoProfiles.has(s.profile_id))), hourlyRateMinor: hourly, from: fy.start, to: todayKey });

@@ -78,6 +78,19 @@ async function organisationFor(userId, value, newName, organisations) {
   return { id: row.id, made: row };
 }
 
+/**
+ * B172 (cycle 23): the first mistake line inside `scope` scrolled to the middle of its panel, and the box it's about
+ * focused (its input, a drop-down's button or its first choice). Exported for the engagement panel too.
+ */
+export function bringProblemIntoView(scope = '.ds-panel') {
+  const line = document.querySelector(`${scope} .cc-problem`);
+  if (!line) return;
+  line.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+  const field = line.closest('.cc-field') || line.parentElement;
+  const box = field?.querySelector('input:not([type="hidden"]), [role="combobox"], button[aria-haspopup], [role="radio"][aria-checked="true"], [role="radio"], button');
+  box?.focus?.({ preventScroll: true });
+}
+
 // ---------------------------------------------------------------- Add client
 /**
  * Quick Add's client (Polish 1, rule 10): a name typed under the list's label and Enter, saved as the coach's own client
@@ -158,6 +171,9 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
   const first = firstName(clean(f.name)) || 'them';
   const finish = () => { onClose(); if (saved) onAdded?.(saved.id, saved.coach_id === coach.id); };
   const toStep = (n) => { setProblem(null); setStep(n); };
+  // B172 (cycle 23): Done or Make their agreement pressed too early brings the line saying what's missing into view and
+  // puts the cursor in its box (HubSpot's and the Health Check's onRefused), so the button never seems to do nothing.
+  const showProblem = (x) => { setProblem(x); requestAnimationFrame(() => requestAnimationFrame(() => bringProblemIntoView('.cc-setup'))); };
 
   // Step 1: the client is saved at once, where they are included (Undo removes them).
   const addClient = async () => {
@@ -215,7 +231,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
     const ctx = { userId, coach, organisations: p.organisations, allSessions: p.sessions, sessionPeople: p.sessionPeople, sessionsOlder: p.sessionsOlder, todayKey: p.todayKey };
     if (withEngagement) {
       const made = engagementSave({ draft, newOrg, before: null, profile: saved, ctx });
-      if (made.problem) { setProblem(made.problem); return; }
+      if (made.problem) { showProblem(made.problem); return; }
       busy.current = true;
       // Cycle 8 (14:22 §2, h1): an agreement asked for while Funded by waits for the owner is noted on the client, and
       // opens by itself from their page once the organisation is added (agreementWaits.js); nothing is made out yet.
@@ -254,8 +270,8 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
   };
 
   const k = SETUP_STEPS[step]?.key || 'who';
-  // The engagement needs its agreement unless it is pro bono (nothing to sign for money).
-  const needsAgreement = k === 'coaching' && eng?.kind !== 'pro_bono';
+  // Every engagement has its agreement to sign, pro bono too (152: one with no money in it).
+  const needsAgreement = k === 'coaching';
   // Funded by an organisation the owner hasn't added yet (an associate's ask): the agreement waits for it.
   const waitName = needsAgreement && !isOwner && fundable(eng?.kind) && eng?.funder === 'org' && !eng?.orgId && clean(eng?.fundedText) ? clean(eng.fundedText) : null;
   const waitWords = waitName ? waitButtonWords(ownerFirst(coaches) || 'the owner', waitName) : null;

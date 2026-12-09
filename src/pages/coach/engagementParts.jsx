@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { holdSelection, selectAll } from '../../lib/selectOnFocus';
-import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, TextField, useToast } from '../../components/design';
+import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, SwitchRow, TextField, useToast } from '../../components/design';
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, HOUR_COUNTS, NOBODY, nobodyPays, payerOfDraft, PER_MONTH, takesExtras, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
-import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
+import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, orgStartWay, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
 import { CURRENCY, CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
 import { engagementToSave, theyCallLine, WHO_CALLS } from '../../lib/coach/day';
-import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { countWords } from '../../lib/coach/numbers';
 import { dayOfInstant } from '../../lib/time';
-import { payerCurrency } from '../../lib/agreements/fromEngagement';
+import { payerCurrency, placeCountry } from '../../lib/agreements/fromEngagement';
 import { TextLink, useCoachPortal } from './parts';
 import './engagement.css';
 
@@ -149,21 +149,37 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
           {at('sessions')}
         </div>
       )}
+      {/* 152: a retainer's sessions a month, and a block of hours' hours, each picked. */}
+      {need('perMonth') && (
+        <div className="cc-field" data-field="perMonth">
+          <Dropdown label="How many sessions a month?" placeholder="Choose how many" options={PER_MONTH.concat(draft.perMonth && !PER_MONTH.includes(draft.perMonth) ? [draft.perMonth] : []).map((n) => ({ value: String(n), label: n === 1 ? '1 session a month' : `${n} sessions a month` }))}
+            value={draft.perMonth == null ? null : String(draft.perMonth)} onChange={(v) => set({ perMonth: Number(v) })} />
+          {at('perMonth')}
+        </div>
+      )}
+      {need('hours') && (
+        <div className="cc-field" data-field="hours">
+          <Dropdown label="How many hours?" placeholder="Choose how many" options={HOUR_COUNTS.concat(draft.hours && !HOUR_COUNTS.includes(draft.hours) ? [draft.hours] : []).map((n) => ({ value: String(n), label: n === 1 ? '1 hour' : `${n} hours` }))}
+            value={draft.hours == null ? null : String(draft.hours)} onChange={(v) => set({ hours: Number(v) })} />
+          <p className="cc-note">Each session held, and any time you log, comes off the hours.</p>
+          {at('hours')}
+        </div>
+      )}
       {need('every') && <div className="cc-field" data-field="every"><InlineChoice label="How often?" options={howOften(before?.every_weeks ?? null)} value={draft.every} onChange={(v) => set({ every: v })} />{at('every')}</div>}
       {need('minutes') && (
         <div className="cc-field" data-field="minutes">
           <InlineChoice
-            label="Usual length"
+            label={draft.kind === 'workshop' ? 'How long is it?' : 'Usual length'}
             options={[...LENGTHS.map((m) => ({ value: String(m), label: `${m} min` })), { value: 'other', label: 'Other' }]}
             value={lengthChoice}
             onChange={(v) => set({ minutes: v === 'other' ? (lengthChoice === 'other' ? draft.minutes : 120) : Number(v) })}
           />
           {lengthChoice === 'other' && (
-            <div className="cc-field"><Dropdown label="How long?" options={otherLengths(draft.minutes).map((m) => ({ value: String(m), label: lengthWords(m) }))} value={String(draft.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
+            <div className="cc-field"><Dropdown label="How long?" options={otherLengths(draft.minutes, draft.kind === 'workshop' ? 480 : 240).map((m) => ({ value: String(m), label: lengthWords(m) }))} value={String(draft.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
           )}
           {at('minutes')}
           {/* Item 61: other lengths they may book too (Calendly's several durations); the usual one comes first. */}
-          {draft.minutes != null && !(draft.also || []).length && !alsoOpen && (
+          {draft.minutes != null && draft.kind !== 'workshop' && !(draft.also || []).length && !alsoOpen && (
             <div className="cc-acts" data-field="also-open"><TextLink aria-expanded={false} onClick={() => setAlsoOpen(true)}>They can book other lengths too</TextLink></div>
           )}
           {draft.minutes != null && ((draft.also || []).length > 0 || alsoOpen) && (
@@ -186,7 +202,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
       {need('price') && <div className="cc-field"><PriceField currencyPick value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
       {(need('starts') || need('ends')) && (
         <div className="cc-field cc-two">
-          {need('starts') && <div data-field="starts"><DatePicker label="Starts" value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
+          {need('starts') && <div data-field="starts"><DatePicker label={draft.kind === 'workshop' ? 'When is it?' : 'Starts'} value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
           {need('ends') && <div data-field="ends"><DatePicker label="Ends" value={draft.ends || null} min={draft.starts || '2000-01-01'} onChange={(k) => set({ ends: k })} />{at('ends')}</div>}
         </div>
       )}
@@ -239,12 +255,14 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
       {/* 114 (cycle 5, F17.3): Both, an organisation and the client sharing the cost, each invoiced for its own share. */}
       <InlineChoice
         label={question}
-        options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }, { value: 'both', label: 'Both' }]}
+        options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }, { value: 'both', label: 'Both' }, { value: NOBODY, label: 'Pro bono' }]}
         value={draft.funder === 'org' && draft.split ? 'both' : draft.funder}
         onChange={(v) => set(keepPriceUnit(draft, v === 'both'
           ? { funder: 'org', split: draft.split || 50, ...(draft.invoicing === 'organisation' ? { invoicing: null } : {}) }
-          : { funder: v, split: null, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation', invoicingFromOrg: true } : {}) }))}
+          : { funder: v, split: null, ...(v !== 'org' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) && orgStartWay(draft.kind) ? { invoicing: orgStartWay(draft.kind), invoicingFromOrg: true } : {}) }))}
       />
+      {/* 152 (NEXT.md 8 Dec 14:22 §4): pro bono is who pays, not a kind: nobody, and any kind can be. */}
+      {nobodyPays(draft) && <p className="cc-note" data-line="pro-bono">Nobody pays: it isn’t invoiced, and their agreement has no money in it.</p>}
       {draft.funder === 'org' && (
         <>
           <div className="cc-field" data-field="organisation">
@@ -288,8 +306,9 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
   const funded = fundable(draft.kind) && draft.funder === 'org';
   const { todayKey, organisations } = useCoachPortal();
   const orgName = (organisations || []).find((o) => o.id === draft.orgId)?.name || '';
-  const ways = invoicingOptions(draft.kind, funded ? 'org' : 'self', { split: funded && Boolean(draft.split) });
-  if (!ways.length) return <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
+  const ways = invoicingOptions(draft.kind, payerOfDraft(draft), { split: funded && Boolean(draft.split) });
+  // Pro bono (152) says so once, under Who pays?.
+  if (!ways.length) return nobodyPays(draft) ? null : <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
   // B155: covered by the organisation's running agreement, that is the first answer, and chosen until another is.
   const covered = Boolean(funded && draft.covering && draft.agreementId === draft.covering.id);
   const options = covered ? [{ value: COVERED, label: `Covered by ${draft.covering.reference || 'its agreement'}` }, ...ways] : ways;
@@ -347,6 +366,20 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
         </div>
       )}
       {draft.invoicing && priceSummary(draft) && <p className="cc-note" data-line="price-summary">{priceSummary(draft)}</p>}
+      {/* Package plus extras (152): extra sessions bought as they go, each at its own price, invoiced after it's held. */}
+      {takesExtras(draft) && (
+        <div className="cc-field" data-field="extras">
+          <SwitchRow label="They can buy extra sessions" checked={Boolean(draft.extras)} onChange={(on) => set({ extras: on, ...(on ? {} : { extraPrice: null }) })} />
+          {draft.extras && (
+            <div className="cc-field" data-field="extra-price-box">
+              <PriceField label="Price of an extra session" field="extra-price" value={draft.extraPrice} currency={draft.currency || 'GBP'} optional={false} currencyShown={false}
+                onChange={(v) => set({ extraPrice: v })} />
+              <p className="cc-note">{`Each extra session is invoiced after it’s held${draft.currency && CURRENCY[draft.currency] ? `, in ${CURRENCY[draft.currency].name}` : ''}.`}</p>
+            </div>
+          )}
+          {problemLine(problem, 'extra-price')}
+        </div>
+      )}
       {draft.invoicing && <LengthPrices draft={draft} set={set} />}
       {draft.invoicing && <p className="cc-note">Every invoice is drafted for you to check, and nothing is sent until you press Send.</p>}
     </>
@@ -375,7 +408,8 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
       // B31 (cycle 4): an organisation made in place from a client takes the client's zone as its own (a club made from
       // a Dubuque client is in Dubuque until its record says otherwise), so its currency and times start right.
       const where = profile && profile.time_zone ? { time_zone: profile.time_zone, time_zone_place: profile.time_zone_place || null } : {};
-      made = { id: newId(), name, created_by: userId, billing_contact: clean(newOrg.contact).slice(0, 120) || null, billing_email: email || null, ...where };
+      // B181 (cycle 23): and the client's city and country, so its page never says "Not added yet" for what the set-up knew.
+      made = { id: newId(), name, created_by: userId, billing_contact: clean(newOrg.contact).slice(0, 120) || null, billing_email: email || null, ...where, ...orgPlaceOf(profile) };
       org = made;
     }
   }
@@ -385,15 +419,30 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
   const joins = profile && org && !profile.organisation_id ? { ...profile, organisation_id: org.id } : null;
   // An organisation picked whose record has no billing email takes the one typed (its invoices go there).
   const billed = !made && org && fundable(draft.kind) && draft.funder === 'org' && !org.billing_email && email && isEmail(email) ? { ...org, billing_email: email } : null;
-  const rows = [...(made ? [['organisations', made]] : []), ...(billed ? [['organisations', billed]] : []), ...(joins ? [['client_profiles', joins]] : []), ['engagements', row]];
+  // B181: an organisation made here is billed in the engagement's currency (its billing profile), never pounds by default.
+  const billing = made && row.currency ? { id: newId(), coach_id: coach.id, organisation_id: made.id, currency: row.currency, ...(made.billing_email ? { invoices_email: made.billing_email } : {}) } : null;
+  const rows = [...(made ? [['organisations', made]] : []), ...(billing ? [['org_billing_profiles', billing]] : []), ...(billed ? [['organisations', billed]] : []), ...(joins ? [['client_profiles', joins]] : []), ['engagements', row]];
   const undo = async () => {
     if (before) await saveRow(userId, 'engagements', engagementToSave(before, allSessions, sessionPeople, sessionsOlder));
     else await removeRow(userId, 'engagements', row.id);
     if (joins) await saveRow(userId, 'client_profiles', profile);
     if (billed) await saveRow(userId, 'organisations', org).catch(() => {});
+    if (billing) await removeRow(userId, 'org_billing_profiles', keyOf('org_billing_profiles', billing)).catch(() => {});
     if (made) await removeRow(userId, 'organisations', made.id).catch(() => {});
   };
   return { rows, undo, row, made, org };
+}
+
+/**
+ * B181 (cycle 23): an organisation made in place from a client takes the client's city and country (the place picked
+ * with their zone, "Dubuque, Iowa, US": Dubuque and US), so its page says where it is. {} when nothing says.
+ */
+export function orgPlaceOf(profile) {
+  const place = String(profile?.time_zone_place || '').trim();
+  if (!place) return {};
+  const city = place.split(',')[0].trim().slice(0, 80);
+  const country = placeCountry(place);
+  return { ...(city ? { city } : {}), ...(country && /^[A-Z]{2}$/.test(country) ? { country } : {}) };
 }
 
 function useDone() {

@@ -47,6 +47,19 @@ const CODE_WORDS = {
   unknown: 'The code can’t be checked right now.',
 };
 
+/**
+ * B181 (cycle 23): the Agreements card's line when the organisation funds coaching but has no agreement of its own yet:
+ * "No agreement with Dubuque Fighting Saints is signed yet. Coaching without one: Brody, a fixed period." Null when
+ * every client it funds sits under an agreement (or it funds none).
+ */
+export function unsignedCoachingLine(name, rows = []) {
+  const kindWords = (e) => lowerFirstWord(ENGAGEMENT_KINDS.find((k) => k.value === e?.kind)?.label || 'coaching');
+  const list = (rows || []).filter((r) => r.engagement && !r.agreementId).map((r) => `${firstName(r.profile?.name || '') || 'a client'}, ${kindWords(r.engagement)}`);
+  if (!list.length) return null;
+  return `No agreement with ${name} is signed yet. Coaching without one: ${list.join('; ')}.`;
+}
+const lowerFirstWord = (t) => String(t).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+
 export default function OrganisationPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
   const navigate = useNavigate();
@@ -232,7 +245,8 @@ export default function OrganisationPage() {
 
         {/* Its own agreements (sponsor agreements, signed in the portal like every agreement), each opening its page. */}
         <Card label="Agreements">
-          {orgAgreements.length === 0 && <Empty>{`No agreement with ${org.name} is kept in the portal yet. New agreement makes one for them to sign.`}</Empty>}
+          {/* B181 (cycle 23): coaching it funds with no agreement yet is named here, so the card never reads as if nothing runs. */}
+          {orgAgreements.length === 0 && <Empty>{unsignedCoachingLine(org.name, fundedRows) || `No agreement with ${org.name} is kept in the portal yet. New agreement makes one for them to sign.`}</Empty>}
           {orgAgreements.length > 0 && (
             <div className="ds-rows-list">
               {orgAgreements.map((a) => <PersonRow key={a.id} name={a.name} facts={a.told ? [a.told, a.plainSub] : [a.sub]} when={a.value} href={a.to} onClick={() => navigate(a.to)} />)}

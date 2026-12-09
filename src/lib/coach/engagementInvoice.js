@@ -76,14 +76,25 @@ export const MONTH_WAYS = Object.freeze(['monthly', 'monthly_advance', 'organisa
  */
 export function priceUnit(kind, invoicing) {
   if (kind === 'pro_bono') return null;
+  // 152 (cycle 23): a workshop has its price, a block of hours its hourly rate, a retainer its monthly fee.
+  if (kind === 'workshop') return 'package';
+  if (kind === 'hours') return 'hour';
+  if (kind === 'retainer') return 'month';
   if (kind === 'fixed_period' && PACKAGE_WAYS.includes(invoicing)) return 'package';
   if (kind === 'ongoing' && MONTH_WAYS.includes(invoicing)) return 'month';
   return 'session';
 }
-/** What an engagement row's price is the price of (131's price_per; none, a session's). */
-export const unitOfRow = (e) => (e?.price_per === 'package' || e?.price_per === 'month' ? e.price_per : 'session');
+/** What an engagement row's price is the price of (131's price_per, 152's hour; none, a session's). */
+export const unitOfRow = (e) => (['package', 'month', 'hour'].includes(e?.price_per) ? e.price_per : 'session');
 /** The price box's label for each unit. */
-export const PRICE_LABELS = Object.freeze({ session: 'Price of a session', package: 'Package price', month: 'Monthly price' });
+export const PRICE_LABELS = Object.freeze({ session: 'Price of a session', package: 'Package price', month: 'Monthly price', hour: 'Hourly rate' });
+/**
+ * Whether an engagement row is pro bono (152): who pays is nobody (`pro_bono`), or an older row of the kind 'pro_bono'.
+ * Pro bono coaching has no price and is never invoiced, whatever its kind.
+ */
+export const isProBono = (e) => Boolean(e) && (e.pro_bono === true || e.kind === 'pro_bono');
+/** A block of hours' hours bought (152: time_credit_minutes in whole hours), or null. */
+export const hoursOf = (e) => (Number(e?.time_credit_minutes) > 0 ? Number(e.time_credit_minutes) / 60 : null);
 /** The ways that bill sessions as they're held. */
 export const SESSION_WAYS = Object.freeze(['monthly', 'per_session', 'organisation']);
 /** The ways 114 adds: held on the device until 114 is there (store.js). */
@@ -104,28 +115,40 @@ export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(ev
  * organisation needs an organisation funding it alone (a split is two payers, so each gets its own share instead);
  * pro bono isn't invoiced. With an organisation funding it, every invoice goes to the organisation whichever way is chosen.
  */
+// 152 (cycle 23): the kinds Tim sells besides, each with its own ways. A retainer is invoiced by the month (its monthly
+// fee); a block of hours as a package (the hours at the rate: up front, in instalments or a deposit then the rest) or
+// as each session is held (its hours at the rate); a workshop up front or as a deposit then the rest.
+const KIND_WAYS = Object.freeze({
+  retainer: ['monthly', 'monthly_advance', 'organisation'],
+  hours: ['up_front', 'instalments', 'deposit', 'per_session', 'organisation'],
+  workshop: ['up_front', 'deposit'],
+});
 export function invoicingOptions(kind, funder = 'self', { split = false } = {}) {
-  if (kind === 'pro_bono') return [];
-  return INVOICING.filter((o) => (!PACKAGE_WAYS.includes(o.value) || PACKAGE_KINDS.includes(kind))
-    && (o.value !== 'monthly_advance' || kind !== 'pay_as_you_go')
+  // Pro bono (152: who pays is nobody, any kind; an older row's own kind) isn't invoiced.
+  if (kind === 'pro_bono' || funder === 'none') return [];
+  return INVOICING.filter((o) => (KIND_WAYS[kind] ? KIND_WAYS[kind].includes(o.value)
+    : (!PACKAGE_WAYS.includes(o.value) || PACKAGE_KINDS.includes(kind)) && (o.value !== 'monthly_advance' || kind !== 'pay_as_you_go'))
     && (o.value !== 'organisation' || (funder === 'org' && !split)));
 }
+/** The way an organisation funding it starts on (B29): billed to the organisation where the kind has it, else up front. */
+export const orgStartWay = (kind) => (invoicingOptions(kind, 'org').some((o) => o.value === 'organisation') ? 'organisation' : invoicingOptions(kind, 'org')[0]?.value || null);
 
 /** The first thing missing for the way chosen, as { at, line }, or null (not chosen is fine: it can be done later). */
-export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, depositMinor = null, sessionsAMonth = null }) {
+export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, depositMinor = null, sessionsAMonth = null, hours = null }) {
   if (!invoicing) return null;
   if (!invoicingOptions(kind, funder, { split: Boolean(split) }).some((o) => o.value === invoicing)) {
     return { at: 'invoicing', line: invoicing === 'organisation' ? 'Choose the organisation that pays to bill it.' : 'Choose how they’re invoiced to carry on.' };
   }
   const unit = priceUnit(kind, invoicing);
-  if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: `Type the ${unit === 'package' ? 'package price' : unit === 'month' ? 'monthly price' : 'price of a session'} to carry on.` };
+  if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: `Type the ${unit === 'package' ? (kind === 'workshop' ? 'price of the workshop' : 'package price') : unit === 'month' ? 'monthly price' : unit === 'hour' ? 'hourly rate' : 'price of a session'} to carry on.` };
   if (PACKAGE_WAYS.includes(invoicing) && unit === 'session' && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
+  if (PACKAGE_WAYS.includes(invoicing) && unit === 'hour' && !(Number(hours) > 0)) return { at: 'hours', line: 'Choose how many hours to carry on.' };
   if (invoicing === 'instalments' && !INSTALMENT_COUNTS.includes(Number(instalments))) return { at: 'instalments', line: 'Choose how many instalments to carry on.' };
   if (invoicing === 'deposit') {
     // A deposit picked as a share (20, 25, 30 or 50%) or, with Other, an amount (131) less than the whole.
     const amount = Number.isInteger(depositMinor) && depositMinor > 0;
     if (!amount && !(Number.isInteger(depositPercent) && depositPercent >= 1 && depositPercent <= 99)) return { at: 'deposit', line: 'Choose the deposit to carry on.' };
-    const whole = unit === 'package' ? price : (Number(sessions) || 0) * price;
+    const whole = unit === 'package' ? price : unit === 'hour' ? Math.round((Number(hours) || 0) * price) : (Number(sessions) || 0) * price;
     if (amount && whole > 0 && depositMinor >= whole) return { at: 'deposit', line: 'Make the deposit less than the whole package.' };
   }
   if (invoicing === 'monthly_advance' && unit === 'session' && !MONTH_COUNTS.includes(Number(sessionsAMonth))) return { at: 'month-count', line: 'Choose how many sessions a month to carry on.' };
@@ -145,9 +168,12 @@ export function invoicingProblem({ invoicing, kind, sessions = null, price = nul
 export function sessionPriceFor(e, minutes) {
   const unit = Number(e?.price_minor);
   const m = Number(minutes);
+  if (unitOfRow(e) === 'hour' && !(Number.isInteger(m) && m > 0)) return Math.round((unit * (Number(e?.default_minutes) || 60)) / 60);
   if (!Number.isInteger(m) || m <= 0) return unit;
   const set = e?.length_prices && typeof e.length_prices === 'object' ? Number(e.length_prices[String(m)]) : NaN;
   if (Number.isInteger(set) && set > 0) return set;
+  // A block of hours (152): a session costs its hours at the rate (90 minutes at £200 an hour, £300).
+  if (unitOfRow(e) === 'hour') return Math.round((unit * m) / 60);
   const usual = Number(e?.default_minutes) || 60;
   if (unitOfRow(e) !== 'session' || m === usual) return unit;
   return Math.round((unit * m) / usual);
@@ -303,7 +329,7 @@ export function sessionsToBill({ engagement, sessions = [], sources = [], invoic
  */
 export function earlierOffer({ engagement, sessions = [], sources = [], invoices = [], engagements = [], agreements = [], zone = 'Europe/London', payer = '' }) {
   const e = engagement;
-  if (!e || !SESSION_WAYS.includes(e.invoicing) || e.status === 'ended' || e.kind === 'pro_bono') return null;
+  if (!e || !SESSION_WAYS.includes(e.invoicing) || e.status === 'ended' || isProBono(e)) return null;
   // A monthly price (131) bills months, never sessions: there are no sessions to offer (its months before "Invoiced
   // from" are left to Stripe or the coach's own invoices, as monthsToBill says).
   if (unitOfRow(e) !== 'session') return null;
@@ -405,9 +431,49 @@ export function splitDraft(d, pct, { orgName = '' } = {}) {
  * the client's page, in Needs you once its day comes. `today` is the coach's day key and `zone` their zone (each
  * session's day is read there). `orgName`: the funding organisation's name, for a split's words.
  */
-export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '', orgName = '' }) {
+export function engagementDrafts(args) {
+  // The extras are billed at their own price, so the package's own way never bills them as its sessions too.
+  const extras = new Set(extraSessions(args).map((x) => x.id));
+  const own = extras.size ? { ...args, sessions: (args.sessions || []).filter((x) => !extras.has(x.id)) } : args;
+  return [...packageDrafts(own), ...extraDrafts(args)];
+}
+
+/**
+ * Package plus extras (152, cycle 23; NEXT.md 8 Dec 14:22 §4): a set number of sessions whose client books extra
+ * sessions as they go, each at the engagement's extra price (`extra_price_minor`), invoiced after it's held: the
+ * sessions held beyond the package's count, oldest first, each its own draft once it's held and not yet on an invoice.
+ * Billed by the package's own way otherwise (up front, instalments, a deposit, monthly), so the package is never billed
+ * twice. A split's extras are drafted to each payer, as every other draft is.
+ */
+export function extraSessions({ engagement, sessions = [], sources = [], invoices = [], engagements = [], zone = 'Europe/London' }) {
   const e = engagement;
-  if (!e || !e.invoicing || e.status === 'ended' || e.kind === 'pro_bono') return [];
+  const total = Number(e?.sessions_total);
+  if (!e || !(Number(e.extra_price_minor) > 0) || !Number.isInteger(total) || total < 1 || isProBono(e)) return [];
+  const all = sessionsToBill({ engagement: { ...e, invoiced_from: null }, sessions, sources: [], invoices, engagements, zone });
+  const taken = new Set((sources || []).filter((x) => x.session_id && !x.released_at).map((x) => x.session_id));
+  return all.slice(total).filter((x) => !taken.has(x.id));
+}
+function extraDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '', orgName = '' }) {
+  const e = engagement;
+  if (!e || !e.invoicing || e.status === 'ended' || !(Number(e.extra_price_minor) > 0)) return [];
+  if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return [];
+  const price = Number(e.extra_price_minor);
+  const currency = e.currency || 'GBP';
+  const toOrg = Boolean(e.organisation_id) && !(Number(e.split_percent) >= 1);
+  const who = toOrg && String(clientName || '').trim() ? `${String(clientName).trim()}: ` : '';
+  return extraSessions({ engagement: e, sessions, sources, invoices, engagements, zone }).map((x) => {
+    const day = dayIn(zone, new Date(x.starts_at));
+    const when = dayKeyWords(day, { year: true, today });
+    return { invoicing: 'per_session', part: null, engagementId: e.id, profileId: e.profile_id || null, organisationId: toOrg ? e.organisation_id : null,
+      payer: toOrg ? 'organisation' : 'client', share: null, currency, unitMinor: price, splitOrgId: null, later: false, extra: true,
+      key: `eng:${e.id}:extra:${x.id}`, lines: [{ description: `${who}Extra coaching session, ${when}`, quantity: 1, unitMinor: price }],
+      whatFor: `your extra coaching session on ${when}`, sessionIds: [x.id], totalMinor: price, day, month: null, over: true };
+  });
+}
+
+function packageDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '', orgName = '' }) {
+  const e = engagement;
+  if (!e || !e.invoicing || e.status === 'ended' || isProBono(e)) return [];
   const unit = Number(e.price_minor);
   if (!Number.isInteger(unit) || unit <= 0) return [];
   if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return [];
@@ -442,14 +508,19 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
   if (PACKAGE_WAYS.includes(e.invoicing)) {
     // A fixed period at its package price (131): the package is the price itself, one line, named for its dates.
     const pkg = per === 'package';
-    const n = pkg ? 1 : Number(e.sessions_total);
-    if (!Number.isInteger(n) || n < 1) return [];
-    const period = e.starts_on && e.ends_on
-      ? `coaching from ${dayKeyWords(String(e.starts_on).slice(0, 10), { year: true, today })} to ${dayKeyWords(String(e.ends_on).slice(0, 10), { year: true, today })}`
-      : 'coaching package';
-    const words = pkg ? period : s(n, 'coaching session', 'coaching sessions');
+    // A block of hours (152): its hours at the hourly rate, one line ("10 hours of coaching").
+    const byHour = per === 'hour';
+    const n = pkg ? 1 : byHour ? hoursOf(e) : Number(e.sessions_total);
+    if (byHour ? !(n > 0) : (!Number.isInteger(n) || n < 1)) return [];
+    const period = e.kind === 'workshop'
+      ? `workshop${e.starts_on ? ` on ${dayKeyWords(String(e.starts_on).slice(0, 10), { year: true, today })}` : ''}`
+      : e.kind === 'hours' && hoursOf(e) ? s(hoursOf(e), 'hour of coaching', 'hours of coaching')
+        : e.starts_on && e.ends_on
+          ? `coaching from ${dayKeyWords(String(e.starts_on).slice(0, 10), { year: true, today })} to ${dayKeyWords(String(e.ends_on).slice(0, 10), { year: true, today })}`
+          : 'coaching package';
+    const words = pkg ? period : byHour ? s(n, 'hour of coaching', 'hours of coaching') : s(n, 'coaching session', 'coaching sessions');
     const named = `${who}${e.name ? `${e.name}: ${words}` : pkg ? capital(words) : words}`;
-    const total = n * unit;
+    const total = Math.round(n * unit);
     const start = String(e.starts_on || todayKey).slice(0, 10);
     const part = (key, line, whatFor, minor, day) => ({ ...base, key: `eng:${e.id}:${key}`, part: key, lines: [line], whatFor, sessionIds: [], totalMinor: minor,
       day, month: null, over: true, later: Boolean(day && todayKey && day > todayKey) });

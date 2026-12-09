@@ -5,7 +5,7 @@ import { afterRhythm, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm, sug
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
 import { agreementTotal, equalCount, teamOptions } from './settling.js';
-import { blankTerms, isOngoing, isPerSession, kindOf, minMonths, MIN_TERMS, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
+import { blankTerms, isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, MIN_TERMS, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
 import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
@@ -96,27 +96,30 @@ export const termWords = (months) => `${numberWords[months] || months} months`;
  */
 export function questionKeys(t, { pkgMode = false, forOrg = false } = {}) {
   const k = kindOf(t);
-  const funded = !selfFunded(t) && k !== 'team';
+  // Pro bono (152): nobody pays, so who funds it, the money and how it's settled are never asked.
+  const proBono = !pkgMode && isProBonoTerms(t);
+  const funded = !selfFunded(t) && k !== 'team' && !proBono;
   const fx = (t.currency || 'GBP') !== 'GBP';
   // What the client's record and engagement say already is never asked again (fromEngagement.js; Claude, 7 Dec 20:35).
-  const known = pkgMode ? {} : answeredByRecords(t);
+  const known = pkgMode ? {} : proBono ? { ...answeredByRecords(t), fee: true, cur: true, local: true, settle: true, payer: true, org: true } : answeredByRecords(t);
   const who = pkgMode || k === 'team' || forOrg ? [] : [...(known.payer ? [] : ['payer']), ...(funded ? [...(known.org ? [] : ['org']), 'sponsor', 'po'] : [])];
   // The engagement's price is never asked again (its fee, and the figure they see), nor how it's invoiced.
-  const money = (prices) => [...(known.fee ? prices.filter((p) => p !== 'fee') : prices), ...(pkgMode ? [] : [...(known.cur ? [] : ['cur']), ...(fx && !known.local ? ['local'] : [])])];
+  // A block of hours' rate is the engagement's price too (152), never asked again.
+  const money = (prices) => [...(known.fee ? prices.filter((p) => p !== 'fee' && p !== 'rate') : prices), ...(pkgMode ? [] : [...(known.cur ? [] : ['cur']), ...(fx && !known.local ? ['local'] : [])])];
   const settle = known.settle ? [] : ['settle'];
   const tz = pkgMode || known.tz ? [] : ['tz'];
   const head = pkgMode ? ['pname'] : [...who, 'offer'];
   const tail = pkgMode ? ['pnote'] : ['check'];
   // Per session (SU): settled after each session always, so how it's settled is never asked.
   // Ongoing (cycle 8): its minimum term is asked with the terms, None to start.
-  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...(isPerSession(t) ? [] : settle), 'extras', ...(isOngoing(t) ? ['minterm'] : []), 'notice', ...tail];
-  if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...tz, ...money(['fee']), 'settle', 'notice', ...tail];
+  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...(isPerSession(t) ? [] : settle), ...(proBono ? [] : ['extras']), ...(isOngoing(t) ? ['minterm'] : []), 'notice', ...tail];
+  if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...tz, ...money(['fee']), ...(proBono ? [] : ['settle']), 'notice', ...tail];
   if (k === 'hours') return [...head, 'work', ...money(['rate', 'fee']), 'owner', ...tail];
   if (k === 'team') {
     return [...head, ...(pkgMode ? [] : ['sponsor', 'invoices', 'po', 'people', 'start']), 'tsess', 'often', ...tz, ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
   }
   return [...head, ...(pkgMode ? [] : ['start']), 'mom', ...(momentumWeeks(t.rhythm) ? ['mlen'] : []), 'often', 'term', 'len', 'where', ...tz,
-    ...money(['fee']), ...settle, ...(pkgMode ? [] : ['disc']), 'extras', 'notice', 'after', ...tail];
+    ...money(['fee']), ...settle, ...(pkgMode || proBono ? [] : ['disc']), ...(proBono ? [] : ['extras']), 'notice', 'after', ...tail];
 }
 
 /** The first question of a group (Change on the check opens it). */
@@ -566,6 +569,8 @@ export function alsoIncluded(t, { first = null } = {}) {
 
 /** The fee as the check says it: "£750/month, invoiced monthly, £4,500 in all (your £750/month)" (by Direct Debit once it is on). */
 export function feeLine(t, first = 'your client') {
+  // Pro bono (152): nobody pays.
+  if (isProBonoTerms(t)) return 'Pro bono: there’s nothing to pay';
   const k = kindOf(t);
   const c = t.currency || 'GBP';
   const m = (v) => moneyText(v, c);
@@ -588,6 +593,8 @@ export function feeLine(t, first = 'your client') {
     const o = teamOptions(t).find((x) => x.value === t.team?.settle) || teamOptions(t)[0];
     return `${m(Number(t.team?.totalMinor) || 0)}: ${lowerFirst(o?.label || '')}${gbp}`;
   }
+  // Package plus extras (152): the price of an extra session follows the package's own line on the check.
+  if (k === 'sessions' && Number(t.beyondRateMinor) > 0 && !t.feeLineInner) return `${feeLine({ ...t, feeLineInner: true }, first)}; extra sessions ${rateText(Number(t.beyondRateMinor), 'session', c)}, each after it’s held`;
   const monthly = Number(t.monthlyMinor) || 0;
   const all = planTotal(t);
   const each = Math.round(all / (Number(t.months) || 6));

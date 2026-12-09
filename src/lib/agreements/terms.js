@@ -59,7 +59,12 @@ export const FUNDED_KEYS = Object.freeze(['coaching', 'sessions', 'minutes', 'pl
   'kind', 'blocks', 'level', 'noticeHours', 'pausing', 'work']);
 
 /** Whether the client settles it themselves (no organisation funds it). */
-export const selfFunded = (t) => !t?.fundedBy && t?.funder !== 'org';
+export const selfFunded = (t) => !t?.fundedBy && t?.funder !== 'org' && t?.funder !== 'none';
+/**
+ * Pro bono (152, cycle 23; NEXT.md 8 Dec 14:22 §4): nobody pays (`funder` 'none'). The agreement is still signed, with
+ * no money in it: no price, no settling, no money clauses, nothing invoiced.
+ */
+export const isProBonoTerms = (t) => t?.funder === 'none';
 export const kindOf = (t) => (KINDS.includes(t?.kind) ? t.kind : 'sessions');
 /**
  * A per-session agreement (SU, Claude 8 Dec 04:25 answer 3: "a per-session client is not a retainer"): kept as a
@@ -158,21 +163,21 @@ export function checkTerms(t) {
   if (kind === 'sessions') {
     const price = t.priceMode === 'hourly' ? t.rateMinor : t.priceMode === 'monthly' ? t.monthlyMinor : t.totalMinor;
     if (!(Number(price) > 0) && selfFunded(t)) out.push('Add the price.');
-    if (!SETTLE_WAYS.includes(t.settle)) out.push('Choose how it is settled.');
+    if (!SETTLE_WAYS.includes(t.settle) && !isProBonoTerms(t)) out.push('Choose how it is settled.');
   }
-  if (kind === 'retainer' && !(Number(t.retainer?.feeMinor) > 0)) out.push(isPerSession(t) ? 'Add the price of a session.' : 'Add the monthly fee.');
+  if (kind === 'retainer' && !isProBonoTerms(t) && !(Number(t.retainer?.feeMinor) > 0)) out.push(isPerSession(t) ? 'Add the price of a session.' : 'Add the monthly fee.');
   if (kind === 'team') {
     if (!(t.team?.people || []).length) out.push('Add the people in the programme.');
     if (!t.team?.sponsor?.name || !t.team?.sponsor?.email) out.push('Add who signs for the organisation.');
   }
   if (kind === 'oneoff') {
     if (!String(t.work || '').trim()) out.push('Say what the work is.');
-    if (!(Number(t.oneoff?.totalMinor) > 0)) out.push('Add the price.');
+    if (!isProBonoTerms(t) && !(Number(t.oneoff?.totalMinor) > 0)) out.push('Add the price.');
   }
   if (kind === 'hours') {
     if (!String(t.hours?.work || '').trim()) out.push('Say what is being built.');
-    if (!(Number(t.hours?.rateMinor) > 0)) out.push('Add the hourly rate.');
-    if (!(Number(t.hours?.blockMinor) > 0)) out.push('Add the block in money.');
+    if (!isProBonoTerms(t) && !(Number(t.hours?.rateMinor) > 0)) out.push('Add the hourly rate.');
+    if (!isProBonoTerms(t) && !(Number(t.hours?.blockMinor) > 0)) out.push('Add the block in money.');
   }
   if (!Number.isInteger(Number(t.noticeHours)) || Number(t.noticeHours) < 1 || Number(t.noticeHours) > 168) out.push('Notice is 1 to 168 hours.');
   if (!EXPIRY_DAYS.includes(Number(t.expiryDays ?? DEFAULT_EXPIRY_DAYS))) out.push('An offer runs out after 14, 30 or 60 days.');

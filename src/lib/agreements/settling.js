@@ -3,7 +3,7 @@ import { parseDbTimestamp } from '../dateFormatter.js';
 import { instalments } from '../billing/money.js';
 import { moneyText, rateText, lowerFirst, roundDeposit } from './currency.js';
 import { extrasTotal, planTotal, sessions } from './pricing.js';
-import { isOngoing, isPerSession, kindOf, minMonths, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, selfFunded } from './terms.js';
 import { finalTotal, retainerUpfront, saving, sixUpFront, upfrontActive, UPFRONT_PERCENT } from './upfront.js';
 import { perSession, withoutExtras } from './delivered.js';
 import { pauseDays } from './endDate.js';
@@ -326,6 +326,8 @@ export const isAmendment = (v, versions) => signedVersionsOf(versions).some((x) 
 export function agreementSchedule(versions, { zone = 'Europe/London', until = null, agreement = null } = {}) {
   const signed = signedVersionsOf(versions).filter((v) => v.terms?.kind);
   if (!signed.length || agreement?.status === 'cancelled') return [];
+  // Pro bono (152): nobody pays, so nothing is ever invoiced.
+  if (isProBonoTerms(signed[0].terms)) return [];
   const first = signed[0];
   const firstDay = dayOfStamp(stampOf(first), zone);
   const choice = first.settle_choice || 'upfront';

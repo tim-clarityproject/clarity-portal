@@ -10,7 +10,11 @@ const TODAY = '2026-12-07';
 const ctx = { coachId: 'c1', profileId: 'p1' };
 
 test('the kinds say what they mean, and each asks only its own questions', () => {
-  assert.deepEqual(KIND_ASKS.map((k) => k.label), ['A set number of sessions', 'A fixed period', 'Ongoing', 'Per session: books when they like', 'Pro bono']);
+  assert.deepEqual(KIND_ASKS.map((k) => k.label), ['A set number of sessions', 'A fixed period', 'Ongoing', 'A monthly retainer', 'Per session: books when they like', 'A block of hours', 'A workshop']);
+  // 152 (cycle 23): a retainer, a block of hours and a workshop ask their own; pro bono is who pays (kinds-152.test.mjs).
+  assert.deepEqual(fieldsFor('retainer'), ['perMonth', 'minutes', 'place', 'starts']);
+  assert.deepEqual(fieldsFor('hours'), ['hours', 'minutes', 'place', 'starts']);
+  assert.deepEqual(fieldsFor('workshop'), ['minutes', 'place', 'starts']);
   // Item 61 (118): every kind says where the sessions are.
   assert.deepEqual(fieldsFor('pay_as_you_go'), ['minutes', 'place', 'price', 'starts']);
   assert.deepEqual(fieldsFor('sessions'), ['sessions', 'every', 'minutes', 'place', 'starts']);

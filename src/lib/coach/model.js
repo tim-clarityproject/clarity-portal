@@ -239,6 +239,10 @@ export const ENGAGEMENT_KINDS = [
   { value: 'ongoing', label: 'Ongoing' },
   { value: 'pay_as_you_go', label: 'Per session' },
   { value: 'pro_bono', label: 'Pro bono' },
+  // 152 (cycle 23): the kinds Tim sells besides.
+  { value: 'retainer', label: 'A monthly retainer' },
+  { value: 'hours', label: 'A block of hours' },
+  { value: 'workshop', label: 'A workshop' },
 ];
 
 /**

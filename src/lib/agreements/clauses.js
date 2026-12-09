@@ -4,7 +4,7 @@ import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from
 import { blockMinutes } from './hours.js';
 import { investmentWords, teamOptions } from './settling.js';
 import { ALL_CLAUSE_KEYS, clauseKeys, PROVIDER, sessionsText, STANDARD, termMonths } from './standardWording.js';
-import { isOngoing, isPerSession, kindOf, minMonths, PLACES, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, PLACES, selfFunded } from './terms.js';
 import { canChoose } from './upfront.js';
 
 // An agreement's clauses as its reader sees them (brief items 15 to 17; M28's clauses(), points()): the standard
@@ -56,7 +56,8 @@ export function buildClauses(t, { standards = {}, overrides = {}, choice, seesMo
       return { ...std, title: own.title || std.title, paragraphs, base: own.base || std.base, edited: !sameText(paragraphs, std.paragraphs) };
     }
     return { ...std, edited: false };
-  }).filter((c) => seesMoney || !c.money);
+  // Pro bono (152): nobody pays, so no clause about money is in it, whoever reads it.
+  }).filter((c) => (seesMoney && !isProBonoTerms(t)) || !c.money);
   return number(list);
 }
 
@@ -160,7 +161,7 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
       { label: 'Dates', value: isPerSession(t)
         ? (t.startsOn ? `From ${dayKeyWords(t.startsOn, { year: true })}, with no fixed end` : 'No fixed end')
         : t.startsOn ? `From ${dayKeyWords(t.startsOn, { year: true })}, ongoing, with a yearly price review` : 'Ongoing, with a yearly price review' },
-      seesMoney ? { label: 'Your investment', value: invest() } : { label: 'Funded by', value: t.fundedBy || '' },
+      moneyRow(t, seesMoney, invest),
       re, commitment(t)].filter((r) => r.value);
   }
   if (k === 'oneoff') {
@@ -168,7 +169,7 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
       { label: 'Your coaching', value: t.work || '' },
       { label: 'When', value: t.oneoff?.on ? dayKeyWords(t.oneoff.on, { year: true }) : '' },
       { label: 'Where', value: t.oneoff?.place === 'inperson' ? 'In person' : 'On Zoom' },
-      seesMoney ? { label: 'Your investment', value: `${moneyText(Number(t.oneoff?.totalMinor) || 0, c)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}` } : { label: 'Funded by', value: t.fundedBy || '' },
+      moneyRow(t, seesMoney, () => `${moneyText(Number(t.oneoff?.totalMinor) || 0, c)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}`),
     ].filter((r) => r.value);
   }
   const inc = [];
@@ -180,8 +181,10 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     { label: 'Your coaching', value: t.coaching || '' },
     { label: 'Coaching sessions', value: sessionsText(t) },
     { label: 'Dates', value: t.startsOn && t.endsOn ? `${dayKeyWords(t.startsOn, { year: true })} to ${dayKeyWords(t.endsOn, { year: true })}` : '' },
-    seesMoney ? { label: 'Your investment', value: invest() } : { label: 'Funded by', value: t.fundedBy || '' },
+    moneyRow(t, seesMoney, invest),
     ...(t.adhoc === true ? [{ label: 'Between sessions', value: 'Ad hoc support by email and WhatsApp' }] : []),
+    // Package plus extras (152): only where the reader sees money.
+    ...(seesMoney && !isProBonoTerms(t) && Number(t.beyondRateMinor) > 0 ? [{ label: 'Extra sessions', value: `${rateText(Number(t.beyondRateMinor), 'session', c)}, each invoiced after it’s held` }] : []),
     { label: 'Also included', value: upperFirst(andList(inc)) },
     // A pause that hasn't started is "Pause"; "Paused" once it has (the functionality tester, Stage E, P3).
     ...(paused?.from && paused?.to ? [{ label: today && paused.from > today ? 'Pause' : 'Paused', value: `${dayKeyWords(paused.from, { year: true })} to ${dayKeyWords(paused.to, { year: true })}` }] : []),
@@ -191,6 +194,14 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     { label: 'Session summaries', value: 'Sent to you after each session, once your coach has checked them' },
     commitment(t),
   ].filter((r) => r.value);
+}
+
+/** PRO_BONO_WORDS: Main points' money row for pro bono coaching (152): there's nothing to pay, said once. */
+export const PRO_BONO_WORDS = 'None. This coaching is pro bono.';
+/** Main points' money row: the investment, or who funds it, or (152) that it's pro bono. */
+function moneyRow(t, seesMoney, invest) {
+  if (isProBonoTerms(t)) return { label: 'Your investment', value: PRO_BONO_WORDS };
+  return seesMoney ? { label: 'Your investment', value: invest() } : { label: 'Funded by', value: t.fundedBy || '' };
 }
 
 /**
@@ -222,6 +233,10 @@ export function teamPoints(t) {
 export function hoursPoints(t) {
   const h = t.hours || {};
   const c = t.currency || 'GBP';
+  if (isProBonoTerms(t)) {
+    return [{ label: 'The work', value: h.work || '' }, { label: 'Hours', value: hoursWords(Math.round((Number(h.hours) || 0) * 60)) }, moneyRow(t, false, () => ''),
+      { label: 'You’ll see', value: 'Each piece of time logged, with its date and what it was for' }].filter((r) => r.value);
+  }
   return [
     { label: 'The work', value: h.work || '' },
     { label: 'Rate', value: rateText(Number(h.rateMinor) || 0, 'hour', c) },

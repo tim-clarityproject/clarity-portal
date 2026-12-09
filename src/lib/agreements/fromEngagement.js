@@ -6,7 +6,7 @@ import { CURRENCY, unitMinor } from './currency.js';
 import { rhythmOf, suggestEnd } from './endDate.js';
 import { recount } from './questions.js';
 import { keepTotal } from './pricing.js';
-import { unitOfRow } from '../coach/engagementInvoice.js';
+import { hoursOf, isProBono, unitOfRow } from '../coach/engagementInvoice.js';
 
 // New agreement made from the client's engagement (cycle 3, C-setup; Claude's ruling of 7 Dec, 20:35: "fewer steps comes
 // from not asking twice"). The engagement Add a client set up already says who pays, in which currency, how long the
@@ -18,10 +18,10 @@ import { unitOfRow } from '../coach/engagementInvoice.js';
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 
-/** The client's newest engagement still running (not ended, not pro bono), or null. */
+/** The client's newest engagement still running (not ended; pro bono too since 152, as it has its agreement), or null. */
 export function engagementFor(engagements = [], profileId) {
   return (engagements || [])
-    .filter((e) => e && e.profile_id === profileId && e.status !== 'ended' && e.kind !== 'pro_bono')
+    .filter((e) => e && e.profile_id === profileId && e.status !== 'ended')
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
 }
 
@@ -85,10 +85,14 @@ const RHYTHM_OF_WEEKS = { 1: 'Weekly', 2: 'Every 2 weeks', 4: 'Monthly' };
 // How the engagement is invoiced, as the agreement settles it (engagementInvoice.js's INVOICING; questions.js's settle).
 const SETTLE_OF = Object.freeze({ up_front: 'full', monthly: 'equal', organisation: 'equal', per_session: 'delivered', instalments: 'equal', monthly_advance: 'equal', deposit: 'deposit' });
 /** The agreement's kind an engagement is made into: a set number of sessions or a fixed period, set sessions; ongoing or per session, a retainer. */
+// 152 (cycle 23): a monthly retainer is the builder's retainer (in 6-month terms, renewing), a block of hours its block
+// of hours, a workshop its one-off piece of work; an older pro bono row is ongoing coaching.
 export function agreementKindFor(engagement) {
   const k = engagement?.kind;
   if (k === 'sessions' || k === 'fixed_period') return 'sessions';
-  if (k === 'ongoing' || k === 'pay_as_you_go') return 'retainer';
+  if (k === 'ongoing' || k === 'pay_as_you_go' || k === 'retainer' || k === 'pro_bono') return 'retainer';
+  if (k === 'hours') return 'hours';
+  if (k === 'workshop') return 'oneoff';
   return null;
 }
 
@@ -139,6 +143,15 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
     next.fundedBy = null;
     carried.payer = true;
   }
+  // Pro bono (152): nobody pays. The agreement is signed with no money in it (terms.js's isProBonoTerms).
+  if (isProBono(engagement)) {
+    next.funder = 'none';
+    next.fundedBy = null;
+    next.organisationId = null;
+    next.offerUpfront = false;
+    carried.payer = true;
+    carried.proBono = true;
+  }
   // The currency, priced in it from the start (never pounds first, then theirs): the engagement's, the funding
   // organisation's billing profile's, else the payer's own from where they are (B30), so it is never asked.
   const said = carriedCurrency({ engagement, billingRow: engagement.organisation_id ? billingRow : null });
@@ -175,11 +188,18 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
     carried.price = { minor: Number(engagement.price_minor), currency: engagement.currency, per: unitOfRow(engagement) };
   }
   if (SETTLE_OF[engagement.invoicing]) carried.settle = SETTLE_OF[engagement.invoicing];
+  // Package plus extras (152): the price of an extra session, in the agreement's currency, as its rate beyond the package.
+  if (Number(engagement.extra_price_minor) > 0 && engagement.currency === (next.currency || 'GBP')) next.beyondRateMinor = Number(engagement.extra_price_minor);
+  else if (t.carried?.engagementId && !(Number(engagement.extra_price_minor) > 0)) next.beyondRateMinor = null;
   // Per session (SU, Claude 8 Dec 04:25 answer 3): a client who books when they like is not a retainer. The agreement
   // has no session count and no term, each session is invoiced after it's held, nothing is settled up front (so no 5%),
   // and either side ends it with notice.
   // Ongoing (cycle 8, 14:22 §2): rolling, with 30 days' notice either way and a minimum term picked (None to start).
-  if (engagement.kind === 'ongoing') carried.ongoing = true;
+  if (engagement.kind === 'ongoing' || engagement.kind === 'pro_bono') carried.ongoing = true;
+  // A monthly retainer (152): its sessions a month; a block of hours its hours; a workshop its day and place.
+  if (engagement.kind === 'retainer' && Number(engagement.sessions_a_month) > 0) carried.perMonth = Number(engagement.sessions_a_month);
+  if (engagement.kind === 'hours' && hoursOf(engagement)) carried.hours = hoursOf(engagement);
+  if (engagement.kind === 'workshop') carried.workshop = { on: engagement.starts_on || null, name: String(engagement.name || '').trim() || null };
   if (engagement.kind === 'pay_as_you_go') {
     carried.perSession = true;
     carried.settle = 'delivered';
@@ -224,11 +244,21 @@ export function withCarriedShape(t) {
     const coaching = !t.coaching || /Sounding Board|retainer/i.test(t.coaching) ? PER_SESSION_NAME : t.coaching;
     return withCarriedPrice({ ...t, coaching, retainer, offerUpfront: false, fullTerm: false, endsOn: null });
   }
+  if (k === 'hours' && (c.hours || c.price || c.proBono)) {
+    // A block of hours (152): the hours bought, the work it's for, and its rate and block from the engagement's price.
+    const hours = { ...(t.hours || {}), work: String(t.hours?.work || '').trim() || 'Coaching sessions', ...(c.hours ? { hours: c.hours } : {}) };
+    return withCarriedPrice({ ...t, hours, offerUpfront: false });
+  }
+  if (k === 'oneoff' && c.workshop) {
+    // A workshop (152): its day, where, and what it is.
+    const oneoff = { ...(t.oneoff || {}), on: c.workshop.on || t.oneoff?.on || null, place: c.place === 'inperson' ? 'inperson' : 'zoom', settle: t.oneoff?.settle || 'before' };
+    return withCarriedPrice({ ...t, work: c.workshop.name || (String(t.work || '').trim() && !/^Team Workshop$/i.test(t.work) ? t.work : 'A team workshop'), oneoff, offerUpfront: false });
+  }
   if (k === 'retainer') {
     let next = t;
     // Its length, and how many a month where the engagement says how often (else 2, asked: openingQuestion).
     if (c.minutes) {
-      const n = RETAINER_A_MONTH[c.often] || Number(/^Up to (\d+) a month/.exec(t.retainer?.sessions || '')?.[1]) || 2;
+      const n = c.perMonth || RETAINER_A_MONTH[c.often] || Number(/^Up to (\d+) a month/.exec(t.retainer?.sessions || '')?.[1]) || 2;
       const m = c.minutes || 60;
       next = { ...next, retainer: { ...(t.retainer || {}), sessions: `Up to ${n} a month, ${m} minutes${n > 1 ? ' each' : ''}` } };
     }
@@ -268,9 +298,17 @@ export function withCarriedShape(t) {
 export function withCarriedPrice(t) {
   const p = t?.carried?.price;
   const k = kindOf(t);
-  if (!p || p.currency !== (t.currency || 'GBP') || (k !== 'sessions' && k !== 'retainer')) return t;
+  if (!p || p.currency !== (t.currency || 'GBP') || !PRICED_KINDS.includes(k)) return t;
   let next;
-  if (k === 'retainer' && isPerSession(t)) {
+  if (k === 'hours') {
+    // A block of hours (152): its hourly rate and the block's whole (the hours at the rate), or the block's own price.
+    const hours = Number(t.carried?.hours) || Number(t.hours?.hours) || 0;
+    const rate = p.per === 'hour' ? p.minor : hours > 0 ? Math.round(p.minor / hours) : 0;
+    const block = p.per === 'hour' ? Math.round(p.minor * hours) : p.minor;
+    next = { ...t, hours: { ...(t.hours || {}), rateMinor: rate, blockMinor: block } };
+  } else if (k === 'oneoff') {
+    next = { ...t, oneoff: { ...(t.oneoff || {}), totalMinor: p.minor } };
+  } else if (k === 'retainer' && isPerSession(t)) {
     // Per session (SU): the fee is the price of one session, as the engagement says it.
     next = { ...t, retainer: { ...(t.retainer || {}), feeMinor: p.minor } };
   } else if (k === 'retainer' && p.per === 'month') {
@@ -311,14 +349,17 @@ export const feeInTheirs = (t) => Boolean(t?.carried?.currency) && t.carried.cur
 export const pricedByEngagement = (t) => {
   const p = t?.carried?.price;
   const k = kindOf(t);
-  return Boolean(p) && p.currency === (t.currency || 'GBP') && (k === 'sessions' || k === 'retainer');
+  return Boolean(p) && p.currency === (t.currency || 'GBP') && PRICED_KINDS.includes(k);
 };
+/** The agreement kinds that take their price from the engagement (152: a block of hours and a workshop too). */
+const PRICED_KINDS = ['sessions', 'retainer', 'hours', 'oneoff'];
 
 /** The questions the carried facts answer already: { tz, cur, local, payer, org, fee, settle }. */
 export function answeredByRecords(t) {
   const c = t?.carried || {};
   const k = kindOf(t);
-  const fee = pricedByEngagement(t);
+  // Pro bono (152): there's no fee to ask.
+  const fee = pricedByEngagement(t) || Boolean(c.proBono);
   return {
     tz: Boolean(c.zone) && Boolean(t.clientZone),
     cur: Boolean(c.currency),
@@ -340,13 +381,18 @@ export function openingQuestion(t, keys) {
   const c = t?.carried || {};
   if (!c.engagementId) return null;
   const k = kindOf(t);
+  // A block of hours and a workshop (152) open at the check too, asking only the price when the engagement has none.
+  if (k === 'hours' || k === 'oneoff') {
+    const list = [...(k === 'oneoff' && !t.oneoff?.on ? ['on'] : []), 'rate', 'fee'].filter((x) => keys.includes(x));
+    return list.length ? { q: list[0], fromCheck: true, ask: list } : { q: 'check', fromCheck: false, ask: [] };
+  }
   if (k !== 'sessions' && k !== 'retainer') return null;
   // What the engagement doesn't hold is asked, and only that: how often and how long (a fixed period or ongoing
   // engagement doesn't say), the sessions a month for a retainer, and the fee when it has no price.
   const ask = [];
   if (k === 'sessions' && !c.often) ask.push('often');
   if (k === 'sessions' && !c.minutes) ask.push('len');
-  if (k === 'retainer' && (c.perSession ? !c.minutes : !(c.often && c.minutes))) ask.push('rsess');
+  if (k === 'retainer' && (c.perSession ? !c.minutes : !((c.often || c.perMonth) && c.minutes))) ask.push('rsess');
   ask.push('fee');
   const list = ask.filter((x) => keys.includes(x));
   return list.length ? { q: list[0], fromCheck: true, ask: list } : { q: 'check', fromCheck: false, ask: [] };

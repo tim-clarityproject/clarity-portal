@@ -16,7 +16,7 @@ begin
   update public.engagements set kind = 'ongoing', ends_on = null, invoicing = 'monthly_advance', price_per = 'month', deposit_minor = null, rest_due_on = null where id = e;
   if not exists (select 1 from public.engagements where id = e and price_per = 'month') then f := f || 'b a month''s price is kept'; end if;
   -- c  refused: another unit, a deposit of nothing, a percentage and an amount together
-  begin update public.engagements set price_per = 'hour' where id = e; f := f || 'c an hour is refused'; exception when check_violation then null; end;
+  begin update public.engagements set price_per = 'year' where id = e; f := f || 'c a year is refused (152 allows an hour)'; exception when check_violation then null; end;
   begin update public.engagements set deposit_minor = 0 where id = e; f := f || 'c a deposit of nothing is refused'; exception when check_violation then null; end;
   begin update public.engagements set deposit_percent = 30, deposit_minor = 1000 where id = e; f := f || 'c a percentage and an amount together are refused'; exception when check_violation then null; end;
   -- d  an engagement from before 131 reads as a session's price

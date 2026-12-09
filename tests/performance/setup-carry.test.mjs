@@ -17,9 +17,10 @@ const club = { id: 'club', name: 'Marrowbridge Rowing Club', billing_email: 'acc
 const eng = { id: 'e1', profile_id: 'p1', kind: 'sessions', status: 'active', currency: 'AED', organisation_id: 'club', default_minutes: 90, every_weeks: 2, price_minor: 90000, created_at: '2026-12-07T10:00:00Z' };
 const start = () => ({ ...q.asQuestionnaire({ ...blankTerms('sessions'), startsOn: '2027-01-04', clientFirst: 'Rashid' }) });
 
-test('the newest running engagement is the one an agreement is made from (never pro bono or ended)', () => {
+test('the newest running engagement is the one an agreement is made from (pro bono too since 152; never ended)', () => {
   const list = [eng, { ...eng, id: 'old', created_at: '2026-01-01' }, { ...eng, id: 'pb', kind: 'pro_bono', created_at: '2027-01-01' }, { ...eng, id: 'end', status: 'ended', created_at: '2027-02-01' }];
-  assert.equal(engagementFor(list, 'p1').id, 'e1');
+  assert.equal(engagementFor(list, 'p1').id, 'pb');
+  assert.equal(engagementFor(list.filter((e) => e.id !== 'pb'), 'p1').id, 'e1');
   assert.equal(engagementFor(list, 'other'), null);
 });
 
@@ -204,7 +205,8 @@ test('the price in its own unit: per session for a client invoiced per session, 
   assert.match(q.feeLine(up, 'Harriet'), /^All up front, £900/);
   assert.equal(fe.agreementKindFor({ kind: 'ongoing' }), 'retainer');
   assert.equal(fe.agreementKindFor({ kind: 'fixed_period' }), 'sessions');
-  assert.equal(fe.agreementKindFor({ kind: 'pro_bono' }), null);
+  // 152: an older pro bono row is ongoing coaching nobody pays for, with its agreement.
+  assert.equal(fe.agreementKindFor({ kind: 'pro_bono' }), 'retainer');
 });
 
 test('the check shows the record with its Edit, and the fee and who pays edit the record, not a question', () => {
@@ -237,7 +239,8 @@ test('the set-up offers Make their agreement and starts an organisation\'s clien
   assert.match(panels, /variant="outline" data-action="done"/);
   assert.match(panels, /\/coach\/agreements\/new\?for=client:\$\{saved\.id\}&engagement=\$\{made\.row\.id\}/);
   const parts = readFileSync(new URL('../../src/pages/coach/engagementParts.jsx', import.meta.url), 'utf8');
-  assert.match(parts, /v === 'org' && !draft\.invoicing && fundable\(draft\.kind\) \? \{ invoicing: 'organisation'(, invoicingFromOrg: true)? \}/);
+  // 152: the organisation's own way where the kind has it, else the kind's first (orgStartWay).
+  assert.match(parts, /v === 'org' && !draft\.invoicing && fundable\(draft\.kind\) && orgStartWay\(draft\.kind\) \? \{ invoicing: orgStartWay\(draft\.kind\), invoicingFromOrg: true \}/);
   assert.match(parts, /time_zone: profile\.time_zone, time_zone_place: profile\.time_zone_place/);
   const start2 = readFileSync(new URL('../../src/pages/coach/agreements/AgreementStart.jsx', import.meta.url), 'utf8');
   assert.match(start2, /openingQuestion\(t, questionKeys/);

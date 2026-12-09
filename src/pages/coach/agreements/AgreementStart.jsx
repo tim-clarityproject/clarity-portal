@@ -77,7 +77,8 @@ export default function AgreementStart() {
       || engagementFor(rowsOf(state, 'engagements'), profile.id) : null;
     const wanted = agreementKindFor(engagementFirst);
     const pkg = (organisation && !profile ? packages.find((p) => p.agreement_kind === 'team')
-      : (wanted && packages.find((p) => p.agreement_kind === wanted)) || packages.find((p) => p.agreement_kind !== 'team')) || packages[0] || null;
+      // 152: a kind with no package of its own (a block of hours, a workshop) starts from that kind's blank terms.
+      : (wanted && packages.find((p) => p.agreement_kind === wanted)) || (wanted && wanted !== 'sessions' && wanted !== 'retainer' ? null : packages.find((p) => p.agreement_kind !== 'team'))) || (wanted && wanted !== 'sessions' && wanted !== 'retainer' ? null : packages[0]) || null;
     // An organisation's client starts from the organisation's billing profile, where it has one (P5).
     const theirOrg = profile?.organisation_id ? organisations.find((o) => o.id === profile.organisation_id) || null : null;
     const billingRow = theirOrg ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === theirOrg.id && r.coach_id === coach.id) || null : null;
@@ -88,7 +89,7 @@ export default function AgreementStart() {
     const funder = engagement?.organisation_id ? organisations.find((o) => o.id === engagement.organisation_id) || null : null;
     const funderBilling = funder ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === funder.id && r.coach_id === coach.id) || null : null;
     const make = (ids) => {
-      const made = newDraft({ pkg, kind: pkg ? null : (organisation && !profile ? 'team' : 'sessions'), who: { profile, organisation }, coach, isOwner, ids, todayKey, billing: funder ? null : billing });
+      const made = newDraft({ pkg, kind: pkg ? null : (organisation && !profile ? 'team' : wanted || 'sessions'), who: { profile, organisation }, coach, isOwner, ids, todayKey, billing: funder ? null : billing });
       if (!profile) return made;
       const cur = engagement?.currency || funderBilling?.currency || 'GBP';
       const rate = rateOf(rates, cur);

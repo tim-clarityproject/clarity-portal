@@ -9,8 +9,16 @@ import { esc, until } from '../../lib/util.mjs';
 import { pickDay } from './booking.mjs';
 
 // The scenario's engagement as the form's kinds (KIND_ASKS in src/lib/coach/engagementForm.js).
-const KIND = { set_sessions: 'A set number of sessions', one_off: 'A set number of sessions', per_session: 'Per session: books when they like', fixed_period: 'A fixed period', ongoing: 'Ongoing' };
-const KIND_VALUE = { 'A set number of sessions': 'sessions', 'Per session: books when they like': 'pay_as_you_go', 'A fixed period': 'fixed_period', Ongoing: 'ongoing', 'Pro bono': 'pro_bono' };
+// Cycle 23 (152): a retainer, a block of hours and a workshop are kinds of their own; a package plus extras is a set number
+// of sessions whose client buys extra sessions as they go (its own switch and price); pro bono is who pays, any kind.
+const KIND = {
+  set_sessions: 'A set number of sessions', one_off: 'A set number of sessions', per_session: 'Per session: books when they like', fixed_period: 'A fixed period', ongoing: 'Ongoing',
+  retainer: 'A monthly retainer', time_credit: 'A block of hours', team_workshop: 'A workshop', mix: 'A set number of sessions',
+};
+const KIND_VALUE = {
+  'A set number of sessions': 'sessions', 'Per session: books when they like': 'pay_as_you_go', 'A fixed period': 'fixed_period', Ongoing: 'ongoing',
+  'A monthly retainer': 'retainer', 'A block of hours': 'hours', 'A workshop': 'workshop',
+};
 // How they're invoiced (engagementInvoice.js's INVOICING): what each billing pattern is, where the form has it.
 // Cycle 5, F17.3 (114): instalments, a deposit then the rest and each month in advance are ways of their own; split
 // invoices are said in Who pays? (Both), so the engagement is invoiced monthly, each month's draft one per payer.
@@ -31,7 +39,7 @@ const GBP_PER = { GBP: 1, USD: 1.27, EUR: 1.17, CAD: 1.73, AUD: 1.93, AED: 4.66 
 // since what's sold is said exactly; a kind the form has no word for keeps its own workaround above.
 const PACKAGE_BILLING = ['upfront_full', 'instalments', 'deposit_then_rest'];
 function kindForBilling(v, kind, rec) {
-  if (PACKAGE_BILLING.includes(v.invoicing) && kind === 'Ongoing') { rec.note('package-has-an-end', `${v.engagement}, ${v.invoicing}: a fixed period at its package price`); return 'A fixed period'; }
+  if (PACKAGE_BILLING.includes(v.invoicing) && (kind === 'Ongoing' || kind === 'A monthly retainer')) { rec.note('package-has-an-end', `${v.engagement}, ${v.invoicing}: a fixed period at its package price`); return 'A fixed period'; }
   if (PACKAGE_BILLING.includes(v.invoicing) && kind === 'Per session: books when they like') { rec.note('package-is-a-set-of-sessions', `${v.invoicing}: a set number of sessions they book when they like`); return 'A set number of sessions'; }
   if (v.invoicing === 'monthly_advance' && kind === 'Per session: books when they like') { rec.note('advance-is-ongoing', 'each month in advance: ongoing coaching'); return 'Ongoing'; }
   return kind;
@@ -50,6 +58,8 @@ async function pays({ page, s, rec, scope, state }) {
   const f = s.facts;
   const v = s.values;
   const funderName = v.payer === 'sponsor' ? f.sponsor : f.organisation;
+  // Cycle 23 (152): pro bono is who pays: nobody, whatever the kind.
+  if (v.payer === 'pro_bono') { await scope.locator('[data-field="funder"]').getByRole('radio', { name: 'Pro bono' }).click(); rec.step('Pro bono'); state.funder = null; return; }
   if (['organisation', 'split', 'sponsor'].includes(v.payer)) {
     // A shared cost (114): Who pays? Both, the organisation's share 50% by default (half each, the scenario's split).
     if (v.payer === 'split') { await scope.locator('[data-field="funder"]').getByRole('radio', { name: 'Both' }).click(); rec.step('Both'); }
@@ -69,12 +79,6 @@ async function pays({ page, s, rec, scope, state }) {
 async function kindFields({ page, s, rec, scope, state }) {
   const v = s.values;
   let kind = KIND[v.engagement];
-  if (v.payer === 'pro_bono') { kind = 'Pro bono'; if (v.engagement !== 'ongoing') rec.workaround('pro-bono-replaces-the-kind', `Pro bono is a kind, so "${v.engagement}" can't be said too`); }
-  if (!kind) {
-    const why = { retainer: 'no-retainer-kind', team_workshop: 'workshop-is-not-an-engagement', mix: 'no-package-plus-extras', time_credit: 'no-hours-credit-kind' }[v.engagement];
-    rec.workaround(why, `${v.engagement}: chose "Ongoing" (the kinds are ${Object.keys(KIND_VALUE).join(', ')})`);
-    kind = 'Ongoing';
-  }
   if (v.payer !== 'pro_bono') kind = kindForBilling(v, kind, rec);
   if (!(await choose(scope, 'kind', kind, rec, `chose ${kind}`))) rec.workaround('kind-not-offered', kind);
   state.kind = KIND_VALUE[kind];
@@ -84,6 +88,17 @@ async function kindFields({ page, s, rec, scope, state }) {
     const got = await pickFrom(page, scope.locator('[data-field="sessions"]'), 'How many sessions?', n === 1 ? '1 session' : `${n} sessions`, rec);
     if (!got.picked) rec.workaround('sessions-not-offered', `${n}: ${(got.options || []).slice(0, 5).join(', ')}`);
     state.sessions = n;
+  }
+  // A retainer's sessions a month, and a block of hours' hours (152), each picked.
+  if (await scope.locator('[data-field="perMonth"]').count()) {
+    const n = { weekly: 4, fortnightly: 2, monthly: 1, irregular: 2 }[v.frequency] || 2;
+    const got = await pickFrom(page, scope.locator('[data-field="perMonth"]'), 'How many sessions a month?', n === 1 ? '1 session a month' : `${n} sessions a month`, rec);
+    if (!got.picked) rec.workaround('sessions-a-month-not-offered', `${n}: ${(got.options || []).slice(0, 6).join(', ')}`);
+  }
+  if (await scope.locator('[data-field="hours"]').count()) {
+    const got = await pickFrom(page, scope.locator('[data-field="hours"]'), 'How many hours?', '10 hours', rec);
+    if (!got.picked) rec.workaround('hours-not-offered', `10: ${(got.options || []).slice(0, 6).join(', ')}`);
+    state.hours = 10;
   }
   if (await scope.locator('[data-field="every"]').count()) {
     const every = { weekly: 'Weekly', fortnightly: 'Fortnightly', monthly: 'Monthly', irregular: 'When they book' }[v.frequency];
@@ -142,7 +157,8 @@ async function price({ page, s, rec, scope, state }) {
   const box = scope.locator('[data-field="price"] input').first();
   if (!(await box.count())) return false;
   const label = (await scope.locator('[data-field="price"] label').first().innerText().catch(() => '')).trim();
-  const unit = /^Package price/.test(label) ? 'package' : /^Monthly price/.test(label) ? 'month' : 'session';
+  const unit = /^Package price/.test(label) ? 'package' : /^Monthly price/.test(label) ? 'month' : /^Hourly rate/.test(label) ? 'hour' : 'session';
+  // A block of hours' rate (152) is the price of an hour, the scenario's price of a session.
   const figure = unit === 'package' ? f.money.total : unit === 'month' ? f.money.monthly : f.money.sessionPrice;
   if (state) state.priceTyped = figure;
   await box.fill(String(figure)); rec.step(unit === 'package' ? 'typed the package price' : unit === 'month' ? 'typed the monthly price' : 'typed the price of a session');
@@ -184,6 +200,17 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   state.invoicing = ok;
   await page.waitForTimeout(150);
   await price({ page, s, rec, scope, state });
+  // A package plus extras (152): extra sessions bought as they go, each at the scenario's price of a session.
+  if (v.engagement === 'mix') {
+    const sw = scope.locator('[data-field="extras"]').getByRole('switch').first();
+    if (await sw.count()) {
+      if ((await sw.getAttribute('aria-checked')) !== 'true') { await sw.click(); rec.step('They can buy extra sessions'); }
+      const box = scope.locator('[data-field="extra-price"] input').first();
+      await box.waitFor({ timeout: 2000 }).catch(() => {});
+      await box.fill(String(s.facts.money.sessionPrice)); rec.step('typed the price of an extra session');
+      state.extrasPrice = s.facts.money.sessionPrice;
+    } else rec.workaround('no-package-plus-extras', 'the engagement can’t say extra sessions bought as they go');
+  }
 }
 
 async function engagement(ctx) {
@@ -203,7 +230,8 @@ async function engagement(ctx) {
     // Cycle 4 (NEXT.md 8 Dec 00:35, answer 1): the last step offers Make their agreement beside Done; a scenario with an
     // agreement to make takes it, and the agreement opens made from this engagement.
     const make = scope.locator('[data-action="make-agreement"]');
-    if (v.payer !== 'pro_bono' && (await make.count())) { await make.click(); rec.step('Make their agreement'); state.agreementOpened = true; }
+    // Pro bono too (152): an agreement to sign, with no money in it.
+    if (await make.count()) { await make.click(); rec.step('Make their agreement'); state.agreementOpened = true; }
     else { await scope.locator('[data-action="done"]').click(); rec.step('Done'); }
   } else {
     await page.goto(`${ctx.app}/coach/clients/${state.clientId}`);
@@ -233,6 +261,8 @@ async function engagement(ctx) {
   const typed = state.priceTyped ?? f.money.sessionPrice;
   if (state.invoicing && row.price_minor != null && Number(row.price_minor) !== Math.round(typed * 100)) rec.wrong('price-kept-wrong', `${typed} typed, ${row.price_minor} kept`);
   if (state.invoicing && !row.invoicing) rec.wrong('invoicing-not-kept', `${v.invoicing}: the engagement keeps no way of invoicing`);
+  if (v.payer === 'pro_bono' && !(row.pro_bono || row.kind === 'pro_bono')) rec.wrong('pro-bono-not-kept', `${row.kind}: not kept as pro bono`);
+  if (state.extrasPrice && Number(row.extra_price_minor) !== Math.round(state.extrasPrice * 100)) rec.wrong('extras-not-kept', `${state.extrasPrice} typed, ${row.extra_price_minor} kept`);
   if (v.length !== 'varying' && ['sessions', 'pay_as_you_go'].includes(row.kind) && Number(row.default_minutes) !== Number(v.length)) rec.wrong('length-kept-wrong', `${v.length} minutes, kept ${row.default_minutes}`);
 }
 
@@ -259,7 +289,6 @@ const options = async (page) => (await page.getByRole('radio').allInnerTexts()).
 async function agreement({ page, s, rec, state, sent }) {
   const v = s.values;
   const f = s.facts;
-  if (v.payer === 'pro_bono') { rec.workaround('no-pro-bono-agreement', 'pro bono coaching has no agreement to sign'); return; }
   if (state.agreementOpened) {
     // Opened by the set-up's Make their agreement: already in the builder.
     await page.waitForURL(/\/coach\/agreements\/[0-9a-f-]{36}\/edit/, { timeout: 15000 }).catch(() => {});
@@ -310,7 +339,7 @@ async function agreement({ page, s, rec, state, sent }) {
         time_credit: /^Block of hours/, one_off: /^Team Workshop/, team_workshop: /^Team Workshop/, per_session: /^Leadership Sprint/, mix: /^Leadership Sprint/,
       }[v.engagement];
       if (v.engagement === 'per_session') rec.workaround('per-session-needs-a-term', 'booked when they like, but every agreement kind has a term or a block');
-      if (v.engagement === 'mix') rec.workaround('no-package-plus-extras', 'a package and ad hoc extras can’t be one agreement');
+      if (v.engagement === 'mix' && !state.extrasPrice) rec.workaround('no-package-plus-extras', 'a package and ad hoc extras can’t be one agreement');
       if (v.engagement === 'one_off') rec.workaround('one-off-session-is-a-workshop', 'a single coaching session is offered as the Team Workshop package');
       await answer(page, rec, want, `offered ${want}`);
     } else if (/^When would you like to start\?|^When is it\?/.test(q)) {
@@ -403,7 +432,9 @@ async function agreement({ page, s, rec, state, sent }) {
       rec.note("check", text.slice(0, 1500));
       rec.note("questions", seen);
       const sym = { GBP: '£', USD: 'US$|\\$', EUR: '€', CAD: 'CA\\$|C\\$', AUD: 'A\\$|AU\\$', AED: 'AED|د.إ' }[f.money.currency];
-      if (!new RegExp(sym).test(text)) rec.wrong('check-not-in-their-currency', `${f.money.currency}: ${text.match(/[^\n]*\/month[^\n]*|[^\n]*in all[^\n]*/)?.[0] || 'no price line'}`);
+      if (v.payer === 'pro_bono') { if (!/pro bono/i.test(text)) rec.wrong('pro-bono-agreement-has-money', text.match(/[^\n]*(\/month|in all|session)[^\n]*/)?.[0] || 'no pro bono line'); }
+      if (v.engagement === 'mix' && state.extrasPrice && !/extra sessions/i.test(text)) rec.wrong('extras-not-in-agreement', 'the check doesn’t say the extra sessions');
+      else if (!new RegExp(sym).test(text)) rec.wrong('check-not-in-their-currency', `${f.money.currency}: ${text.match(/[^\n]*\/month[^\n]*|[^\n]*in all[^\n]*/)?.[0] || 'no price line'}`);
       // What the client will read first has to say what's true of them, or it was never asked.
       // A one-off piece of work or a block of hours has no session length or place to say.
       const coaching = ['one_off', 'team_workshop', 'time_credit'].includes(v.engagement);
@@ -464,7 +495,7 @@ async function checkSent({ s, rec, rest, state, sent }) {
   const [ver] = await rest.get(`agreement_versions?agreement_id=eq.${id}&order=version.desc&limit=1&select=terms`);
   const t = ver?.terms || {};
   rec.note('terms', { currency: t.currency, clientZone: t.clientZone, basedIn: t.basedIn, funder: t.funder, orgName: t.orgName, invoicesEmail: t.invoicesEmail, startsOn: t.startsOn, kind: t.kind, settle: t.settle || t.retainer?.invoice });
-  if ((t.currency || 'GBP') !== f.money.currency) rec.wrong('agreement-in-another-currency', `${f.money.currency} client, agreement in ${t.currency || 'GBP'}`);
+  if (v.payer !== 'pro_bono' && (t.currency || 'GBP') !== f.money.currency) rec.wrong('agreement-in-another-currency', `${f.money.currency} client, agreement in ${t.currency || 'GBP'}`);
   if (t.clientZone && offsets(t.clientZone) !== offsets(f.place.zone)) rec.wrong('agreement-times-in-another-zone', `${f.place.label}: the agreement's times are in ${t.clientZone}`);
   if (!t.clientZone && t.kind !== 'hours') rec.wrong('agreement-times-in-the-coach-zone', `${f.place.label}: no zone, so session times show in the coach's own`);
   if (t.funder === 'org' && !t.invoicesEmail && !(t.team?.invoicesEmail)) {

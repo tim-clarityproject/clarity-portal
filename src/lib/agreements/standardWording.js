@@ -144,6 +144,10 @@ export const STANDARD = {
         ],
       };
     }
+    // Pro bono (152, cycle 23): nobody pays, said once, with no money in it.
+    if (t?.funder === 'none') {
+      return { title: 'Your investment', money: false, paragraphs: [P('This coaching is pro bono, so there is nothing for you to pay, now or later.')] };
+    }
     if (!selfFunded(t)) {
       return { title: 'Your investment', money: false, paragraphs: [P(`Your coaching is funded by ${t.fundedBy || t.orgName || 'your organisation'} under a separate agreement, so there is nothing for you to settle.`)] };
     }
@@ -158,6 +162,8 @@ export const STANDARD = {
         // Per session (SU): nothing is settled when they sign, unless an extra was ticked.
         ...(isPerSession(t) && !(firstPayment(t, choice) > 0) ? [P('Nothing is settled when you sign. Each coaching session is invoiced after it’s held.')]
           : [P(`The ${hasRest(t, choice) ? 'first' : 'full'} ${moneyText(firstPayment(t, choice), c)} is settled when you sign, to confirm your place.`)]),
+        // Package plus extras (152): extra coaching sessions beyond the package, each at its own price after it's held.
+        ...(k === 'sessions' && Number(t.beyondRateMinor) > 0 ? [P(`Extra coaching sessions beyond these can be booked at ${rateText(Number(t.beyondRateMinor), 'session', c)}, each invoiced after it’s held.`)] : []),
         ...(k === 'hours' ? [P(`That is ${hoursWords(blockMinutes(t.hours?.blockMinor, t.hours?.rateMinor))} at ${rateText(Number(t.hours?.rateMinor) || 0, 'hour', c)}.`)] : []),
         ...(t.expenses !== false ? [P('Travel and other agreed expenses, if any, are invoiced at cost.')] : []),
         P('If an invoice is unsettled 14 days after it’s due, your coach may pause new coaching sessions until it’s settled, always after talking to you first.',
