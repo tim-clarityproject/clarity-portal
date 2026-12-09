@@ -297,22 +297,59 @@ export function minutesClocked(entries, { engagementId, projectId } = {}, now = 
 /**
  * The held sessions that come off a block of hours by themselves (C23-HOURS, cycle 24; Harvest's tracked time: "Each
  * session held, and any time you log, comes off the hours"): a coaching session of the engagement's client marked held,
- * on or after the day it starts, counted at its own length, unless time logged against the engagement already covers
- * it (an entry overlapping the session), so a session clocked by hand is never counted twice. Only 152's 'hours' kind.
+ * on or after the day it starts, counted at its own (booked, editable) length, unless time logged against the engagement
+ * already covers it (an entry overlapping the session), so a session clocked by hand is never counted twice. Only 152's
+ * 'hours' kind.
+ * Cycle 25 (NEXT.md 9 Dec 08:22, answers 2 and 4): a late cancellation follows the agreement's late-cancel term. The
+ * standard term ("A coaching session cancelled with less than 24 hours' notice, or missed without notice, counts as
+ * used", standardWording.js) counts it at its booked length, and so a no-show; one the coach waived never counts, and
+ * `lateCounts: false` (a term that says otherwise) leaves both out.
  */
-export function heldSessionMinutes(engagement, sessions = [], entries = []) {
+export function blockUses(s, { lateCounts = true } = {}) {
+  if (!s || (s.kind || 'coaching') !== 'coaching') return false;
+  if (s.outcome === 'held') return true;
+  if (s.outcome === 'late_cancel') return lateCounts && !s.waived;
+  if (s.outcome === 'no_show') return lateCounts;
+  return false;
+}
+export function heldSessionMinutes(engagement, sessions = [], entries = [], { lateCounts = true } = {}) {
   if (!engagement || engagement.kind !== 'hours') return 0;
   const from = engagement.starts_on ? Date.parse(`${engagement.starts_on}T00:00:00Z`) - 14 * 3600000 : -Infinity;
   const logged = (entries || []).filter((e) => e.engagement_id === engagement.id && e.ended_at)
     .map((e) => [new Date(e.started_at).getTime(), new Date(e.ended_at).getTime()]);
-  return (sessions || []).filter((x) => x.profile_id === engagement.profile_id && x.outcome === 'held' && (x.kind || 'coaching') === 'coaching')
+  return (sessions || []).filter((x) => x.profile_id === engagement.profile_id && blockUses(x, { lateCounts }))
     .reduce((n, x) => {
       const a = new Date(x.starts_at).getTime();
       const m = Number(x.minutes) || Number(engagement.default_minutes) || 60;
       if (Number.isNaN(a) || a < from) return n;
       const b = a + m * 60000;
-      return logged.some(([s, e]) => s < b && e > a) ? n : n + m;
+      return x.outcome === 'held' && logged.some(([s, e]) => s < b && e > a) ? n : n + m;
     }, 0);
+}
+
+/**
+ * "12 of 20 hours left" (NEXT.md 9 Dec 08:22, answer 2: the block on the client's page and in Clients); with part hours,
+ * "8 hours 30 minutes of 10 hours left". `credit`: timeCredit's { total, left }.
+ */
+export function hoursLeftLine(credit) {
+  if (!credit || !(credit.total > 0)) return '';
+  const { total, left } = credit;
+  if (total % 60 === 0 && left % 60 === 0) return `${left / 60} of ${total / 60} ${total === 60 ? 'hour' : 'hours'} left`;
+  return `${minutesWords(left)} of ${minutesWords(total)} left`;
+}
+/** hoursLeftLine as a figure and its unit, for a card's one figure: { value: '12', unit: 'of 20 hours left' }. */
+export function hoursLeftParts(credit) {
+  const line = hoursLeftLine(credit);
+  if (!line) return null;
+  if (credit.total % 60 === 0 && credit.left % 60 === 0) return { value: String(credit.left / 60), unit: line.slice(String(credit.left / 60).length + 1) };
+  return { value: minutesWords(credit.left), unit: `of ${minutesWords(credit.total)} left` };
+}
+/** The hours left at which Needs you offers a new block (08:22 answer 2: "2 hours or fewer"). */
+export const BLOCK_LOW_MINUTES = 120;
+/** "Joaquín has 2 hours left. Offer a new block?" ("1 hour 30 minutes", "no hours" once it's used). */
+export function blockLowTitle(first, left) {
+  const who = String(first || '').trim() || 'This client';
+  return `${who} has ${left > 0 ? minutesWords(left) : 'no hours'} left. Offer a new block?`;
 }
 
 /**
@@ -355,6 +392,8 @@ export function clockWords(startedAt, now = new Date()) {
 /** The one line for a list, board card or table: "7 of 12", "2 hours 10 minutes credit", or nothing. */
 export function engagementLine(engagement, packs, entries, now, { toGo = false, sessions = [] } = {}) {
   const credit = timeCredit(engagement, packs, entries, now, sessions);
+  // A block of hours (cycle 25): "12 of 20 hours left", as on the client's page.
+  if (credit && engagement?.kind === 'hours' && sessionsLeft(engagement, packs) == null) return hoursLeftLine(credit);
   if (credit && sessionsLeft(engagement, packs) == null) return `${minutesWords(credit.left)} credit`;
   const s = sessionsLeft(engagement, packs);
   if (!s) return '';

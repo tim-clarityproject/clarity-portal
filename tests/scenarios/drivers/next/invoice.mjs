@@ -58,7 +58,10 @@ export async function invoice(ctx) {
   const e = state.engagement;
   // The engagement says how they're invoiced (set up in Add client, or in the scene): the drafted invoice is reviewed.
   // Split invoices are the engagement's split (114), whatever way it's invoiced.
-  const kept = e?.invoicing && way && (pattern === 'split_invoices' ? Number(e.split_percent) > 0 : e.invoicing === way);
+  // Cycle 25: billed to the organisation is who pays; a kind with one way of its own (a retainer's month in advance, a
+  // block's or a workshop's package) sends that way's invoice to the organisation's billing contact.
+  const orgOwn = pattern === 'org_billed' && Boolean(e?.organisation_id) && !(Number(e?.split_percent) > 0) && ['retainer', 'hours', 'workshop'].includes(e?.kind);
+  const kept = e?.invoicing && way && (pattern === 'split_invoices' ? Number(e.split_percent) > 0 : e.invoicing === way || orgOwn);
   if (kept) return drafted(ctx);
   if (e?.invoicing && s.job === 'addClient') {
     // The set-up kept the nearest way (setup.mjs said so); its draft is what the coach would send.

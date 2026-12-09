@@ -47,7 +47,11 @@ export const INVOICING_LINES = Object.freeze({
  * The line under the way chosen, in the price's own unit (131): an ongoing engagement's monthly price is one invoice
  * a month for that price, never "the sessions held".
  */
-export function invoicingLine(way, unit = 'session') {
+export function invoicingLine(way, unit = 'session', kind = null) {
+  // A block of hours (cycle 25; 08:22): "One invoice for the whole block".
+  if (kind === 'hours') {
+    return { up_front: 'One invoice for the whole block, drafted for you to send.', instalments: 'The block in equal parts, one a month from the start, each drafted for you to send.' }[way] || INVOICING_LINES[way] || null;
+  }
   if (unit === 'month') {
     return {
       monthly: 'One invoice at the end of each month for the monthly price, drafted for you to send.',
@@ -118,29 +122,42 @@ export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(ev
 // 152 (cycle 23): the kinds Tim sells besides, each with its own ways. A retainer is invoiced by the month (its monthly
 // fee); a block of hours as a package (the hours at the rate: up front, in instalments or a deposit then the rest) or
 // as each session is held (its hours at the rate); a workshop up front or as a deposit then the rest.
+// Cycle 25 (NEXT.md 9 Dec 08:22): a retainer is invoiced as a Stripe subscription bills, "Each month in advance", ticked
+// from the start (an organisation funding it gets the same invoices, to its billing contact); the one billing-after way
+// kept reads "At the end of each month", never a second "Monthly" beside it. A block of hours is paid for in advance
+// (Harvest): up front, in instalments or a deposit then the rest, never per session (that's the per-session kind's job).
+// An engagement saved before with a way these no longer offer keeps it (`keep`), so its billing never changes by itself.
 const KIND_WAYS = Object.freeze({
-  retainer: ['monthly', 'monthly_advance', 'organisation'],
-  hours: ['up_front', 'instalments', 'deposit', 'per_session', 'organisation'],
+  retainer: ['monthly_advance', 'monthly'],
+  hours: ['up_front', 'instalments', 'deposit'],
   workshop: ['up_front', 'deposit'],
 });
-export function invoicingOptions(kind, funder = 'self', { split = false } = {}) {
+/** The ways a kind offered before cycle 25, kept for an engagement saved with one (never offered to a new one). */
+const KEPT_WAYS = Object.freeze({ retainer: ['organisation'], hours: ['per_session', 'organisation'] });
+/** A way's words for this kind: a retainer billed after the month reads "At the end of each month" (08:22). */
+const wayFor = (kind, o) => (kind === 'retainer' && o.value === 'monthly' ? { ...o, label: 'At the end of each month' } : o);
+export function invoicingOptions(kind, funder = 'self', { split = false, keep = null } = {}) {
   // Pro bono (152: who pays is nobody, any kind; an older row's own kind) isn't invoiced.
   if (kind === 'pro_bono' || funder === 'none') return [];
-  return INVOICING.filter((o) => (KIND_WAYS[kind] ? KIND_WAYS[kind].includes(o.value)
+  const kept = (v) => keep === v && (KEPT_WAYS[kind] || []).includes(v);
+  const out = INVOICING.filter((o) => (KIND_WAYS[kind] ? KIND_WAYS[kind].includes(o.value) || kept(o.value)
     : (!PACKAGE_WAYS.includes(o.value) || PACKAGE_KINDS.includes(kind)) && (o.value !== 'monthly_advance' || kind !== 'pay_as_you_go'))
-    && (o.value !== 'organisation' || (funder === 'org' && !split)));
+    && (o.value !== 'organisation' || (funder === 'org' && !split))).map((o) => wayFor(kind, o));
+  // A retainer's own way comes first, as it's ticked.
+  return kind === 'retainer' ? [...out.filter((o) => o.value === 'monthly_advance'), ...out.filter((o) => o.value !== 'monthly_advance')] : out;
 }
 /** The way an organisation funding it starts on (B29): billed to the organisation where the kind has it, else up front. */
 export const orgStartWay = (kind) => (invoicingOptions(kind, 'org').some((o) => o.value === 'organisation') ? 'organisation' : invoicingOptions(kind, 'org')[0]?.value || null);
 
 /** The first thing missing for the way chosen, as { at, line }, or null (not chosen is fine: it can be done later). */
-export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, depositMinor = null, sessionsAMonth = null, hours = null }) {
+export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, depositMinor = null, sessionsAMonth = null, hours = null, keep = null, pricePer = null }) {
   if (!invoicing) return null;
-  if (!invoicingOptions(kind, funder, { split: Boolean(split) }).some((o) => o.value === invoicing)) {
+  if (!invoicingOptions(kind, funder, { split: Boolean(split), keep }).some((o) => o.value === invoicing)) {
     return { at: 'invoicing', line: invoicing === 'organisation' ? 'Choose the organisation that pays to bill it.' : 'Choose how they’re invoiced to carry on.' };
   }
-  const unit = priceUnit(kind, invoicing);
-  if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: `Type the ${unit === 'package' ? (kind === 'workshop' ? 'price of the workshop' : 'package price') : unit === 'month' ? 'monthly price' : unit === 'hour' ? 'hourly rate' : 'price of a session'} to carry on.` };
+  // A block of hours priced as the block (cycle 25) is a package of its hours.
+  const unit = kind === 'hours' && pricePer === 'package' ? 'package' : priceUnit(kind, invoicing);
+  if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: `Type the ${unit === 'package' ? (kind === 'workshop' ? 'price of the workshop' : kind === 'hours' ? 'price for the block' : 'package price') : unit === 'month' ? 'monthly price' : unit === 'hour' ? 'hourly rate' : 'price of a session'} to carry on.` };
   if (PACKAGE_WAYS.includes(invoicing) && unit === 'session' && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
   if (PACKAGE_WAYS.includes(invoicing) && unit === 'hour' && !(Number(hours) > 0)) return { at: 'hours', line: 'Choose how many hours to carry on.' };
   if (invoicing === 'instalments' && !INSTALMENT_COUNTS.includes(Number(instalments))) return { at: 'instalments', line: 'Choose how many instalments to carry on.' };
@@ -447,10 +464,24 @@ export function engagementDrafts(args) {
  */
 export function extraSessions({ engagement, sessions = [], sources = [], invoices = [], engagements = [], zone = 'Europe/London' }) {
   const e = engagement;
-  const total = Number(e?.sessions_total);
-  if (!e || !(Number(e.extra_price_minor) > 0) || !Number.isInteger(total) || total < 1 || isProBono(e)) return [];
-  const all = sessionsToBill({ engagement: { ...e, invoiced_from: null }, sessions, sources: [], invoices, engagements, zone });
+  if (!e || !(Number(e.extra_price_minor) > 0) || isProBono(e)) return [];
   const taken = new Set((sources || []).filter((x) => x.session_id && !x.released_at).map((x) => x.session_id));
+  // A fixed period with a number of sessions a month (cycle 25; NEXT.md 9 Dec 08:22 answer 2): an extra is a session
+  // beyond that month's number, month by month in the coach's zone.
+  const perMonth = Number(e.sessions_a_month);
+  if (e.kind === 'fixed_period') {
+    if (!Number.isInteger(perMonth) || perMonth < 1) return [];
+    const all = sessionsToBill({ engagement: { ...e, invoiced_from: null }, sessions, sources: [], invoices, engagements, zone });
+    const seen = new Map();
+    return all.filter((x) => {
+      const m = dayIn(zone, new Date(x.starts_at)).slice(0, 7);
+      seen.set(m, (seen.get(m) || 0) + 1);
+      return seen.get(m) > perMonth;
+    }).filter((x) => !taken.has(x.id));
+  }
+  const total = Number(e?.sessions_total);
+  if (!Number.isInteger(total) || total < 1) return [];
+  const all = sessionsToBill({ engagement: { ...e, invoiced_from: null }, sessions, sources: [], invoices, engagements, zone });
   return all.slice(total).filter((x) => !taken.has(x.id));
 }
 function extraDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '', orgName = '' }) {

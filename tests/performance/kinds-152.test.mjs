@@ -35,7 +35,9 @@ test('a monthly retainer: sessions a month, length, place and start, a monthly f
   assert.deepEqual(form.draftProblem(d), { at: 'perMonth', line: 'Choose how many sessions a month to carry on.' });
   const ready = draft({ kind: 'retainer', perMonth: 2, invoicing: 'monthly_advance', price: 120000 });
   assert.equal(form.draftProblem(ready), null);
-  assert.deepEqual(inv.invoicingOptions('retainer').map((o) => o.value), ['monthly', 'monthly_advance']);
+  // Cycle 25 (NEXT.md 9 Dec 08:22): "Each month in advance" first and ticked, as a Stripe subscription; billing after
+  // the month reads "At the end of each month".
+  assert.deepEqual(inv.invoicingOptions('retainer').map((o) => o.value), ['monthly_advance', 'monthly']);
   assert.equal(inv.priceUnit('retainer', 'monthly_advance'), 'month');
   const r = row(ready);
   assert.equal(r.kind, 'retainer');
@@ -60,7 +62,8 @@ test('a block of hours: the hours bought at an hourly rate, drawn down by sessio
   assert.deepEqual(form.draftProblem(draft({ kind: 'hours' })), { at: 'hours', line: 'Choose how many hours to carry on.' });
   const d = draft({ kind: 'hours', hours: 10, invoicing: 'up_front', price: 20000, currency: 'USD' });
   assert.equal(form.draftProblem(d), null);
-  assert.equal(form.priceSummary(d), 'US$200 an hour, in US dollars. 10 hours are US$2,000.');
+  // Cycle 25 (08:22): the sum.
+  assert.equal(form.priceSummary(d), '10 hours × US$200 = US$2,000, in US dollars.');
   const r = { ...row(d), status: 'active', starts_on: TODAY };
   assert.equal(r.time_credit_minutes, 600);
   assert.equal(r.price_per, 'hour');

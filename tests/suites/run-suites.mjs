@@ -108,6 +108,10 @@ const SUITES = [
   // Cycle 25 (money): B222, B231, B198 part payments, B252, C24-F1, B253, C24-F2, B254 and B238 (tests/coach/c25-money.mjs).
   { name: 'c25-money', file: 'tests/coach/c25-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
+  // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
+  { name: 'c25-kinds', file: 'tests/coach/c25-kinds.mjs', sql: ['tests/scenarios/seed-scenarios.sql'] },
+  // Cycle 25's run-through of every kind by two coach personas (rule 13): Joaquín in Chicago (US$) and the London practice.
+  { name: 'c25-kinds-walk', file: 'tests/coach/c25-kinds-walk.mjs', sql: ['tests/scenarios/seed-scenarios.sql'], runs: [{ tag: 'c04', env: { PERSONA: 'c04' } }, { tag: 'c01', env: { PERSONA: 'c01' } }] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

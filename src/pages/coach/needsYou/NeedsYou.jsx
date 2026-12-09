@@ -12,6 +12,7 @@ import { needsYouItems } from '../../../lib/agreements/duringAgreement';
 import { ERRORS_DAYS, errorsItem } from '../../../lib/appErrors/needsYou';
 import { adminAsClients, orgAskItems } from '../../../lib/coach/orgAsks';
 import { freePlaceItems } from '../../../lib/coach/workshopPlaces';
+import { blockLowItems } from '../../../lib/coach/blockLow';
 import { useCoachPortal } from '../parts';
 import { NeedsYouPanel } from './panels';
 import './needsyou.css';
@@ -101,7 +102,9 @@ export function useNeedsYouItems(todayKey, partial) {
     const asks = p.isOwner ? orgAskItems({ engagements: rowsOf(p.state, 'engagements'), organisations: p.organisations, coaches: p.coaches, clients: [...rowsOf(p.state, 'client_profiles'), ...adminAsClients(p.admin)], myCoachId: p.coach.id, today: todayKey }) : [];
     // A workshop's free place with someone waiting (cycle 6, 04:25 answer 6): "Give it to …" in its panel.
     const places = freePlaceItems({ workshops: p.workshops || [], attendees: rowsOf(p.state, 'workshop_attendees'), now: p.now, today: todayKey });
-    return [...visible([...named, ...asks, ...places, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
+    // A block of hours with 2 hours or fewer left (cycle 25; 08:22 answer 2): "Joaquín has 2 hours left. Offer a new block?"
+    const blocks = blockLowItems({ engagements: rowsOf(p.state, 'engagements').filter((e) => e.coach_id === p.coach.id), packs: rowsOf(p.state, 'engagement_packs'), entries: rowsOf(p.state, 'time_entries'), sessions: p.sessions, clients: p.clients, now: p.now, today: todayKey });
+    return [...visible([...named, ...asks, ...places, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...blocks, ...summaries];
   }, [errors, p.workshops, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
   return items;
 }
@@ -124,7 +127,7 @@ export default function NeedsYou({ todayKey, partial, onCount, onItems }) {
   useEffect(() => { onItems?.(partial ? null : items); }, [onItems, partial, itemsSig]);
   const openItem = (i) => {
     if (i.kind === 'portal') { navigate(`/coach/invoices/${i.data.invoiceId}`); return; }
-    if (i.kind === 'summary') { navigate(i.data.to); return; }
+    if (i.kind === 'summary' || i.kind === 'block_low') { navigate(i.data.to); return; }
     setOpen(i);
   };
   return (

@@ -4,7 +4,7 @@ import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, Sw
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksOf, monthCountOf, asksPrice, sameNameOrg, draftOf, HOUR_COUNTS, NOBODY, nobodyPays, payerOfDraft, PER_MONTH, takesExtras, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksOf, BLOCK_PRICE_ASKS, blockPricePick, monthCountOf, asksPrice, sameNameOrg, draftOf, HOUR_COUNTS, NOBODY, nobodyPays, payerOfDraft, PER_MONTH, takesExtras, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
 import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, orgStartWay, PRICE_LABELS, priceUnit, restDueDefault, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
@@ -342,7 +342,7 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
   const funded = fundable(draft.kind) && draft.funder === 'org';
   const { todayKey, organisations } = useCoachPortal();
   const orgName = (organisations || []).find((o) => o.id === draft.orgId)?.name || '';
-  const ways = invoicingOptions(draft.kind, payerOfDraft(draft), { split: funded && Boolean(draft.split) });
+  const ways = invoicingOptions(draft.kind, payerOfDraft(draft), { split: funded && Boolean(draft.split), keep: draft.keptInvoicing });
   // Pro bono (152) says so once, under Who pays?.
   if (!ways.length) return nobodyPays(draft) ? null : <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
   // B155: covered by the organisation's running agreement, that is the first answer, and chosen until another is.
@@ -352,7 +352,7 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
   // 131 (Claude, 8 Dec 08:35 answer 2): the price in its own unit: a fixed period's package price, ongoing coaching's
   // monthly price, else a session's.
   const unit = draft.invoicing ? priceUnit(draft.kind, draft.invoicing) : 'session';
-  const line = draft.invoicing ? invoicingLine(draft.invoicing, unit) : null;
+  const line = draft.invoicing ? invoicingLine(draft.invoicing, unit, draft.kind) : null;
   // A deposit picked as a share, or Other: an amount in the engagement's currency (131).
   const depositOther = draft.depositMinor != null;
   return (
@@ -366,7 +366,14 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
         )}
         {problemLine(problem, 'invoicing')}
       </div>
-      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField currencyPick label={PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
+      {/* A block of hours (cycle 25; 08:22 answer 2): "Hourly rate" or "Price for the block", a two-way pick; the sum
+          under the box works out the other, and the agreement takes the block price from it. */}
+      {draft.invoicing && !ownPrice && draft.kind === 'hours' && (
+        <div className="cc-field" data-field="block-price-by">
+          <InlineChoice label="How is the block priced?" options={BLOCK_PRICE_ASKS} value={draft.pricePer === 'package' ? 'package' : 'hour'} onChange={(v) => set(blockPricePick(draft, v))} />
+        </div>
+      )}
+      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField currencyPick label={draft.kind === 'hours' ? (draft.pricePer === 'package' ? 'Price for the block' : 'Hourly rate') : PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
       {['up_front', 'instalments', 'deposit'].includes(draft.invoicing) && unit === 'session' && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
       {/* 114: what each way asks, every answer picked (how many instalments, the deposit and the rest's day, sessions a month). */}
       {draft.invoicing === 'instalments' && (

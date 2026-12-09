@@ -348,7 +348,10 @@ export default function Clients() {
   // Each client's next coaching session (Polish 1: clientData.js now works it out); an associate's client before the
   // device has their sessions says nothing rather than something that may be wrong (coach rule 49).
   const when = (r) => (r.nextAt ? whenWords(r.nextAt, todayKey) : r.admin && !r.nextKnown ? '' : PEOPLE.notBooked);
-  const facts = (r) => [orgName(r.profile.organisation_id) || (r.admin ? null : 'Self-funded'), r.profile.city, r.admin ? `${possessive(r.coachName)} client` : null, !r.admin && !r.profile.user_id && !r.profile.invited_at ? 'No account yet' : null];
+  // A block of hours (cycle 25; NEXT.md 9 Dec 08:22 answer 2): "12 of 20 hours left" in the list too, as on their page,
+  // first, so a phone's one grey line keeps it.
+  const facts = (r) => [r.engagement?.kind === 'hours' ? engagementLine(r.engagement, packs, entries, ctx.now, { sessions: ctx.sessions }) || null : null,
+    orgName(r.profile.organisation_id) || (r.admin ? null : 'Self-funded'), r.profile.city, r.admin ? `${possessive(r.coachName)} client` : null, !r.admin && !r.profile.user_id && !r.profile.invited_at ? 'No account yet' : null];
 
   const who = viewName || (isOwner && coaches.length > 1 ? PEOPLE.everyone : PEOPLE.yourClients);
   const filterWords = filtersOn ? `Filter, ${filtersOn} on` : 'Filter';

@@ -686,6 +686,16 @@ export function NeedsYouDetail({ item, onDone }) {
       </Card>
     );
   }
+  // A block of hours running low (cycle 25): its client's page has the block and Edit engagement.
+  if (item.kind === 'block_low') {
+    return (
+      <Card label="A block of hours" className="ny-detail">
+        <p className="ny-say">{item.title}</p>
+        <p className="ny-say">{`${item.line}.`}</p>
+        <div className="ny-detail-acts"><Button variant="primary" onClick={() => navigate(item.data.to)}>Open their page</Button></div>
+      </Card>
+    );
+  }
   const Body = BODIES[item.kind];
   if (!Body) return null;
   return <DetailFrame key={item.key} item={item} Body={Body} onDone={onDone} />;
