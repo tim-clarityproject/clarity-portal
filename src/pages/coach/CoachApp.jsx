@@ -9,7 +9,8 @@ import { useOnline } from '../../lib/connection';
 import { useSignOut } from '../../components/SignOut';
 import { useCoachRole } from '../../lib/coach/role';
 import { supabase } from '../../lib/supabase';
-import { fromTable, loadCoachScreen, noteRows, rowsOf, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachScreenHas, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
+import { fromTable, loadCoachScreen, noteRows, rowsOf, saveRow, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachScreenHas, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
+import { CoachZoneAsk } from '../../components/ZoneQuestion';
 import { loadAdminClients, loadCoaches } from '../../lib/coach/actions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { deviceCopyAvailable, readExtra, writeExtra } from '../../lib/coach/deviceCopy';
@@ -553,6 +554,13 @@ function PhoneMenuTop({ unread, onBell }) {
 }
 
 // A Health Check partner (075) has their own small portal, PartnerApp: the coach portal's store and pages never load.
+/** The coach's zone question (ZoneAsk.jsx), saving to Settings' own row. */
+function CoachZoneQuestion() {
+  const { userId, coach, settings } = useCoachPortal();
+  if (!coach || !userId) return null;
+  return <CoachZoneAsk settings={settings} save={(change) => saveRow(userId, 'coach_settings', { ...settings, coach_id: settings?.coach_id || coach.id, ...change })} />;
+}
+
 export default function CoachApp() {
   const role = useCoachRole();
   if (role.coach?.role === 'partner') return <PartnerApp me={role.coach} />;
@@ -865,6 +873,8 @@ function CoachPortal() {
       {/* Run 4: the automations nobody presses a button for, and emails arriving (both the owner's; neither ever sends anything). */}
       {/* Once everything is in (never asked for while the first screen's own read is on its way). */}
       {value.whole && <LaterCrm />}
+      {/* A laptop in another zone than Settings' asks once (NEXT.md 9 Dec 17:22, item 12; ZoneAsk.jsx). */}
+      {value.whole && <CoachZoneQuestion />}
       {/* The device's copy first (IndexedDB, read in a moment): until it is in, the frame and the page are drawn
           unseen (their parts still load), never empty for an instant before it (UI tester, scale check). */}
       {/* While only one page's first screen is here, any other page shows the crosshair until the rest is in. */}

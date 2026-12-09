@@ -4,7 +4,7 @@
 // Run with npm run test:performance.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QUARTER_TIMES, cleanTime, clockText, leaveWith, minutesOf, nearestIndex, parseTyped, startIndex } from '../../src/components/design/clockTimes.js';
+import { QUARTER_TIMES, UNREADABLE_TIME, cleanTime, clockText, leaveWith, minutesOf, nearestIndex, parseTyped, startIndex, unreadableTime } from '../../src/components/design/clockTimes.js';
 
 test('the list is every quarter hour of the day, 00:00 to 23:45', () => {
   assert.equal(QUARTER_TIMES.length, 96);
@@ -23,7 +23,24 @@ test('a time is taken as people type it', () => {
 });
 
 test('what can’t be a time is refused, never rolled on', () => {
-  for (const typed of ['', '24', '25:00', '960', '13pm', '0am', '9:5', '9:60', 'nine', 'pm', '12345', '-1', '1:2:3']) assert.equal(parseTyped(typed), null, `"${typed}"`);
+  for (const typed of ['', '24', '25:00', '960', '13pm', '0am', '9:6', '9:60', 'nine', 'pm', '12345', '-1', '1:2:3']) assert.equal(parseTyped(typed), null, `"${typed}"`);
+});
+
+test('B306: a short typed minute is its tens, as Google Calendar reads it, never 14:00', () => {
+  assert.equal(parseTyped('14:3'), '14:30');
+  assert.equal(parseTyped('9:5'), '09:50');
+  assert.equal(parseTyped('9.4'), '09:40');
+  assert.equal(parseTyped('2:3pm'), '14:30');
+  assert.equal(leaveWith('14:3', '09:00'), '14:30');
+  assert.equal(parseTyped('9'), '09:00');
+  assert.equal(parseTyped('930'), '09:30');
+  assert.equal(parseTyped('1430'), '14:30');
+});
+
+test('B306: words that aren’t a time are refused with a mistake line, never taken as another time', () => {
+  for (const typed of ['14:', 'half two', '25', '9:6']) assert.equal(unreadableTime(typed), true, `"${typed}"`);
+  for (const typed of [null, '', '  ', '14:3', '9', '2pm']) assert.equal(unreadableTime(typed), false, `"${typed}"`);
+  assert.equal(UNREADABLE_TIME, 'Type a time like 14:30.');
 });
 
 test('the list opens at the chosen time, else the next quarter hour from now', () => {

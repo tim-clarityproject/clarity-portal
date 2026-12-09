@@ -15,7 +15,8 @@
 
 import { supabase } from '../supabase';
 import { loadMyCoach } from './myCoach';
-import { deviceZone, setAppDayZone } from '../time/index.js';
+import { deviceZone, isZone, setAppDayZone } from '../time/index.js';
+import { zoneInUse } from '../time/travelZone.js';
 import { newId, noteVersions, saveOrQueue } from '../syncQueue';
 import { nextVersion, planChangeKind, planSnapshot } from './versions';
 import { pickDebriefWeek } from './debrief';
@@ -80,11 +81,12 @@ export async function ownProfileRow(userId) {
 }
 
 /**
- * The person's settings, with their saved time zone kept in step with
- * the device they use: a day is the local day of the device they log
- * from (methods, "A day is the person's own local day"; rule 42), and the
- * database's own today (person_today, which freeze_week reads) follows
- * the saved one. Sent through the queue, only when it differs.
+ * The person's settings. Their saved time zone is set from the device only
+ * when none is saved yet (the first visit): a device in another zone never
+ * moves the person's day silently (NEXT.md 9 Dec 17:22, item 12). The
+ * device asks once instead (ZoneAsk, travelZone.js), and a zone the person
+ * chose to use while away is their travel zone (page_preferences.travel_zone),
+ * which their day reads, as the database's own today does (person_zone, 171).
  */
 async function readSettings(userId, cols) {
   // One read of the row for every page and the menu (sharedReads.js), with
@@ -93,24 +95,25 @@ async function readSettings(userId, cols) {
   const row = await ownSettingsRow(userId);
   const settings = row ? Object.fromEntries(cols.split(',').map((c) => c.trim()).map((c) => [c, row[c] ?? null])) : null;
   const zone = deviceTimeZone();
-  if (zone && settings?.time_zone !== zone && zone.length <= 64) {
+  if (zone && !isZone(row?.time_zone) && zone.length <= 64) {
     saveOrQueue(userId, { table: 'person_settings', kind: 'upsert', onConflict: 'user_id', values: { user_id: userId, time_zone: zone } }).catch(() => null);
     setAppDayZone(zone); // the person's day on the zone their account now holds (163), as the database reads it
     return { ...(settings || {}), time_zone: zone };
   }
-  if (settings?.time_zone) setAppDayZone(settings.time_zone);
+  const inUse = zoneInUse(row?.time_zone, row?.page_preferences?.travel_zone);
+  if (inUse) setAppDayZone(inUse);
   return settings;
 }
 
 /**
  * Before the server is asked to judge a day (freeze_week and
  * make_sprint_summary read the database's own today, person_today(), from
- * the saved zone, or UTC when none is saved): the device's zone is on the
- * person's row first, sent directly and waited for, so the server's "today"
- * is the client's own day even on a first visit or just after travelling
- * (time-zone-safeguards.md rule 12; readSettings' own save goes through the
- * queue and may still be waiting). Once per visit and zone; if it can't be
- * saved the call goes ahead as before.
+ * the saved zone, or London when none is saved): a person with no zone saved
+ * yet has the device's put on their row first, sent directly and waited for,
+ * so the server's "today" is the client's own day even on a first visit. A
+ * saved zone is never replaced here (a device abroad asks once instead;
+ * travelZone.js). Once per visit; if it can't be saved the call goes ahead
+ * as before.
  */
 const zoneSent = { userId: null, zone: null };
 async function zoneInStep() {
@@ -122,7 +125,7 @@ async function zoneInStep() {
     if (!userId || (zoneSent.userId === userId && zoneSent.zone === zone)) return;
     const { data, error } = await supabase.from('person_settings').select('time_zone').eq('user_id', userId).limit(1);
     if (error) return;
-    if (data?.[0]?.time_zone !== zone) {
+    if (!isZone(data?.[0]?.time_zone)) {
       const saved = await supabase.from('person_settings').upsert({ user_id: userId, time_zone: zone }, { onConflict: 'user_id' });
       if (saved.error) return;
     }

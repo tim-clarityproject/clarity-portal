@@ -976,7 +976,8 @@ test('a poll: held times, votes, and choosing the winner releases the rest', () 
   const holds = rows('coach_cal_items');
   assert.deepEqual([rows('coach_poll_people').length, rows('coach_poll_options').length, holds.length], [2, 3, 3]);
   assert.ok(holds.every((h) => h.kind === 'hold' && h.title === 'Mia and Paul' && h.busy === true && h.poll_option_id));
-  assert.deepEqual(rows('coach_poll_people').map((p) => p.time_zone), [NY, LON]);
+  // B308: Paul has no zone of his own, so none is saved for him (never the coach's): his page opens in his own zone.
+  assert.deepEqual(rows('coach_poll_people').map((p) => p.time_zone), [NY, null]);
   assert.notEqual(rows('coach_poll_people')[0].vote_key, rows('coach_poll_people')[1].vote_key);
   assert.equal(made.words, 'The poll is ready for Mia and Paul. The times stay held.');
   // Held times are dashed on the calendar and count as busy for booking.

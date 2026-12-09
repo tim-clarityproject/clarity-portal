@@ -104,7 +104,7 @@ import { homeCard as peakHomeCard, onBreak as peakOnBreak, reviewNeeds as peakRe
 import { OFFER_GONE, PATH as TRAVEL_PATH, TIME as TRAVEL_TIME, tickKey, travelOffers, travelToday } from '../lib/travel/model';
 import { cleanOffer, offersFrom } from '../lib/offers';
 import { setTick, ticksOn, useTravelPlans } from '../lib/travel/store';
-import { addDays as addDayKeys, deviceZone } from '../lib/time/index.js';
+import { addDays as addDayKeys, appDayClock, deviceZone } from '../lib/time/index.js';
 import { loadRecentConversations } from '../lib/prepareConversation/load';
 import { howDueFrom } from '../lib/prepareConversation/model';
 import { GATING_ON, graceLines } from '../lib/levels';
@@ -225,8 +225,10 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // The older plan's Mission and the earlier versions (follow-up 14, item 4), each its own cached read.
   const { mission: oldMission } = useContext(MissionContext) || {};
   const earlierLoad = usePlanVersions(userId);
-  const hour = now.getHours();
-  const minute = now.getMinutes();
+  // The suggestion's times on the person's own clock (their travel zone, else their saved zone), never the device's:
+  // a laptop in another zone moves nothing until they say so (NEXT.md 9 Dec 17:22, item 12; ZoneAsk.jsx).
+  const clock = appDayClock(now) || { hour: now.getHours(), minute: now.getMinutes() };
+  const { hour, minute } = clock;
   const d = sprint.data || {};
   const actions = useSprintActions({ userId, data: d, setData: sprint.setData, view, today });
   const [helpOpen, setHelpOpen] = useState(false);

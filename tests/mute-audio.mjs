@@ -8,6 +8,7 @@
 //   sound itself: `muted` is left as the page set it, and reading `volume`
 //   gives what the page asked for (1 unless it set one), so the page and a
 //   test of its own sound setting see the page's choice, never the silence.
+const QUIET_ZONES = () => { try { if (!sessionStorage.getItem('clarity-zone-ask-closed')) sessionStorage.setItem('clarity-zone-ask-closed', '*'); } catch { /* no storage */ } };
 const SILENT_PAGES = () => {
   const vol = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
   if (!vol?.set || !vol?.get) return;
@@ -25,6 +26,10 @@ const SILENT_PAGES = () => {
 };
 
 function silence(type, patch) {
+  // The zone question (ZoneQuestion.jsx; NEXT.md 9 Dec 17:22, item 12) asks a browser on another clock than the
+  // person's saved zone once a visit. Suites that put the browser in another zone are about other jobs, so it is
+  // closed for the visit there ("*"), as a person's × closes it; the zone question's own walk (tests/zone-ask/walk.mjs)
+  // and anything else that wants it set ZONE_ASK=1.
   for (const name of ['launch', 'launchPersistentContext']) {
     const real = type[name];
     if (typeof real !== 'function' || real.__silent) continue;
@@ -35,7 +40,7 @@ function silence(type, patch) {
       if (type.name() === 'webkit') {
         if (name === 'launch') {
           const newContext = out.newContext.bind(out);
-          out.newContext = async (...a) => { const ctx = await newContext(...a); await ctx.addInitScript(SILENT_PAGES); return ctx; };
+          out.newContext = async (...a) => { const ctx = await newContext(...a); await ctx.addInitScript(SILENT_PAGES); if (process.env.ZONE_ASK !== '1') await ctx.addInitScript(QUIET_ZONES); return ctx; };
           const newPage = out.newPage.bind(out);
           out.newPage = async (...a) => { const page = await newPage(...a); await page.addInitScript(SILENT_PAGES); return page; };
         } else {

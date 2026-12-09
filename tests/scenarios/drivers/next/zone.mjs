@@ -41,12 +41,46 @@ export default async function zone(ctx) {
     own = await contextFor({ timezoneId: 'America/New_York' });
     page = await own.newPage();
     page.setDefaultTimeout(12000);
+    // The laptop in New York is asked once (ZoneAsk.jsx, NEXT.md 9 Dec 17:22, item 12): the coach keeps UK time for the
+    // week, as the checks below read the coach's clock in London. Asked once a visit, as Google Calendar does; not a
+    // step of the job being measured.
+    await page.addLocatorHandler(page.locator('[data-zone-ask]').first(), async () => {
+      await page.getByRole('button', { name: 'Keep UK time' }).first().click();
+    });
   }
   try {
-    if (s.values.traveller === 'yes') rec.workaround('travel-zone-unrecordable', `${s.facts.person.name} is away for a fortnight; a client has one zone and a "Frequent traveller" switch`);
     await SURFACES[s.values.surface]({ ...ctx, page });
+    if (s.values.traveller === 'yes') await travelZone({ ...ctx, page });
   } finally {
     await own?.close();
+  }
+}
+
+// SC5 (171; NEXT.md 9 Dec 17:22, item 12): a client away for a fortnight has a travel zone. The coach records it on
+// the client page's Details, "Travelling", with the same one search as the Time zone (Google Calendar's own: tap,
+// type, pick), or the client's own "Use Singapore time" fills it (ZoneAsk.jsx, tests/zone-ask/walk.mjs). Its own
+// part, so the surface's steps keep their own best.
+const AWAY = { label: 'Singapore', search: 'Singapore', zone: 'Asia/Singapore' };
+async function travelZone({ page, s, rec, app, state }) {
+  const back = rec.current;
+  rec.part('travel', 3);
+  try {
+    if (!page.url().includes(`/coach/clients/${state.clientId}`)) await page.goto(`${app}/coach/clients/${state.clientId}`);
+    await openFold(page, /^Details/, { step() {} }, 'opened Details');
+    const cell = page.getByRole('button', { name: /^Travelling, .*Edit$/ }).first();
+    if (!(await cell.waitFor({ timeout: 10000 }).then(() => true, () => false))) { rec.workaround('travel-zone-unrecordable', `${s.facts.person.name} is away for a fortnight; there is no Travelling on Details`); return; }
+    await cell.click(); rec.step('Travelling');
+    const box = page.getByRole('combobox', { name: 'Travelling' }).first();
+    await box.waitFor({ timeout: 10000 });
+    const hit = await searchFor(page, box, AWAY.search, AWAY, rec);
+    if (!hit) { rec.workaround('travel-zone-not-found', `"${AWAY.search}" finds nothing`); return; }
+    let row = null;
+    await until(async () => { [row] = await ctxRest(state).get(`client_profiles?id=eq.${state.clientId}&select=travel_zone`); return Boolean(row?.travel_zone); }, 6000);
+    rec.note('travel', `${hit.words} → ${row?.travel_zone}`);
+    if (!row?.travel_zone) rec.workaround('travel-zone-unrecordable', `${s.facts.person.name}'s travel zone picked but not kept`);
+    else if (offsets(row.travel_zone) !== offsets(AWAY.zone)) rec.wrong('travel-zone-wrong', `${hit.words} kept ${row.travel_zone}`);
+  } finally {
+    if (back) rec.part(back);
   }
 }
 

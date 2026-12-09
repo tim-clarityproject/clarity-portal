@@ -30,17 +30,19 @@ export function cleanTime(t) {
  * A time typed as people type it, as 'HH:MM', or null when it can't be one (Google Calendar's time box):
  *   "9" 09:00, "09" 09:00, "14" 14:00, "930" 09:30, "0930" 09:30, "1415" 14:15, "14:15", "14.15", "9:05",
  *   "2pm" 14:00, "2:30 pm" 14:30, "12am" 00:00, "12pm" 12:00, "9a" 09:00, "noon" 12:00, "midnight" 00:00.
- * Refused: "24", "25:00", "960", "13pm", "9:5", letters on their own.
+ *   One digit after the colon is the tens of the minutes, as Google Calendar reads it (B306): "14:3" 14:30, "9:5" 09:50.
+ * Refused: "24", "25:00", "960", "13pm", "9:6" (60 minutes), letters on their own.
  */
 export function parseTyped(text) {
   const s = String(text || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (!s) return null;
   if (s === 'noon' || s === 'midday') return '12:00';
   if (s === 'midnight') return '00:00';
-  const m = /^(\d{1,2})(?:[:.h](\d{2})|(\d{2}))?\s*(a|am|a\.m\.|p|pm|p\.m\.)?$/.exec(s);
+  const m = /^(\d{1,2})(?:[:.h](\d{1,2})|(\d{2}))?\s*(a|am|a\.m\.|p|pm|p\.m\.)?$/.exec(s);
   if (!m) return null;
   let h = Number(m[1]);
-  const min = Number(m[2] ?? m[3] ?? 0);
+  // A single digit after the colon is tens ("14:3" is 14:30), never 14:03 and never dropped (B306).
+  const min = m[2] != null ? Number(m[2].length === 1 ? `${m[2]}0` : m[2]) : Number(m[3] ?? 0);
   const half = m[4] ? m[4][0] : null;
   // "930": one digit of hours, then two of minutes (m[1] takes "9" only when what follows is two digits).
   if (min > 59) return null;
@@ -94,6 +96,17 @@ export function clockText(t) {
   const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60);
   return formatClockTime(d);
 }
+
+/**
+ * Whether typed words can't be read as a time (B306): something was typed and it isn't a time. The box then says so
+ * under itself ("Type a time like 14:30.") and takes nothing, never a silent other time.
+ */
+export function unreadableTime(typed) {
+  return typed != null && String(typed).trim() !== '' && parseTyped(typed) == null;
+}
+
+/** The mistake line under a time box whose words can't be read as a time. */
+export const UNREADABLE_TIME = 'Type a time like 14:30.';
 
 /** What the box takes when it is left: a typed time, nothing (only when the time is optional), else what was there. */
 export function leaveWith(typed, value, { optional = false } = {}) {

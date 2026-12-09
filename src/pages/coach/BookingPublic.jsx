@@ -402,7 +402,7 @@ export function PollVote() {
       <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => chooseZone(z)} /></div>
       <form onSubmit={send} noValidate>
         <div className="cc-poll-ticks">
-          {p.options.map((o) => <Checkbox key={o.id} checked={can[o.id] === true} onChange={(on) => { setCan({ ...can, [o.id]: on }); setSent(false); }}>{pollOptionWords(o.starts_at, zone)}</Checkbox>)}
+          {p.options.map((o) => <Checkbox key={o.id} checked={can[o.id] === true} onChange={(on) => { setCan({ ...can, [o.id]: on }); setSent(false); }}>{pollOptionWords(o.starts_at, zone, { minutes: p.minutes })}</Checkbox>)}
         </div>
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
         {sent && <p className="cc-quiet" role="status">Thank you. Your answers are in, and you can change them here.</p>}
