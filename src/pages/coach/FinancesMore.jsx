@@ -65,7 +65,8 @@ export function InvoicesTab() {
       {GROUPS.map(([key, title]) => (groups[key].length > 0 && (
         <FinPart key={key} title={key === 'paid' && (q || applied) ? 'Settled' : title}>
           {groups[key].map((r) => {
-            return <FigRow key={r.id} title={r.title} facts={[r.number, r.who, r.when, r.partPaid || null, r.fromStripe ? 'From Stripe' : null]} value={r.amount} onClick={() => open(r, key)} label={`${r.title}, ${r.amount}, ${r.when}`} />;
+            // B198 (cycle 25): a part-paid invoice leads its line with "Part paid: …", so a phone keeps it when the line is trimmed.
+            return <FigRow key={r.id} title={r.title} facts={r.partPaid ? [r.partPaid, r.number, r.who, r.when] : [r.number, r.who, r.when, r.fromStripe ? 'From Stripe' : null]} value={r.amount} onClick={() => open(r, key)} label={`${r.title}, ${r.amount}, ${r.when}`} />;
           })}
         </FinPart>
       )))}
