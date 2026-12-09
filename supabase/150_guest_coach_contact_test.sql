@@ -11,6 +11,9 @@
 --   d  a link past its day gives neither
 --   e  an unknown token is {ok: false}; the answer never carries the guest's email or the code
 --   f  guest_link_info is granted to anon and signed-in people, and 150 records itself
+--   g  B166: the claim files each Get unstuck next step as a to-do today (no Strategy, no sprint, todo_id kept), Give
+--      difficult feedback on its picked day and time, a passed day today, nothing for a conversation with no day; a
+--      second claim adds nothing; guest_claim_steps_filed names the count and first day; the helper is server-only
 -- It ends with 150 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 do $t$
@@ -70,6 +73,72 @@ begin
   if not has_function_privilege('anon', 'public.guest_link_info(text)', 'execute') then f := f || 'f anon may ask'::text; end if;
   if not has_function_privilege('authenticated', 'public.guest_link_info(text)', 'execute') then f := f || 'f signed-in may ask'::text; end if;
   if not exists (select 1 from public.migration_log where number = 150) then f := f || 'f 150 recorded'::text; end if;
+
+  -- g
+  declare
+    v_g uuid;
+    v_u uuid := gen_random_uuid();
+    v_grow uuid;
+    v_fb uuid;
+    v_prep uuid;
+    v_old uuid;
+    v_today date := public.app_day(now());
+    v_n integer;
+    r jsonb;
+  begin
+    insert into public.guests (email) values ('noor.halvorsen@example.com') returning id into v_g;
+    insert into public.decisions (guest_id, tool_type, title, status, form_data) values
+      (v_g, 'grow', 'Hire the analyst', 'completed', jsonb_build_object('next_steps', jsonb_build_array(
+        jsonb_build_object('id', 'a1', 'text', 'Ring Priya about the job spec', 'where', 'week', 'todo_id', null),
+        jsonb_build_object('id', 'a2', 'text', '   ', 'todo_id', null),
+        jsonb_build_object('id', 'a3', 'text', 'Draft the advert', 'todo_id', null))))
+      returning id into v_grow;
+    insert into public.decisions (guest_id, tool_type, title, status, form_data) values
+      (v_g, 'tough-conversation', 'Late reports', 'completed',
+       jsonb_build_object('whenOn', (v_today + 2)::text, 'whenTime', '16:00', 'whenWhere', 'in the small meeting room'))
+      returning id into v_fb;
+    insert into public.decisions (guest_id, tool_type, title, status, form_data) values
+      (v_g, 'difficult-conversation', 'Rota', 'completed', jsonb_build_object('when_on', (v_today - 3)::text, 'when_where', ''))
+      returning id into v_prep;
+    insert into public.decisions (guest_id, tool_type, title, status, form_data) values
+      (v_g, 'difficult-conversation', 'No day yet', 'draft', jsonb_build_object('opening', 'Can we talk?'))
+      returning id into v_old;
+    insert into auth.users (id, email, aud, role, email_confirmed_at)
+    values (v_u, 'noor.halvorsen@example.com', 'authenticated', 'authenticated', now());
+    perform set_config('request.jwt.claims', json_build_object('sub', v_u, 'role', 'authenticated')::text, true);
+    v_n := public.guest_claim();
+    if v_n < 4 then f := f || format('g the claim moved %s rows', v_n); end if;
+    if (select count(*) from public.todos where user_id = v_u) <> 4 then
+      f := f || format('g four to-dos filed, got %s', (select count(*) from public.todos where user_id = v_u));
+    end if;
+    if exists (select 1 from public.todos where user_id = v_u and (strategy_id is not null or sprint_id is not null or planned_week is not null)) then
+      f := f || 'g no Strategy and no sprint'::text;
+    end if;
+    if (select count(*) from public.todos where user_id = v_u and source = 'get_unstuck' and source_id = v_grow and planned_on = v_today
+          and text in ('Ring Priya about the job spec', 'Draft the advert')) <> 2 then
+      f := f || 'g Get unstuck''s two steps today'::text;
+    end if;
+    if (select count(*) from jsonb_array_elements((select form_data -> 'next_steps' from public.decisions where id = v_grow)) e
+         where coalesce(e ->> 'todo_id', '') <> '') <> 2 then
+      f := f || 'g each filed step keeps its todo_id'::text;
+    end if;
+    if not exists (select 1 from public.todos where user_id = v_u and source_id = v_fb and planned_on = v_today + 2
+                     and planned_time = '16:00' and text = 'Give the feedback, in the small meeting room') then
+      f := f || format('g the feedback on its day, got %s', (select jsonb_agg(to_jsonb(t)) from public.todos t where source_id = v_fb));
+    end if;
+    if not exists (select 1 from public.todos where user_id = v_u and source_id = v_prep and planned_on = v_today and text = 'Have the conversation') then
+      f := f || 'g a passed day files today'::text;
+    end if;
+    if exists (select 1 from public.todos where source_id = v_old) then f := f || 'g no day, no to-do'::text; end if;
+    r := public.guest_claim_steps_filed();
+    if (r ->> 'count')::int <> 4 or (r ->> 'first_day')::date <> v_today then f := f || format('g steps_filed, got %s', r); end if;
+    perform public.guest_claim();
+    perform public._guest_claim_steps(v_u, array[v_grow, v_fb, v_prep]);
+    if (select count(*) from public.todos where user_id = v_u) <> 4 then f := f || 'g a second claim adds nothing'::text; end if;
+    perform set_config('request.jwt.claims', '', true);
+    if has_function_privilege('authenticated', 'public._guest_claim_steps(uuid,uuid[])', 'execute') then f := f || 'g the helper is server-only'::text; end if;
+    if not has_function_privilege('authenticated', 'public.guest_claim_steps_filed()', 'execute') then f := f || 'g steps_filed for signed-in people'::text; end if;
+  end;
 
   if array_length(f, 1) > 0 then
     raise exception '150 FAILED: %', array_to_string(f, '; ');

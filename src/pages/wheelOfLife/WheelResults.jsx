@@ -359,9 +359,10 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
         ) : null}
 
         <span className="wol-lab">{one ? 'Your scores' : 'Area by area'}</span>
-        <div className="wol-panel wol-tb">
+        {/* One check-in has one column of scores, never the same day twice with the first empty (B163). */}
+        <div className={`wol-panel wol-tb${one ? ' wol-tb--one' : ''}`}>
           <div className="wol-th">
-            <span>Area</span><span>{head(first, last)}</span><span>{head(last, first)}</span><span>Change</span><span>Target</span><span>Over time</span>
+            <span>Area</span>{one ? null : <span>{head(first, last)}</span>}<span>{head(last, first)}</span><span>Change</span><span>Target</span><span>Over time</span>
           </div>
           {rows.map((row) => {
             const tg = row.targetStatus ? <em className={row.targetStatus.met ? 'wol-ok' : undefined}>{row.targetStatus.text}</em> : null;
@@ -373,7 +374,7 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
                   {row.target != null ? <small className="wol-tgm">{`Target ${row.target}`}{tg ? <>{', '}{tg}</> : null}</small> : null}
                 </span>
                 <span className="wol-ch">
-                  <span className="wol-v wol-v--s">{one ? '' : (row.isNew ? 'None' : row.start)}</span>
+                  {one ? null : <span className="wol-v wol-v--s">{row.isNew ? 'None' : row.start}</span>}
                   <span className="wol-v wol-v--n">{row.latest == null ? 'None' : row.latest}</span>
                   {/* No change is said in words, never a bare 0 (the Stage E UI tester, 2). */}
                   <span className={`wol-dl wol-${row.changeClass}`}>{row.changeClass === 'eq' ? 'No change' : row.changeText}</span>

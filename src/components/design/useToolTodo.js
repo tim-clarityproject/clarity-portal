@@ -8,6 +8,8 @@ import { localToday } from '../../lib/performance/rows';
 import { TODO_WHERE, newTodoRow, sprintPageView, todoPlaceNow, todoWeekForDay, todoWhereOptions, todoWhereOptionsForDay, todoWhereToast, withTodoMoved } from '../../lib/performance/sprintPage';
 import { newId, waitingToSend } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
+import { ownDayToast } from '../../lib/performance/commitQuestions';
+import { dayKeyWords } from '../../lib/time/words';
 import { supabase } from '../../lib/supabase';
 
 // A to-do added from a tool (Get unstuck, the Team performance check, the
@@ -41,6 +43,9 @@ import { supabase } from '../../lib/supabase';
 //                 ("Added to this week" or "Added to your backlog", with
 //                 Undo) unless `quiet` is set. `onUndone({ where, id })`
 //                 runs when that Undo is pressed.
+//                 `own`: a step of the person's own day with no Strategy (B161, B162: "None of these", or
+//                 no plan; 134): no sprint or week, on `when` (today when none or passed); resolves
+//                 { where: 'day', id, day }, its toast "Added to today." or "Added to Thu 10 Dec.".
 //   follow(id, text)  a to-do follows its next step's words until it is
 //                 ticked (Phase 8a follow-up, step 4); a done or deleted
 //                 one, or one this device doesn't hold, is left alone
@@ -87,8 +92,38 @@ export default function useToolTodo() {
     return forDay?.week ?? week;
   }, [view, sprintId, week]);
 
-  const add = useCallback(async ({ id: givenId = null, text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null, time = null }) => {
-    if (where === TODO_WHERE.none) return { where: TODO_WHERE.none, id: null };
+  // A step of the person's own day with no Strategy (B161, B162: "None of these", or no plan at all; 134): no sprint
+  // and no week, kept on its day (planned_on, 107; today when no day was picked), so Home and that day's Daily plan show
+  // it. Its toast says the day: "Added to today." or "Added to Thu 10 Dec.".
+  const addOwn = useCallback(async ({ id: givenId = null, text, impact = 2, source = 'other_tool', sourceId = null, when = null, time = null, quiet = false, onUndone, dayWords = null }) => {
+    if (!userId || !String(text || '').trim()) return null;
+    const id = givenId || newId();
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(when || '')) && when >= today ? when : today;
+    const row = newTodoRow({ id, text, strategyId: null, impact, week: null, sprintId: null, today, source, sourceId, plannedOn: day, plannedTime: time });
+    setData((d) => (d ? { ...d, backlogTodos: [...(d.backlogTodos || []), row] } : d));
+    try {
+      await saveTodo(userId, { id, strategyId: null, text: row.text, impact: row.impact, sprintId: null, week: null, createdOn: today, source, sourceId, plannedOn: day, plannedTime: row.planned_time });
+    } catch (e) {
+      setData((d) => (d ? { ...d, backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) } : d));
+      toast.error(friendlyError(e, SAVE_ERROR));
+      return null;
+    }
+    if (!quiet) {
+      toast.saved({
+        message: ownDayToast(day, today, dayWords || ((k) => dayKeyWords(k, { year: true, today }))),
+        onUndo: () => {
+          setData((d) => (d ? { ...d, backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) } : d));
+          setTodoDeleted(userId, id, new Date().toISOString()).catch(() => null);
+          onUndone?.({ where: 'day', id });
+        },
+      });
+    }
+    return { where: 'day', id, day, week: null, later: false };
+  }, [userId, today, setData, toast]);
+
+  const add = useCallback(async ({ id: givenId = null, text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null, time = null, own = false }) => {
+    if (where === TODO_WHERE.none && !own) return { where: TODO_WHERE.none, id: null };
+    if (own) return addOwn({ id: givenId, text, impact, source, sourceId, when, time, quiet, onUndone });
     if (!userId || !strategyId || !String(text || '').trim()) return null;
     const intoWeek = weekFor(when, where);
     const to = intoWeek == null ? TODO_WHERE.backlog : TODO_WHERE.week;
@@ -120,7 +155,7 @@ export default function useToolTodo() {
       });
     }
     return { where: to, id, week: intoWeek, later: intoWeek != null && intoWeek !== week };
-  }, [userId, sprintId, week, today, weekFor, setData, toast]);
+  }, [userId, sprintId, week, today, weekFor, setData, toast, addOwn]);
 
   const rowOf = useCallback((id) => [...(data?.todos || []), ...(data?.backlogTodos || [])].find((t) => t.id === id) || null, [data]);
   // The to-do as it is now: this device's copy, or (when this copy hasn't

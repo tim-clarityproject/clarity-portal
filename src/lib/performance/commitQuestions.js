@@ -34,3 +34,28 @@ export function commitTodo(text, strategyId, strategies = []) {
   if (!words || !strategy) return null;
   return { text: words, strategyId: strategy };
 }
+
+/**
+ * "None of these" in a commit's Strategy picker (B162; NEXT.md 8 Dec 15:22 §3.8): nothing is pre-filled, the person's
+ * Strategies are listed with "None of these", which files the step as an ordinary to-do on its day outside the sprint
+ * (134's no-Strategy to-dos). NONE_OF_THESE is the picker's value for it.
+ */
+export const NONE_OF_THESE = 'none';
+export const NONE_OF_THESE_LABEL = 'None of these';
+export const STRATEGY_NEEDED = 'Choose a Strategy, or None of these, to carry on.';
+
+/** The picker's options: the Strategies, then "None of these". */
+export const strategyChoices = (strategies = []) => [...strategies, { value: NONE_OF_THESE, label: NONE_OF_THESE_LABEL }];
+
+/**
+ * Where a written first step goes (B161, B162): { strategyId, own } where `own` files it on its day with no Strategy.
+ * No Strategies at all (no plan): always own. Otherwise only a picked Strategy that still exists, or None of these;
+ * null while nothing is picked (the step then asks for one, never guessing).
+ */
+export function stepStrategy(picked, strategies = []) {
+  if (!strategies.length || picked === NONE_OF_THESE) return { strategyId: null, own: true };
+  return strategies.some((s) => s.value === picked) ? { strategyId: picked, own: false } : null;
+}
+
+/** The toast for a step filed on its day (B161): "Added to today." or "Added to Thu 10 Dec.". */
+export const ownDayToast = (day, today, dayWords = (d) => d) => (day && day !== today ? `Added to ${dayWords(day)}.` : 'Added to today.');

@@ -4,6 +4,7 @@ import { useOnline } from '../../lib/connection';
 import { dismissFailed, useQueueState } from '../../lib/syncQueue';
 import { onDraftRestored } from '../../lib/drafts';
 import { useToast } from './toastContext';
+import { useFocusModeOn } from './Frame';
 import './design.css';
 
 // The calm offline message (Tim, 26 Oct). It shows the moment the device
@@ -78,10 +79,26 @@ export default function ConnectionNotice() {
     return undefined;
   }, [quiet]);
 
-  if (online && waiting === 0) return null;
+  // B160: inside a tool on a phone the notice sits at the top and the tool's column moves down by its height, so it
+  // never covers the tool's top row (its name, Back, Saved and ×). design.css, `.ds-connection--focus`.
+  const focus = useFocusModeOn();
+  const shown = !(online && waiting === 0);
+  const noticeRef = useRef(null);
+  useEffect(() => {
+    const el = noticeRef.current;
+    const root = document.documentElement;
+    if (!shown || !focus || !el) { root.style.removeProperty('--connection-h'); return undefined; }
+    const measure = () => root.style.setProperty('--connection-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => { ro?.disconnect(); root.style.removeProperty('--connection-h'); };
+  }, [shown, focus]);
+
+  if (!shown) return null;
   return createPortal(
     <div className="ui-root ds-portal">
-      <div className="ds-connection" role="status" aria-live="polite">
+      <div ref={noticeRef} className={`ds-connection${focus ? ' ds-connection--focus' : ''}`} role="status" aria-live="polite">
         <span className="ds-dot ds-dot--hollow" aria-hidden="true" />
         <span>{online ? 'Sending your changes' : serverOnly || OFFLINE_WORDS}</span>
       </div>

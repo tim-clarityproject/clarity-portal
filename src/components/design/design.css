@@ -5304,6 +5304,18 @@
   flex: none;
 }
 
+/* B160 (sweep slice 2): inside a tool under 1024px the tool's top row is at the very top of the screen, so the notice
+   sits above it and the tool's column moves down by the notice's height (--connection-h, measured by ConnectionNotice):
+   the tool's name, Back, Saved and × stay in view and tappable. */
+@media (max-width: 1023px) {
+  .ui-root .ds-connection--focus {
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  }
+  :root:has(.ds-connection--focus) .ui-root.ds-frame-root--focus .ds-frame-main {
+    padding-top: calc(var(--connection-h, 0px) + 2 * var(--space-2));
+  }
+}
+
 /* The opening screen (Tim, 26 Oct): the turning crosshair, centred on
    the page colour, as index.html's own first paint. */
 .ui-root.ds-opening {

@@ -11,6 +11,7 @@ import FieldLabel from './FieldLabel';
 // when it didn't save (its own toast says so).
 //
 //   <StrategyInPlace onAdd={async (name) => …} onAdded={(s) => …} />
+//   line={null} where the person has Strategies already and the picker sits above it (B162): the button alone.
 
 export const STRATEGY_IN_PLACE = {
   line: 'Every to-do serves one of your Strategies, and your plan has none yet.',
@@ -46,7 +47,7 @@ export default function StrategyInPlace({ onAdd, onAdded, line = STRATEGY_IN_PLA
   return (
     <div className="ds-strategy-in-place">
       {label && <FieldLabel label={label} />}
-      <p className="ds-panel-note">{line}</p>
+      {line && <p className="ds-panel-note">{line}</p>}
       {open ? (
         <div id={boxId} className="ds-strategy-in-place-form">
           <TextBox

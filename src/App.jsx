@@ -21,8 +21,10 @@ import ProtectedLayout from './components/ProtectedLayout';
 import ScrollToTop from './components/ScrollToTop';
 import { Loading } from './components/design/Status';
 import { knownNotCoach, loadCoachRole, refreshCoachRole, roleKnown } from './lib/coach/role';
-import { claimOutsideWork } from './lib/guest/claim';
-import { HEALTH_CHECKS_MOVED } from './lib/guest/claimRules';
+import { claimOutsideWork, claimStepsFiled } from './lib/guest/claim';
+import { HEALTH_CHECKS_MOVED, stepsFiledLine } from './lib/guest/claimRules';
+import { getAppDay } from './lib/time/appDay';
+import { dayKeyWords } from './lib/time/words';
 import { GET_UNSTUCK_STEPS, MOVED, MOVED_UNDER, tabTitle } from './lib/navigation';
 import { setAppHead } from './lib/appHead';
 import { loadWithReload } from './lib/loadWithReload';
@@ -533,7 +535,15 @@ function AppContent() {
     const claim = () => {
       if (!live) return;
       claimOutsideWork(claimFor).then((moved) => {
-        if (moved.guest > 0) toast.show('Your plan has moved into My plans.');
+        if (moved.guest > 0) {
+          // Each next step is filed as a to-do on claim (B166, 150): the line says where the first went (one sentence;
+          // the plan itself is in My plans, where the step's to-do links back to it).
+          claimStepsFiled().then((filed) => {
+            const today = getAppDay();
+            const line = stepsFiledLine(filed, today, (d) => dayKeyWords(d, { year: true, today }));
+            toast.show(line || 'Your plan has moved into My plans.');
+          });
+        }
         if (moved.healthChecks > 0) window.dispatchEvent(new window.Event(HEALTH_CHECKS_MOVED));
       });
     };
