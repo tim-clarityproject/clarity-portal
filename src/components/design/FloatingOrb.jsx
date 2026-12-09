@@ -57,6 +57,11 @@ export default function FloatingOrb({ onBreathe, placement = 'fixed', pageKey })
   if (fixed && (focus || !shown || preparing)) return null;
   return (
     <div className={`ds-orb${fixed ? ' ds-orb--fixed' : ''}`}>
+      {/* Its band (NEXT.md 8 Dec 14:22, 15:22, 17:22 and 19:24 §2.1): the page's colour across the screen's foot, as
+          tall as the button and its room, so the page scrolls out of sight above the button and the button never sits
+          over a row, a card or anything to press, at rest or at any scroll position. The page keeps room at its foot
+          (--breathe-room, frame.css), so its last line still scrolls clear of the band. */}
+      {fixed && <div className="ds-orb-band" aria-hidden="true" />}
       <button ref={buttonRef} type="button" className="ds-breathe" aria-label="Breathe" onClick={breathe}>
         <BreatheRing />
       </button>

@@ -832,6 +832,11 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     if (W >= 1024) say('breathe', 'the Breathe button floats over the page on a laptop (Breathe is the menu’s item there)');
     if (breathePath === '/breathe') say('breathe', 'the Breathe button shows on the Breathe page');
     if (Math.abs(r.width - 48) > 0.5 || Math.abs(r.height - 48) > 0.5 || parseFloat(s.borderTopLeftRadius) < 23.5) say('breathe', `the Breathe button is ${Math.round(r.width)} by ${Math.round(r.height)}px and not round (a 48px circle)`);
+    // Its band (NEXT.md 8 Dec 17:22, 19:24 §2.1): the page's colour across the screen's whole width behind the button,
+    // so nothing scrolls under it. Missing, too narrow or not reaching over the button, the page shows under it.
+    const band = fb.closest('.ds-orb')?.querySelector('.ds-orb-band');
+    const bb = band && seen(band) ? band.getBoundingClientRect() : null;
+    if (!bb || bb.left > 0.5 || bb.right < W - 0.5 || bb.top > r.top + 0.5 || bb.bottom < r.bottom - 0.5) say('breathe', 'the Breathe button has no band of the page’s colour across the foot, so the page shows under it');
     if ((fb.innerText || '').trim()) say('breathe', `the Breathe button has words ("${fb.innerText.trim().slice(0, 20)}"; its name is read out, never shown)`);
     const marks = [s.borderTopColor, s.backgroundColor, s.color, ...(s.boxShadow.match(/rgba?\([^)]*\)/g) || []), ...[...fb.querySelectorAll('svg, svg *')].flatMap((k) => { const ks = getComputedStyle(k); return [ks.stroke, ks.fill]; })];
     if (marks.some((c) => /^rgb/.test(c) && isCoral(c))) say('breathe', 'the Breathe button uses coral (coral is for mistakes only)');

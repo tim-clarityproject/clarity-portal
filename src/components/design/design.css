@@ -2807,6 +2807,23 @@
   }
 }
 
+/* The button's band (NEXT.md 8 Dec 17:22 and 19:24 §2.1: it never covers content or a control at any scroll
+   position). The page's colour, the screen's whole width, from the foot (or the top of a page's own bottom bar) to
+   the button's top room: the page's scrolling area ends above it, nothing shows under the button, and the band takes
+   taps so nothing hidden behind it can be pressed. A hairline at its top, as a bottom bar's, so a card cut by it
+   reads as scrolled, not ended. Drawn under the button inside the orb's own layer. */
+.ui-root .ds-orb--fixed .ds-orb-band {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--bottom-bar-h, 0px);
+  height: calc(max(var(--breathe-inset), env(safe-area-inset-bottom, 0px)) + var(--breathe-h) + var(--breathe-inset));
+  z-index: -1;
+  box-sizing: border-box;
+  border-top: var(--line-w) solid var(--line);
+  background: var(--bg);
+}
+
 /* The round button (option D's .vC): 48px, the card colour, a 1px line, no word (aria-label "Breathe"), the fine
    two-circle ring in the text colour. No coral: hover and keyboard focus turn the line the text colour. */
 .ui-root .ds-breathe {

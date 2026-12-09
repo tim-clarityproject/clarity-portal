@@ -391,10 +391,12 @@ export const finishedOnly = (checkins = []) => checkins.filter((c) => c.status =
  * monthly one. A row already started this month keeps its kind.
  * @param {{ hasCoach: boolean, checkins: object[], month: string }} input
  */
-export function checkinKind({ hasCoach, checkins = [], month }) {
+export function checkinKind({ hasCoach, checkins = [], month, existing = false }) {
   const here = checkins.find((c) => c.month === month);
   if (here) return here.kind;
-  return hasCoach && !finishedOnly(checkins).length ? 'first' : 'monthly';
+  // An existing client (an account made before go-live, `madeBeforeGoLive`; NEXT.md 8 Dec 19:24 §4) has worked with
+  // their coach for months: they're never asked for a "first" check-in, only the monthly one.
+  return hasCoach && !existing && !finishedOnly(checkins).length ? 'first' : 'monthly';
 }
 
 /**
@@ -692,9 +694,9 @@ export function monthlyReviewOpen({ checkins = [], since = null, today }) {
  * The prompt Home shows while a check-in is due, or null. `since`: see monthlyReviewOpen (the First check-in, a
  * coaching client's, never waits).
  */
-export function checkinPrompt({ hasCoach, coachName, checkins = [], today, since = null }) {
+export function checkinPrompt({ hasCoach, coachName, checkins = [], today, since = null, existing = false }) {
   const month = checkinMonth(today);
-  const kind = checkinKind({ hasCoach, checkins, month });
+  const kind = checkinKind({ hasCoach, checkins, month, existing });
   if (!checkinDue({ checkins, month })) return null;
   const draft = checkins.find((c) => c.month === month && c.status !== 'finished') || null;
   if (kind === 'monthly' && !draft && !monthlyReviewOpen({ checkins, since, today })) return null;

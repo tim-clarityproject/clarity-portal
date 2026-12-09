@@ -33,9 +33,24 @@ test('an earlier version shows its Mission, its Strategies with their actions, a
 });
 
 test('odd old plans still read: junk strategies, an action with no target or words, a version with no strategies of its own', () => {
-  assert.deepEqual(actionLine({ type: 'measurable' }), { name: 'An action with no words', line: 'No figure yet', note: '' });
+  assert.deepEqual(actionLine({ type: 'measurable' }), { name: 'An action with no words', line: '', note: '' });
   assert.equal(actionLine({ action: 'Steps', type: 'measurable', current_value: 1200 }).line, '1,200 so far');
-  assert.equal(actionLine({ action: 'Call', type: 'tickable' }).line, 'Not done');
+  assert.equal(actionLine({ action: 'Call', type: 'tickable' }).line, '');
+});
+
+test('the read-only old plan never says "Not done" by default: a status only where one was saved (NEXT.md 8 Dec 19:24 §4)', () => {
+  assert.equal(actionLine({ action: 'Call', type: 'tickable', is_done: false }).line, '', 'never ticked in the plan: no line');
+  assert.equal(actionLine({ action: 'Call', type: 'tickable', is_done: null }).line, '');
+  assert.equal(actionLine({ action: 'Call', type: 'tickable', is_done: true }).line, 'Done');
+  assert.equal(actionLine({ action: 'Call', type: 'tickable', reviewed_is_done: false }, { reviewed: true }).line, 'Not done', 'a review saved it so');
+  assert.equal(actionLine({ action: 'Call', type: 'tickable' }, { reviewed: true }).line, '', 'a review that left it: no line');
+  assert.equal(actionLine({ action: 'Roles', type: 'measurable', target_value: 6, unit: 'roles' }).line, '', 'no figure entered: never "0 of 6"');
+  assert.equal(actionLine({ action: 'Roles', type: 'measurable', target_value: 6, current_value: 0, unit: 'roles' }).line, '0 of 6 roles', 'a saved 0 shows');
+  const plain = earlierView({ mission: 'M', oldPlan: { title: 'M', snapshot: { strategies: [{ name: 'S', tactics: [{ action: 'A', type: 'tickable' }, { action: 'B', type: 'tickable', is_done: false }] }] } } });
+  assert.ok(plain.strategies[0].actions.every((a) => !/Not done/.test(a.line)), JSON.stringify(plain.strategies[0].actions));
+});
+
+test('odd old plans still read: a version with no strategies of its own', () => {
   const v = earlierView({ mission: 'M', strategies: [{ name: 'From the plan' }], oldPlan: { title: 'M', snapshot: { strategies: 'junk' }, reviews: 'junk' } });
   assert.deepEqual(v.strategies.map((s) => s.name), ['From the plan']);
   assert.deepEqual(v.reviews, []);

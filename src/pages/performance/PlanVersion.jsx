@@ -145,7 +145,7 @@ export function EarlierVersion({ view }) {
             <ul className="ipp-version-habits" aria-label={`${reviewed ? 'Reviewed actions' : 'Actions'} for ${s.name}`}>
               {s.actions.map((a, i) => (
                 // eslint-disable-next-line react/no-array-index-key
-                <li key={i}>{a.name}<span className="ipp-version-line">{a.line}</span>{a.note && <span className="ipp-version-line ipp-version-note">{`“${a.note}”`}</span>}</li>
+                <li key={i}>{a.name}{a.line && <span className="ipp-version-line">{a.line}</span>}{a.note && <span className="ipp-version-line ipp-version-note">{`“${a.note}”`}</span>}</li>
               ))}
             </ul>
           )}
