@@ -150,7 +150,10 @@ begin
   end if;
   return jsonb_build_object('status', 'made', 'codes', to_jsonb(p.codes), 'made_at', p.made_at, 'set_id', p.set_id,
                             'pending', true,
-                            'keeps_old', exists (select 1 from public.coach_recovery_codes where user_id = me and used_at is null));
+                            -- Old codes to keep: saved ones still unused (Make new codes). A set shown but never
+                            -- ticked (a first set-up) isn't kept: the page reads as a first set-up.
+                            'keeps_old', a.codes_saved_at is not null
+                                         and exists (select 1 from public.coach_recovery_codes where user_id = me and used_at is null));
 end;
 $$;
 
@@ -224,8 +227,8 @@ begin
   if p_set is not null and p_set <> v_pending then
     return jsonb_build_object('status', 'replaced');
   end if;
-  if not exists (select 1 from public.coach_recovery_codes where user_id = me and used_at is null) then
-    -- A first set-up (or every old code used): there are no old codes to keep, so the new ones stay.
+  if a.codes_saved_at is null or not exists (select 1 from public.coach_recovery_codes where user_id = me and used_at is null) then
+    -- A first set-up (or every old code used, or none ever saved): there are no old codes to keep, so the new ones stay.
     return jsonb_build_object('status', 'nothing_to_keep');
   end if;
   delete from public.coach_recovery_pending where user_id = me;

@@ -267,7 +267,7 @@ export function makeWorld(o = {}) {
       world.pending = null;
       world.codesSaved = true;
     };
-    const unusedOld = () => world.codeRows.some((r) => !r.usedAt);
+    const unusedOld = () => world.codesSaved && world.codeRows.some((r) => !r.usedAt);
     const shown = (p) => ({ status: 'made', codes: p.plains.map((c) => `${c.slice(0, 4)}-${c.slice(4)}`), made_at: p.madeAt, set_id: p.set, pending: true, keeps_old: unusedOld() });
     if (name === 'coach_recovery_codes_make') {
       if (!aal2) return ok({ status: 'needs_code' });

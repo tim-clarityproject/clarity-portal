@@ -754,6 +754,11 @@ function Coaches({ setAdd }) {
     return () => { live = false; };
   }, [others.length, coaches, inviteTurn]);
   const inviteDay = (at) => dayOfInstant(parseDbTimestamp(at));
+  // Inside the row's list after "Associate, ": "invited Tue 8 Dec, not set up yet", "set up Tue 8 Dec".
+  const inviteState = (c) => {
+    const words = inviteStateWords(inviteStates[c.coach_id], inviteDay, todayIn(shownZone()));
+    return words ? words[0].toLowerCase() + words.slice(1) : null;
+  };
   const resendInvite = async (c) => {
     if (resending) return;
     if (isOffline()) { toast.show(needsConnection('Sending the invite')); return; }
@@ -833,11 +838,11 @@ function Coaches({ setAdd }) {
       const sent = n ? (Number(n.sent) > 0 ? `${n.sent} sent, ${Number(n.finished) > 0 ? `${n.finished} finished` : 'none finished yet'}` : 'none sent yet') : null;
       // "Signed 4 Dec 2026, 10:12" or "Not signed yet" (092), once the agreements are known.
       const signedLine = agreements ? partnerSignedLine(agreements.partners?.[c.coach_id], shownZone()) : null;
-      return [c.active ? 'Health Check partner' : 'Switched off', inviteStateWords(inviteStates[c.coach_id], inviteDay, todayIn(shownZone())), sent, signedLine].filter(Boolean).join(', ');
+      return [c.active ? 'Health Check partner' : 'Switched off', inviteState(c), sent, signedLine].filter(Boolean).join(', ');
     }
     // No bare "0 clients" (Stage E UI tester, item 17): "no clients yet" until there's one.
     const count = c.clients == null ? null : Number(c.clients) > 0 ? `${c.clients} ${Number(c.clients) === 1 ? 'client' : 'clients'}` : 'no clients yet';
-    const words = [c.active ? 'Associate' : 'Switched off', inviteStateWords(inviteStates[c.coach_id], inviteDay, todayIn(shownZone())), count].filter(Boolean).join(', ');
+    const words = [c.active ? 'Associate' : 'Switched off', inviteState(c), count].filter(Boolean).join(', ');
     return c.hourly_rate == null ? words : <>{words}, {money(c)}</>;
   };
   const chosen = others.find((c) => c.coach_id === open) || null;

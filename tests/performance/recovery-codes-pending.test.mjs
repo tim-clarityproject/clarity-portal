@@ -27,7 +27,7 @@ test('151: make answers the waiting set when there is one, and never touches the
   assert.ok(read > 0 && madeOnlyIfNone > read, 'the waiting set is read first; a set is made only when none waits');
   assert.doesNotMatch(make, /delete from public\.coach_recovery_codes/, 'making a set never stops the old codes');
   assert.doesNotMatch(make, /codes_saved_at = null/, 'nor un-saves them (so no other page is sent to the codes)');
-  assert.match(make, /'keeps_old', exists \(select 1 from public\.coach_recovery_codes where user_id = me and used_at is null\)/);
+  assert.match(make, /'keeps_old', a\.codes_saved_at is not null and exists \(select 1 from public\.coach_recovery_codes where user_id = me and used_at is null\)/, 'only saved old codes are offered to keep');
 });
 
 test('151: the waiting set is nobody’s to read; it comes into force hashed, and its plain codes go', () => {
