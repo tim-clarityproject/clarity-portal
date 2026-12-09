@@ -171,7 +171,7 @@ test('item 5: agreementNow, the client’s Coaching card and the client’s copy
   assert.deepEqual(v.now, { ends_on: '2027-07-30', ending_on: null, ending_by: null, paused_from: '2026-11-30', paused_to: '2026-12-25' });
   const card = coachingCard(v, 2026, '2026-11-28');
   assert.equal(card.rows.find((r) => r.key === 'dates').name, 'Mon 2 Nov to Fri 30 Jul 2027');
-  assert.equal(card.rows.find((r) => r.key === 'paused').name, 'Paused from Mon 30 Nov to Fri 25 Dec');
+  assert.equal(card.rows.find((r) => r.key === 'paused').name, 'Coaching pauses from Mon 30 Nov until Fri 25 Dec'); // still to come on 28 Nov: Stage E's words (B191, cycle 23)
   assert.equal(coachingCard(v, 2026, '2027-01-04').rows.find((r) => r.key === 'paused'), undefined, 'once the pause is over, no Paused line');
   // Before my_agreements carries them (065's view, for Tim): as signed.
   const plain = coachingCard(tidyVersion({ ...raw, ends_on: undefined, paused_from: undefined, paused_to: undefined }), 2026, '2026-11-28');

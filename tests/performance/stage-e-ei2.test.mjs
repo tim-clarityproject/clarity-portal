@@ -65,7 +65,7 @@ test('My Account’s Coaching card mentions an early end and a pause; before 072
   assert.deepEqual(ending.rows.find((r) => r.key === 'ending'), { key: 'ending', name: 'Alex is ending this agreement early, on Thu 31 Dec', value: null });
   assert.equal(ending.rows.find((r) => r.key === 'dates').name, 'Thu 10 Sep to Thu 31 Dec');
   const paused = coachingCard(v({ paused_from: '2026-12-07', paused_to: '2027-01-04', ends_on: '2027-04-07' }), 2026, '2026-11-30');
-  assert.equal(paused.rows.find((r) => r.key === 'paused').name, 'Paused from Mon 7 Dec to Mon 4 Jan 2027');
+  assert.equal(paused.rows.find((r) => r.key === 'paused').name, 'Coaching pauses from Mon 7 Dec until Mon 4 Jan 2027'); // still to come on 30 Nov: Stage E's words (B191, cycle 23)
   assert.ok(!paused.rows.some((r) => r.key === 'ending'));
   // Before 072 the client's copy has none of these: the card shows the signed dates, quietly.
   const before = coachingCard(v({}), 2026, '2026-11-30');
