@@ -107,6 +107,9 @@ const SUITES = [
   // touch, B213 the lowest point, C23-HOURS a held session off a block of hours; at 1280 and 390.
   // Cycle 25 (money): B222, B231, B198 part payments, B252, C24-F1, B253, C24-F2, B254 and B238 (tests/coach/c25-money.mjs).
   { name: 'c25-money', file: 'tests/coach/c25-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26 (money): B266 the kept invoice PDF, B267 its paid words, B269 the row panel's PDF and page, B268 Back closes a
+  // panel at every width, B270 a restored pick, B263 search's year; c01 and c04 at 1280 and 390 (B275 is plan-offer's part 11).
+  { name: 'c26-money', file: 'tests/coach/c26-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', PARTS: 'pdf,back,restore' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
   { name: 'c25-kinds', file: 'tests/coach/c25-kinds.mjs', sql: ['tests/scenarios/seed-scenarios.sql'] },

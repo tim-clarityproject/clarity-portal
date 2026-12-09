@@ -634,10 +634,10 @@ export function InvoicePanels({ panel, onClose }) {
             {/* B231 (cycle 25; Stripe's pending invoice items): an organisation with sessions or time waiting since its
                 last invoice is offered its own invoice for them, as its Billing page's New invoice is. */}
             {pendingWords && <div className="cc-field fin-pending"><MoreLink onClick={() => { onClose(); navigate(`/coach/organisations/${form.who.id}/invoices/new`); }}>{pendingWords}</MoreLink></div>}
-            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
+            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { { const v = e.target.value; setForm((f) => ({ ...f, what: v })); }; setProblem(null); }} />{at('what')}</div>
             {/* Every currency an agreement may be in (currency.js's one list), picked, never typed (SC1). */}
             <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
-            <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
+            <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v }))} semantics="radio" /></div>
             {/* The lines last, their total just above Send (follow-up 14). */}
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
             {general}
@@ -655,14 +655,14 @@ export function InvoicePanels({ panel, onClose }) {
         {form && (
           <>
             <p className="cc-quiet fin-meta">{who}</p>
-            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
+            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { { const v = e.target.value; setForm((f) => ({ ...f, what: v })); }; setProblem(null); }} />{at('what')}</div>
             {/* An agreement's or engagement's currency is set with its price (cycle 5, DE). */}
             {form.lockedBy ? <Row name="Currency" sub={lockedWords(form.lockedBy)} value={CURRENCY_OPTIONS.find((o) => o.value === form.currency)?.label || form.currency} />
               : <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>}
-            <div className="cc-field"><InlineChoice label="When is it due?" options={form.due === 'keep' || form.keepDays && ![0, 14, 30].includes(form.keepDays) ? [...DUE_OPTIONS, { value: 'keep', label: `In ${form.keepDays} days` }] : DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
+            <div className="cc-field"><InlineChoice label="When is it due?" options={form.due === 'keep' || form.keepDays && ![0, 14, 30].includes(form.keepDays) ? [...DUE_OPTIONS, { value: 'keep', label: `In ${form.keepDays} days` }] : DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v }))} semantics="radio" /></div>
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
             <div className="cc-field" data-field="invoice-note"><TextField label="Note on the invoice" value={form.note || ''} maxLength={500} autoComplete="off" placeholder="Optional, shown at the foot of the invoice"
-              onChange={(e) => { setForm({ ...form, note: e.target.value }); setProblem(null); }} /></div>
+              onChange={(e) => { { const v = e.target.value; setForm((f) => ({ ...f, note: v })); }; setProblem(null); }} /></div>
             {general}
           </>
         )}

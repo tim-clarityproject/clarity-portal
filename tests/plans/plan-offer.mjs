@@ -15,6 +15,7 @@
 //  10  follow-up 14, item 1: a paying Pro member's Executive pop-up and Your plan's Executive card say "Switch to
 //      Executive" (outlined on Your plan), the pop-up has no "To switch plans or cancel" line and no "Or start Pro", and
 //      back from Stripe (?switched=1) Your plan waits for Executive, then says "You're on Executive."
+//  11  B275: Monthly or Yearly in the pop-up, Monthly first, the yearly saving shown, Start at the interval picked
 //   7  after paying (11e): "Your payment is going through", then "You're on Pro. Everything in it is open now." with
 //      "Open the meeting planner"; and the slow case's line
 //
@@ -118,7 +119,7 @@ try {
     const w = await dialog(page).innerText();
     check('2 the label, then the heading', /EXECUTIVE PLAN\s*Meeting planner is on Executive/.test(w), w.slice(0, 120));
     check('2 Executive’s value line', w.includes('Lead with more clarity and less friction.'));
-    check('2 the price', w.includes('£49/month or £490/year'));
+    check('2 the price, Monthly first, with the yearly saving (B275)', w.includes('£49/month') && w.includes('Yearly gives you two months free') && !w.includes('£490/year'), w);
     check('2 Start Executive, Compare plans, Not now and the 14 days', /Start Executive/.test(w) && w.includes('Compare plans') && w.includes('Not now') && w.includes('Cancel any time. Full refund within 14 days.'), w);
     check('4 without entries, no download', !w.includes('Download my entries'));
     check('2 still on the hub', new URL(page.url()).pathname === '/interpersonal');
@@ -137,7 +138,7 @@ try {
     await page.waitForTimeout(1200);
     const g = await dialog(page).innerText();
     check('4 with entries, the download shows', g.includes('You can still download what you saved with this tool.') && g.includes('Download my entries'), g);
-    check('5 an individual: a Pro tool leads with Pro', g.includes('Get unstuck is on Pro') && /Start Pro/.test(g) && g.includes('£19/month or £190/year') && !g.includes('Or start Pro'), g);
+    check('5 an individual: a Pro tool leads with Pro', g.includes('Get unstuck is on Pro') && /Start Pro/.test(g) && g.includes('£19/month') && !g.includes('Or start Pro'), g);
     await ctx.close();
   }
 
@@ -152,6 +153,43 @@ try {
     await page.waitForTimeout(500);
     const u = new URL(page.url());
     check('3 Not now leaves them on the hub, the offer gone from the address', u.pathname === '/interpersonal' && !u.searchParams.has('plan') && (await dialog(page).count()) === 0, page.url());
+    await ctx.close();
+  }
+
+  // 11  B275 (cycle 26): Monthly or Yearly in the pop-up, Monthly first, the saving shown; Start opens Checkout at the
+  //     interval picked; reopened, it is Monthly again. At 1280 and 390.
+  for (const [width, height, phone] of [[1280, 900, false], [390, 844, true]]) {
+    const { ctx, page } = await pageAs(ROBIN, { width, height, phone });
+    const asked = [];
+    page.on('request', (r) => { if (r.url().includes('/api/plan') && r.method() === 'POST') asked.push(r.postDataJSON?.() || JSON.parse(r.postData() || '{}')); });
+    await page.goto(`${APP}/interpersonal`);
+    await page.waitForSelector('.ds-hub-tile .ds-plan-tag');
+    await page.getByRole('link', { name: 'Meeting planner, on the Executive plan, opens a plan offer' }).click();
+    await dialog(page).waitFor();
+    const often = dialog(page).getByRole('radiogroup', { name: 'How often' }).or(dialog(page).getByRole('group', { name: 'How often' }));
+    check(`11 ${width}: the switch is in the pop-up`, (await often.count()) === 1);
+    const firstTwo = await dialog(page).locator('.cl-offer-often').innerText().catch(() => '');
+    check(`11 ${width}: Monthly first, then Yearly`, /^Monthly\s*Yearly$/.test(firstTwo.trim()), firstTwo);
+    check(`11 ${width}: Monthly chosen to start`, (await dialog(page).locator('.cl-offer-price').getAttribute('data-interval')) === 'month');
+    await dialog(page).getByRole('button', { name: 'Yearly', exact: true }).click();
+    await page.waitForTimeout(300);
+    const y = await dialog(page).innerText();
+    check(`11 ${width}: Yearly shows £490/year and "Two months free"`, y.includes('£490/year') && y.includes('Two months free') && !y.includes('£49/month'), y);
+    const start = dialog(page).getByRole('button', { name: /^Start Executive/ });
+    check(`11 ${width}: Start's name says the yearly price`, (await start.getAttribute('aria-label')) === 'Start Executive, £490/year');
+    const [went] = await Promise.all([page.waitForURL(/checkout\.stripe\.com/, { timeout: 15000 }).then(() => true).catch(() => false), start.click()]);
+    check(`11 ${width}: Start goes to Checkout`, went);
+    check(`11 ${width}: Checkout is asked for the year`, asked.length === 1 && asked[0].kind === 'checkout' && asked[0].level === 'executive' && asked[0].interval === 'year', JSON.stringify(asked));
+    // Reopened: Monthly again, and Start asks for the month.
+    await page.goto(`${APP}/interpersonal`);
+    await page.waitForSelector('.ds-hub-tile .ds-plan-tag');
+    await page.getByRole('link', { name: 'Meeting planner, on the Executive plan, opens a plan offer' }).click();
+    await dialog(page).waitFor();
+    check(`11 ${width}: reopened, Monthly again`, (await dialog(page).locator('.cl-offer-price').innerText()).trim() === '£49/month');
+    if (width === 390) {
+      const fits = await dialog(page).locator('.cl-offer-often').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= window.innerWidth);
+      check('11 390: the switch fits the phone', fits);
+    }
     await ctx.close();
   }
 
@@ -178,7 +216,7 @@ try {
     await dialog(page).waitFor();
     const s = await dialog(page).innerText();
     check('5 the heading still says the tool is on Pro', s.includes('Get unstuck is on Pro'), s.slice(0, 120));
-    check('5 Executive’s value line, price and black button', s.includes('Lead with more clarity and less friction.') && s.includes('£49/month or £490/year') && /Start Executive/.test(s), s);
+    check('5 Executive’s value line, price and black button', s.includes('Lead with more clarity and less friction.') && s.includes('£49/month') && /Start Executive/.test(s), s);
     check('5 the quiet "Or start Pro, £19/month"', s.includes('Or start Pro, £19/month'), s);
     await ctx.close();
     await setRole('other');

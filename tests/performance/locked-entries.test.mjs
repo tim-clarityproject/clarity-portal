@@ -134,7 +134,8 @@ test('the plan pop-up\'s words (follow-up 11c: value lines, the plan it leads wi
   assert.equal(meet.label, 'Executive plan');
   assert.equal(meet.heading, 'Meeting planner is on Executive');
   assert.equal(meet.value, PLAN_VALUE.executive);
-  assert.equal(meet.price, '£49/month or £490/year');
+  // B275 (cycle 26): the price is the interval picked, Monthly first (tests/performance/b275-plan-interval.test.mjs).
+  assert.equal(meet.price, '£49/month');
   assert.equal(meet.start, 'Start Executive');
   assert.equal(meet.also, null);
   // A Pro tool leads with Pro, except for someone we put Executive forward for.
@@ -158,7 +159,7 @@ test('the plan pop-up\'s words (follow-up 11c: value lines, the plan it leads wi
   const dash = planOffer({ toolKey: 'dash' });
   assert.equal(dash.heading.endsWith(' is on Pro'), true);
   assert.equal(dash.value, PLAN_VALUE.individual);
-  assert.equal(dash.price, '£19/month or £190/year');
+  assert.equal(dash.price, '£19/month');
   assert.equal(dash.start, 'Start Pro');
   const senior = planOffer({ toolKey: 'dash', recommended: 'executive' });
   assert.equal(senior.heading, dash.heading, 'the heading still says the tool is on Pro');

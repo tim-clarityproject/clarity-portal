@@ -65,6 +65,8 @@ export const PLAN_WORDS = Object.freeze({
   yearly: 'Yearly',
   howOften: 'How often',
   twoMonthsFree: 'Two months free',
+  // B275 (cycle 26): the plan pop-up's line under a monthly price, the yearly saving (as Stripe Checkout's toggle shows it).
+  yearlySaving: 'Yearly gives you two months free',
   choose: 'Choose this plan',
   // A paying Pro member moving up (follow-up 14, item 1): Stripe's own confirmation, at the same interval.
   switchUp: 'Switch to Executive',

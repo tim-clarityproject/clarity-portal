@@ -29,4 +29,8 @@ test('B270: a restored name is the one pick with exactly that name, never a gues
   assert.equal(restoredPick('', clients, orgs), null);
   // Only a restored draft's own input event picks (never a key pressed).
   assert.match(src, /e\.nativeEvent\.isTrusted === false \? restoredPick\(/);
+  // The draft is put back one box after another in one go: New invoice's boxes update from the latest form, so the
+  // words put back after the pick never put an older form (no client) back over it.
+  const newPanel = src.slice(src.indexOf("if (panel?.kind === 'new')"), src.indexOf("if (panel.kind === 'edit')"));
+  assert.ok(!/setForm\(\{ \.\.\.form/.test(newPanel), 'no update from a stale form in New invoice');
 });
