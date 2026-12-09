@@ -675,7 +675,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B141 | The agreement builder fills a session's price with a monthly package's price, in the wrong currency. | see sweep-slice2-cycle7.md | to do |
 | B142 | The Sent page shows a per-session agreement as "/month", and the check shows a 1:1 rate. | see sweep-slice2-cycle7.md | to do |
 | B143 | A package chosen after a per-session start keeps "invoiced after each session". | see sweep-slice2-cycle7.md | to do |
-| B144 | "Send it again" on an agreement invoice is offered, then refused, and there's no other way to chase. | see sweep-slice2-cycle7.md | partly (cycle 23 persona walk: Send a reminder now works (B212 test-side fix), but Finances › Invoices offers none on a sent, not-yet-overdue invoice (B216) and the reminders line runs two sentences together (B217)) |
+| B144 | "Send it again" on an agreement invoice is offered, then refused, and there's no other way to chase. | see sweep-slice2-cycle7.md | partly (cycle 23 persona walk: Send a reminder now works (B212 test-side fix); B216 and B217 fixed later in cycle 23 by wrong and the lead, the walk to repeat) |
 | B145 | (polish) The client page's line drops the article. | see sweep-slice2-cycle7.md | to do |
 | B146 | A workshop's confirmation promises a calendar invite that isn't there. | see sweep-slice2-cycle7.md | built (cycle 23: persona walk passed as c01 and c04 at 390 and 1280, sweep-slice4-cycle23.md: one email per registrant in their own zone, the .ics with the no-reply organiser, Google and Outlook links) |
 | B147 | Leads can't be merged on a phone. | see sweep-slice2-cycle7.md | built (cycle 22 coacha: Merge with… in the touch More menu; c8-coacha merge) |
@@ -806,8 +806,8 @@ All built rows below are on `next`, with their lasting tests passing on the merg
 | B195 | The Engagement fold's rows open the edit form but show no Edit and no chevron | clients | to do |
 | B196 | (b) Logging a give or an ask doesn't count as being in touch | network | to do (b) |
 | B197 | (b) A brand-new client shows "No consent to note health details" before signing anything | clients | to do (b) |
-| B198 | **Add bank payment never suggests a client or organisation, so a payment never settles its invoice (M54 Wrong)** | money | to do (first) |
-| B199 | **Plan my day: a carried-over to-do given a time is saved on yesterday (M61 Wrong)** | Daily plan | to do (first) |
+| B198 | **Add bank payment never suggests a client or organisation, so a payment never settles its invoice (M54 Wrong)** | money | built (cycle 23 wrong: the picker suggests clients and organisations with their open invoices, "Which invoice does it settle?", the server settles it through Mark as settled's path (155 not needed for it); `wrong-c23.test`, `c23-wrong` bank 22/22 at each size; walked by c01 twice at each size) |
+| B199 | **Plan my day: a carried-over to-do given a time is saved on yesterday (M61 Wrong)** | Daily plan | built (cycle 23 wrong: a kept carried-over to-do moves to today, the app's day; `coach-day.test` 41/41, `c23-wrong` plan; walked by c01) |
 | B200 | (b) The coach's weekly review: "What would you change?" goes nowhere | coach review | to do (b) |
 | B201 | The weekly review's bare zeros ("Summaries sent 0") | coach review | to do |
 | B202 | (b) Offer times by email is hidden in a fold and its email can't be booked from | booking | to do (b) |
@@ -815,7 +815,7 @@ All built rows below are on `next`, with their lasting tests passing on the merg
 | B204 | (b) A to-do reads "Overdue since Wed 9 Dec · Due today" | to-dos | to do (b) |
 | B205 | A peak moment never shows in Home's Upcoming | Home | to do |
 | B206 | (b) Prepare for a difficult conversation and the After-action review keep the commit only from a summary link | client tools | to do (b) |
-| B207 | Give difficult feedback's commit never becomes a to-do | client tools | to do |
+| B207 | Give difficult feedback's commit never becomes a to-do | client tools | built (cycle 23 wrong: the commit is one to-do through useCommitTodo, Edit moves the same one; `draft6-commit-todo.test` 9/9, `c23-wrong` feedback; walked by p07 at 1280 and p12 at 390, twice) |
 | B208 | The feedback script keeps the first slot's capital ("I've noticed Two filings…") | client tools | to do |
 | B209 | The browser's Back in Give difficult feedback skips a screen | client tools | to do |
 | B210 | (b) A one-off cost has no currency (US$45 saved as £45) | money | to do (b) |
@@ -823,9 +823,9 @@ All built rows below are on `next`, with their lasting tests passing on the merg
 | B213 | (b) Cash flow's "Lowest point £99,334" beside "Cash now £23,947" | money | to do (b) |
 | B214 | (b) The earlier-sessions offer doesn't pair sessions with settled invoices near them | money | to do (b) |
 | B215 | A funder typed before organisations were records must be searched for and picked again | clients | to do |
-| B216 | Finances › Invoices offers no Send a reminder on a sent, not-yet-overdue invoice | invoices | to do |
+| B216 | Finances › Invoices offers no Send a reminder on a sent, not-yet-overdue invoice | invoices | built (cycle 23 wrong: a sent row in Finances › Invoices opens the reminder panel, with "Open Stripe’s page"; `c23-wrong` remind; walked by c01) |
 | B217 | "None sent yetThe last one goes on …": two sentences run together, and "last" is wrong | invoices | partly (cycle 23 lead: "The first goes on …" while none has gone; the two facts are separate spans drawn 14px apart, run together only in the page's plain text; `c23-lead-fixes.test`; persona walk to do) |
 | B218 | (b) The workshop email says "for 150 minutes", not an end time; no Reply-To without "Email clients see" | workshops | to do (b) |
 | B219 | (b) "the rest of this year" for a yearly Pro member reads as the calendar year | plans | to do (b) |
-| B220 | The owner's Needs you never says an associate's agreement waits on the organisation (`NeedsYou.jsx:101`) | Needs you | to do |
+| B220 | The owner's Needs you never says an associate's agreement waits on the organisation (`NeedsYou.jsx:101`) | Needs you | built (cycle 23 wrong, migration 155: `coach_admin_clients()` answers `agreement_waits`; `155_..._test.sql`, `c23-wrong` waits; walked by c01) |
 | B221 | (b) The waiting set-up's black button is worded as a status ("Waiting for Alex to add …") | Add client | to do (b) |
