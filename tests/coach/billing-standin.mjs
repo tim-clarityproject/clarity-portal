@@ -109,7 +109,7 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     if (asked.kind === 'send_reminder') {
       let reminderId = asked.id;
       if (asked.owedBy) {
-        const owed = await b.draftOwedReminder(asked.id);
+        const owed = await b.draftOwedReminder(asked.id, { anyTime: asked.anyTime === true }); // as the route does (coach-billing.js), so Send a reminder now can be walked before the due day
         if (owed.settled) return { ok: true, sent: false, settled: true };
         if (!owed.reminderId) return { ok: false, calm: true, message: 'No reminder is due on this invoice yet.' };
         reminderId = owed.reminderId;
