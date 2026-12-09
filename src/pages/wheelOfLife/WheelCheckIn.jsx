@@ -17,7 +17,8 @@ import {
 } from '../../lib/lifeBalance/words';
 import { moveLifeBalanceAnswers, saveLifeBalanceAnswers } from '../../lib/lifeBalance/answers';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
-import { COMMIT_STRATEGY } from '../../lib/performance/commitQuestions';
+import { COMMIT_STRATEGY, NONE_OF_THESE, STRATEGY_NEEDED, stepStrategy, strategyChoices } from '../../lib/performance/commitQuestions';
+import StrategyInPlace from '../../components/design/StrategyInPlace';
 import useWheelData from './useWheelData';
 import WheelLoadState from './WheelLoadState';
 import useIsPhone from './useIsPhone';
@@ -139,8 +140,11 @@ function CheckIn({ userId, areas, checkins }) {
     navigate('/life-balance-review');
   };
 
-  const where = todo.canAdd ? (todo.whereOptions.some((o) => o.value === extra.where) ? extra.where : todo.startWhere) : TODO_WHERE.none;
-  const strategyId = todo.strategies.some((s) => s.value === extra.strategyId) ? extra.strategyId : todo.strategies[0]?.value || null;
+  // The first step's Strategy is never pre-filled (B162): the person picks one of theirs, adds one in place, or None of
+  // these, which files the step on its day outside the sprint; with no plan it is always filed on its day (B161).
+  const stepTo = stepStrategy(extra.strategyId, todo.strategies);
+  const strategyId = stepTo?.strategyId || null;
+  const where = stepTo && !stepTo.own ? (todo.whereOptions.some((o) => o.value === extra.where) ? extra.where : todo.startWhere) : TODO_WHERE.none;
 
   const finish = async () => {
     if (busy) return;
@@ -163,12 +167,14 @@ function CheckIn({ userId, areas, checkins }) {
     await saveLifeBalanceAnswers(userId, res.data.id, lifeBalanceAnswers(extra, res.data.id));
     // The first step as a to-do, where they chose (Action first, rule 2).
     const first = (extra.first || '').trim();
-    if (first && where !== TODO_WHERE.none && strategyId) {
-      await todo.add({ text: first.slice(0, 300), strategyId, where, source: 'other_tool', sourceId: res.data.id });
+    if (first && stepTo?.own) {
+      await todo.add({ own: true, text: first.slice(0, 300), source: 'other_tool', sourceId: res.data.id, when: extra.firstOn || null });
+    } else if (first && where !== TODO_WHERE.none && strategyId) {
+      await todo.add({ text: first.slice(0, 300), strategyId, where, source: 'other_tool', sourceId: res.data.id, when: extra.firstOn || null });
     }
     clearInProgress(userId);
     // savedId: the one-pager tags this check-in "New" in its list.
-    navigate('/life-balance-review/results', { state: { toast: 'Check-in saved. Here is your wheel.', savedId: res.data.id } });
+    navigate('/life-balance-review/results', { state: { toast: 'Check-in saved. Here’s your wheel.', savedId: res.data.id } });
   };
 
   const close = () => {
@@ -180,6 +186,7 @@ function CheckIn({ userId, areas, checkins }) {
     if (last) { finish(); return; }
     if (screen.kind === 'rate' && st.scores[screen.area.key] == null) { setNeed(RATE_NEEDED); return; }
     if (screen.kind === 'first' && !(extra.first || '').trim()) { setNeed(FIRST_NEEDED); return; }
+    if (screen.kind === 'first' && todo.ready && todo.canAdd && !stepTo) { setNeed(STRATEGY_NEEDED); return; }
     go(i + 1);
   };
   const oneTap = screen.kind === 'rate' || screen.kind === 'best' || screen.kind === 'matters';
@@ -253,14 +260,19 @@ function CheckIn({ userId, areas, checkins }) {
     body = (
       <div className="wol-tool-step day-stack">
         {box(question, extra.first, (first) => setExtra({ first }))}
-        {needLine}
+        {need === FIRST_NEEDED && needLine}
         <DatePicker label="When?" value={extra.firstOn || null} min={getAppDay()} onChange={(firstOn) => setExtra({ firstOn })} />
         {todo.canAdd && (
           <>
-            <TodoWhere options={todo.whereOptions} value={where} onChange={(to) => setExtra({ where: to })} />
-            {where !== TODO_WHERE.none && todo.strategies.length > 1 && (
-              <Dropdown label={COMMIT_STRATEGY} options={todo.strategies} value={strategyId} onChange={(s) => setExtra({ strategyId: s })} />
-            )}
+            <Dropdown
+              label={COMMIT_STRATEGY}
+              options={strategyChoices(todo.strategies)}
+              value={stepTo ? (stepTo.own ? NONE_OF_THESE : strategyId) : null}
+              onChange={(v) => { setNeed(''); setExtra({ strategyId: v }); }}
+            />
+            {need === STRATEGY_NEEDED && needLine}
+            <StrategyInPlace line={null} onAdd={todo.addStrategy} onAdded={(made) => { setNeed(''); setExtra({ strategyId: made.value }); }} />
+            {stepTo && !stepTo.own && <TodoWhere options={todo.whereOptions} value={where} onChange={(to) => setExtra({ where: to })} />}
           </>
         )}
         {discardLink}

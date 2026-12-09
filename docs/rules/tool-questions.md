@@ -91,6 +91,18 @@ The Life balance review keeps its 10 areas and its check-ins; these are its Draf
 7. **What will you do first, and when?** *(box and date; offers a to-do or a habit; can't be skipped)*
 8. **Summary:** your wheel beside last time's, the area to lift and your first step. *(Save my review)*
 
+**Each area's own question (B164; NEXT.md 8 Dec 15:22 §3.5), drafted 9 Dec for Claude's approval.** Step 1's "How's [area] right now?" reads wrong for some areas ("How's financial and money right now?"). Drafts in the shape "How are your money and finances right now?", one per standard area, kept in `AREA_QUESTIONS` (`src/lib/lifeBalance/words.js`) and shown only once `AREA_QUESTIONS_APPROVED` is true; an area the person added keeps "How's [area] right now?".
+- Career and work: **How are your career and work right now?**
+- Financial and money: **How are your money and finances right now?**
+- Health and fitness: **How are your health and fitness right now?**
+- Relationships and family: **How are your relationships and family life right now?**
+- Romance and partner: **How's your love life right now?**
+- Personal growth and learning: **How's your personal growth and learning right now?**
+- Fun and recreation: **How much fun and rest are you getting right now?**
+- Physical environment and home: **How's your home and where you live right now?**
+- Contribution and community: **How's your contribution to others and your community right now?**
+- Purpose and meaning: **How's your sense of purpose and meaning right now?**
+
 ## The tools not built yet, word for word from Draft 6
 
 Each is a numbered list of screens: the question in bold, then the kind of answer in brackets.

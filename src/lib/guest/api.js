@@ -1,5 +1,5 @@
 import { supabase } from '../supabase';
-import { cleanCode } from './rules';
+import { cleanCode, cleanEmail } from './rules';
 
 // Guest links (migration 035: any tool without an account, through a
 // coach's link). The page reaches the guest's own rows only through 035's
@@ -47,7 +47,16 @@ async function call(name, args) {
 export async function guestLinkInfo(token) {
   try {
     const info = await call('guest_link_info', { p_token: token });
-    return info && info.ok ? { tool: info.tool, toolLabel: info.tool_label || '', coachName: (info.coach_name || '').trim(), open: info.open !== false } : null;
+    // coach_email and book_key (150): the coach's "Email clients see" (a closed link too, for a new one) and booking
+    // page (an open link only).
+    return info && info.ok ? {
+      tool: info.tool,
+      toolLabel: info.tool_label || '',
+      coachName: (info.coach_name || '').trim(),
+      open: info.open !== false,
+      coachEmail: cleanEmail(info.coach_email),
+      bookKey: /^[0-9a-f-]{36}$/i.test(String(info.book_key || '')) ? String(info.book_key).toLowerCase() : '',
+    } : null;
   } catch {
     return null;
   }

@@ -57,6 +57,33 @@ export function cleanCode(value) {
   return String(value || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
 }
 
+/**
+ * The code from whatever was pasted (C7-T12, DocuSign's access code): the box takes the code alone, or the whole
+ * message the coach sent ("Access code: KM7Q2P"), and finds the 6 characters. The code's own letters and digits
+ * (A to Z, 2 to 9) after the word "code" first; else the paste itself when it is 6 characters; else the last word of
+ * exactly 6 that holds a digit. '' when nothing fits, so typing a character at a time still works.
+ */
+export function codeFromPaste(value) {
+  const text = String(value || '').normalize('NFKC');
+  const after = /code\b[^A-Za-z0-9]{0,12}([A-Za-z2-9]{6})(?![A-Za-z0-9])/i.exec(text);
+  if (after) return after[1].toUpperCase();
+  const whole = cleanCode(text);
+  if (whole.length === CODE_LENGTH && text.replace(/[\s-]/g, '').length <= CODE_LENGTH + 2) return whole;
+  const words = text.split(/[^A-Za-z0-9]+/).filter((w) => w.length === CODE_LENGTH && /\d/.test(w));
+  return words.length ? words[words.length - 1].toUpperCase() : '';
+}
+
+/**
+ * The email the link was made for, shown masked on the start page (C7-T12): "j•••@example.com". The first character,
+ * three dots and the whole domain, so the person recognises it and a forwarded link doesn't show it to someone else.
+ */
+export function maskEmail(value) {
+  const e = cleanEmail(value);
+  if (!e) return '';
+  const at = e.lastIndexOf('@');
+  return `${Array.from(e.slice(0, at))[0]}•••${e.slice(at)}`;
+}
+
 /** An email as typed, trimmed, with nothing unseen in it; '' when it can't be one. */
 export function cleanEmail(value) {
   const e = String(value || '').trim();
@@ -144,4 +171,41 @@ export function visitFrom(answer, email) {
     // 046: the link holds earlier answers this visit sees only once the email is confirmed (Only you).
     earlierHidden: answer.earlier_hidden === true,
   };
+}
+
+/**
+ * "Want to talk this through with Alex?" for a guest whose coach sent the link (C7-T11, NEXT.md 8 Dec 17:22 §3.7),
+ * with Reply by email to the coach's "Email clients see" and the coach's booking page when they have one (150's
+ * guest_link_info). Null without a coach's name, or with neither way to reach them (never a line that leads nowhere).
+ *   { line, mail: 'mailto:…' | '', book: '/book/<key>' | '' }
+ */
+export function guestTalk({ coachName = '', coachEmail = '', bookKey = '', subject = '' } = {}) {
+  const name = String(coachName || '').trim().split(/\s+/)[0];
+  const to = cleanEmail(coachEmail);
+  const key = /^[0-9a-f-]{36}$/i.test(String(bookKey || '')) ? String(bookKey).toLowerCase() : '';
+  if (!name || (!to && !key)) return null;
+  const about = String(subject || '').trim();
+  return {
+    line: `Want to talk this through with ${name}?`,
+    mail: to ? `mailto:${to}${about ? `?subject=${encodeURIComponent(about)}` : ''}` : '',
+    book: key ? `/book/${key}` : '',
+  };
+}
+
+/** The Health Check's results, when a coach sent the link and the guest shares with them (C7-T11). */
+export function healthCheckCoachLine(coachName, shared = true) {
+  const name = String(coachName || '').trim().split(/\s+/)[0];
+  return name && shared !== false ? `${name} has your results and will be in touch to talk them through.` : null;
+}
+
+/**
+ * A closed link's way forward (rule 13: never a dead end): "Email Alex for a new link", to the coach's "Email clients
+ * see" (150), with the tool in the subject. Null without a coach's name or address.
+ */
+export function newLinkAsk({ coachName = '', coachEmail = '', tool = '' } = {}) {
+  const name = String(coachName || '').trim().split(/\s+/)[0];
+  const to = cleanEmail(coachEmail);
+  if (!name || !to) return null;
+  const subject = `A new link for ${String(tool || 'the tool').trim()}`;
+  return { label: `Email ${name} for a new link`, mail: `mailto:${to}?subject=${encodeURIComponent(subject)}` };
 }

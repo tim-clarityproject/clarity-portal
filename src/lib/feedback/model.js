@@ -124,6 +124,21 @@ export function chosenQuestions(f) {
   return list;
 }
 
+/**
+ * Everything the person needs in the room, as one block to paste (C7-T6; NEXT.md 7 Dec 20:18: one Copy copies the
+ * whole thing): the script, then the questions they'll ask, then when and where. Only what was answered.
+ */
+export function scriptCopyText(f, today = null) {
+  const script = scriptText(f);
+  const asks = chosenQuestions(f);
+  const when = whenLine(f, today);
+  return [
+    script,
+    asks.length ? ['The questions you’ll ask', ...asks].join('\n') : '',
+    when ? `When and where\n${when}` : '',
+  ].filter(Boolean).join('\n\n');
+}
+
 /** The summary's rows (GuidedSummary's stacked rows: a label and its lines, "You skipped this." where nothing is). */
 export function feedbackRows(f, today = null) {
   const t = tidyFeedback(f);

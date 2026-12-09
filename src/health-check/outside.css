@@ -202,6 +202,14 @@
   color: var(--text-2);
 }
 
+/* A coach's link: "Alex has your results and will be in touch to talk them through." (C7-T11), one 16px line. */
+.ui-root .hc-out .hc-out-coach {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-text);
+  line-height: var(--lh-text);
+  color: var(--text);
+}
+
 .ui-root .hc-out-act {
   margin-top: var(--space-4);
 }

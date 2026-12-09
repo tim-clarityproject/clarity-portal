@@ -50,7 +50,26 @@ export const LB_QUESTIONS = Object.freeze({
 });
 
 /** "How's health and fitness right now?" */
-export const rateQuestion = (area) => `How’s ${areaInSentence(area)} right now?`;
+/**
+ * Each standard area's own question (B164; NEXT.md 8 Dec 15:22 §3.5: the shape "How are your money and finances right
+ * now?"), drafted for Claude's approval in docs/rules/tool-questions.md. Until AREA_QUESTIONS_APPROVED is true the
+ * built question stays "How's [area] right now?"; an area the person added always keeps that shape.
+ */
+export const AREA_QUESTIONS_APPROVED = false;
+export const AREA_QUESTIONS = Object.freeze({
+  career: 'How are your career and work right now?',
+  financial: 'How are your money and finances right now?',
+  health: 'How are your health and fitness right now?',
+  relationships: 'How are your relationships and family life right now?',
+  romance: 'How’s your love life right now?',
+  growth: 'How’s your personal growth and learning right now?',
+  fun: 'How much fun and rest are you getting right now?',
+  home: 'How’s your home and where you live right now?',
+  contribution: 'How’s your contribution to others and your community right now?',
+  meaning: 'How’s your sense of purpose and meaning right now?',
+});
+export const rateQuestion = (area, approved = AREA_QUESTIONS_APPROVED) => (approved && AREA_QUESTIONS[area?.key])
+  || `How’s ${areaInSentence(area)} right now?`;
 /** "What makes health and fitness “Good”, not “Fair”?"; null when there's nothing lower. */
 export function notLowerQuestion(area, score) {
   const word = ratingWord(score);

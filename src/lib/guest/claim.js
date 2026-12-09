@@ -9,3 +9,13 @@ import { claimOutsideWork as claimWith } from './claimRules.js';
 export function claimOutsideWork(userId) {
   return claimWith(userId, { rpc: (name) => supabase.rpc(name) });
 }
+
+/** Where the claim's next steps were filed (B166, 150): { count, first_day } or null (also before 150 runs). */
+export async function claimStepsFiled() {
+  try {
+    const { data, error } = await supabase.rpc('guest_claim_steps_filed');
+    return error || !data || typeof data !== 'object' ? null : data;
+  } catch {
+    return null;
+  }
+}

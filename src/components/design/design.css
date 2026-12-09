@@ -5328,6 +5328,18 @@
   flex: none;
 }
 
+/* B160 (sweep slice 2): inside a tool under 1024px the tool's top row is at the very top of the screen, so the notice
+   sits above it and the tool's column moves down by the notice's height (--connection-h, measured by ConnectionNotice):
+   the tool's name, Back, Saved and × stay in view and tappable. */
+@media (max-width: 1023px) {
+  .ui-root .ds-connection--focus {
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  }
+  :root:has(.ds-connection--focus) .ui-root.ds-frame-root--focus .ds-frame-main {
+    padding-top: calc(var(--connection-h, 0px) + 2 * var(--space-2));
+  }
+}
+
 /* The opening screen (Tim, 26 Oct): the turning crosshair, centred on
    the page colour, as index.html's own first paint. */
 .ui-root.ds-opening {
@@ -11250,6 +11262,62 @@
    button that follows a box on these pages (sign-in rule 3). */
 .ui-root .ds-guest-go {
   margin-top: var(--space-px18);
+}
+
+/* The start page's email from the link, masked, with "Not you?" (C7-T12, DocuSign's access code). */
+.ui-root .ds-guest-for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.ui-root .ds-guest-title + .ds-guest-for { margin-top: var(--space-px28); }
+.ui-root .ds-guest-for-line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-text);
+  line-height: var(--lh-text);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ui-root .ds-guest-for-label {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+/* Give difficult feedback's end for a guest (C7-T6): the script and the questions, each under its label, then Copy. */
+.ui-root .ds-guest-part { margin-top: var(--space-px28); }
+.ui-root .ds-guest-part .ds-guest-label { margin-bottom: var(--space-px12); }
+.ui-root .ds-guest-part .tc-script { margin: 0; }
+.ui-root .ds-guest-list--plain { margin-top: 0; }
+.ui-root .ds-guest-copy { margin-top: var(--space-px28); }
+.ui-root .ds-guest-copy > .ds-btn { width: 100%; }
+.ui-root .ds-guest-copy + .ds-pdfmenu.ds-guest-pdf { margin-top: var(--space-px12); }
+
+/* "Want to talk this through with Alex?" for a guest (C7-T11): the line, then Reply by email and Book a call. */
+.ui-root .ds-guest-talk { margin-top: var(--space-px28); }
+.ui-root .ds-guest-talk-line {
+  margin: 0;
+  font-size: var(--fs-text);
+  line-height: var(--lh-text);
+  color: var(--text);
+}
+.ui-root .ds-guest-talk-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.ui-root .ds-guest-talk-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--fs-text);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
 }
 
 /* ---------- Explanations in the side panel (design reference "Explanations (16 Nov)"; M21 Travel plan v6) ---------- */

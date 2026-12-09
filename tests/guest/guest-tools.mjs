@@ -46,7 +46,10 @@ async function guestPage(link, width = 1280) {
   await page.goto(`${APP}${link.link_path}`, { waitUntil: 'networkidle' });
   await page.getByLabel('Email').fill(link.email);
   await page.getByLabel('Access code').fill(link.code);
-  await page.locator('form button[type="submit"]').click();
+  // A whole code moves on by itself (C7-T12); the button is pressed only if the form is still there.
+  await page.waitForTimeout(400);
+  const go = page.locator('form button[type="submit"]');
+  if (await go.isVisible().catch(() => false)) await go.click().catch(() => null);
   await page.locator('.ds-guide-question').first().waitFor({ timeout: 20000 });
   return { ctx, page, errors };
 }
@@ -84,8 +87,9 @@ try {
     check(`feedback ${width}: then when and where`, (await question(page)) === 'When and where will you have the conversation?');
     await next(page);
     check(`feedback ${width}: the commit can't be skipped`, (await question(page)) === 'When and where will you have the conversation?'
-      && (await page.locator('.ds-error').allInnerTexts()).join(' ').includes('Type when and where to carry on.'));
+      && (await page.locator('.ds-error').allInnerTexts()).join(' ').includes('Pick the day to carry on.'));
     await write(page, page.locator('textarea').first(), 'Thursday at 4, in the small meeting room');
+    await pickDay(page); // the day is picked since cycle 5 (B100)
     await next(page);
     const sum = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     check(`feedback ${width}: the summary holds every answer`, ['They feel heard', 'I’ve noticed the reports', 'What part of this is within your control?', 'Thursday at 4'].every((w) => sum.includes(w)), sum.slice(0, 200));
@@ -123,7 +127,9 @@ try {
     await pickDay(page);
     await next(page);
     const sum = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-    check('prepare 390: the summary, with no to-do or chat for a guest', sum.includes('Here’s how you’ll handle the conversation.') && !sum.includes('Add it to my week') && !/talk this through/i.test(sum), sum.slice(0, 200));
+    // No to-do and no portal chat for a guest; since C7-T11 (150) "Want to talk this through with Alex?" leads to the
+    // coach's email or booking page instead, only when the coach has one (tests/guest/cycle8-guest.mjs holds it).
+    check('prepare 390: the summary, with no to-do or chat for a guest', sum.includes('Here’s how you’ll handle the conversation.') && !sum.includes('Add it to my week') && (await page.locator('.pc-talk').count()) === 0, sum.slice(0, 200));
     await page.locator('.ds-guide-next').click();
     await page.getByText('Here’s when you’ll have the conversation.').waitFor();
     const end = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
