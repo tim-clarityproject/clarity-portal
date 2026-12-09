@@ -1436,12 +1436,15 @@ const startMinutes = (at) => minutesOfInstant(at);
  * @param {{ sessions: object[], settings: object, dayKey: string, minutes?: number, placed?: { time: string, minutes?: number }[] }} a
  * @returns {string[]} "09:00", "09:15"…
  */
-export function freeStarts({ sessions = [], settings = null, dayKey, minutes = 15, placed = [] }) {
+export function freeStarts({ sessions = [], settings = null, dayKey, minutes = 15, placed = [], blocked = [] }) {
   const day = workingDay(settings, dayKey);
   if (!day) return [];
   const length = Math.max(15, Number(minutes) || 15);
   const busy = [
     ...callsOn(sessions, dayKey).map((s) => [startMinutes(s.starts_at), startMinutes(s.starts_at) + (Number(s.minutes) || 0)]),
+    // B320 (NEXT.md 9 Dec 18:22, with B309): every busy calendar item too (travel, personal, Google's busy times, blocks,
+    // workshops), as Sunsama lays tasks only into the gaps between events. `blocked` is busyMinutesOn's [from, to] pairs.
+    ...(blocked || []).filter((b) => Array.isArray(b) && b[1] > b[0]),
     ...placed.filter((p) => clockMinutes(p.time) != null).map((p) => [clockMinutes(p.time), clockMinutes(p.time) + Math.max(15, Number(p.minutes) || 15)]),
   ];
   const out = [];
@@ -1449,6 +1452,34 @@ export function freeStarts({ sessions = [], settings = null, dayKey, minutes = 1
     if (!busy.some(([a, b]) => t < b && t + length > a)) out.push(hhmm(t));
   }
   return out;
+}
+
+/**
+ * B320: the busy spans of a day (calendar.js's busySpans: items not marked free, sessions, Google's busy times,
+ * workshops) as minutes on the coach's clock, [from, to], clipped to the day, so freeStarts leaves them free of to-dos.
+ * A span that starts the day before begins at 0; one running past midnight ends at 24:00.
+ */
+export function busyMinutesOn(spans = [], dayKey) {
+  const out = [];
+  for (const s of spans || []) {
+    if (!s?.start || !s?.end) continue;
+    const a = dayOfInstant(s.start);
+    const z = dayOfInstant(s.end);
+    if (a > dayKey || z < dayKey) continue;
+    const from = a < dayKey ? 0 : minutesOfInstant(s.start);
+    const to = z > dayKey ? 24 * 60 : minutesOfInstant(s.end);
+    if (to > from) out.push([from, to]);
+  }
+  return out;
+}
+
+/**
+ * B320 (with B309): Plan my day's Your day and Close the day's Tomorrow alike: the calendar's other items (glanceEvents),
+ * the calls and the timed to-dos, all-day ones first, then in time order.
+ */
+export function timedDay({ sessions = [], todos = [], dayKey, events = [] }) {
+  return [...glanceEvents(events, dayKey), ...dayLine({ sessions, todos, dayKey })]
+    .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.time.localeCompare(b.time) || (a.kind === b.kind ? 0 : a.kind === 'event' ? -1 : 1));
 }
 
 /**
@@ -1470,8 +1501,7 @@ export function dayLine({ sessions = [], todos = [], dayKey }) {
  * with none counts 15 minutes, as Settings' busy time does).
  */
 export function tomorrowGlance({ sessions = [], todos = [], dayKey, events = [] }) {
-  const timed = [...glanceEvents(events, dayKey), ...dayLine({ sessions, todos, dayKey })]
-    .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.time.localeCompare(b.time) || (a.kind === b.kind ? 0 : a.kind === 'event' ? -1 : 1));
+  const timed = timedDay({ sessions, todos, dayKey, events });
   const untimed = sortDay((todos || []).filter((t) => !t.done_at && !t.deleted_at && t.planned_on === dayKey && !timeWords(t.planned_time)));
   const minutes = untimed.reduce((n, t) => n + (Number(t.minutes) || 15), 0);
   const n = untimed.length;
@@ -1486,9 +1516,11 @@ export function tomorrowGlance({ sessions = [], todos = [], dayKey, events = [] 
  * `dayLine` lists the day's sessions already (Sunsama's shutdown and Google Calendar's day both show every event).
  * @returns {{ kind: 'event', id: string, time: string, allDay: boolean, minutes: number|null, title: string, sub: string }[]}
  */
+const GLANCE_TYPES = new Set(['item', 'busy', 'workshop']);
 export function glanceEvents(entries = [], dayKey) {
   return (entries || [])
-    .filter((e) => e && e.type === 'item' && !e.session && e.title && (e.allDay ? e.fromDay <= dayKey && e.toDay >= dayKey : e.fromDay === dayKey))
+    // B320: Google's busy times and the coach's workshops are calendar items too (blocks on the day, never sessions).
+    .filter((e) => e && GLANCE_TYPES.has(e.type) && !e.session && e.title && (e.allDay ? e.fromDay <= dayKey && e.toDay >= dayKey : e.fromDay === dayKey))
     .map((e) => ({ kind: 'event', id: String(e.key), time: e.allDay ? '' : clockTime(e.startsAt), allDay: Boolean(e.allDay), minutes: e.allDay ? null : Number(e.minutes) || null, title: e.title, sub: e.sub || '' }));
 }
 

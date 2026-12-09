@@ -4,7 +4,7 @@ import { Button, CalendarBar, DisclosureArrow, Dropdown, Loading, MonthGrid, Pag
 import { dayTitle, monthTitle } from '../../components/design/Blocks';
 import { CALENDAR_ADD, CALENDAR_LINE, CALENDAR_TYPES, CALENDAR_SETTINGS } from '../../content/pageLines/coach';
 import {
-  associateEntries, CAL_VIEWS, gridColumnsMax, HIDE_TODOS, HOURS_HELP, HOURS_SAVED, hoursToSave, hoursWindow, OFFER_TIMES, scheduleDays, scheduleTitle, SHOW_TODOS, stepView, viewRange, workingHours,
+  associateEntries, CAL_VIEWS, gridColumnsMax, HIDE_TODOS, HOURS_HELP, HOURS_SAVED, hoursToSave, hoursWindow, OFFER_TIMES, scheduleDays, scheduleTitle, SHOW_TODOS, stepView, viewRange, weekendHasSomething, workingHours,
 } from '../../lib/coach/calendar';
 import { firstName } from '../../lib/coach/model';
 import { addDays, instantAt } from '../../lib/time/index.js';
@@ -69,8 +69,14 @@ export default function Calendar({ side = null }) {
   const weekends = cal.settings.calendars?.weekends === true;
   const setWeekends = (on) => cal.saveSettings({ calendars: { ...(cal.settings.calendars || {}), weekends: on } }, null);
 
-  // The month's grid always has its seven days (rule 17); the week follows the Weekends choice.
-  const range = useMemo(() => viewRange(view, day, { weekends: view === 'month' ? true : weekends }), [view, day, weekends]);
+  // The month's grid always has its seven days (rule 17); the week follows the Weekends choice, and (NEXT.md 9 Dec
+  // 18:22, answer 4) a week with something on its Saturday or Sunday shows its weekend as if Show weekends were on.
+  const weekendBusy = useMemo(() => {
+    if (weekends || view !== 'week') return false;
+    const whole = viewRange('week', day, { weekends: true });
+    try { return weekendHasSomething(cal.entriesFor(whole.days[5], whole.days[6]), day); } catch { return false; }
+  }, [weekends, view, day, cal.entriesFor]);
+  const range = useMemo(() => viewRange(view, day, { weekends: view === 'month' || weekends || weekendBusy }), [view, day, weekends, weekendBusy]);
   const [type, setType] = useState('all');
   // The weeks shown are read from the database as the coach moves to them (with a few weeks either side): the
   // calendar is never read whole (scale check, 22 Nov: two years passed the old 5,000-row cap and lost the rest).
@@ -180,7 +186,7 @@ export default function Calendar({ side = null }) {
 
           {!assocIn && <div data-first-wait=""><Loading label="Loading your calendar" /></div>}
           {assocIn && <div className="cc-fade" key={`${view}:${grid}`}>
-            {grid && <CalBoard cal={cal} panels={board} days={range.days} entries={shown} win={win} otherZone={zone} onOtherZone={setZone} hours={hours} onHours={setHours} todosOpen={todosOpen && !hours && !isPhone && !pick} narrow={view !== 'day' && (tablet || range.days.length > 5)} maxColumns={gridColumnsMax({ view, phone: isPhone, narrow: tablet || range.days.length > 5 || (todosOpen && !isPhone) })} />}
+            {grid && <CalBoard cal={cal} panels={board} days={range.days} entries={shown} win={win} otherZone={pick?.zone || zone} onOtherZone={pick?.zone ? null : setZone} hours={hours} onHours={setHours} todosOpen={todosOpen && !hours && !isPhone && !pick} narrow={view !== 'day' && (tablet || range.days.length > 5)} maxColumns={gridColumnsMax({ view, phone: isPhone, narrow: tablet || range.days.length > 5 || (todosOpen && !isPhone) })} />}
             {!grid && view !== 'month' && <CalSchedule days={range.days} entries={entries} cal={cal} onOpen={panels.open} />}
             {view === 'month' && (
               <>
