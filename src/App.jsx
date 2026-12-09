@@ -21,7 +21,7 @@ import ProtectedLayout from './components/ProtectedLayout';
 import ScrollToTop from './components/ScrollToTop';
 import { Loading } from './components/design/Status';
 import { knownNotCoach, loadCoachRole, refreshCoachRole, roleKnown } from './lib/coach/role';
-import { claimOutsideWork, claimStepsFiled } from './lib/guest/claim';
+import { claimOutsideWork, claimStepsFiled, claimToolLinkSaves } from './lib/guest/claim';
 import { HEALTH_CHECKS_MOVED, stepsFiledLine } from './lib/guest/claimRules';
 import { getAppDay } from './lib/time/appDay';
 import { dayKeyWords } from './lib/time/words';
@@ -277,6 +277,7 @@ const OneClickPage = lazy(() => loadWithReload(() => import('./pages/oneClick/On
 const PeakMoments = lazy(() => loadWithReload(() => import('./pages/peakMoments/PeakMoments')));
 const TravelPlan = lazy(() => loadWithReload(() => import('./pages/travelPlan/TravelPlan')));
 const GuestLink = lazy(() => loadWithReload(() => import('./pages/guest/GuestLink')));
+const StraightIn = lazy(() => loadWithReload(() => import('./pages/guest/StraightIn')));
 // Clarity Coach, the coach portal (Phase 6a): its own lazy-loaded part, so
 // none of it is in a client's bundle. The two public workshop pages too.
 // Once its part has loaded (asked for as the app opens on a coach portal address) it shows straight away, never
@@ -313,7 +314,7 @@ const lazyPage = (Page) => (
 
 // The private link carries a secret token in the path: never write it into
 // the local diagnostics log.
-const redactHealthCheckToken = (pathname) => pathname.replace(/^(\/health-check\/|\/guest\/|\/download\/|\/l\/).*/, '$1[token]');
+const redactHealthCheckToken = (pathname) => pathname.replace(/^(\/health-check\/|\/guest\/|\/download\/|\/l\/|\/t\/).*/, '$1[token]');
 
 // Retired in Phase 3, step 4: the Weekly momentum check-in and the POP
 // review. Starting a new weekly check-in (/my-journal with reviewType
@@ -343,7 +344,7 @@ function TabTitle() {
     // Each side links its own Home Screen app (APP2), also after moving between them inside the app.
     setAppHead(pathname);
     // The coach portal, the workshop pages and a guest's link (the tool it opens, fix list 4, x) name their own tabs.
-    if (/^\/(health-check|coach(?!\/sign-in)|workshop|book|poll|guest)(\/|$)/.test(pathname)) return;
+    if (/^\/(health-check|coach(?!\/sign-in)|workshop|book|poll|guest|t)(\/|$)/.test(pathname)) return;
     document.title = tabTitle(pathname);
   }, [pathname]);
   return null;
@@ -546,6 +547,8 @@ function AppContent() {
         }
         if (moved.healthChecks > 0) window.dispatchEvent(new window.Event(HEALTH_CHECKS_MOVED));
       });
+      // Work saved from a coach's standing tool link (175; NEXT.md 9 Dec 17:55) moves in as the tool's own row.
+      claimToolLinkSaves(claimFor).then((n) => { if (n > 0) toast.show('Your saved work has moved into My plans.'); });
     };
     const timer = window.setTimeout(() => {
       if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(claim, { timeout: 2000 });
@@ -613,6 +616,7 @@ function AppContent() {
     || location.pathname === '/make-a-complaint'
     || location.pathname.startsWith('/health-check/')
     || location.pathname.startsWith('/guest/')
+    || location.pathname.startsWith('/t/')
     || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
     || location.pathname.startsWith('/workshop/')
     || location.pathname.startsWith('/book/') || location.pathname.startsWith('/poll/') || location.pathname.startsWith('/l/') || location.pathname.startsWith('/download/')
@@ -639,6 +643,8 @@ function AppContent() {
         {/* A tool without an account, through a coach's link (M9's guest
             pages; migration 035): /guest/<token>. */}
         <Route path="/guest/:token" element={lazyPage(GuestLink)} />
+        <Route path="/t/back/:token" element={lazyPage(StraightIn)} />
+        <Route path="/t/:token" element={lazyPage(StraightIn)} />
 
         {/* A workshop's registration page and its survey (M11): no account
             needed, by the page's or the person's own key (migration 049). */}

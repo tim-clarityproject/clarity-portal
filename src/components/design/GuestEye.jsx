@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import WhoSees from './WhoSees';
+import { ONLY_YOU_LINE, StraightInContext } from './straightIn';
 import { partnerLine, sharingLine } from '../../lib/guest/sharing';
 
 // The eye on every guest tool (Tim, 14 Nov, 09:49 and 09:52; M7b "Who can
@@ -19,6 +21,8 @@ import { partnerLine, sharingLine } from '../../lib/guest/sharing';
 //              this link." (partnerLine)
 export default function GuestEye({ coachName, shared = true, onShare, partner = false }) {
   const coach = String(coachName || '').trim() || undefined;
+  // Straight in from a standing link (17:55): nothing is saved or shared until the end.
+  if (useContext(StraightInContext)) return <WhoSees audience="me" note={ONLY_YOU_LINE} />;
   if (partner) {
     return <WhoSees audience={shared === false ? 'me' : 'coach'} coachName={coach} say={partnerLine(coach, shared)} />;
   }

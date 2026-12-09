@@ -94,7 +94,11 @@ const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').split('\
 test('no step counter in the source: "Step ${…} of", "Step {…} of", "Question ${…} of" or a written "Step 2 of 3"', () => {
   const found = [];
   const COUNTERS = [/[`'"]\s*(?:Step|Question) \$\{[^}]*\} of/, />\s*(?:Step|Question) \{[^}]*\} of/, /[`'">]\s*(?:Step|Question) \d+ of \d+/];
+  // The one exception: a tool opened straight in from a coach's standing link draws a calm "Step 3 of 8" for screen
+  // sharing (NEXT.md 9 Dec 17:55, Tim's Need), written once in straightIn.js and drawn only under StraightInContext.
+  const ALLOWED = new Set(['src/components/design/straightIn.js']);
   for (const file of files(join(ROOT, 'src'))) {
+    if (ALLOWED.has(relative(ROOT, file))) continue;
     const text = withoutComments(readFileSync(file, 'utf8'));
     text.split('\n').forEach((line, n) => {
       if (COUNTERS.some((re) => re.test(line))) found.push(`${relative(ROOT, file)}:${n + 1}: ${line.trim().slice(0, 100)}`);
@@ -115,6 +119,8 @@ test('the frames draw no Back at the foot and no step counter at the top', () =>
   }
   assert.match(toolFrame, /<ToolTopRow/);
   assert.match(guided, /<ToolTopRow/);
+  // The straight-in count only where StraightInContext says so.
+  assert.match(guided, /straightIn && !last && <span className="ds-guide-count">\{stepCountWords\(/);
 });
 
 // B75 (cycle 5): the top row's name is the whole name while it fits, else the tool's short name, else wrapped; never cut.

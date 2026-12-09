@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FathomWaiting, { useFathomWaiting } from './FathomWaiting';
 import { useNavigate } from 'react-router-dom';
+import { ToolsLink } from './ToolsLink';
 import { AddLink, Button, Card, Loading, MoreLink, PageOpening, Row, Rows, useIsPhone, useToast } from '../../components/design';
 import { dayTitle } from '../../components/design/Blocks';
 import { COACH_TODAY, openSessionWords } from '../../content/pageLines/coach';
@@ -189,6 +190,8 @@ export default function Today() {
   const notNow = offer ? <MoreLink bare className="cc-today-notnow" onClick={() => putOff(offer)}>{COACH_TODAY.offerNotNow}</MoreLink> : null;
   // B154: once the day has started, a quiet "Plan my day again" opens Plan my day at its first step, today's picks kept.
   const replan = replanOffered({ day, offer }) ? <MoreLink className="cc-today-offerlink cc-today-replan" onClick={() => setPanel('plan')}>{COACH_TODAY.replan}</MoreLink> : null;
+  // NEXT.md 9 Dec 17:55: every guest tool's link a search and a press away, during a call (Tools.jsx).
+  const tools = <ToolsLink className="cc-today-offerlink" />;
   const action = nextCall && nextWords ? (
     <span className="cc-today-act">
       <Button variant="primary" onClick={() => openCall(nextCall, nextWords)}>
@@ -197,14 +200,16 @@ export default function Today() {
       {offer && <MoreLink className="cc-today-offerlink" onClick={() => setPanel(offer)}>{offerWords}</MoreLink>}
       {notNow}
       {replan}
+      {tools}
     </span>
   ) : offer ? (
     <span className="cc-today-act">
       <Button variant="primary" onClick={() => setPanel(offer)}>{offerWords}</Button>
       {notNow}
       {replan}
+      {tools}
     </span>
-  ) : replan ? <span className="cc-today-act">{replan}</span> : null;
+  ) : <span className="cc-today-act">{replan}{tools}</span>;
 
   const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} />;
   // Today's sessions first (follow-up 17, item 4; Tim, 7 Dec 2026), Google Calendar's day list: the time on the coach's

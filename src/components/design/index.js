@@ -137,3 +137,4 @@ export { default as FreeMonth } from './FreeMonth';
 export { PageOpening, MissionLine, useTabStrip, Card, CardHead, Label, MoreLink, InlineLink, Row, Rows, Addressed, LongWords, Figure, bareFigure, Empty, AddLink, QuickAdd, Counter, NumberBox, ControlRow, SectionTabs, MonthGrid, MonthPicker, CalendarBar, ToolFrame, ToolTopRow, progressWidth, progressWords, monthDays, monthTitle, dayTitle } from './Blocks';
 export { default as PortalFrame, FrameMenu, MenuButton, useFrame, useFocusMode } from './Frame';
 export { default as RecentLink } from './RecentLink';
+export { StraightInContext, ONLY_YOU_LINE } from './straightIn';
