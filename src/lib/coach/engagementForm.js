@@ -10,7 +10,7 @@
 // Funding (item 3): the client funds it, or an organisation picked from a search (or made in place), with that
 // organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
 // Plain rules with no window: tests/performance/engagement-form.test.mjs.
-import { isCurrency } from '../agreements/currency.js';
+import { CURRENCY, isCurrency, moneyText } from '../agreements/currency.js';
 import { addMonthsToDay, invoicingOptions, invoicingProblem, priceUnit, restDueDefault, sessionsAMonthFor, unitOfRow } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
@@ -99,7 +99,7 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
     return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', whoCalls: 'coach', price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
-      split: null, instalments: null, depositPercent: null, depositMinor: null, restDue: null, sessionsAMonth: null, pricePer: 'session' };
+      split: null, instalments: null, depositPercent: null, depositMinor: null, restDue: null, sessionsAMonth: null, pricePer: 'session', lengthPrices: {} };
   }
   return {
     id: e.id, kind: e.kind || 'sessions', name: e.name || '',
@@ -125,7 +125,45 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     pricePer: unitOfRow(e),
     restDue: e.rest_due_on || null,
     sessionsAMonth: e.sessions_a_month == null ? null : Number(e.sessions_a_month),
+    // 149: a price set for another length (minutes to minor units); a length without one is pro rata.
+    lengthPrices: e.length_prices && typeof e.length_prices === 'object' ? { ...e.length_prices } : {},
   };
+}
+
+/**
+ * The other lengths' prices (NEXT.md 8 Dec 19:24 §4 h4), for a price of a session: each length the client can book
+ * besides the usual one, at the price set for it or pro rata ("90 minutes · £262.50, pro rata"). [] when the price
+ * isn't a session's, or isn't typed yet. { minutes, minor, set }.
+ */
+export function lengthPriceRows(d) {
+  const unit = d?.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
+  const price = Number(d?.price);
+  const usual = Number(d?.minutes) || 60;
+  if (unit !== 'session' || !Number.isInteger(price) || price <= 0) return [];
+  return [...new Set((d.also || []).map(Number))].filter((m) => m > 0 && m !== usual).sort((a, b) => a - b).map((m) => {
+    const set = Number(d.lengthPrices?.[String(m)]);
+    return Number.isInteger(set) && set > 0 ? { minutes: m, minor: set, set: true } : { minutes: m, minor: Math.round((price * m) / usual), set: false };
+  });
+}
+
+/**
+ * The price repeated with its currency in words, under How are they invoiced? (M30, NEXT.md 8 Dec 19:24 §4 h4: a coach
+ * can't miss the currency): "US$175 a session, in US dollars." Null with no price typed.
+ */
+export function priceSummary(d) {
+  const c = d?.currency || 'GBP';
+  const price = Number(d?.price);
+  if (!Number.isInteger(price) || price <= 0 || !CURRENCY[c]) return null;
+  const unit = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
+  const per = { session: 'a session', package: 'for the package', month: 'a month' }[unit] || 'a session';
+  return `${moneyText(price, c)} ${per}, in ${CURRENCY[c].name}.`;
+}
+
+/** 149's length_prices from the form: only a length still offered, with a price typed for it; null when none. */
+export function lengthPricesOf(d) {
+  const out = {};
+  for (const r of lengthPriceRows(d)) if (r.set) out[String(r.minutes)] = r.minor;
+  return Object.keys(out).length ? out : null;
 }
 
 /** The first thing missing or wrong, as { at, line }, or null. Pressed too early, the form says what's missing. */
@@ -238,6 +276,10 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     sessions_a_month: way === 'monthly_advance' && priceUnit(d.kind, way) === 'session' ? (d.sessionsAMonth ?? sessionsAMonthFor(d.every)) : null,
     status: before?.status || 'active',
   };
+  // 149: a price set for another length. Sent only when one is set, or to clear one set before (held until 149 is there).
+  const lengths = lengthPricesOf(d);
+  if (lengths || before?.length_prices) row.length_prices = lengths;
+  else delete row.length_prices;
   // A period's end before its start can't be saved (049's check); an end kept from before a kind change is dropped then.
   if (row.ends_on && row.starts_on && row.ends_on < row.starts_on) row.ends_on = null;
   return row;

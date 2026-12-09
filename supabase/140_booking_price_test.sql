@@ -36,7 +36,8 @@ begin
   perform set_config('role', 'authenticated', true);
   got := public.my_booking_state();
   perform set_config('role', 'none', true);
-  if got -> 'price' is distinct from '{"minor": 17500, "currency": "GBP"}'::jsonb then f := f || format('a per session carries the price, got %s', got -> 'price'); end if;
+  -- (149 adds the usual length and any length prices beside these two.)
+  if (got -> 'price') - 'minutes' - 'lengths' is distinct from '{"minor": 17500, "currency": "GBP"}'::jsonb then f := f || format('a per session carries the price, got %s', got -> 'price'); end if;
   if got -> 'lengths' <> '[60, 90]'::jsonb then f := f || format('a the lengths are kept, got %s', got -> 'lengths'); end if;
 
   -- b

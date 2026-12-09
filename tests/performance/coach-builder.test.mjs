@@ -133,13 +133,40 @@ test('another currency: the £ line, the warning on what lands, and Match my £ 
   assert.equal(fx.match, 2190000);
   const m = b.matched(t, fx.match);
   assert.equal(b.fxLines(m, { rate: 0.84, packageGbpMinor: 1800000 }).warn, '');
-  assert.deepEqual(b.rateOf({ day: '2026-11-25', rates: { EUR: 1.25 } }, 'EUR'), { rate: 0.8, unitsPerGbp: 1.25, day: '2026-11-25' });
+  assert.deepEqual(b.rateOf({ day: '2026-11-25', rates: { EUR: 1.25 } }, 'EUR', { today: '2026-11-25' }), { rate: 0.8, unitsPerGbp: 1.25, day: '2026-11-25', source: 'saved', stale: false });
   const f = b.versionFields(m, { rate: { unitsPerGbp: 1.25 }, now: new Date('2026-11-25T12:00:00Z') });
   assert.equal(f.currency, 'EUR');
   assert.equal(f.fx_rate, 1.25);
   assert.equal(f.fx_at, '2026-11-25T12:00:00.000Z');
   assert.equal(b.versionFields(m, {}).currency, undefined, 'no rate yet: the version keeps its own currency until today’s rate is here');
-  assert.deepEqual(b.sendProblems(m, {}), ['Today’s rate for that currency hasn’t loaded. Check your connection and try again.']);
+  assert.deepEqual(b.sendProblems(m, {}), ['Today’s rate isn’t available. Type the rate on the currency question to carry on.']);
+});
+
+test('B148: a missing rate never blocks: the last saved rate with its day, or a typed one, and where it came from is kept', () => {
+  const t = b.withChange(b.newDraft({ pkg: SESSIONS, who: { profile: sam }, coach, ids, todayKey: '2026-12-09' }).version.terms, { currency: 'USD', totalMinor: 2000000 });
+  // 149 gives each currency its newest kept rate and day: a 9-day-old dollar rate is used, and said.
+  const old = b.rateOf({ day: '2026-12-08', rates: { USD: 1.27 }, days: { USD: '2026-11-30' } }, 'USD', { today: '2026-12-09' });
+  assert.equal(old.unitsPerGbp, 1.27);
+  assert.equal(old.stale, true);
+  assert.equal(b.rateNotice(old, 'USD', { today: '2026-12-09' }), 'Today’s rate isn’t available, so the last saved rate is used: US$1.27 to £1, of Mon 30 Nov. You can type a rate instead.');
+  assert.deepEqual(b.sendProblems(t, { rate: old }), []);
+  // A rate from the weekend is still today's: nothing said.
+  assert.equal(b.rateNotice(b.rateOf({ day: '2026-12-07', rates: { USD: 1.27 } }, 'USD', { today: '2026-12-09' }), 'USD', { today: '2026-12-09' }), '');
+  // None kept: what to do; then the typed rate is used and said back.
+  const none = b.rateOf({ day: null, rates: {} }, 'USD');
+  assert.equal(none.source, null);
+  assert.match(b.rateNotice(none, 'USD'), /^Today’s rate isn’t available, and there’s no saved rate for this currency\. Type the rate to carry on\.$/);
+  const typed = b.rateOf({ day: null, rates: {} }, 'USD', { typed: 1.3 });
+  assert.equal(typed.source, 'typed');
+  assert.equal(b.rateNotice(typed, 'USD'), 'Today’s rate isn’t available, so the rate you typed is used: US$1.3 to £1.');
+  // A typed rate wins over an old saved one; never carried into another currency (rateOf without it).
+  assert.equal(b.rateOf({ rates: { USD: 1.27 }, days: { USD: '2026-11-30' } }, 'USD', { typed: 1.3, today: '2026-12-09' }).unitsPerGbp, 1.3);
+  // The source is saved with the version.
+  const f1 = b.versionFields(t, { rate: typed, now: new Date('2026-12-09T12:00:00Z') });
+  assert.equal(f1.fx_rate, 1.3);
+  assert.deepEqual(f1.terms.fxSource, { kind: 'typed', day: null });
+  assert.deepEqual(b.versionFields(t, { rate: old }).terms.fxSource, { kind: 'saved', day: '2026-11-30' });
+  assert.deepEqual(b.versionFields(t, { rate: b.rateOf({ day: '2026-12-09', rates: { USD: 1.27 } }, 'USD', { today: '2026-12-09' }) }).terms.fxSource, { kind: 'today', day: '2026-12-09' });
 });
 
 test('the coach’s own standard: newest version per clause; "for everyone" makes the next version', () => {

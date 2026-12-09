@@ -132,8 +132,41 @@ export function invoicingProblem({ invoicing, kind, sessions = null, price = nul
   return null;
 }
 
+/**
+ * A session's price by its length (NEXT.md 8 Dec 19:24 §4 h4): a session priced per session is pro rata to the
+ * engagement's usual length by default, as 11:25's season contracts are ("£262.50 for 90 minutes" from £175 for 60);
+ * a price set on the engagement for that length (149's length_prices, { "90": 25000 }) wins. A package, a monthly
+ * price, or a length not known is the price of a session as it is.
+ * @param {object} e the engagement row
+ * @param {number|null} minutes the session's length
+ * @returns {number} minor units
+ */
+export function sessionPriceFor(e, minutes) {
+  const unit = Number(e?.price_minor);
+  const m = Number(minutes);
+  if (!Number.isInteger(m) || m <= 0) return unit;
+  const set = e?.length_prices && typeof e.length_prices === 'object' ? Number(e.length_prices[String(m)]) : NaN;
+  if (Number.isInteger(set) && set > 0) return set;
+  const usual = Number(e?.default_minutes) || 60;
+  if (unitOfRow(e) !== 'session' || m === usual) return unit;
+  return Math.round((unit * m) / usual);
+}
+/** A session's length in minutes from its start and end, or null. */
+export function sessionMinutes(x) {
+  const a = Date.parse(x?.starts_at);
+  const b = Date.parse(x?.ends_at);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return null;
+  return Math.round((b - a) / 60000);
+}
+
 const counted = (s) => Boolean(s) && (s.outcome === 'held' || s.outcome === 'no_show' || (s.outcome === 'late_cancel' && !s.waived));
 const lineWord = (s) => (s.outcome === 'no_show' ? 'Coaching session (missed)' : s.outcome === 'late_cancel' ? 'Coaching session (cancelled late)' : 'Coaching session');
+// A session of another length than the usual says so on its line, so the pro rata price reads right: " (90 minutes)".
+const lengthWords = (e, x) => {
+  const m = sessionMinutes(x);
+  const usual = Number(e?.default_minutes) || 60;
+  return m && m !== usual && unitOfRow(e) === 'session' ? ` (${m} minutes)` : '';
+};
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthOf = (dayKey) => MONTHS[Number(String(dayKey).slice(5, 7)) - 1] || '';
 const s = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -446,8 +479,9 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
     return bySessions((list) => list.map((x) => {
       const day = dayOf(x);
       const when = dayKeyWords(day, { year: true, today });
-      return { ...base, key: `eng:${e.id}:${x.id}`, lines: [{ description: `${who}${lineWord(x)}, ${when}`, quantity: 1, unitMinor: unit }],
-        whatFor: `your coaching session on ${when}`, sessionIds: [x.id], totalMinor: unit, day, month: null, over: true };
+      const price = sessionPriceFor(e, sessionMinutes(x));
+      return { ...base, key: `eng:${e.id}:${x.id}`, lines: [{ description: `${who}${lineWord(x)}, ${when}${lengthWords(e, x)}`, quantity: 1, unitMinor: price }],
+        whatFor: `your coaching session on ${when}`, sessionIds: [x.id], totalMinor: price, day, month: null, over: true };
     }));
   }
   // Ongoing at a monthly price (131), in arrears or to the organisation: each month's price for the month, whatever was
@@ -479,11 +513,13 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
       byMonth.get(m).push(x);
     }
     return [...byMonth.entries()].map(([m, xs]) => {
-      const lines = xs.length <= 20
-        ? xs.map((x) => ({ description: `${who}${lineWord(x)}, ${dayKeyWords(dayOf(x), { year: true, today })}`, quantity: 1, unitMinor: unit }))
-        : [{ description: `${who}${s(xs.length, 'coaching session', 'coaching sessions')} in ${monthOf(`${m}-01`)}`, quantity: xs.length, unitMinor: unit }];
+      const prices = xs.map((x) => sessionPriceFor(e, sessionMinutes(x)));
+      const same = prices.every((p) => p === prices[0]);
+      const lines = xs.length <= 20 || !same
+        ? xs.map((x, i) => ({ description: `${who}${lineWord(x)}, ${dayKeyWords(dayOf(x), { year: true, today })}${lengthWords(e, x)}`, quantity: 1, unitMinor: prices[i] }))
+        : [{ description: `${who}${s(xs.length, 'coaching session', 'coaching sessions')} in ${monthOf(`${m}-01`)}`, quantity: xs.length, unitMinor: prices[0] }];
       return { ...base, key: `eng:${e.id}:${m}`, lines, whatFor: `${monthOf(`${m}-01`)}’s coaching`, sessionIds: xs.map((x) => x.id),
-        totalMinor: xs.length * unit, day: dayOf(xs.at(-1)), month: m, over: m < todayKey.slice(0, 7) };
+        totalMinor: prices.reduce((t, p) => t + p, 0), day: dayOf(xs.at(-1)), month: m, over: m < todayKey.slice(0, 7) };
     });
   });
 }
@@ -550,11 +586,14 @@ export function oneOffAsk(d, { due = 'in_14', send = false } = {}) {
  * the price when it takes payment): "£175 for 60 minutes, invoiced after the session." `price` is 140's answer
  * ({ minor, currency }: my_booking_state's or a link's 'book'), only there for an engagement invoiced per session to the
  * client themselves; null for packages, monthly, retainers and organisation-funded clients, so nothing shows. The
- * drafted invoice is the price of a session whatever its length (engagementDrafts' per_session), so every length reads it.
+ * drafted invoice is pro rata to the engagement's usual length (sessionPriceFor), so `price.minutes` (the usual length) and
+ * `price.lengths` (149's length_prices) let every length read the same sum; without them, the price as it is.
  */
 export function bookingPriceLine(price, minutes) {
-  const minor = Number(price?.minor);
   const m = Number(minutes);
-  if (!price || !Number.isInteger(minor) || minor <= 0 || !price.currency || !Number.isInteger(m) || m <= 0) return null;
+  const base = Number(price?.minor);
+  if (!price || !Number.isInteger(base) || base <= 0 || !price.currency || !Number.isInteger(m) || m <= 0) return null;
+  // Pro rata to the usual length (19:24 §4 h4), a price set for that length winning: the same sum the invoice drafts.
+  const minor = sessionPriceFor({ price_minor: base, price_per: 'session', default_minutes: price.minutes, length_prices: price.lengths }, price.minutes ? m : null);
   return `${moneyText(minor, price.currency)} for ${m} minutes, invoiced after the session.`;
 }

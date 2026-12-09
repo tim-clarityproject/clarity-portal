@@ -111,8 +111,14 @@ try {
       const len = panel(page).getByRole('radio', { name: '60 min' });
       if (await len.count()) { await len.click(); rec.tap(); }
       if (pair.currency !== 'GBP') {
-        const cur = panel(page).getByRole('combobox', { name: 'Currency' });
-        if ((await clean(await cur.innerText().catch(() => ''))).indexOf(pair.currency) < 0) { await cur.click(); rec.tap(); await page.getByRole('option', { name: pair.currency, exact: true }).click(); rec.tap(); }
+        // M30 (cycle 8): the currency shows beside the price as "US$ · Edit"; Edit opens the list.
+        const shownCur = (await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').catch(() => '')) || '';
+        if (shownCur !== pair.currency) {
+          const edit = panel(page).locator('[data-action="edit-currency"]').first();
+          if (await edit.count()) { await edit.click(); rec.tap(); }
+          const cur = panel(page).getByRole('combobox', { name: 'Currency' });
+          await cur.click(); rec.tap(); await page.getByRole('option', { name: pair.currency, exact: true }).click(); rec.tap();
+        }
       }
       await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill(pair.price); rec.type(pair.price);
       await rec.screen(page, 'per-session-priced', panel(page));

@@ -26,7 +26,7 @@ import {
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
-  TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateOf, sendWords,
+  TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateNotice, rateOf, sendWords,
   startPackages, termsFromPackage, isUntouched, isUntouchedNext, stableText,
 } from '../../../lib/coach/agreementBuilder';
 import { SUPERSEDED_MESSAGE } from '../../../lib/friendlyError';
@@ -179,7 +179,7 @@ function AgreementQuestions({ d }) {
   // The client's record from the check (NEXT.md 8 Dec 00:35, answer 1): the engagement the agreement was made from.
   const [recordOpen, setRecordOpen] = useState(false);
   const engagement = rowsOf(portal.state, 'engagements').find((e) => e.id === (agreement.engagement_id || draft.terms?.carried?.engagementId)) || null;
-  const rate = rateOf(d.rates, terms.currency || 'GBP').unitsPerGbp;
+  const rate = rateOf(d.rates, terms.currency || 'GBP', { typed: terms.fxTyped }).unitsPerGbp;
 
   // Any answer marks the draft as answered (P4): an untouched one is opened again by New agreement, and × removes it.
   const save = useCallback((given, opts = {}) => {
@@ -733,18 +733,27 @@ function PlaceQuestion({ t, set, first }) {
 function CurrencyQuestion({ t, save, ctx, rates }) {
   const c = t.currency || 'GBP';
   const [problem, setProblem] = useState(null);
-  // A currency is chosen with its own rate (F4): one with no rate today says so and isn't chosen, so no figure or
-  // rate from the currency before is ever carried into it, and the saved rate always matches the currency.
+  // B148 (NEXT.md 8 Dec 19:24 §5): a missing rate never blocks. The newest kept rate is used with its day; with none,
+  // the coach types the rate, and where it came from is kept with the version (rateSource). A currency is still chosen
+  // with its own rate (F4): a rate typed for another currency is never carried into it.
+  const r = rateOf(rates, c, { typed: t.fxTyped });
+  const [typing, setTyping] = useState(t.fxTyped ? String(t.fxTyped) : '');
   const pick = (code) => {
-    const units = rateOf(rates, code).unitsPerGbp;
-    if (code !== 'GBP' && !(units > 0)) {
-      setProblem(rates ? `There’s no reference rate for ${currencyName(code).split(',')[0].replace(/^(Euros|Pounds)/, (w) => w.toLowerCase())} today, so it can’t be chosen yet. Choose another currency, or try again tomorrow.`
-        : 'Today’s rates haven’t loaded. Check your connection and try again.');
-      return;
-    }
     setProblem(null);
-    save(answer(t, 'cur', code, { ...ctx, rate: units }));
+    setTyping('');
+    const units = rateOf(rates, code).unitsPerGbp;
+    save(answer({ ...t, fxTyped: null }, 'cur', code, { ...ctx, rate: units }));
   };
+  const keepTyped = () => {
+    const raw = typing.trim();
+    if (!raw) { setProblem(null); return; }
+    const n = Number(raw.replace(/[^\d.]/g, ''));
+    if (!(n > 0 && n < 100000)) { setProblem('Type the rate as a number, such as 1.27.'); return; }
+    setProblem(null);
+    save(answer({ ...t, fxTyped: n }, 'cur', c, { ...ctx, rate: n }));
+  };
+  const notice = rateNotice(r, c);
+  const sym = (CURRENCY[c]?.symbol || `${c} `).trim();
   return (
     <>
       <FindBox
@@ -753,8 +762,16 @@ function CurrencyQuestion({ t, save, ctx, rates }) {
         onPick={(h) => pick(h.code)}
         empty="No currency found. An agreement can be in pounds, euros, US, Canadian, Australian, New Zealand, Singapore or Hong Kong dollars, Swiss francs, UAE dirhams, Swedish, Norwegian or Danish kroner, South African rand or Japanese yen."
       />
-      {problem && <MistakeLine>{problem}</MistakeLine>}
       <div className="ab-answers"><Answer label="Currency" value={currencyName(c)} note={c === 'GBP' ? '' : 'You choose the figure they see next'} /></div>
+      {notice && <p className="ab-hint" data-line="rate-notice">{notice}</p>}
+      {c !== 'GBP' && (r.source !== 'saved' || r.stale) && (
+        <div className="ab-rate-typed" data-field="typed-rate">
+          <TextField label={`How many ${sym} to £1?`} inputMode="decimal" value={typing} placeholder="Such as 1.27" autoComplete="off"
+            onChange={(e) => { setTyping(e.target.value); setProblem(null); }} onBlur={keepTyped}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); keepTyped(); } }} />
+        </div>
+      )}
+      {problem && <MistakeLine>{problem}</MistakeLine>}
     </>
   );
 }

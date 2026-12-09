@@ -111,7 +111,7 @@ try {
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
     const kindText = await panel(page).innerText();
     check('A Per session asks only its length, price and start', /Usual length/.test(kindText) && /Price of a session/.test(kindText) && !/How many sessions|How often/.test(kindText), kindText.slice(0, 300));
-    check('A a New York client’s price starts in US dollars (B30)', /USD/.test(await panel(page).locator('[data-field="currency"]').first().innerText().catch(() => '')));
+    check('A a New York client’s price starts in US dollars (B30)', /USD/.test(await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
     await shot(page, '2-setup-step2-coaching-1280-light');
     const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
     check('A a client who pays for themselves is offered monthly or per session (no package: Per session has no count; no organisation)', ways.join('|') === 'Monthly|Per session', ways.join('|'));

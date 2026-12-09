@@ -1,7 +1,9 @@
 import { possessive as ownWord } from '../possessive.js';
 import { addDays, dayKeyWords, dayOfInstant, weekdayOf } from '../time/index.js';
 import { planName } from '../levels.js';
-import { andList, hoursWords, isCurrency, lowerFirst, moneyText, rateText } from '../agreements/currency.js';
+import { andList, CURRENCY, hoursWords, isCurrency, lowerFirst, moneyText, rateText } from '../agreements/currency.js';
+
+const CURRENCY_SYMBOL = Object.fromEntries(Object.entries(CURRENCY).map(([k, v]) => [k, v.symbol]));
 import { buildClauses, forStorage, mainPoints, resolveChoice } from '../agreements/clauses.js';
 import { endHint, endOptions, sessionCount, suggestEnd } from '../agreements/endDate.js';
 import { fxLine, fxLineMonthly, matchMyPrice, perUnit, underBy, underLine } from '../agreements/fx.js';
@@ -466,12 +468,45 @@ export function matched(t, minor) {
   return withChange(t, { hours: { blockMinor: minor } });
 }
 
-/** £ per unit and its day from coach_fx_rates() ({ day, rates: { EUR: units per £1 } }). */
-export function rateOf(answer, c) {
-  if (c === 'GBP') return { rate: 1, unitsPerGbp: 1, day: answer?.day || null };
+/** A kept rate older than this many days isn't today's (the nightly round missed it; weekends have no new rate). */
+export const RATE_STALE_DAYS = 3;
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/**
+ * £ per unit and its day from coach_fx_rates() ({ day, rates: { EUR: units per £1 }, days: { EUR: day } }, 149 giving
+ * each currency's newest kept rate however old). B148 (NEXT.md 8 Dec 19:24 §5): a missing rate never blocks. The
+ * newest kept rate is used with its day (`source` 'saved', `stale` once it's more than RATE_STALE_DAYS old), unless the
+ * coach typed one (terms.fxTyped, units per £1; `source` 'typed'), which wins; with neither, `source` null.
+ */
+export function rateOf(answer, c, { typed = null, today = null } = {}) {
+  if (c === 'GBP') return { rate: 1, unitsPerGbp: 1, day: answer?.day || null, source: 'today', stale: false };
+  // A rate the coach typed wins: they typed it because today's wasn't there.
+  const own = Number(typed);
+  if (own > 0) return { rate: perUnit(own), unitsPerGbp: own, day: null, source: 'typed', stale: false };
   const units = Number(answer?.rates?.[c]);
-  return units > 0 ? { rate: perUnit(units), unitsPerGbp: units, day: answer?.day || null } : { rate: null, unitsPerGbp: null, day: null };
+  if (units > 0) {
+    const day = answer?.days?.[c] || answer?.day || null;
+    const stale = Boolean(day) && day < addDays(today || localToday(), -RATE_STALE_DAYS);
+    return { rate: perUnit(units), unitsPerGbp: units, day, source: 'saved', stale };
+  }
+  return { rate: null, unitsPerGbp: null, day: null, source: null, stale: false };
 }
+
+/**
+ * What the builder says about the rate (B148): nothing for today's; "Today's rate isn't available, so the last saved
+ * rate is used: US$1.27 to £1, of Mon 7 Dec. You can type a rate instead." for an old one; the typed one said back;
+ * and, with none, what to do.
+ */
+export function rateNotice(r, c, { today = null } = {}) {
+  if (!c || c === 'GBP' || !r) return '';
+  const sym = (CURRENCY_SYMBOL[c] || `${c} `).trim();
+  const per = (u) => `${sym}${Number(u).toLocaleString('en-GB', { maximumFractionDigits: 4 })} to £1`;
+  if (r.source === 'saved' && r.stale) return `Today’s rate isn’t available, so the last saved rate is used: ${per(r.unitsPerGbp)}, of ${dayKeyWords(r.day, { today: today || localToday() })}. You can type a rate instead.`;
+  if (r.source === 'typed') return `Today’s rate isn’t available, so the rate you typed is used: ${per(r.unitsPerGbp)}.`;
+  if (!r.source) return 'Today’s rate isn’t available, and there’s no saved rate for this currency. Type the rate to carry on.';
+  return '';
+}
+/** Where a version's rate came from, kept in its terms (B148): { kind: 'today' | 'saved' | 'typed', day }. */
+export const rateSource = (r) => (r?.source === 'typed' ? { kind: 'typed', day: null } : r?.stale ? { kind: 'saved', day: r.day || null } : { kind: 'today', day: r?.day || null });
 
 /**
  * The builder's lines under its parts (M28's T): sessions, end date, hourly, in all, first payment, up front, the
@@ -605,7 +640,8 @@ export function versionFields(t, { standards = {}, overrides = {}, rate = null, 
   };
   if (c === 'GBP') return { ...out, currency: 'GBP', fx_rate: null, fx_at: null };
   // A version in another currency keeps its rate (061's check); until today's rate is here it stays as it was.
-  if (rate?.unitsPerGbp > 0) return { ...out, currency: c, fx_rate: Number(rate.unitsPerGbp.toFixed(6)), fx_at: now.toISOString(), terms: { ...t, fxRate: Number(rate.unitsPerGbp.toFixed(6)) } };
+  // B148: where the rate came from (today's, the last saved one with its day, or typed) is kept with it.
+  if (rate?.unitsPerGbp > 0) return { ...out, currency: c, fx_rate: Number(rate.unitsPerGbp.toFixed(6)), fx_at: now.toISOString(), terms: { ...t, fxRate: Number(rate.unitsPerGbp.toFixed(6)), fxSource: rateSource(rate) } };
   return out;
 }
 
@@ -620,7 +656,7 @@ export function readerView(t, { standards = {}, overrides = {}, choice = null } 
 /** What still stops sending, as calm lines (terms.checkTerms plus the version's rate). */
 export function sendProblems(t, { rate = null } = {}) {
   const out = [];
-  if ((t.currency || 'GBP') !== 'GBP' && !(rate?.unitsPerGbp > 0)) out.push('Today’s rate for that currency hasn’t loaded. Check your connection and try again.');
+  if ((t.currency || 'GBP') !== 'GBP' && !(rate?.unitsPerGbp > 0)) out.push('Today’s rate isn’t available. Type the rate on the currency question to carry on.');
   return out;
 }
 

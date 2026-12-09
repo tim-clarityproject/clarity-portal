@@ -11,3 +11,9 @@
 .ui-root .cc-eng-earlier { margin-bottom: var(--space-3); }
 .ui-root .cc-eng-earlier-ticks { display: flex; flex-direction: column; }
 .ui-root .cc-eng-earlier-ticks .ds-check { min-height: var(--tap-min); }
+
+/* M30 (cycle 8): the currency beside the price, "US$ · Edit", lined up with the price box; and the other lengths' prices. */
+.ui-root .cc-currency-pick { display: flex; flex-direction: column; justify-content: flex-start; }
+.ui-root .cc-currency-line { margin: 0; min-height: var(--field-h); display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); color: var(--text); }
+.ui-root .cc-length-prices .cc-currency-line { min-height: var(--tap-min); }
+.ui-root .cc-length-price + .cc-length-price { border-top: 1px solid var(--line); }

@@ -4,11 +4,11 @@ import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, Te
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
 import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
-import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
+import { CURRENCY, CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
 import { engagementToSave, theyCallLine, WHO_CALLS } from '../../lib/coach/day';
 import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -31,8 +31,9 @@ const MONEY_CURRENCIES = CURRENCY_LIST.map((c) => ({ value: c, label: c }));
 
 // The money-with-currency pattern (an amount in its currency's minor units, beside the currency picked): a session's
 // price here, and a lead's value (cycle 4, B32), named by `label`.
-export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price', currencyShown = true }) {
+export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price', currencyShown = true, currencyPick = false }) {
   const [typing, setTyping] = useState(null);
+  const [editCurrency, setEditCurrency] = useState(false);
   const shown = typing ?? (value != null && Number.isFinite(value) ? moneyText(Number(value), currency) : '');
   return (
     <div className="cc-two cc-price" data-field={field}>
@@ -52,7 +53,72 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
         }}
       />
       {/* A second amount in the same engagement (a deposit, 131) is in its price's currency: no second picker. */}
-      {currencyShown && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
+      {currencyShown && !currencyPick && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
+      {/* M30 (NEXT.md 8 Dec 19:24 §4 h4): on an engagement the currency is a visible pick beside the price, "US$ · Edit",
+          so a coach can't miss which currency it is; Edit opens the list. */}
+      {currencyShown && currencyPick && (
+        <div data-field="currency" data-currency={currency} className="cc-currency-pick">
+          {editCurrency
+            ? <Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={(c) => { onCurrency(c); setEditCurrency(false); }} />
+            : (
+              <>
+                <span className="cc-field-label">Currency</span>
+                <p className="cc-currency-line">
+                  <span data-line="currency-shown">{currencySymbol(currency)}</span>
+                  <span aria-hidden="true"> · </span>
+                  <TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink>
+                </p>
+              </>
+            )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A currency's symbol as the price shows it ("US$", "£", "CHF"), and its name ("US dollars"). */
+const currencySymbol = (c) => (CURRENCY[c]?.symbol || c || '').trim();
+const currencyWords = (c) => CURRENCY[c]?.name || c;
+
+/**
+ * The other lengths' prices (19:24 §4 h4): each length offered besides the usual one, pro rata unless a price is set
+ * for it ("90 minutes · £262.50, pro rata · Edit"); Edit types that length's own price, and "Use pro rata" goes back.
+ */
+function LengthPrices({ draft, set }) {
+  const [open, setOpen] = useState(null);
+  const rows = lengthPriceRows(draft);
+  if (!rows.length) return null;
+  const c = draft.currency || 'GBP';
+  const put = (m, minor) => {
+    const next = { ...(draft.lengthPrices || {}) };
+    if (minor == null) delete next[String(m)]; else next[String(m)] = minor;
+    set({ lengthPrices: next });
+  };
+  return (
+    <div className="cc-field cc-length-prices" data-field="length-prices">
+      <span className="cc-field-label">Other lengths</span>
+      {rows.map((r) => (
+        <div key={r.minutes} className="cc-length-price" data-length={r.minutes}>
+          {open === r.minutes
+            ? (
+              <>
+                <PriceField label={`Price of a ${r.minutes}-minute session`} field={`price-${r.minutes}`} value={r.set ? r.minor : null} currency={c} optional={false} currencyShown={false}
+                  onChange={(v) => put(r.minutes, Number.isInteger(v) && v > 0 ? v : null)} />
+                <div className="cc-acts">
+                  <TextLink onClick={() => setOpen(null)}>Done</TextLink>
+                  {r.set && <TextLink onClick={() => { put(r.minutes, null); setOpen(null); }}>Use pro rata</TextLink>}
+                </div>
+              </>
+            )
+            : (
+              <p className="cc-currency-line" data-line="length-price">
+                <span>{`${r.minutes} minutes · ${moneyText(r.minor, c)}${r.set ? '' : ', pro rata'}`}</span>
+                <span aria-hidden="true"> · </span>
+                <TextLink aria-label={`Edit the price of a ${r.minutes}-minute session`} onClick={() => setOpen(r.minutes)}>Edit</TextLink>
+              </p>
+            )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -116,7 +182,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
           {at('place')}
         </div>
       )}
-      {need('price') && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
+      {need('price') && <div className="cc-field"><PriceField currencyPick value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
       {(need('starts') || need('ends')) && (
         <div className="cc-field cc-two">
           {need('starts') && <div data-field="starts"><DatePicker label="Starts" value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
@@ -223,7 +289,7 @@ export function InvoicingFields({ draft, set, problem }) {
         {line && <p className="cc-note">{line}</p>}
         {problemLine(problem, 'invoicing')}
       </div>
-      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField label={PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
+      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField currencyPick label={PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
       {['up_front', 'instalments', 'deposit'].includes(draft.invoicing) && unit === 'session' && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
       {/* 114: what each way asks, every answer picked (how many instalments, the deposit and the rest's day, sessions a month). */}
       {draft.invoicing === 'instalments' && (
@@ -258,6 +324,8 @@ export function InvoicingFields({ draft, set, problem }) {
           {problemLine(problem, 'month-count')}
         </div>
       )}
+      {draft.invoicing && priceSummary(draft) && <p className="cc-note" data-line="price-summary">{priceSummary(draft)}</p>}
+      {draft.invoicing && <LengthPrices draft={draft} set={set} />}
       {draft.invoicing && <p className="cc-note">Every invoice is drafted for you to check, and nothing is sent until you press Send.</p>}
     </>
   );
