@@ -18,6 +18,25 @@ import { clock, dateKey, quote, text } from './shared.js';
 // Deleting the plan asks whether to keep the to-do (SavedItemActions).
 
 export const TICK_LABEL = 'Add to my to-dos';
+// B272 (cycle 26): a commit whose Strategy is never picked for the person starts here, and says the second if Finish
+// comes first (Quick add's own words, `TODO_NEEDS.strategy`).
+export const CHOOSE_STRATEGY = 'Choose a Strategy';
+export const STRATEGY_TO_CARRY_ON = 'Choose a Strategy to carry on.';
+
+/**
+ * The Strategy a commit's to-do serves (B272): the one kept, while it still exists; else, with `choose`, the only one
+ * when there is exactly one and nothing (the picker asks) when there are several; without `choose`, the first, as before.
+ */
+export function commitStrategyOf(keptId, strategies = [], choose = false) {
+  const ids = strategies.map((s) => s.value ?? s.id).filter(Boolean);
+  if (keptId && ids.includes(keptId)) return keptId;
+  if (choose && ids.length > 1) return null;
+  return ids[0] || null;
+}
+
+/** True while a `choose` commit wants its to-do and has no Strategy yet (Finish then says STRATEGY_TO_CARRY_ON). */
+export const commitStrategyMissing = ({ choose, canAdd, ticked, strategies = [], strategyId }) =>
+  Boolean(choose && canAdd && ticked && strategies.length > 1 && !strategyId);
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
 export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool', prepare: 'other_tool', aar: 'other_tool', healthcheck: 'other_tool' });

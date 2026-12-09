@@ -28,6 +28,11 @@
 .ui-root .ds-card-head + .ds-qa + .cc-plist > :first-child .ds-li { border-top: 0; padding-top: var(--space-px6); }
 .ui-root .ds-card > .cc-plist:last-child > :last-child .ds-li { padding-bottom: 0; }
 .ui-root .cc-plist .cc-pick-row--on { border-radius: 0; }
+/* B258 (cycle 26): inside a card the round tick sits inside the card's own padding, its circle centred in it, never
+   across the card's edge (Gmail's tick sits inside the row). The tablet and phone layouts below keep their own column. */
+@media (min-width: 1024px) {
+  .ui-root .cc-plist .cc-pick { left: calc(-1 * (var(--card-pad) + var(--tap-min)) / 2); }
+}
 
 /* The quiet links at a list's foot (Past clients, Add a team, Export): words with the chevron where they open more. */
 .ui-root .cc-pfoot {

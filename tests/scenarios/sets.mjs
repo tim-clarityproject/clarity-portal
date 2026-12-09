@@ -45,6 +45,13 @@ const ADD_CLIENT = {
     // Split invoices are how a split is billed, and a split is billed by split invoices.
     ['split invoices only for a split', onlyWith('invoicing', 'split_invoices', 'payer', ['split'])],
     ['a split is billed in split invoices', onlyWith('payer', 'split', 'invoicing', ['split_invoices'])],
+    // C25-SCEN-IMPOSSIBLE (cycle 26; NEXT.md 9 Dec 08:22): a workshop is one event, billed up front, in instalments,
+    // split, or a deposit then the rest (row 63), never per session held or month by month; a block of hours is paid
+    // for in advance (Harvest), never month by month and never per session (that's the per-session kind's job, C6-EP3).
+    ['a workshop is never invoiced per session', pairRule('engagement', 'team_workshop', 'invoicing', 'per_session_after')],
+    ['a workshop is never invoiced monthly', pairRule('engagement', 'team_workshop', 'invoicing', ['monthly_advance', 'monthly_arrears'])],
+    ['a block of hours is never invoiced monthly', pairRule('engagement', 'time_credit', 'invoicing', ['monthly_advance', 'monthly_arrears'])],
+    ['a block of hours is never invoiced per session', pairRule('engagement', 'time_credit', 'invoicing', 'per_session_after')],
   ],
 };
 

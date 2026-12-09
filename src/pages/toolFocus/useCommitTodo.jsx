@@ -1,11 +1,11 @@
-import { useContext, useRef } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { Checkbox, Dropdown, useToolTodo } from '../../components/design';
+import { Checkbox, Dropdown, ErrorMessage, useToolTodo } from '../../components/design';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
 import { COMMIT_STRATEGY, commitTodo } from '../../lib/performance/commitQuestions';
 import { commitStillThere, keepCommit, readCommit } from '../../lib/performance/commitKept';
 import { newId, waitingFor } from '../../lib/syncQueue';
-import { COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo } from '../../lib/draft6Tools/commitTodo';
+import { CHOOSE_STRATEGY, STRATEGY_TO_CARRY_ON, commitStrategyMissing, commitStrategyOf, COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo } from '../../lib/draft6Tools/commitTodo';
 
 // The commit to-do of the Meeting planner, Pre-mortem, Pressure plan and the peak review (B92) (NEXT.md 19:25 item 2; the rules in
 // src/lib/draft6Tools/commitTodo.js). Saved only through the one shared way (useToolTodo: the sprint page's device
@@ -18,8 +18,12 @@ import { COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo }
 //   decisionId  the plan's own id (the to-do's source_id)
 //   keyName     the device's name for the kept to-do, when one id has several commits (default `${tool}:${decisionId}`)
 //   tickLabel   the tick's words (default "Add to my to-dos"; the inside Health Check's next step says "Add it to my week")
-// Gives { tick, onNext }: `tick` goes under the commit step's answer, `onNext` is that step's onNext.
-export default function useCommitTodo({ tool, answers, set, decisionId, keyName = null, tickLabel = TICK_LABEL }) {
+//   choose      the Strategy is never picked for the person (B272, cycle 26; the Time audit): with several Strategies
+//               the picker starts on "Choose a Strategy" and `check()` says "Choose a Strategy to carry on." under it
+//               until one is picked. One Strategy is still the one (no picker shows). Off: the first Strategy, as before.
+// Gives { tick, onNext, check }: `tick` goes under the commit step's answer, `onNext` is that step's onNext, and `check`
+// (choose only) answers true, and shows the mistake, while the to-do is wanted and has no Strategy.
+export default function useCommitTodo({ tool, answers, set, decisionId, keyName = null, tickLabel = TICK_LABEL, choose = false }) {
   const userId = useContext(AuthContext)?.user?.id || null;
   const todos = useToolTodo();
   const busy = useRef(false); // one to-do per press (item 58)
@@ -28,7 +32,9 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
   const kept = cleanTodo(answers.todo);
   const { date } = commitOf(tool, answers);
   const ticked = wantsTodo(kept, date);
-  const strategyId = kept?.strategyId && todos.strategies.some((s) => s.value === kept.strategyId) ? kept.strategyId : todos.strategies[0]?.value || null;
+  const strategyId = commitStrategyOf(kept?.strategyId, todos.strategies, choose);
+  const [strategyError, setStrategyError] = useState('');
+  const strategyMissing = commitStrategyMissing({ choose, canAdd: todos.canAdd, ticked, strategies: todos.strategies, strategyId });
   // A tool with several commits under one id (a peak moment's reviews, one a day it comes round) names its own.
   const commitName = keyName || `${tool}:${decisionId}`;
 
@@ -38,13 +44,21 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
     <div className="d6-commit-todo">
       <Checkbox checked={ticked} onChange={(add) => keep({ add })}>{tickLabel}</Checkbox>
       {ticked && todos.strategies.length > 1 && (
-        <Dropdown label={COMMIT_STRATEGY} options={todos.strategies} value={strategyId} onChange={(v) => keep({ strategyId: v })} />
+        <Dropdown label={COMMIT_STRATEGY} placeholder={CHOOSE_STRATEGY} options={todos.strategies} value={strategyId} onChange={(v) => { setStrategyError(''); keep({ strategyId: v }); }} />
       )}
+      {ticked && strategyError && <ErrorMessage>{strategyError}</ErrorMessage>}
     </div>
   ) : null;
 
+  const check = () => {
+    if (!strategyMissing) return false;
+    setStrategyError(STRATEGY_TO_CARRY_ON);
+    return true;
+  };
+
   const onNext = async () => {
     if (busy.current || !todos.canAdd || !todos.ready) return;
+    if (strategyMissing) return;
     const a = answersRef.current;
     const now = commitOf(tool, a);
     const had0 = cleanTodo(a.todo);
@@ -99,5 +113,5 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
     }
   };
 
-  return { tick, onNext };
+  return { tick, onNext, check };
 }

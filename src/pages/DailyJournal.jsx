@@ -404,6 +404,7 @@ export default function DailyJournal() {
 
   let lastTIndex = -1;
   blocks.forEach((b, i) => { if (b.t === 't') lastTIndex = i; });
+  const oneBox = blocks.length === 1 && blocks[0].t === 't';
 
   const choosePrompt = (p) => {
     handlePrompt(p);
@@ -453,6 +454,8 @@ export default function DailyJournal() {
                     ariaLabel={i === 0 ? 'Journal' : 'Journal, continued'}
                     value={b.v}
                     onChange={(v) => changeBlock(i, v)}
+                    // B276 (cycle 26): on a phone, with one box and words in it, writing mode's Done finishes the entry.
+                    onWriterDone={oneBox && b.v.trim() && !tooLong ? () => { if (!isLoading) handleSaveJournal(); } : null}
                   />
                 )
               ))}

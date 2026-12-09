@@ -87,7 +87,8 @@ export default function GroupPage() {
               <Line
                 key={m.id}
                 title={m.profile_id ? <a href={`/coach/clients/${m.profile_id}`} className="cc-past-name" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(`/coach/clients/${m.profile_id}`); }}>{m.name}</a> : m.name}
-                small={own ? `Counts against ${possessive(first)} own engagement` : 'Counts against the group’s engagement'}
+                // B260 (cycle 26): with no group engagement there is nothing to count against, so no line.
+                small={own ? `Counts against ${possessive(first)} own engagement` : engagement ? 'Counts against the group’s engagement' : null}
               >
                 <span className="cc-line-actions">
                   {m.profile_id && <TextLink aria-label={`Count ${m.name} against ${own ? 'the group’s engagement' : 'their own engagement'}`} onClick={() => done(() => saveRow(userId, 'coach_group_members', { ...m, counts_against: own ? 'group' : 'own' }), 'Saved', () => saveRow(userId, 'coach_group_members', m))}>{own ? 'Use the group’s' : 'Use their own'}</TextLink>}

@@ -1,8 +1,8 @@
 import { wonFromQuoteToast } from '../../lib/coach/leadQuote';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { contactFromWho, splitPerson, withTitle } from '../../lib/coach/leadWho';
-import { useToast } from '../../components/design';
+import { Sheet, useIsPhone, useToast } from '../../components/design';
 import { coachState, forgetRows, keyOf, loadCoach, newId, noteRows, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { supabase } from '../../lib/supabase';
 import { leadStagesStart, leadUnsettle } from '../../lib/coach/crmData';
@@ -365,12 +365,46 @@ export function useLeadActions() {
  * the ones reached filled in the text colour, the stage the lead is in named above. Pressing another step moves the
  * lead there at once (Saved, with Undo). Won isn't a step: Mark as won is in the page's More, as it makes a client.
  * On a narrow column the steps keep no words (the stage is named above them); each still says its name to a screen
- * reader and on hover.
+ * reader and on hover. On a phone (B262, cycle 26; NEXT.md 9 Dec 11:22 answer 3, Pipedrive's app) the bar is one tap:
+ * it opens the stages' names as a list rising from the bottom, the current one ticked, and one tap on another moves the
+ * lead there (the same move, toast and Undo as a step's tap).
  */
 export function StageBar({ lead, stages, first, onMove }) {
+  const phone = useIsPhone();
+  const [listing, setListing] = useState(false);
   const open = stagesInOrder(stages).filter((st) => !st.is_won);
   if (open.length < 2) return null;
   const at = Math.max(0, open.findIndex((st) => st.id === lead.stage_id));
+  if (phone) {
+    return (
+      <div className="cc-stagebar cc-stagebar--phone">
+        <p className="cc-stagebar-head"><span className="cc-stagebar-label">Stage</span><span className="cc-stagebar-now">{open[at].name}</span></p>
+        <button type="button" className="cc-stagebar-steps cc-stagebar-open" aria-haspopup="listbox" aria-expanded={listing} aria-label={`Stage, ${open[at].name}. Choose a stage`} onClick={() => setListing(true)}>
+          {open.map((st, i) => (
+            <span key={st.id} className={`cc-stagebar-step${i <= at ? ' is-reached' : ''}${i === at ? ' is-now' : ''}`} aria-hidden="true">
+              <span className="cc-stagebar-mark" />
+            </span>
+          ))}
+        </button>
+        <Sheet open={listing} onClose={() => setListing(false)} title="Stage" className="cc-stagebar-sheet">
+          <div className="ds-listbox ds-sheet-options" role="listbox" aria-label="Stages">
+            {open.map((st, i) => (
+              <button
+                key={st.id}
+                type="button"
+                role="option"
+                aria-selected={i === at}
+                className="ds-option"
+                onClick={() => { setListing(false); if (i !== at) onMove(st); }}
+              >
+                <span className="ds-option-text">{st.name}</span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      </div>
+    );
+  }
   return (
     <div className="cc-stagebar">
       <p className="cc-stagebar-head"><span className="cc-stagebar-label">Stage</span><span className="cc-stagebar-now">{open[at].name}</span></p>

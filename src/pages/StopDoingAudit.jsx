@@ -149,6 +149,8 @@ export default function StopDoingAudit() {
     answers: { how: actionHow, activity: firstActionItem?.activity || '', action: firstActionItem?.action || null, when, todo },
     set: (patch) => { if ('todo' in patch) setTodo(patch.todo); },
     decisionId: auditId,
+    // B272 (cycle 26): the Strategy it serves is the person's own pick, never the first one.
+    choose: true,
   });
 
   const persist = async (name, status) => {
@@ -230,6 +232,7 @@ export default function StopDoingAudit() {
       setWhenError(WHEN_NEEDED);
       return;
     }
+    if (commit.check()) return;
     setSaveError('');
     handleFinishConfirmed();
   };
@@ -369,7 +372,7 @@ export default function StopDoingAudit() {
                 <TextBox id="tsa-how" label="How specifically will you take action on this?" lines="many" placeholder="Type here" value={actionHow} onChange={setActionHow} maxLength={MAX_LONG} />
                 <div className="d6-when-row d6-when-row--two">
                   <DatePicker label={WHEN_LABELS.day} value={when.date} min={todayKey()} onChange={(d) => { setWhen((w) => ({ ...w, date: d })); setWhenError(''); }} />
-                  <TimePick label={WHEN_LABELS.time} optional value={when.time} onChange={(t) => setWhen((w) => ({ ...w, time: t }))} />
+                  <TimePick label={WHEN_LABELS.time} optional pickOnly value={when.time} onChange={(t) => setWhen((w) => ({ ...w, time: t }))} />
                 </div>
                 {whenError && <p className="plan-save-error" role="alert">{whenError}</p>}
                 {commit.tick}
