@@ -24,6 +24,15 @@ mkdirSync(SHOTS, { recursive: true });
 const SIZES = (process.env.SIZES || '1280').split(',').map(Number);
 const OWNER = 'local-coach-owner@example.com';
 const SAM_EMAIL = 'local-client@example.com';
+// Sam's zone (a persona walk gives its own: p11, the portfolio manager in Dubai, CLIENT_TZ=Asia/Dubai). The window
+// 12:00 to 16:00 London is worked out on his clock.
+const CLIENT_TZ = process.env.CLIENT_TZ || 'America/New_York';
+const RUN = process.env.RUN || '1';
+const minutesThere = (day, hhmm) => {
+  const at = new Date(`${day}T${hhmm}:00Z`); // London is GMT in December and January (the suite's own dates)
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: CLIENT_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at).split(':').map(Number);
+  return h * 60 + m;
+};
 const db = standIn(API);
 
 let pass = 0; let fail = 0;
@@ -99,7 +108,7 @@ async function hours(width) {
     await ends.click();
     await page.waitForTimeout(400);
     const after = await gap();
-    await shot(page, `b193-ends-open-${width}`);
+    await shot(page, `b193-ends-open-${width}-r${RUN}`);
     check(`${width} b193: opening Ends' list leaves Starts beside it, where it was`, before && after && Math.abs(before.dy - after.dy) < 1 && Math.abs(before.dx - after.dx) < 1 && Math.abs(after.dy) < 1, `${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
     await page.keyboard.press('Escape');
 
@@ -108,14 +117,14 @@ async function hours(width) {
     const picker = section.locator('.ds-datepick');
     await picker.waitFor();
     await toMonth(picker, D);
-    await shot(page, `b194-picker-${width}`);
+    await shot(page, `b194-picker-${width}-r${RUN}`);
     await picker.getByRole('button', { name: dayTitle(D), exact: true }).click();
     const dateRow = section.locator('.cc-wh-date').first();
     await dateRow.waitFor();
     const label = await dateRow.getAttribute('aria-label');
     await pickTime(dateRow.getByRole('combobox', { name: 'Starts' }), '12:00');
     await pickTime(dateRow.getByRole('combobox', { name: 'Ends' }), '16:00');
-    await shot(page, `b194-date-row-${width}`);
+    await shot(page, `b194-date-row-${width}-r${RUN}`);
     await section.getByRole('button', { name: 'Save' }).click();
     const kept = await until(async () => {
       const [r] = await sql(`select s.booking_hours from public.coach_settings s join public.coaches c on c.id = s.coach_id join auth.users u on u.id = c.user_id where u.email = ${q(OWNER)}`);
@@ -131,19 +140,19 @@ async function hours(width) {
     const row = section.locator('.cc-wh-date').first();
     check(`${t}: after a reload the date shows with its own hours`, (await row.count()) === 1 && await row.getByRole('combobox', { name: 'Starts' }).inputValue() === '12:00', await words(section));
     await row.scrollIntoViewIfNeeded();
-    await shot(page, `b194-saved-${width}`);
+    await shot(page, `b194-saved-${width}-r${RUN}`);
   } finally { await ctx.close(); }
 }
 
 async function book(width) {
   const t = `${width} book`;
   // Sam is abroad: New York, on his record and his device.
-  await db.exec(`update public.client_profiles set time_zone = 'America/New_York' where email = ${q(SAM_EMAIL)}`);
-  const { ctx, page } = await pageAs(SAM_EMAIL, width, 'America/New_York');
+  await db.exec(`update public.client_profiles set time_zone = ${q(CLIENT_TZ)} where email = ${q(SAM_EMAIL)}`);
+  const { ctx, page } = await pageAs(SAM_EMAIL, width, CLIENT_TZ);
   try {
     await page.goto(`${APP}/coaching`);
     await settle(page, 2000);
-    await shot(page, `b194-sam-coaching-${width}`);
+    await shot(page, `b194-sam-coaching-${width}-r${RUN}`);
     await page.getByRole('button', { name: 'Book a session' }).first().click();
     const group = page.getByRole('group', { name: 'Book a session' });
     await group.waitFor();
@@ -157,14 +166,16 @@ async function book(width) {
       return (await radios.allInnerTexts()).map((x) => x.trim());
     };
     const own = await timesOn(D);
-    await shot(page, `b194-sam-books-${width}`);
+    await shot(page, `b194-sam-books-${width}-r${RUN}`);
     const mins = own.map(minutesOf);
     check(`${t}: Sam sees times on ${D}`, own.length > 0, JSON.stringify(own));
-    check(`${t}: every time on that Thursday is inside 12:00 to 16:00 London (07:00 to 11:00 in New York)`, mins.length > 0 && mins.every((m) => m != null && m >= 7 * 60 && m < 11 * 60), JSON.stringify(own));
+    const lo = minutesThere(D, '12:00');
+    const hi = minutesThere(D, '16:00');
+    check(`${t}: every time on that Thursday is inside 12:00 to 16:00 London (${CLIENT_TZ})`, mins.length > 0 && mins.every((m) => m != null && m >= lo && m < hi), JSON.stringify(own));
     const weekly = await timesOn(D2);
-    const early = weekly.map(minutesOf).filter((m) => m != null && m < 7 * 60);
-    check(`${t}: the day before keeps the week's hours (times before 07:00 New York, 12:00 London)`, early.length > 0, JSON.stringify(weekly));
-    await shot(page, `b194-sam-week-after-${width}`);
+    const early = weekly.map(minutesOf).filter((m) => m != null && m < minutesThere(D2, '12:00'));
+    check(`${t}: the day before keeps the week's hours (times before 12:00 London)`, early.length > 0, JSON.stringify(weekly));
+    await shot(page, `b194-sam-week-after-${width}-r${RUN}`);
   } finally { await ctx.close(); }
 }
 

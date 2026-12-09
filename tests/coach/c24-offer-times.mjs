@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { standIn } from '../personas/lib/standin.mjs';
+import { zoneLabel } from '../../src/lib/time/index.js';
 
 const API = (process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54520').replace(/\/$/, '');
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4421').replace(/\/$/, '');
@@ -26,6 +27,14 @@ mkdirSync(SHOTS, { recursive: true });
 const SENT = process.env.STANDIN_SENT || join(tmpdir(), 'clarity-standin-sent.json');
 const SIZES = (process.env.SIZES || '1280').split(',').map(Number);
 const OWNER = 'local-coach-owner@example.com';
+// A persona walk (rule 13) gives its own people: the coach's device zone (c04 walks from Chicago) and the person offered
+// times (LEAD_NAME, LEAD_TZ: p13 Marcus Deverell in Chicago). The defaults are Ines Okafor in New York, Alex in London.
+const COACH_TZ = process.env.COACH_TZ || 'Europe/London';
+const LEAD_NAME = process.env.LEAD_NAME || 'Ines Okafor';
+const LEAD_TZ = process.env.LEAD_TZ || 'America/New_York';
+const LEAD_FIRST = LEAD_NAME.split(' ')[0];
+const LEAD_WORDS = zoneLabel(LEAD_TZ);
+const RUN = process.env.RUN || '1';
 const db = standIn(API);
 
 let pass = 0; let fail = 0;
@@ -57,11 +66,11 @@ async function run(width) {
   const phone = width < 600;
   const t = `${width}`;
   const tag = `${width}${Date.now().toString(36).slice(-3)}`;
-  const ines = { name: `Ines Okafor ${tag}`, email: `ines.okafor.${tag}@example.invalid` };
+  const ines = { name: `${LEAD_NAME} ${tag}`, email: `${LEAD_NAME.toLowerCase().replace(/[^a-z]+/g, '.')}.${tag}@example.invalid` };
   const [alex] = await sql(`select c.id, c.full_name, c.email from public.coaches c join auth.users u on u.id = c.user_id where u.email = ${q(OWNER)}`);
-  await db.exec(`insert into public.coach_leads (coach_id, name, email, source, time_zone) values (${q(alex.id)}, ${q(ines.name)}, ${q(ines.email)}, 'other', 'America/New_York')`);
+  await db.exec(`insert into public.coach_leads (coach_id, name, email, source, time_zone) values (${q(alex.id)}, ${q(ines.name)}, ${q(ines.email)}, 'other', ${q(LEAD_TZ)})`);
   const before = sent().length;
-  const { ctx, page } = await pageAs(OWNER, width);
+  const { ctx, page } = await pageAs(OWNER, width, COACH_TZ);
   try {
     await page.goto(`${APP}/coach/calendar`);
     await page.waitForSelector('.cc-app');
@@ -69,7 +78,7 @@ async function run(width) {
     // 1
     const offer = page.locator('.cc-cal-opening-acts').getByRole('button', { name: 'Offer times by email' });
     check(`${t} 1: Offer times by email sits beside Add a session`, (await offer.count()) === 1 && (await page.locator('.cc-cal-opening-acts').getByRole('button', { name: /^Add a session|^New/ }).count()) === 1, await words(page.locator('.cc-cal-opening-acts')));
-    await shot(page, `b202-calendar-${width}`);
+    await shot(page, `b202-calendar-${width}-r${RUN}`);
     await offer.click();
     const bar = page.getByRole('group', { name: 'Offer times by email' });
     await bar.waitFor();
@@ -77,9 +86,9 @@ async function run(width) {
     await bar.getByRole('button', { name: 'Email the times' }).click();
     check(`${t} 2: with nobody picked, one mistake line says so`, (await words(bar.locator('.ds-error'))).includes('Pick who it’s for to carry on.'), await words(bar));
     // 3  Ines, from the leads.
-    await bar.getByRole('searchbox', { name: 'Who’s it for?' }).or(bar.getByRole('textbox', { name: 'Who’s it for?' })).first().fill('Ines Okafor');
+    await bar.getByRole('searchbox', { name: 'Who’s it for?' }).or(bar.getByRole('textbox', { name: 'Who’s it for?' })).first().fill(LEAD_NAME);
     await bar.getByRole('listitem').filter({ hasText: ines.name }).first().click();
-    check(`${t} 3: Ines is picked, her zone said`, (await words(bar)).includes('Ines’s times are in New York time.'), await words(bar));
+    check(`${t} 3: Ines is picked, her zone said`, (await words(bar)).includes(`${LEAD_FIRST}’s times are in ${LEAD_WORDS}.`), await words(bar));
     // Next week (or tomorrow on a phone, a day further), where the grid has free time.
     for (let i = 0; i < (phone ? 2 : 1); i += 1) await page.getByRole('button', { name: phone ? 'Next day' : 'Next week' }).first().click();
     await settle(page, 800);
@@ -114,23 +123,23 @@ async function run(width) {
     }
     check(`${t} 3: three free times are picked`, picked === 3, await words(bar));
     await bar.scrollIntoViewIfNeeded();
-    await shot(page, `b202-picked-${width}`);
+    await shot(page, `b202-picked-${width}-r${RUN}`);
     // 4
     await bar.getByRole('button', { name: 'Email the times' }).click();
     const mail = await until(async () => sent().slice(before).find((m) => m.kind === 'offer_times' && m.to === ines.email), 10000);
     check(`${t} 4: one email goes to Ines`, Boolean(mail) && sent().slice(before).filter((m) => m.to === ines.email).length === 1, JSON.stringify(sent().slice(before)).slice(0, 300));
     check(`${t} 4: from Alex's full name, replying to Alex`, mail?.fromName === (alex.full_name || mail?.fromName) && Boolean(mail?.replyTo), JSON.stringify({ from: mail?.fromName, reply: mail?.replyTo }));
-    check(`${t} 4: the three times in New York time, each a link`, mail?.links?.length === 3 && (mail?.words || []).some((w) => /They are in New York time\./.test(w)) && mail.links.every((l) => /\d:\d\d (am|pm)$/.test(l.label) && /\/book\/link\/[0-9a-f-]{36}\?at=/.test(l.href)), JSON.stringify(mail?.links));
+    check(`${t} 4: the three times in New York time, each a link`, mail?.links?.length === 3 && (mail?.words || []).some((w) => w.includes(`They are in ${LEAD_WORDS}.`)) && mail.links.every((l) => /\d:\d\d( am| pm)?$/.test(l.label) && /\/book\/link\/[0-9a-f-]{36}\?at=/.test(l.href)), JSON.stringify(mail?.links));
     const toast = await words(page.locator('.ds-toast').last());
-    check(`${t} 4: the coach is told where they went`, toast.includes('The times are on their way to Ines'), toast);
-    await shot(page, `b202-sent-${width}`);
+    check(`${t} 4: the coach is told where they went`, toast.includes(`The times are on their way to ${LEAD_FIRST}`), toast);
+    await shot(page, `b202-sent-${width}-r${RUN}`);
   } finally { await ctx.close(); }
 
   // 5  Ines taps the second time, in New York.
   const mail = sent().slice(before).find((m) => m.kind === 'offer_times' && m.to === ines.email);
   if (!mail?.links?.length) return;
   const path = (href) => { const u = new URL(href); return `${u.pathname}${u.search}`; };
-  const { ctx: c2, page: p2 } = await pageAs(null, width, 'America/New_York');
+  const { ctx: c2, page: p2 } = await pageAs(null, width, LEAD_TZ);
   try {
     await p2.goto(`${APP}${path(mail.links[1].href)}`);
     const go = p2.getByRole('button', { name: 'Book my call' });
@@ -139,11 +148,11 @@ async function run(width) {
     const name = await p2.getByRole('textbox', { name: /name/i }).first().inputValue();
     const label = await words(p2.locator('.cc-book-when'));
     check(`${t} 5: the page opens on that time, her name filled`, name === ines.name && label.length > 0, `${name} | ${label}`);
-    await shot(p2, `b202-ines-opens-${width}`);
+    await shot(p2, `b202-ines-opens-${width}-r${RUN}`);
     await go.click();
     await p2.getByText('You’re booked', { exact: false }).first().waitFor().catch(() => {});
     await settle(p2, 800);
-    await shot(p2, `b202-ines-booked-${width}`);
+    await shot(p2, `b202-ines-booked-${width}-r${RUN}`);
     const at = new URL(mail.links[1].href).searchParams.get('at');
     const booked = await until(async () => (await sql(`select b.id from public.coach_bookings b join public.coach_booking_links l on l.id = b.link_id where lower(b.email) = ${q(ines.email)} and b.starts_at = ${q(at)}::timestamptz and l.used_at is not null`))[0], 8000);
     check(`${t} 5: one press books exactly that time, on the link`, Boolean(booked), at);
@@ -152,8 +161,8 @@ async function run(width) {
     await p2.goto(`${APP}${path(mail.links[0].href)}`);
     await settle(p2, 1200);
     const after = await words(p2.locator('main, body').first());
-    check(`${t} 5: the first time's link books nothing more (the others released)`, /already been used/.test(after) && (await p2.getByRole('button', { name: 'Book my call' }).count()) === 0, after.slice(0, 200));
-    await shot(p2, `b202-ines-other-link-${width}`);
+    check(`${t} 5: the first time's link books nothing more (the others released)`, /One of these times is booked already, so the others have gone\./.test(after) && (await p2.getByRole('button', { name: 'Book my call' }).count()) === 0, after.slice(0, 200));
+    await shot(p2, `b202-ines-other-link-${width}-r${RUN}`);
   } finally { await c2.close(); }
 }
 

@@ -6,7 +6,7 @@ import { BOOKING, bookingLine } from '../../content/pageLines/coach';
 import { deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { clean, isEmail } from '../../lib/coach/model';
 import {
-  BOOK_PATHS, bookButtonWords, bookedNextLine, bookedWhenWords, bookingFootLine, bookingWords, BOOKING_WORDS, bothTimes, callPlaceLine, guestLateLine, holidayLineFor, icsFile, icsName,
+  BOOK_PATHS, bookButtonWords, bookedNextLine, bookedWhenWords, bookingFootLine, bookingWords, BOOKING_WORDS, bothTimes, offerUsedWords, callPlaceLine, guestLateLine, holidayLineFor, icsFile, icsName,
   pollOptionWords, questionLabel,
 } from '../../lib/coach/calendar';
 import {
@@ -171,7 +171,9 @@ export function BookingPage() {
       </Frame>
     );
   }
-  if (!isOpen) return <Frame message><PageOpening label={meta.join(', ')} title={data.name} /><p className="cc-quiet" role="status">{bookingWords(data.state)}</p></Frame>;
+  // B202's walk (cycle 24): a time from an Offer times email whose link has booked says what happened, never "Ask for a new one".
+  const closedWords = data.state === 'used' && offeredAt ? offerUsedWords(data.coach_first_name) : bookingWords(data.state);
+  if (!isOpen) return <Frame message><PageOpening label={meta.join(', ')} title={data.name} /><p className="cc-quiet" role="status">{closedWords}</p></Frame>;
 
   const questions = (Array.isArray(data.questions) ? data.questions : []).filter((q) => questionLabel(q));
   const at = (k) => (problem?.at === k ? <p className="cc-problem" role="alert">{problem.line}</p> : null);

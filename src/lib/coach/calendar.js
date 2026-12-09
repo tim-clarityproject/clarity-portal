@@ -1928,6 +1928,8 @@ export const BOOKING_WORDS = Object.freeze({
   no_times: 'There are no free times on this day. Choose another day.',
   pick: 'Choose a time to carry on.',
 });
+/** B202's walk: a used Offer times link, opened from one of its other times. */
+export const offerUsedWords = (coach) => `One of these times is booked already, so the others have gone. Ask ${clean(coach) || 'your coach'} if you need another time.`;
 export const bookingWords = (status) => BOOKING_WORDS[status] || 'That didn’t work. Try again in a moment.';
 
 /** "That’s Thanksgiving in the US.": the line shown before a booking on a public holiday in the client's country is confirmed; null on any other day. */

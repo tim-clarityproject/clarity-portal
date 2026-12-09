@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { offerLinkRow, offerPeople, offerProblem, offerZoneLine, offerZoneOf } from '../../src/lib/coach/offerTimes.js';
 import { offerTimesEmail } from '../../src/lib/email/linkEmails.js';
 import { renderEmail } from '../../src/lib/email/template.js';
-import { refusedPick } from '../../src/lib/coach/calendar.js';
+import { offerUsedWords, refusedPick } from '../../src/lib/coach/calendar.js';
 import { offerTimesSend } from '../../api/_routes/coach-send.js';
 
 const clients = [{ id: 'c1', name: 'Priya Shah', email: 'Priya@example.invalid', time_zone: 'Europe/London' }];
@@ -104,4 +104,10 @@ test('the Calendar puts it beside Add a session, out of the fold; 158 makes a li
   const sql = readFileSync(new URL('../../supabase/migrations/158_date_hours_and_offered_times.sql', import.meta.url), 'utf8');
   assert.match(sql, /p_source = 'link:' \|\| bl\.id::text/);
   assert.match(sql, /'link:' \|\| l\.id::text/);
+});
+
+test('a used Offer times link tells the person what happened, never "Ask for a new one"', () => {
+  assert.equal(offerUsedWords('Alex'), 'One of these times is booked already, so the others have gone. Ask Alex if you need another time.');
+  const page = readFileSync(new URL('../../src/pages/coach/BookingPublic.jsx', import.meta.url), 'utf8');
+  assert.match(page, /data\.state === 'used' && offeredAt \? offerUsedWords\(/);
 });
