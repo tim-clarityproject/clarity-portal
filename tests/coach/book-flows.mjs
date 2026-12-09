@@ -240,13 +240,18 @@ async function run() {
     await clickAt(page, '2026-11-20', 10 * 60 + 10);
     pass(`${tag}: free times are picked on the calendar itself`, (await page.locator('.cc-pickbar-count').textContent()) === '2 picked' && (await page.locator('[data-cal-key^="pick:"]').count()) === 2);
     await clickAt(page, '2026-11-18', 10 * 60 + 20);
-    pass(`${tag}: a busy time can't be offered`, /^That overlaps .+\. Pick a free time\.$/.test(await toast(page)), await toast(page));
-    await pick(page.locator('.cc-pickbar'), page, 'Their time zone', 'New York');
-    const mail = decodeURIComponent((await page.locator('.cc-pickbar a.ds-link').getAttribute('href')) || '');
-    pass(`${tag}: the drafted email gives the times in the reader's own zone, 12-hour, days in words`, /^mailto:\?subject=/.test(mail) && /They are in New York time\./.test(mail) && /Wed 18 Nov, 11:00 am/.test(mail) && /Fri 20 Nov, 5:00 am/.test(mail), mail.slice(0, 200));
-    await press(page.locator('.cc-pickbar'), page, 'Copy');
-    pass(`${tag}: Copy says what was copied, and nothing is held`, /^(Copied 2 times in New York time\.|That didn’t copy)/.test(await toast(page)) && (await count('coach_cal_items', (i) => i.kind === 'hold')) === 3, await toast(page));
-    await press(page.locator('.cc-pickbar'), page, 'Cancel');
+    // B203 (cycle 24): a refused pick says why in one mistake line under the bar's count, never a toast (C26-L1: this
+    // suite still read the toast, and the "Their time zone" box B202 replaced).
+    const refusedLine = async () => (await page.locator('.cc-pickbar .ds-error > span:not(.ds-error-mark)').first().textContent({ timeout: 6000 }).catch(() => '')) || '';
+    pass(`${tag}: a busy time can't be offered`, /^That overlaps .+\. Pick a free time\.$/.test((await refusedLine()).trim()), await refusedLine());
+    pass(`${tag}: the refused time isn't picked`, (await page.locator('.cc-pickbar-count').textContent()) === '2 picked');
+    // B202: who the times are for is picked from clients and leads, and their zone comes from their record.
+    await page.locator('.cc-pickbar').getByRole('searchbox').first().fill('Mia');
+    await page.locator('.cc-pickbar .cc-cal-found-row').filter({ hasText: 'Mia Torres' }).first().click(); await settle(page, 400);
+    const zoneLine = (await page.locator('.cc-pickbar .cc-offer-zone').textContent().catch(() => '')) || '';
+    pass(`${tag}: the times are written in the reader's own zone, from their record`, /^Mia’s times are in .*New York/.test(zoneLine), zoneLine);
+    pass(`${tag}: nothing is held while times are offered`, (await count('coach_cal_items', (i) => i.kind === 'hold')) === 3);
+    await page.locator('.cc-pickbar').getByRole('button', { name: 'Cancel', exact: true }).click(); await settle(page, 500);
     pass(`${tag}: Cancel goes back to the calendar`, (await page.locator('.cc-pickbar').count()) === 0 && /\/coach\/calendar(\?|$)/.test(page.url()));
 
     // ---- a poll: its details, 2 to 5 times picked, held as dashed tiles, then confirmed
@@ -259,7 +264,7 @@ async function run() {
     pass(`${tag}: the calendar asks for 2 to 5 times`, (await page.locator('.cc-pickbar-count').textContent()) === 'Pick 2 to 5 times');
     await clickAt(page, '2026-11-18', 16 * 60 + 10);
     await press(page.locator('.cc-pickbar'), page, 'Make the poll');
-    pass(`${tag}: one time isn't a poll`, (await toast(page)) === 'Pick at least 2 times.');
+    pass(`${tag}: one time isn't a poll`, ((await refusedLine()).trim()) === 'Pick at least 2 times.', await refusedLine());
     await clickAt(page, '2026-11-20', 10 * 60 + 10);
     const holdsWas = await count('coach_cal_items', (i) => i.kind === 'hold');
     await press(page.locator('.cc-pickbar'), page, 'Make the poll');
