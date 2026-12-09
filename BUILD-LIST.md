@@ -829,3 +829,11 @@ All built rows below are on `next`, with their lasting tests passing on the merg
 | B219 | (b) "the rest of this year" for a yearly Pro member reads as the calendar year | plans | to do (b) |
 | B220 | The owner's Needs you never says an associate's agreement waits on the organisation (`NeedsYou.jsx:101`) | Needs you | built (cycle 23 wrong, migration 155: `coach_admin_clients()` answers `agreement_waits`; `155_..._test.sql`, `c23-wrong` waits; walked by c01) |
 | B221 | (b) The waiting set-up's black button is worded as a status ("Waiting for Alex to add …") | Add client | to do (b) |
+
+### Cycle 23: lane 2 findings
+| Id | What | Area | Status |
+|---|---|---|---|
+| C23-L1 | invoicing-0048 (fast set): a sponsor's one-off New invoice now asks the currency (opened Currency, picked Pounds), 9 steps where the best tool takes 8; it passed in cycle 22. Find which of cycle 23's merges stopped the organisation's currency starting picked | invoices | to do (bug, first next cycle) |
+| C23-L2 | fathom-choose depended on the hour (a seed call within 2 hours of the "two Sams" delivery matched it by session): the test now clears the seed's calls in its window | tests | built (33/33 at each size on the final code) |
+| C23-L3 | coach-screens still runs past 10 minutes a part, and its "Add rows drop a and an" check is older than 27 Nov's "Add a to-do" (C7-L9) | tests | to do (test-side) |
+
