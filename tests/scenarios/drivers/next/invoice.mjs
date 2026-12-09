@@ -73,7 +73,9 @@ const rec = (ctx) => ctx.rec;
 function firstDraft(e, held) {
   const unit = Number(e.price_minor);
   // 131: a fixed period's package price is the whole package; an ongoing month's price is each month's invoice.
-  const n = e.price_per === 'package' ? 1 : Number(e.sessions_total);
+  // 152: a block of hours' rate is an hour's, the block its hours at it; a session held costs its hours at the rate.
+  const n = e.price_per === 'package' ? 1 : e.price_per === 'hour' ? Number(e.time_credit_minutes) / 60 : Number(e.sessions_total);
+  if (e.price_per === 'hour' && !['up_front', 'deposit', 'instalments'].includes(e.invoicing)) return { row: /^Review the invoice/, minor: unit * Math.max(1, held) }; // the scene's sessions are an hour each
   if (e.price_per === 'month') return { row: e.invoicing === 'monthly_advance' ? /in advance/ : /^Review the invoice/, minor: unit };
   switch (e.invoicing) {
     case 'up_front': return { row: /up front/, minor: unit * n };

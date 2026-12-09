@@ -432,8 +432,8 @@ async function agreement({ page, s, rec, state, sent }) {
       rec.note("check", text.slice(0, 1500));
       rec.note("questions", seen);
       const sym = { GBP: '£', USD: 'US$|\\$', EUR: '€', CAD: 'CA\\$|C\\$', AUD: 'A\\$|AU\\$', AED: 'AED|د.إ' }[f.money.currency];
-      if (v.payer === 'pro_bono') { if (!/pro bono/i.test(text)) rec.wrong('pro-bono-agreement-has-money', text.match(/[^\n]*(\/month|in all|session)[^\n]*/)?.[0] || 'no pro bono line'); }
       if (v.engagement === 'mix' && state.extrasPrice && !/extra sessions/i.test(text)) rec.wrong('extras-not-in-agreement', 'the check doesn’t say the extra sessions');
+      if (v.payer === 'pro_bono') { if (!/pro bono/i.test(text)) rec.wrong('pro-bono-agreement-has-money', text.match(/[^\n]*(\/month|in all|session)[^\n]*/)?.[0] || 'no pro bono line'); }
       else if (!new RegExp(sym).test(text)) rec.wrong('check-not-in-their-currency', `${f.money.currency}: ${text.match(/[^\n]*\/month[^\n]*|[^\n]*in all[^\n]*/)?.[0] || 'no price line'}`);
       // What the client will read first has to say what's true of them, or it was never asked.
       // A one-off piece of work or a block of hours has no session length or place to say.

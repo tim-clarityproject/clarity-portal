@@ -182,6 +182,8 @@ export function sessionPriceFor(e, minutes) {
 export function sessionMinutes(x) {
   const a = Date.parse(x?.starts_at);
   const b = Date.parse(x?.ends_at);
+  // A session row with its length and no end (050's coach_sessions.minutes) says its length itself.
+  if ((!Number.isFinite(b) || !x?.ends_at) && Number.isInteger(Number(x?.minutes)) && Number(x.minutes) > 0) return Number(x.minutes);
   if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return null;
   return Math.round((b - a) / 60000);
 }

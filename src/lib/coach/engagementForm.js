@@ -34,8 +34,12 @@ export const NOBODY = 'none';
 export const nobodyPays = (d) => d?.funder === NOBODY;
 /** Who pays as the invoicing rules read it: 'none' (pro bono), 'org' or 'self'. */
 export const payerOfDraft = (d) => (nobodyPays(d) ? NOBODY : fundable(d?.kind) && d?.funder === 'org' ? 'org' : 'self');
-/** Package plus extras (152): the kinds whose client can buy extra sessions as they go. */
-export const EXTRAS_KINDS = Object.freeze(['sessions', 'fixed_period']);
+/**
+ * Package plus extras (152): the kinds whose client can buy extra sessions as they go: a set number of sessions, whose
+ * sessions held beyond its count are the extras. A fixed period has no count to be beyond, so it isn't offered until
+ * Tim says what an extra is there (For Claude, cycle 23).
+ */
+export const EXTRAS_KINDS = Object.freeze(['sessions']);
 export const takesExtras = (d) => EXTRAS_KINDS.includes(d?.kind) && !nobodyPays(d);
 /** A block of hours' hours, picked (152). */
 export const HOUR_COUNTS = Object.freeze([...Array.from({ length: 20 }, (_, i) => i + 1), 25, 30, 40, 50, 60, 75, 100]);

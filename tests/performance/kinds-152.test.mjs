@@ -144,6 +144,7 @@ test('package plus extras: extra sessions bought as they go at their own price, 
   const d = draft({ kind: 'sessions', sessions: 3, every: '1', invoicing: 'up_front', price: 15000, extras: true });
   assert.deepEqual(form.draftProblem(d), { at: 'extra-price', line: 'Type the price of an extra session to carry on.' });
   assert.equal(form.takesExtras(draft({ kind: 'ongoing' })), false);
+  assert.equal(form.takesExtras(draft({ kind: 'fixed_period' })), false, 'a fixed period has no count to be beyond');
   const r = { ...row({ ...d, extraPrice: 17500 }), status: 'active', starts_on: TODAY };
   assert.equal(r.extra_price_minor, 17500);
   assert.equal(form.draftOf(r).extras, true);
