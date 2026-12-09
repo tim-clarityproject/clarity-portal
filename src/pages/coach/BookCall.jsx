@@ -75,7 +75,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const offer = useSessionOffer(ownKind ? engagement : null);
   const lengthChoices = ownKind && engagement ? offer.lengths : offer.wide ? SESSION_LENGTHS : BOOKING_LENGTHS.filter((m) => [30, 60, 90].includes(m));
   const suggested = ownKind && engagement ? offer.lengths[0] : null;
-  const minutes = lengthChoices.includes(Number(d.minutes)) ? Number(d.minutes) : suggested || (group ? 90 : 60);
+  // B227 (cycle 25): a Discovery call (a lead's Book a call) starts at the Discovery call's own 30 minutes.
+  const minutes = lengthChoices.includes(Number(d.minutes)) ? Number(d.minutes) : suggested || (group ? 90 : d.kind === 'chemistry' && lengthChoices.includes(30) ? 30 : 60);
   const where = d.where || (ownKind ? offer.place.kind : 'zoom');
   // 130: who calls on a phone call, the engagement's choice first ("You call them" unless it says they call you).
   const whoCalls = where === 'phone' ? (d.whoCalls || (ownKind && offer.place.kind === 'phone' ? offer.place.whoCalls : 'coach')) : 'coach';

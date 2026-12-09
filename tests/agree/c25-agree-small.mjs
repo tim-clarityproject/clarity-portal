@@ -57,7 +57,8 @@ await until(async () => /booked inside/.test(await words(page)));
 await settle(page);
 await shot(page, 'away');
 const away = await words(page);
-check('A1 B243 the page line says what Away and cover is for', away.includes('Plan time away, and who covers your clients while you’re gone.'), away.slice(0, 300));
+// On a phone the section is its own page with its own line; on a laptop it sits beside the Settings list.
+if (PHONE) check('A1 B243 the page line says what Away and cover is for', away.includes('Plan time away, and who covers your clients while you’re gone.'), away.slice(0, 300));
 check('A1 B243 the foot reads "Ask each client before cover starts."', away.includes('Ask each client before cover starts.') && !away.includes('Each client agrees first'));
 check('A2 B232 "1 session is booked inside." under the time away', away.includes('1 session is booked inside.'), away.slice(0, 500));
 const first = next.name.split(' ')[0];
@@ -77,12 +78,14 @@ await db.sql(`delete from public.coach_open_blocks where coach_id = ${q(coach.id
 await db.sql(`update public.coach_settings set booking = coalesce(booking, '{}'::jsonb) - 'open_hours' where coach_id = ${q(coach.id)} returning coach_id`).catch(() => null);
 const openMore = async () => {
   await page.goto(`${APP}/coach/leads/${lead.id}`);
-  await page.getByRole('button', { name: /^More/ }).first().waitFor();
+  const more = page.getByRole('button', { name: `More for ${lead.name}` });
+  await more.waitFor();
   await settle(page);
-  await page.getByRole('button', { name: /^More/ }).first().click();
+  await more.click();
 };
 await openMore();
-await page.getByRole('menuitem', { name: 'Booking link' }).click();
+await shot(page, 'more');
+await page.getByText('Booking link', { exact: true }).last().click();
 const warned = await until(async () => /You’ve no Open for calls times in the next 4 weeks\./.test(await words(page)));
 await settle(page, 400);
 await shot(page, 'link-no-times');
@@ -96,11 +99,12 @@ const invitedBox = await until(async () => { const t = await page.locator('texta
 await settle(page, 400);
 await shot(page, 'book-a-call');
 check('L2 B227 Book a call starts with the lead invited', Boolean(invitedBox), lead.email);
-check('L2 B227 and Discovery call chosen', /Discovery call/.test(await words(page)));
+check('L2 B227 and Discovery call chosen: its own 30 minutes to start', (await page.getByRole('radio', { name: '30 minutes' }).getAttribute('aria-checked').catch(() => null)) === 'true'
+  || (await page.getByRole('button', { name: '30 minutes' }).getAttribute('aria-pressed').catch(() => null)) === 'true');
 await page.keyboard.press('Escape').catch(() => {});
 
 await openMore();
-await page.getByRole('menuitem', { name: 'Mark as won' }).click();
+await page.getByText('Mark as won', { exact: true }).last().click();
 const leadFirst = lead.name.split(' ')[0];
 const toast = await until(async () => { const t = (await page.locator('.ds-toast-text').last().textContent().catch(() => '')) || ''; return t.includes(`${leadFirst} is a client now.`) && t; });
 await shot(page, 'won');
