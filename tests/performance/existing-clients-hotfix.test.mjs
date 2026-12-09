@@ -111,3 +111,34 @@ test('the read-only count for live writes nothing and names people by first name
   assert.match(code, /'2026-12-07 10:40:00\+00'/);
   assert.doesNotMatch(code, /last_name|\bemail\b/i, 'first names only');
 });
+
+// An existing client is never asked for a "first" check-in (NEXT.md 8 Dec 19:24 §4): someone who has worked with their
+// coach for months has the normal day as Home's main button, and the check-in itself is the monthly one.
+test('an existing client is never asked for a first check-in: Home\'s button is the normal day', async () => {
+  const { homeSuggestion } = await import('../../src/lib/performance/index.js');
+  const { checkinKind, checkinPrompt } = await import('../../src/lib/performance/checkin.js');
+  const today = '2026-12-09';
+  const month = '2026-12-01';
+  // A new coaching client still does the First check-in; an existing one the monthly.
+  assert.equal(checkinKind({ hasCoach: true, checkins: [], month }), 'first');
+  assert.equal(checkinKind({ hasCoach: true, checkins: [], month, existing: true }), 'monthly');
+  assert.equal(checkinPrompt({ hasCoach: true, coachName: 'Alex', checkins: [], today }).first, true);
+  const monthly = checkinPrompt({ hasCoach: true, coachName: 'Alex', checkins: [], today, existing: true });
+  assert.equal(monthly.first, false);
+  assert.ok(!/first/i.test(`${monthly.question} ${monthly.action.label}`), monthly.action.label);
+  const base = { today, hour: 9, person: 'new', sprintView: { state: 'none' }, dayPlanned: false, reviewed: false, hasCoach: true };
+  const first = checkinPrompt({ hasCoach: true, coachName: 'Alex', checkins: [], today });
+  assert.equal(homeSuggestion({ ...base, firstCheckin: first }).action.label, 'Start my first check-in', 'a new coaching client');
+  const mine = homeSuggestion({ ...base, existing: true, firstCheckin: null });
+  assert.equal(mine.action.label, 'Build my plan', 'an existing client with no plan builds it');
+  assert.equal(homeSuggestion({ ...base, existing: true, firstCheckin: null, fromLast: true }).action.label, 'Start from my last plan');
+  // With a plan and a sprint, the existing client's morning is the Daily plan, as everyone's.
+  const running = { state: 'running', name: 'Performance Sprint', current: 3, lengthWeeks: 8, debrief: null, dates: { start: '2026-11-23', end: '2027-01-17' }, calendar: { weeks: [] }, habits: [] };
+  assert.equal(homeSuggestion({ ...base, person: 'sprint', sprintView: running, existing: true, checkin: monthly }).action.label, 'Start my daily plan');
+  // Home and the check-in pass the account's age through.
+  const home = readFileSync(new URL('../../src/pages/Home.jsx', import.meta.url), 'utf8');
+  assert.match(home, /checkinPrompt\(\{[^}]*existing \}\)/);
+  assert.match(home, /\n\s+existing,\n/);
+  const tool = readFileSync(new URL('../../src/pages/performance/CheckIn.jsx', import.meta.url), 'utf8');
+  assert.match(tool, /checkinKind\(\{[^}]*existing \}\)/);
+});

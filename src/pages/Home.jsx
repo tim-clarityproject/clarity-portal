@@ -6,6 +6,7 @@ import { saveOrQueue } from '../lib/syncQueue';
 import { alreadyOn } from '../components/SiteMenu';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { madeBeforeGoLive } from '../lib/preparingRule.js';
 import DesignHeader from '../components/DesignHeader';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import useCoachingNews from './coaching/useCoachingNews';
@@ -286,7 +287,9 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
 
   const recovery = openRecovery(d.recoveries || []);
   const coach = day.coach?.firstName || null;
-  const checkin = checkins.data ? checkinPrompt({ hasCoach: Boolean(coach), coachName: coach, checkins: checkins.data, today }) : null;
+  // An account made before go-live is an existing client, never asked for a "first" check-in (NEXT.md 8 Dec 19:24 §4).
+  const existing = madeBeforeGoLive(user?.created_at) === true;
+  const checkin = checkins.data ? checkinPrompt({ hasCoach: Boolean(coach), coachName: coach, checkins: checkins.data, today, existing }) : null;
   // Someone with a Mission from before (the older plan's, or the newest earlier version's after 084) has one: Home never
   // asks for it again or shows My Mission as Next (follow-up 14, item 4).
   const earlierMission = earlierRows(earlierLoad.data?.earlier)[0]?.mission || '';
@@ -339,6 +342,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     recovery,
     nextSprint: (day.lastSprintNumber || 0) + 1,
     firstCheckin: checkin?.first ? checkin : null,
+    existing,
     // Anything timed takes its turn on the one card (Tim, 5 Nov).
     checkin: person !== 'new' ? checkin : null,
     tomorrow: tomorrowList,
@@ -718,7 +722,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           {person === 'new' && !onFree && (
             <Card label="Your plan" className="home-plan">
               {/* Someone with a plan from before (the hotfix of 8 Dec) isn't told they'll build one in a first session. */}
-              {coach && !suggestionInput.fromLast && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
+              {/* Nor is an existing client (an account from before go-live, NEXT.md 8 Dec 19:24 §4): their coaching is under way. */}
+              {coach && !suggestionInput.fromLast && !suggestionInput.existing && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
               <PlanSteps steps={steps} />
               {/* M2: Start on my own (coaching clients), then How the system fits together. */}
               <div className="home-links">
@@ -730,7 +735,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
                       <Button variant="text" onClick={() => go('/performance-plan/build')}>{START_BLANK}</Button>
                     </>
                   )
-                  : <Button variant="text" onClick={() => go('/performance-plan/build')}>Start on my own</Button>)}
+                  // An existing client's main button is already Build my plan, so the same action isn't offered twice.
+                  : !suggestionInput.existing && <Button variant="text" onClick={() => go('/performance-plan/build')}>Start on my own</Button>)}
                 <SystemLink onClick={() => setSystemOpen(true)} />
               </div>
             </Card>

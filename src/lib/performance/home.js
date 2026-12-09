@@ -223,6 +223,7 @@ function toCard(p) {
  *   windDown               { from, dismissed: [evening keys] }
  *   recovery               the open Recovery row, if any; recoveryNext: the next sprint's number
  *   firstCheckin           checkinPrompt() when it's the First check-in (Phase 5), else null
+ *   existing               an account made before go-live (madeBeforeGoLive): never asked for a First check-in
  */
 function suggestionInTurn(input) {
   const { today, hour, minute = 0, person, sprintView: v, dayPlanned, reviewed, yesterday = {}, windDown = {}, recovery, nextSprint } = input;
@@ -242,7 +243,9 @@ function suggestionInTurn(input) {
   }
 
   if (person === 'new') {
-    if (input.hasCoach) {
+    // An existing client (an account made before go-live; NEXT.md 8 Dec 19:24 §4) is never a new coaching client: no
+    // First check-in, their Home's button is their normal day (Build my plan, or Start from my last plan).
+    if (input.hasCoach && !input.existing) {
       // A new coaching client: the First check-in first (M2 sugCard newc),
       // until it's finished (checkinPrompt in checkin.js).
       const c = input.firstCheckin;

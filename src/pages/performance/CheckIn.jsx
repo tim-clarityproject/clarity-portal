@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import { madeBeforeGoLive } from '../../lib/preparingRule.js';
 import DesignHeader from '../../components/DesignHeader';
 import {
   Bar,
@@ -270,7 +271,10 @@ function CheckinFlow({ userId, today, month, loaded }) {
   const { data, setData } = loaded;
   const row = data.checkins.find((c) => c.month === month) || null;
   const { coach, sharing, eye } = useCheckinEye(userId, loaded);
-  const [kind] = useState(() => row?.kind || checkinKind({ hasCoach: Boolean(coach), checkins: data.checkins, month }));
+  // An existing client (an account made before go-live) does the monthly one, never a "first" (NEXT.md 8 Dec 19:24 §4).
+  const { user: me } = useContext(AuthContext) || {};
+  const existing = madeBeforeGoLive(me?.created_at) === true;
+  const [kind] = useState(() => row?.kind || checkinKind({ hasCoach: Boolean(coach), checkins: data.checkins, month, existing }));
   const first = kind === 'first';
   useFirstCheckinTab(first);
   const role = exampleRole(data.describesYou);

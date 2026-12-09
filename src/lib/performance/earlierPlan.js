@@ -19,20 +19,26 @@ const figure = (n) => (n == null ? '' : Number(n).toLocaleString('en-GB', { maxi
 /** Whether a version's snapshot is an earlier plan's. */
 export const isEarlier = (snapshot) => Boolean(snapshot && typeof snapshot === 'object' && snapshot.oldPlan && typeof snapshot.oldPlan === 'object');
 
-/** One action of an old strategy, as words: its name, and how it stood ("Done", "3 of 8 steps"). */
+/**
+ * One action of an old strategy, as words: its name, and how it stood ("Done", "3 of 8 steps"). A status shows only
+ * where one was saved (NEXT.md 8 Dec 19:24 §4): the read-only old plan never judges, so an action never ticked has no
+ * line (never "Not done" by default), a figure never entered has none (never "No figure yet" or "0 of 8"), and "Not
+ * done" shows only where a review of the plan saved it so.
+ */
 export function actionLine(t, { reviewed = false } = {}) {
   const name = text(t?.action) || 'An action with no words';
   if (t?.type === 'measurable') {
     const at = num(reviewed ? t.reviewed_value : t.current_value);
     const target = num(t.target_value);
     const unit = text(t.unit);
-    const line = target == null
-      ? (at == null ? 'No figure yet' : `${figure(at)}${unit ? ` ${unit}` : ''} so far`)
-      : `${figure(at ?? 0)} of ${figure(target)}${unit ? ` ${unit}` : ''}`;
+    const line = at == null ? ''
+      : target == null ? `${figure(at)}${unit ? ` ${unit}` : ''} so far`
+        : `${figure(at)} of ${figure(target)}${unit ? ` ${unit}` : ''}`;
     return { name, line, note: reviewed ? text(t.reviewed_note) : '' };
   }
   const done = reviewed ? t?.reviewed_is_done : t?.is_done;
-  return { name, line: done ? 'Done' : 'Not done', note: reviewed ? text(t?.reviewed_note) : '' };
+  const line = done === true ? 'Done' : (reviewed && done === false ? 'Not done' : '');
+  return { name, line, note: reviewed ? text(t?.reviewed_note) : '' };
 }
 
 // A review keeps no unit: it's taken from the plan's own action of the same Strategy and name (the UI tester).
