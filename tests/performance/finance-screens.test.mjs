@@ -58,7 +58,8 @@ test('an overdue invoice’s reminders read as M11 words them', () => {
     { id: 'r7', invoice_id: 'i12', stage: 7, sent_at: '2026-11-16T09:00:00' },
     { id: 'r14', invoice_id: 'i12', stage: 14, sent_at: null },
   ] });
-  assert.deepEqual(r.lines, ['Sent Fri 13 Nov and Mon 16 Nov', 'The last one goes on Tue 24 Nov']);
+  // B280: one line of whole sentences, never "the last one".
+  assert.deepEqual(r.lines, ['Sent Fri 13 Nov and Mon 16 Nov. The 14-day reminder is ready to send.']);
   assert.equal(r.count, '2 of 3');
   assert.equal(r.waiting.id, 'r14');
 });

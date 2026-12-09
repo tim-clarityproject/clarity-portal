@@ -66,7 +66,8 @@ export function organisationLine(coachee, poNumber = null) {
  * @param {string|null} [o.poNumber]  for an organisation: its purchase order, when there is one
  * @param {boolean} [o.toOrganisation] to an organisation's finance contact (its own words: "Pay the invoice")
  * @param {number} [o.daysOverdue]    how many days overdue it is on the day it's drafted or sent: the 7-day and 14-day
- *   texts state it truly ("now 9 days past its due date"), the stage still choosing which reminder it is (Stage D, F3)
+ *   texts always state it truly ("now 9 days past its due date", "now 4 days" too: B281), the stage still choosing which
+ *   reminder it is (Stage D, F3)
  * @param {boolean} [o.beforeDue]    the first reminder sent before the due day (Send a reminder, B144): "is due on"
  */
 export function invoiceReminderEmail({ stage, firstName, number, amountWords, dueDayWords, settleByWords = null, coachFirst, settleLink, coachee = null, poNumber = null, toOrganisation = false, daysOverdue = null, beforeDue = false }) {
@@ -83,8 +84,10 @@ export function invoiceReminderEmail({ stage, firstName, number, amountWords, du
   const settle = org2 ? 'pay' : 'settle';
   const button = { type: 'button', label: org2 ? 'Pay the invoice' : 'Settle my invoice', href: httpsOnly(settleLink) };
   const org = forWhom ? { type: 'text', text: forWhom } : null;
-  // The true count, never fewer days than the stage itself (a reminder drafted late says how late it really is).
-  const late = Number.isInteger(daysOverdue) && daysOverdue >= stage ? daysOverdue : stage;
+  // B281 (NEXT.md 9 Dec 16:22): every email states the true days overdue, never the stage's own number ("now 14 days
+  // overdue" went at 4 days). The stage only chooses which words; the server never sends a later stage before its day
+  // (stageMayGo), so this is the count on the day it goes, and the stage's number only when no count is known.
+  const late = Number.isInteger(daysOverdue) && daysOverdue >= 1 ? daysOverdue : stage;
   // Only after the due day does it say "was due on"; on the day itself it's "is now due".
   const dueToday = daysOverdue === 0;
   // B144 (NEXT.md 8 Dec 15:22 §3.7): Send a reminder works on every sent invoice, as Stripe's does; one sent before its

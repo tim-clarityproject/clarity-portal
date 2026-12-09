@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chaseActions } from '../../src/lib/billing/invoiceChase.js';
-import { nextReminderStage } from '../../src/lib/billing/money.js';
+import { chaseChoice } from '../../src/lib/billing/money.js';
 import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { askedFor } from '../../api/_routes/coach-billing.js';
 
@@ -25,12 +25,10 @@ test('Send a reminder on every sent invoice with Stripe’s page; Send it again 
   assert.equal(chaseActions({ ...sent, status: 'draft' }).remind, false);
 });
 
-test('a reminder pressed before one is due takes the next stage after the last drafted', () => {
-  assert.equal(nextReminderStage([]), 3);
-  assert.equal(nextReminderStage([3]), 7);
-  assert.equal(nextReminderStage([3, 7]), 14);
-  assert.equal(nextReminderStage([7]), 14);
-  assert.equal(nextReminderStage([3, 7, 14]), null);
+test('a reminder pressed before one is due sends the first one; after that, the newest one sent again (B282, never a harsher one)', () => {
+  assert.deepEqual(chaseChoice([], 0), { draft: 3 });
+  assert.deepEqual(chaseChoice([{ id: 'a', stage: 3, sent_at: '2026-12-09T15:28:00Z' }], 4), { resendId: 'a' });
+  assert.deepEqual(chaseChoice([{ id: 'a', stage: 3, sent_at: '2026-12-09T15:28:00Z' }], 7), { draft: 7 });
 });
 
 test('the server takes anyTime only with an invoice', () => {
@@ -54,11 +52,11 @@ test('before its due day the first reminder says "is due on", with Stripe’s li
 
 // Sweep slice 4 (cycle 23, D-3): the stand-in's billing answers Send a reminder now as the route does, passing anyTime on,
 // so the reminder before the due day can be walked on the stand-in (it answered "No reminder is due" before).
-test('the stand-in drafts an owed reminder with anyTime, as the route does', async () => {
+test('the stand-in answers Send a reminder now with the route’s own code (answerSendReminder)', async () => {
   const { readFile } = await import('node:fs/promises');
   const route = await readFile(new URL('../../api/_routes/coach-billing.js', import.meta.url), 'utf8');
   const standIn = await readFile(new URL('../coach/billing-standin.mjs', import.meta.url), 'utf8');
-  const call = /draftOwedReminder\(asked\.id, \{ anyTime: asked\.anyTime === true \}\)/;
-  assert.match(route, call);
-  assert.match(standIn, call);
+  assert.match(route, /draftOwedReminder\(asked\.id, \{ anyTime: asked\.anyTime === true \}\)/);
+  assert.match(route, /await answerSendReminder\(b, asked,/);
+  assert.match(standIn, /await answerSendReminder\(b, asked,/);
 });

@@ -92,7 +92,7 @@ test('an invoice 9 days overdue with no reminder drafted yet: Who needs attentio
   // Finances' own panel says the reminder is ready and Send a reminder now sends it.
   const lines = reminderLines({ invoice: inv, reminders: [], today });
   assert.equal(lines.owed, 7);
-  assert.deepEqual(lines.lines, ['None sent yet', 'The last one goes on Wed 2 Dec', 'The 7-day reminder is ready to send']);
+  assert.deepEqual(lines.lines, ['None sent yet. The 7-day reminder is ready to send.']); // B280's whole sentences
   // Drafted by the nightly round: now in Needs you, with its count, and out of Who needs attention.
   const r7 = [{ id: 'r7', invoice_id: 'i-nadia', stage: 7, drafted_at: '2026-11-27T03:15:00Z' }];
   const now = visible(d.needsYouItems({ coachId: COACH.id, today, now: Date.parse(NINE_DAYS_ON), invoices: [inv], invoiceReminders: r7, clients }), [], today).filter((i) => i.kind === 'overdue');

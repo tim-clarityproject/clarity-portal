@@ -325,3 +325,6 @@
 /* B238 (cycle 25): New agreement and Open Leads under the line, each its own 44px row. */
 .ui-root .fin-gap-next { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-3); }
 .ui-root .fin-gap-label { margin-bottom: var(--space-2); }
+
+/* B280 (cycle 27): the reminders' line is whole sentences, so it wraps at every width rather than ending in "…". */
+.ui-root .fin-row--sentences .fin-row-facts > span { white-space: normal; overflow: visible; text-overflow: clip; }

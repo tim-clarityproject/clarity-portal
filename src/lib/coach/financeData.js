@@ -1,7 +1,7 @@
 import { amountAfterCredits, currentReminders, moneyWords, owedMinor, payerToday, rateWords, invoiceNumber, shownInvoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
 import { associateMonth, minutesFromFunction, payReminderDue } from '../finance/associates.js';
 import { monthName } from '../finance/year.js';
-import { addDays, daysBetween, dayKeyWords, dayOfInstant } from '../time/index.js';
+import { addDays, clockOfInstant, daysBetween, dayKeyWords, dayOfInstant } from '../time/index.js';
 import {
   addMonths, cashFlow, dayOnTimsClock, DEFAULT_YEAR_START_MONTH, financialYear, incomeLines, monthKey, overdueCount, perHourWords, poundsWords, todayFinanceLine,
 } from '../finance/index.js';
@@ -351,8 +351,8 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
 }
 
 /**
- * An overdue invoice's reminders (M11: "Sent Fri 13 Nov and Mon 16 Nov", "The last one goes on Tue 24 Nov", "2 of 3"),
- * and the newest one drafted and not yet sent (Send a reminder now sends it).
+ * An overdue invoice's reminders as one line of whole sentences ("Sent Fri 13 Nov and Mon 16 Nov. The next one goes on
+ * Tue 24 Nov.", "2 of 3"; B280), and the newest one drafted and not yet sent (Send a reminder now sends it).
  */
 export function reminderLines({ invoice, reminders = [], today, now = null }) {
   // A draft below a later stage drafted or sent is retired, never offered (currentReminders; the Stage D break-it tester).
@@ -362,25 +362,43 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
   // reminders that may have gone, and Send again (after a check) sends it, never a new one.
   const unsure = mine.filter((r) => !r.sent_at && r.sending_at).sort((a, b) => String(a.sending_at).localeCompare(String(b.sending_at)));
   const waiting = mine.filter((r) => !r.sent_at && !r.sending_at).sort((a, b) => b.stage - a.stage)[0] || null;
+  // B280 (NEXT.md 9 Dec 16:22, as B217 decided): every state is whole sentences with their stops, never facts run
+  // together and never "the last one": "None sent yet. The 3-day reminder is ready to send.", "None sent yet. The first
+  // goes on Sat 12 Dec.", "Sent Wed 9 Dec. The next one goes on Sat 12 Dec."
   const lines = [];
   if (sent.length) {
     const days = sent.map((r) => dayWordsFrom(dayOfInstant(r.sent_at), today));
-    lines.push(`Sent ${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : days[0]}`);
-  } else if (!unsure.length) lines.push('None sent yet');
-  if (unsure.length) lines.push(`We couldn’t confirm the one of ${dayWordsFrom(dayOfInstant(unsure[0].sending_at), today)} went`);
+    lines.push(`Sent ${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : days[0]}.`);
+  } else if (!unsure.length) lines.push('None sent yet.');
+  if (unsure.length) lines.push(`We couldn’t confirm the one of ${dayWordsFrom(dayOfInstant(unsure[0].sending_at), today)} went.`);
   const gone = sent.length + unsure.length;
-  const last = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS.at(-1)) : null;
-  // B217 (cycle 23; NEXT.md 9 Dec 07:22): with none gone yet and the first still to come, the line is two sentences in
-  // one fact, "None sent yet. The first goes on Sat 19 Dec." (NEXT.md 9 Dec 08:22 item 6: "first" when nothing has gone), so they never run together and never say "last".
-  const first = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS[0]) : null;
-  if (first && gone === 0 && first >= today) lines.splice(lines.indexOf('None sent yet'), 1, `None sent yet. The first goes on ${dayWordsFrom(first, today)}.`);
-  else if (last && gone < REMINDER_DAYS.length) lines.push(`${last >= today ? 'The last one goes on' : 'The last one was due on'} ${dayWordsFrom(last, today)}`);
   // Owed and not drafted yet (the nightly round drafts once a night): Send a reminder now drafts it and sends it, so
   // this panel, Needs you and Finances' own list agree (Stage D, item 15).
   // The days overdue on the payer's own clock, as the nightly round counts them (`now` given: payerToday).
   const owed = waiting || unsure.length || !invoice.due_on || !today ? null : stageOwed(Math.max(0, daysBetween(invoice.due_on, payerToday(invoice, today, now))), mine.map((r) => r.stage));
-  if (owed) lines.push(`The ${owed}-day reminder is ready to send`);
-  return { lines, count: `${sent.length} of ${REMINDER_DAYS.length}`, waiting, unsure: unsure[0] || null, owed };
+  const ready = waiting ? Number(waiting.stage) : owed;
+  if (ready) lines.push(`The ${ready}-day reminder is ready to send.`);
+  else if (invoice.due_on && !unsure.length) {
+    // The next stage after every one drafted or sent, on its own day (the nightly round drafts it then).
+    const top = Math.max(0, ...mine.map((r) => Number(r.stage)).filter(Number.isFinite));
+    const next = REMINDER_DAYS.find((d) => d > top);
+    const on = next ? addDays(invoice.due_on, next) : null;
+    if (on && on >= today) lines.push(`${gone === 0 ? 'The first goes on' : 'The next one goes on'} ${dayWordsFrom(on, today)}.`);
+  }
+  // One fact of whole sentences (B217: the coach sees one line), so a panel never runs two of them together.
+  return { lines: lines.length ? [lines.join(' ')] : [], sentences: lines, count: `${sent.length} of ${REMINDER_DAYS.length}`, waiting, unsure: unsure[0] || null, owed };
+}
+
+/**
+ * B282 (NEXT.md 9 Dec 16:22): Send a reminder now within 24 hours of the last asks once, "You sent Chloe a reminder at
+ * 15:28. Send another?", the time on the coach's own clock (the shown zone, time-zones.md rule 12); one sent yesterday
+ * says "yesterday at 21:10".
+ */
+export function resendQuestion(name, sentAt, today) {
+  const day = dayOfInstant(sentAt);
+  const when = day && today && day !== today ? `yesterday at ${clockOfInstant(sentAt)}` : `at ${clockOfInstant(sentAt)}`;
+  const who = String(name || '').trim();
+  return `You sent ${who ? `${who} ` : ''}a reminder ${when}. Send another?`;
 }
 
 // ---------------------------------------------------------------- Needs you and Today's line

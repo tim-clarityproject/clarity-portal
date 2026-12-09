@@ -42,7 +42,7 @@ export const ASKS = Object.freeze({
     // 061/062's own kinds (draft, paid_by_hand, refund, credit, bank_payment, one_off) keep their own callers; these two
     // are listed for the fields run 3 added.
     send: { who: 'coach', body: 'invoiceId, poNumber?', answer: '' },
-    send_reminder: { who: 'coach', body: 'reminderId (or invoiceId: the owed reminder, drafted first; Stage D item 15), text?, again?', answer: 'already? | unsure? | settled? | noAddress?' },
+    send_reminder: { who: 'coach', body: 'reminderId (or invoiceId: the owed reminder, drafted first; Stage D item 15; anyTime?: the first, else the newest sent again, B282), text?, again?, confirmed?', answer: 'already? | unsure? | settled? | noAddress? | recent? (sent within 24 hours: ask "Send another?")' },
     delivered_invoice: { who: 'coach', body: 'agreementId, sessionIds', answer: 'invoiceId, number, totalMinor, currency' },
     // Follow-up 17, item 3: an invoice drafted from an engagement (New invoice's one-off, with the engagement and the sessions it bills).
     one_off: { who: 'owner', body: 'lines, whatFor, currency, due, send, profileId?, organisationId?, engagementId, sessionIds', answer: 'id, number, status, invoice' },
@@ -186,7 +186,7 @@ export function interpret(status, answer, who = 'coach') {
   if (a.reason === 'not_connected') return { ok: false, message: who === 'client' ? WORDS.stripeClient : WORDS.stripe };
   if (a.reason === 'live_key_here') return { ok: false, message: who === 'client' ? WORDS.liveKeyHereClient : WORDS.liveKeyHere };
   // A refusal the server words itself (the database's calm words, CC409 and 22023) is passed on; nothing else is.
-  if (typeof a.message === 'string' && a.message && a.calm !== false && (status === 400 || status === 409 || status === 422 || a.calm === true)) return { ok: false, message: a.message, code: a.code };
+  if (typeof a.message === 'string' && a.message && a.calm !== false && (status === 400 || status === 409 || status === 422 || a.calm === true)) return { ok: false, message: a.message, code: a.code, ...(typeof a.recent === 'string' ? { recent: a.recent } : {}) };
   if (status === 403) return { ok: false, message: WORDS.notYours };
   if (status === 409) return { ok: false, message: WORDS.changed };
   if (status === 501) return { ok: false, message: WORDS.notReady, notBuilt: true };

@@ -80,8 +80,8 @@ test('a reminder drafted or sent late states the true days overdue, the stage st
   assert.equal(fourteen.subject, 'Invoice CLARITY-1243 is 17 days overdue');
   assert.equal(fourteen.body[1], 'Invoice CLARITY-1243 for £3,000 is now 17 days overdue.');
   assert.match(fourteen.text, /please settle it by Fri 4 Dec\./, 'still the 14-day reminder');
-  // On its own day, or with no count (or a count under the stage), the words are draft-2's.
-  for (const daysOverdue of [7, null, 5, 7.5]) {
+  // On its own day, or with no count, the words are draft-2's.
+  for (const daysOverdue of [7, null, 7.5]) {
     assert.equal(lines(invoiceReminderEmail({ ...base, stage: 7, daysOverdue })).body[1], 'Invoice CLARITY-1243 for £3,000 is now 7 days past its due date.');
   }
   assert.equal(lines(invoiceReminderEmail({ ...base, stage: 14, daysOverdue: 14, settleByWords: 'Fri 4 Dec' })).subject, 'Invoice CLARITY-1243 is 14 days overdue');
@@ -275,4 +275,21 @@ test('the welcome, the Health Check link and the guest’s copy: from the coach,
     'Tim',
   ]);
   assert.equal(lines(healthCheckResultsEmail({ link: `${PORTAL}/health-check/abc`, organisation: '', email: 'a@example.invalid', code: '1' })).body[0], 'Hello,', 'no name known: "Hello,"');
+});
+
+// B281 (NEXT.md 9 Dec 16:22; sweep slice 2, C18): Chloe, 4 days overdue, was told "now 7 days past its due date" and then
+// "now 14 days overdue". Every email states the true days, whatever the stage.
+test('B281: a reminder states the true days overdue, never the stage’s number', () => {
+  const seven = lines(invoiceReminderEmail({ ...base, stage: 7, daysOverdue: 4 }));
+  assert.equal(seven.body[1], 'Invoice CLARITY-1243 for £3,000 is now 4 days past its due date.');
+  const fourteen = lines(invoiceReminderEmail({ ...base, stage: 14, daysOverdue: 4, settleByWords: 'Wed 16 Dec' }));
+  assert.equal(fourteen.subject, 'Invoice CLARITY-1243 is 4 days overdue');
+  assert.equal(fourteen.body[1], 'Invoice CLARITY-1243 for £3,000 is now 4 days overdue.');
+  for (const d of [1, 5, 9, 13, 20, 41]) {
+    for (const stage of [7, 14]) {
+      const e = lines(invoiceReminderEmail({ ...base, stage, daysOverdue: d, settleByWords: 'Wed 16 Dec' }));
+      assert.match(e.text, new RegExp(`now ${d} days`), `stage ${stage} at ${d} days`);
+      assert.doesNotMatch(e.text, new RegExp(`now (?!${d} )\\d+ days`), `no other count at stage ${stage}, ${d} days`);
+    }
+  }
 });

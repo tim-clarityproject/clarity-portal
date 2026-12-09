@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
+import { owedMinor, payerToday, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, InlineChoice, SlidePanel, TextBox, TextField, useToast } from '../../../components/design';
 import { Card } from '../../../components/design/Blocks';
@@ -274,8 +274,8 @@ function OverdueBody({ item, close }) {
     coachee: org && inv.profile_id ? (p.clients || []).find((c) => c.id === inv.profile_id)?.name || null : null, poNumber: org ? inv.po_number || null : null,
     toOrganisation: inv.settles_to === 'organisation' || Boolean(org),
     // The true days overdue today, as the server says it when it goes (Stage D, F3).
-    daysOverdue: inv.due_on && p.todayKey ? Math.max(0, daysBetween(inv.due_on, p.todayKey)) : null,
-  })) : null), [inv, r, first, left, org, p.clients, p.coach.display_first_name, p.todayKey]);
+    daysOverdue: inv.due_on && p.todayKey ? Math.max(0, daysBetween(inv.due_on, payerToday(inv, p.todayKey, p.now))) : null,
+  })) : null), [inv, r, first, left, org, p.clients, p.coach.display_first_name, p.todayKey, p.now]);
   const pause = (p.reminderPauses || []).find((x) => (org ? x.organisation_id === org.id : x.profile_id === inv?.profile_id)) || null;
   const togglePause = async () => {
     try {

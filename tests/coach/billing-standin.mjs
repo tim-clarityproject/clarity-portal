@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { askedFor, billing, sendReminder, settleOpts, tellOpts } from '../../api/_routes/coach-billing.js';
+import { answerSendReminder, askedFor, billing, sendReminder, settleOpts, tellOpts } from '../../api/_routes/coach-billing.js';
 import { settlePendingRound } from '../../api/_routes/billing-settle.js';
 import { remindersNightly } from '../../api/_routes/billing-nightly.js';
 
@@ -111,21 +111,12 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     }[asked.kind];
     if (run065) return { ok: true, ...(await run065()) };
     if (asked.kind === 'send_reminder') {
-      let reminderId = asked.id;
-      if (asked.owedBy) {
-        const owed = await b.draftOwedReminder(asked.id, { anyTime: asked.anyTime === true }); // as the route does (coach-billing.js), so Send a reminder now can be walked before the due day
-        if (owed.settled) return { ok: true, sent: false, settled: true };
-        if (!owed.reminderId) return { ok: false, calm: true, message: 'No reminder is due on this invoice yet.' };
-        reminderId = owed.reminderId;
-      }
-      const r = await b.reminderToSend(reminderId, { again: asked.again === true });
-      if (r.noAddress) return { ok: false, calm: true, message: 'This invoice has no email address to send a reminder to, so add one and try again.' };
-      if (!r.reminder) return { ok: true, sent: false, already: Boolean(r.already), settled: Boolean(r.settled) };
+      // The route's own answer (answerSendReminder, coach-billing.js), so Send a reminder now, its resend (B282) and its
+      // 24-hour question are walked on the stand-in exactly as they run on the server.
       // The email the server would send, written to the sent file (Resend stood in by `fetcher`).
       const fetcher = async (_url, init) => { const m = JSON.parse(init.body); writeFileSync(SENT_FILE, JSON.stringify([...readSent(), { to: m.to?.[0] || null, subject: m.subject || null, kind: 'invoice_reminder', words: String(m.text || '').split('\n').filter(Boolean), at: new Date().toISOString() }], null, 1)); return { ok: true, status: 200 }; };
-      const outcome = await sendReminder(env, server, coach, { ...r, reminder: { ...r.reminder, text: asked.text || null } }, { fetcher });
-      if (outcome === 'sent') { await b.reminderSent(r); return { ok: true, sent: true }; }
-      return { ok: false, message: outcome === 'refused' ? 'That reminder didn’t send. Check your connection and try again.' : 'We couldn’t confirm that reminder went. Check before sending again.' };
+      const answered = await answerSendReminder(b, asked, (r) => sendReminder(env, server, coach, r, { fetcher }));
+      return answered.body;
     }
     return { ok: false, message: 'not in the local stand-in' };
   } catch (e) {

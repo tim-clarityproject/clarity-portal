@@ -251,13 +251,41 @@ export function stageOwed(late, drafted = []) {
   return due.length ? due.at(-1) : null;
 }
 /**
- * Send a reminder pressed when none is due yet (B144; Stripe's Send reminder works on any open invoice): the next stage
- * after the last drafted, so the nightly round carries on from there; null once all three have been drafted.
+ * B282 (NEXT.md 9 Dec 16:22, Stripe's way): what Send a reminder now sends on an invoice `late` days overdue, given its
+ * reminders. The one drafted and waiting; else the stage owed today (its own day reached, later than any drafted); else,
+ * with none drafted yet, the first (3-day) one at any time (B144); else the newest one sent, again, never a harsher stage
+ * before its day. { reminderId } | { draft: stage } | { resendId } | { none: true } (one may have gone: Send again).
  */
-export function nextReminderStage(drafted = []) {
-  const last = Math.max(0, ...(drafted || []).map(Number).filter(Number.isFinite));
-  return REMINDER_DAYS.find((d) => d > last) ?? null;
+export function chaseChoice(reminders = [], late = 0) {
+  const done = currentReminders(reminders);
+  const waiting = done.filter((r) => !r.sent_at && !r.sending_at).sort((a, b) => b.stage - a.stage)[0];
+  if (waiting) return { reminderId: waiting.id };
+  if (done.some((r) => !r.sent_at && r.sending_at)) return { none: true };
+  const drafted = (reminders || []).map((r) => Number(r?.stage)).filter(Number.isFinite);
+  const owed = stageOwed(Math.max(0, Number(late) || 0), drafted);
+  if (owed) return { draft: owed };
+  if (!drafted.length) return { draft: REMINDER_DAYS[0] };
+  const last = lastReminderSent(reminders);
+  return last ? { resendId: last.id } : { none: true };
 }
+/** The reminder sent most recently (by its sent_at), or null. */
+export function lastReminderSent(reminders = []) {
+  return (reminders || []).filter((r) => r?.sent_at).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0] || null;
+}
+/** B282: within this long of the last reminder, Send a reminder now asks once before another goes. */
+export const RESEND_ASK_MS = 24 * 60 * 60 * 1000;
+/** The last reminder's sent_at when it went under 24 hours before `nowMs` (so Send asks first), else null. */
+export function sentWithinADay(reminders = [], nowMs = Date.now()) {
+  const last = lastReminderSent(reminders);
+  if (!last) return null;
+  const ago = Number(nowMs) - new Date(last.sent_at).getTime();
+  return ago >= 0 && ago < RESEND_ASK_MS ? last.sent_at : null;
+}
+/**
+ * B281: a reminder stage may go only on its own day or after (the 3-day one any time, B144): never the 7-day one at 4
+ * days overdue.
+ */
+export const stageMayGo = (stage, late) => Number(stage) === REMINDER_DAYS[0] || (Number(late) || 0) >= Number(stage);
 /** Which reminder is due now (3, 7 or 14), given those already drafted; null for none. Never one already drafted. */
 export function reminderDue({ dueKey, now, zone, drafted = [], paid = false, paused = false }) {
   if (paid || paused || !dueKey) return null;

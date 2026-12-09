@@ -43,7 +43,7 @@ import { daysForChoice, dueDayEmailWords, dueDayOfStripe, invoiceDue, stripeDueD
 import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
-import { currentReminders, daysOverdue, nextReminderStage, reminderDue, settleBy } from '../../src/lib/billing/money.js';
+import { chaseChoice, daysOverdue, reminderDue, sentWithinADay, settleBy, stageMayGo } from '../../src/lib/billing/money.js';
 import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
@@ -212,6 +212,8 @@ export function askedFor(body, now = new Date()) {
   // B144: Send a reminder on any sent invoice, as Stripe's: the first reminder not yet drafted when none is due yet.
   if (owedBy && b.anyTime === true) out.anyTime = true;
   if (b.kind === 'send_reminder' && b.again === true) out.again = true;
+  // B282: "Send another", pressed after the 24-hour question.
+  if (owedBy && b.anyTime === true && b.confirmed === true) out.confirmed = true;
   // Phase 6b run 3 (Group D): the coach's edited reminder words, and a purchase order added on Send.
   if (b.kind === 'send_reminder' && typeof b.text === 'string' && b.text.trim()) out.text = b.text.replace(/\r\n?/g, '\n').trim().slice(0, 4000);
   if (b.kind === 'send' && b.poNumber != null && b.poNumber !== '') {
@@ -1666,15 +1668,17 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const read = async () => (await server.from('invoice_reminders').select('id, stage, sent_at, sending_at').eq('invoice_id', inv.id)).data || [];
       const all = await read();
       // A draft below a later stage drafted or sent is retired, never sent (currentReminders; the Stage D break-it tester).
-      const done = currentReminders(all);
-      const waiting = done.filter((r) => !r.sent_at && !r.sending_at).sort((a, b) => b.stage - a.stage)[0];
-      if (waiting) return { reminderId: waiting.id };
-      if (done.some((r) => !r.sent_at && r.sending_at)) return { none: true }; // one may have gone: Send again, after a check
-      // B144 (15:22 §3.7): pressed before any reminder is due, as Stripe's Send reminder, the next one not yet drafted
-      // goes (the first says "is due on" before the due day); the nightly round then carries on from the next stage.
-      const stage = reminderDue({ dueKey: inv.due_on, now: now(), zone: inv.payer_zone, drafted: all.map((d) => d.stage) })
-        || (anyTime ? nextReminderStage(all.map((d) => d.stage)) : null);
-      if (!stage) return { none: true, allSent: anyTime };
+      const late = inv.due_on ? daysOverdue(inv.due_on, now(), inv.payer_zone) : 0;
+      const choice = chaseChoice(all, late);
+      if (choice.reminderId) return { reminderId: choice.reminderId };
+      if (choice.none) return { none: true }; // one may have gone: Send again, after a check
+      // B144 (15:22 §3.7): pressed before any reminder is due, as Stripe's Send reminder, the first one goes (it says
+      // "is due on" before the due day). B282 (NEXT.md 9 Dec 16:22): after that a press resends the newest one sent, the
+      // current stage, never a harsher one before its day; the next stage goes only on its own day.
+      const owedToday = reminderDue({ dueKey: inv.due_on, now: now(), zone: inv.payer_zone, drafted: all.map((d) => d.stage) });
+      if (choice.resendId) return anyTime ? { resendId: choice.resendId } : { none: true };
+      const stage = owedToday || (anyTime ? choice.draft : null);
+      if (!stage) return { none: true };
       const { data } = await server.from('invoice_reminders').insert({ invoice_id: inv.id, coach_id: coach.id, stage }).select('id');
       if (data?.[0]?.id) { await retireEarlier(inv.id, stage); return { reminderId: data[0].id }; }
       // Another tab or the nightly round drafted it a moment ago (one per stage: 061's unique key).
@@ -1715,6 +1719,8 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       // Nobody to send it to, or no page to settle on: refused before it's claimed, so it stays waiting (functionality tester).
       if (!inv.payer_email || !/^https:\/\//.test(inv.hosted_url || '')) return { noAddress: true };
       const at = now();
+      // B281: a later stage never goes before its own day, whatever asked for it.
+      if (!stageMayGo(rem.stage, inv.due_on ? daysOverdue(inv.due_on, at, inv.payer_zone) : 0)) return { early: true };
       const by = rem.stage === 14 ? settleBy(at, inv.payer_zone) : null;
       const has064 = 'sending_at' in rem;
       let q = server.from('invoice_reminders').update(has064 ? { sending_at: at.toISOString(), settle_by: by?.day || null } : { sent_at: at.toISOString(), settle_by: by?.day || null })
@@ -1725,14 +1731,42 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       return { reminder: rem, invoice: inv, settleBy: by, at, has064 };
     },
 
+    /**
+     * B282 (NEXT.md 9 Dec 16:22, Stripe's Send reminder): the newest reminder sent goes again, the same stage, its words
+     * worked out today (the true days overdue). Claimed with 064's sending_at, so a double press or a second tab sends it
+     * once; a claim left by a send that never answered is taken over once it would have ended. Within 24 hours of the last
+     * one it goes only when the coach has said "Send another" (`confirmed`).
+     */
+    async reminderToResend(reminderId, { confirmed = false } = {}) {
+      const rem = await mine('invoice_reminders', reminderId);
+      if (!rem.sent_at || !('sending_at' in rem)) return { none: true };
+      const inv = await mine('invoices', rem.invoice_id);
+      if (inv.status !== 'sent') return { settled: true };
+      if (!inv.payer_email || !/^https:\/\//.test(inv.hosted_url || '')) return { noAddress: true };
+      const at = now();
+      const recent = sentWithinADay([rem], at.getTime());
+      if (recent && !confirmed) return { recent };
+      const stale = new Date(at.getTime() - REMINDER_SETTLE_MS).toISOString();
+      const by = rem.stage === 14 ? settleBy(at, inv.payer_zone) : null;
+      const { data: claimed } = await server.from('invoice_reminders').update({ sending_at: at.toISOString() })
+        .eq('id', rem.id).eq('sent_at', rem.sent_at).or(`sending_at.is.null,sending_at.lt.${stale}`).select('id');
+      if (!claimed?.length) return { already: true };
+      return { reminder: rem, invoice: inv, settleBy: by, at, has064: true, resend: true };
+    },
+
     /** It went: marked sent (with 064, the sending mark is cleared). */
     async reminderSent(r) {
       if (!r.has064) return;
-      await server.from('invoice_reminders').update({ sent_at: r.at.toISOString(), sending_at: null }).eq('id', r.reminder.id).eq('coach_id', coach.id);
+      // A resend (B282) moves its sent time to now, so the panel and the 24-hour question read the newest; the 14-day
+      // one keeps the settle-by day this email named.
+      await server.from('invoice_reminders').update({ sent_at: r.at.toISOString(), sending_at: null, ...(r.resend && r.settleBy ? { settle_by: r.settleBy.day } : {}) })
+        .eq('id', r.reminder.id).eq('coach_id', coach.id);
     },
 
     /** Nothing went (the email service said no): the claim is let go, so the reminder waits to be sent again. */
     async releaseReminder(r) {
+      // A resend never went: only its claim is let go, the earlier send kept.
+      if (r.resend) { await server.from('invoice_reminders').update({ sending_at: null }).eq('id', r.reminder.id).eq('coach_id', coach.id); return; }
       await server.from('invoice_reminders').update(r.has064 ? { sending_at: null, settle_by: null } : { sent_at: null, settle_by: null }).eq('id', r.reminder.id).eq('coach_id', coach.id);
     },
   };
@@ -1765,6 +1799,41 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
     if (edited.length) doc.blocks = [blocks[0], ...edited, blocks.find((x) => x.type === 'button'), blocks.at(-1)];
   }
   return sendOutcome(env, { to: invoice.payer_email, ...emailFrom(doc) }, options);
+}
+
+/**
+ * Send a reminder now, the route's and the stand-in's one answer (billing-standin.mjs runs it too): the reminder drafted
+ * or owed, the first one at any time, or the newest one sent again (B282), asking once within 24 hours (`recent`).
+ * `sendIt(r)` sends the email and answers 'sent' | 'refused' | 'unsure'. Answers { status, body }.
+ */
+export async function answerSendReminder(b, asked, sendIt) {
+  let reminderId = asked.id;
+  let r;
+  if (asked.owedBy) {
+    const owed = await b.draftOwedReminder(asked.id, { anyTime: asked.anyTime === true });
+    if (owed.settled) return { status: 200, body: { ok: true, sent: false, settled: true } };
+    if (owed.resendId) r = await b.reminderToResend(owed.resendId, { confirmed: asked.confirmed === true });
+    else if (!owed.reminderId) return { status: 409, body: { ok: false, calm: true, message: 'No reminder is due on this invoice yet.' } };
+    else reminderId = owed.reminderId;
+  }
+  if (!r) r = await b.reminderToSend(reminderId, { again: asked.again === true });
+  if (r.recent) return { status: 409, body: { ok: false, calm: true, recent: r.recent, message: 'You sent a reminder in the last 24 hours. Send another?' } };
+  if (r.early) return { status: 409, body: { ok: false, calm: true, message: 'No reminder is due on this invoice yet.' } };
+  if (r.noAddress) return { status: 409, body: { ok: false, message: 'This invoice has no email address to send a reminder to, so add one and try again.' } };
+  if (r.unsure) return { status: 409, body: { ok: false, unsure: true, message: REMINDER_UNSURE } };
+  if (!r.reminder) return { status: 200, body: { ok: true, sent: false, already: Boolean(r.already), settled: Boolean(r.settled) } };
+  const outcome = await sendIt({ ...r, reminder: { ...r.reminder, text: asked.text || null } }).catch(() => 'unsure');
+  if (outcome === 'sent') {
+    await b.reminderSent(r);
+    return { status: 200, body: { ok: true, sent: true, ...(r.resend ? { resent: r.reminder.stage } : {}) } };
+  }
+  // Refused: it never went, so it waits to be sent again. No answer: it may have gone, so it stays marked as
+  // sending, never let go by itself, and Needs you asks the coach to check first.
+  if (outcome === 'refused' || !r.has064) {
+    await b.releaseReminder(r);
+    return { status: 502, body: { ok: false, message: 'That reminder didn’t send. Check your connection and try again.' } };
+  }
+  return { status: 502, body: { ok: false, unsure: true, message: REMINDER_UNSURE } };
 }
 
 /** A refund's or credit's options from the ask (Refund and Void, told). */
@@ -1826,29 +1895,8 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true, sessions: asked.sessions || null })), invoice: await b.invoiceRow(asked.id) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });
-    let reminderId = asked.id;
-    if (asked.owedBy) {
-      const owed = await b.draftOwedReminder(asked.id, { anyTime: asked.anyTime === true });
-      if (owed.settled) return reply(res, 200, { ok: true, sent: false, settled: true });
-      if (!owed.reminderId) return reply(res, 409, { ok: false, message: owed.allSent ? 'All three reminders have gone, so copy its link and send it yourself.' : 'No reminder is due on this invoice yet.' });
-      reminderId = owed.reminderId;
-    }
-    const r = await b.reminderToSend(reminderId, { again: asked.again === true });
-    if (r.noAddress) return reply(res, 409, { ok: false, message: 'This invoice has no email address to send a reminder to, so add one and try again.' });
-    if (r.unsure) return reply(res, 409, { ok: false, unsure: true, message: REMINDER_UNSURE });
-    if (!r.reminder) return reply(res, 200, { ok: true, sent: false, already: Boolean(r.already), settled: Boolean(r.settled) });
-    const outcome = await sendReminder(env, server, coach, { ...r, reminder: { ...r.reminder, text: asked.text || null } }).catch(() => 'unsure');
-    if (outcome === 'sent') {
-      await b.reminderSent(r);
-      return reply(res, 200, { ok: true, sent: true });
-    }
-    // Refused: it never went, so it waits to be sent again. No answer: it may have gone, so it stays marked as
-    // sending, never let go by itself, and Needs you asks the coach to check first.
-    if (outcome === 'refused' || !r.has064) {
-      await b.releaseReminder(r);
-      return reply(res, 502, { ok: false, message: 'That reminder didn’t send. Check your connection and try again.' });
-    }
-    return reply(res, 502, { ok: false, unsure: true, message: REMINDER_UNSURE });
+    const answered = await answerSendReminder(b, asked, (r) => sendReminder(env, server, coach, r));
+    return reply(res, answered.status, answered.body);
   } catch (e) {
     return reply(res, e?.status || 502, { ok: false, ...(e?.calm ? { calm: true } : {}), message: e?.status ? e.message : DIDNT_WORK });
   }

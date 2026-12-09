@@ -6,7 +6,7 @@ import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
-import { draftDue, draftForm, editLinesFor, lockedWords, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf, amountProblem, poundsFromTyped, typedPounds } from '../../lib/coach/financeData';
+import { draftDue, draftForm, editLinesFor, lockedWords, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, resendQuestion, dayWordsFrom, typedInvoiceLines, undoOf, amountProblem, poundsFromTyped, typedPounds } from '../../lib/coach/financeData';
 import { MAX_LINES } from '../../lib/billing/invoiceLines';
 import { AddLink, CardHead, MoreLink, Row, Rows } from '../../components/design/Blocks';
 import { useNavigate } from 'react-router-dom';
@@ -17,10 +17,10 @@ import { deviceZone } from '../../lib/time/index.js';
 import { useMoneyBack } from './orgBilling/MoneyBack';
 import { downloadKeptInvoice } from './orgBilling/invoicePdfDownload';
 import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/financeActions';
-import { moneyWords, owedMinor } from '../../lib/billing/money';
+import { moneyWords, owedMinor, sentWithinADay } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS, toMajor } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
-import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, OUTGOING_GROUPS, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
+import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, offeredGroups, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { CurrencyEdit } from './engagementParts';
 import { useRates } from './agreements/builderParts';
@@ -523,6 +523,8 @@ export function InvoicePanels({ panel, onClose }) {
   const busy = useRef(false);
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
+  // B282: the last reminder's time when Send a reminder now asks "Send another?" first (within 24 hours of it).
+  const [askAgain, setAskAgain] = useState(null);
   const lineKey = useRef(1);
   const [focusLine, setFocusLine] = useState(null);
   useEffect(() => {
@@ -534,6 +536,7 @@ export function InvoicePanels({ panel, onClose }) {
       if (was) { const f = draftForm(was); lineKey.current = f.lines.length; setForm({ ...f, currencyPicked: true }); }
     }
     setProblem(null);
+    setAskAgain(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel]);
   const inv = panel?.id ? (invoices || []).find((i) => i.id === panel.id) : null;
@@ -559,6 +562,8 @@ export function InvoicePanels({ panel, onClose }) {
       // the server's own code for it too; the rest as before.
       const { kind, ...rest } = body;
       const answer = kind === 'send_reminder' ? await askServer('billing', kind, rest) : await coachBilling(userId, body);
+      // B282: the server's own 24-hour check (another tab sent one meanwhile) asks the same question.
+      if (!answer.ok && answer.recent) { setAskAgain(answer.recent); return false; }
       if (!answer.ok) { setProblem(answer.message); return false; }
       if (kind === 'send_reminder') loadCoach(userId, { again: true }).catch(() => {});
       // The invoice as the server now has it, on the device at once, so the list moves it without a reload (follow-up 14).
@@ -729,21 +734,31 @@ export function InvoicePanels({ panel, onClose }) {
     const words = invoiceShareText(inv, { firstName: firstWord, coachFirst: coach?.display_first_name || '' });
     if (await copyText(words)) toast.show('Stripe’s link copied, ready to paste.'); else toast.error('That didn’t copy. Try again.');
   };
-  const remindNow = () => {
+  const remindNow = (confirmed = false) => {
     // One that may have gone is sent again only through Send again, once checked: never a second one beside it.
     if (rem.unsure) { ask({ kind: 'send_reminder', reminderId: rem.unsure.id, again: true }, 'Reminder sent, with the payment link.'); return; }
+    // B282 (NEXT.md 9 Dec 16:22, Stripe's way): within 24 hours of the last reminder, ask once before another goes.
+    const recent = sentWithinADay((invoiceReminders || []).filter((r) => r.invoice_id === inv.id), Date.now());
+    if (recent && !confirmed) { setAskAgain(recent); return; }
+    setAskAgain(null);
     // Owed and not drafted yet (Stage D, item 15): the server drafts the reminder owed now, then sends it.
     if (!rem.waiting && rem.owed) { ask({ kind: 'send_reminder', invoiceId: inv.id }, 'Reminder sent, with the payment link.'); return; }
-    // None due yet (B144, as Stripe's Send reminder): the next one goes now, "is due on" before its due day.
-    if (!rem.waiting) { ask({ kind: 'send_reminder', invoiceId: inv.id, anyTime: true }, 'Reminder sent, with the payment link.'); return; }
+    // None due (B144, as Stripe's Send reminder): the first one goes now ("is due on" before its due day); after that the
+    // newest one sent goes again, the same stage, never a harsher one before its day (B282).
+    if (!rem.waiting) { ask({ kind: 'send_reminder', invoiceId: inv.id, anyTime: true, ...(confirmed ? { confirmed: true } : {}) }, 'Reminder sent, with the payment link.'); return; }
     ask({ kind: 'send_reminder', reminderId: rem.waiting.id }, 'Reminder sent, with the payment link.');
   };
+  const payerFirst = inv.settles_to === 'organisation' ? (String(inv.payer_name || '').trim().split(/\s+/)[0] || firstWord) : firstWord;
   return (
     <SlidePanel open onClose={onClose} title={invoiceTitle(inv)}
-      footer={<div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant={footMain} onClick={remindNow}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
+      footer={askAgain
+        ? <div className="cc-panel-foot"><TextLink onClick={() => setAskAgain(null)}>Not now</TextLink><Button variant={footMain} data-action="send-another" onClick={() => remindNow(true)}>Send another</Button></div>
+        : <div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant={footMain} data-action="send-reminder-now" onClick={() => remindNow(false)}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
       <p className="cc-quiet fin-meta">{[who, inv.due_on && inv.due_on < todayKey ? overdueWords(inv.due_on, todayKey) : null].filter(Boolean).join('   ')}</p>
       <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />
-      <FigRow title="Reminders" facts={rem.lines} value={rem.count} />
+      {/* B280: one line of whole sentences, wrapping, never cut or run together. */}
+      <FigRow title="Reminders" facts={rem.lines} value={rem.count} className="fin-row--sentences" />
+      {askAgain && <p className="cc-note fin-ask-again" role="status" data-ask="send-another">{resendQuestion(payerFirst, askAgain, todayKey)}</p>}
       {rem.unsure && <p className="cc-note">Check before sending again.</p>}
       {/* B216 (cycle 23): a sent invoice opened from Finances › Invoices keeps Stripe's own page here too. */}
       {/^https:\/\//.test(inv.hosted_url || '') && <p className="cc-note"><TextLink onClick={() => window.open(inv.hosted_url, '_blank', 'noopener')}>Open Stripe’s page</TextLink></p>}
@@ -760,7 +775,7 @@ const EVERY_OPTIONS = [{ value: 'month', label: 'Each month' }, { value: 'quarte
  * Overview (NEXT.md 8 Dec 15:22 §2: the same panel wherever it opens). */
 export function OutgoingPanel({ panel, groups: given, onClose }) {
   const { userId, coach, outgoings, outgoingGroups, todayKey } = useCoachPortal();
-  const groups = given || ((outgoingGroups || []).length ? outgoingGroups.map((g) => g.name) : [...OUTGOING_GROUPS]);
+  const groups = given || offeredGroups((outgoingGroups || []).map((g) => g.name)); // B291, B292
   const done = useDone();
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -770,10 +785,11 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
   useEffect(() => {
     if (!panel) { setForm(null); return; }
     const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
+    // B291: an old Your pay row opens with no group picked (it's Me already), as Your pay is no longer offered.
     // B210 (159): a cost paid in another currency opens in what was paid, its pounds worked out again on save.
     const paidIn = before?.paid_currency && Number(before.paid_minor) > 0 ? before.paid_currency : 'GBP';
-    setForm(before ? { name: before.name, amount: paidIn === 'GBP' ? typedPounds(before.amount_minor) : String(toMajor(Number(before.paid_minor), paidIn)), currency: paidIn, every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
-      : { name: '', amount: '', currency: 'GBP', every: 'month', group: panel.group || (once ? lastOneOffGroup(outgoings, groups) : ''), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
+    setForm(before ? { name: before.name, amount: paidIn === 'GBP' ? typedPounds(before.amount_minor) : String(toMajor(Number(before.paid_minor), paidIn)), currency: paidIn, every: before.every, group: groups.includes(before.group_name) ? before.group_name : '', day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
+      : { name: '', amount: '', currency: 'GBP', every: 'month', group: (groups.includes(panel.group) ? panel.group : '') || (once ? lastOneOffGroup(outgoings, groups) : ''), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
     setProblem(null);
   }, [panel?.kind, panel?.id]);
   if (!panel || !form) return null;

@@ -7,9 +7,30 @@ import { toNearestHundredPounds } from './words.js';
 // cost is on its own day. A yearly cost goes out in the month it's paid, and the list shows its monthly average.
 // Checked by tests/performance/finance-cashflow.test.mjs.
 
-export const OUTGOING_GROUPS = Object.freeze(['Associates', 'Software', 'Marketing', 'Travel', 'Training and supervision', 'Insurance and professional fees', 'Your pay', 'Tax']);
-/** The order Recurring outgoings lists its groups in (M11 C6): Your pay first, then Associates, then the rest. */
-export const OUTGOING_LIST_ORDER = Object.freeze(['Your pay', 'Associates', 'Insurance and professional fees', 'Training and supervision', 'Marketing', 'Software', 'Travel', 'Tax']);
+// B291 (NEXT.md 9 Dec 16:22, against 8 Dec 11:05 item 5): "Your pay" is no longer a group; the Business / Me pick
+// replaced it, and old rows in it read as Me (paidByOf). B292 (approved 9 Dec 16:22): "Premises and office" and "Other",
+// as Xero's and FreeAgent's lists have rent and a general group.
+export const OUTGOING_GROUPS = Object.freeze(['Associates', 'Software', 'Marketing', 'Travel', 'Training and supervision', 'Insurance and professional fees', 'Premises and office', 'Tax', 'Other']);
+/** The groups never offered for a new or edited outgoing, though old rows keep them (B291). */
+export const RETIRED_GROUPS = Object.freeze(['Your pay']);
+/** The order Recurring outgoings lists its groups in (M11 C6): an old Your pay first, then Associates, then the rest, Other last. */
+export const OUTGOING_LIST_ORDER = Object.freeze(['Your pay', 'Associates', 'Insurance and professional fees', 'Premises and office', 'Training and supervision', 'Marketing', 'Software', 'Travel', 'Tax', 'Other']);
+/**
+ * The groups Which group? offers: the coach's own list (062's finance_outgoing_groups, which still holds Your pay for
+ * coaches from before), else the standard one, never a retired group, with Premises and office (before Tax) and Other
+ * (last) added where the coach's list hasn't got them (B291, B292).
+ * @param {string[]} [own] the coach's group names, in their order
+ * @returns {string[]}
+ */
+export function offeredGroups(own = []) {
+  const names = ((own || []).length ? own : [...OUTGOING_GROUPS]).map((g) => String(g || '').trim()).filter(Boolean);
+  const out = [...new Set(names)].filter((g) => !RETIRED_GROUPS.includes(g) && g !== 'Other');
+  if (!out.includes('Premises and office')) {
+    const tax = out.indexOf('Tax');
+    out.splice(tax < 0 ? out.length : tax, 0, 'Premises and office');
+  }
+  return [...out, 'Other'];
+}
 const STEP = { month: 1, quarter: 3, year: 12 };
 
 // Business or Me (NEXT.md 8 Dec 11:05 item 5; migration 146): every outgoing is either the business's own cost or one

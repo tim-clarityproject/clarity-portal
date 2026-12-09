@@ -10,7 +10,7 @@ import { refreshPins, updatePreference, usePreferences } from '../../lib/menuPin
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import { moneyWords, owedMinor, rateWords, shownInvoiceNumber } from '../../lib/billing/money';
 import {
-  addMonths, clientRows, copyToNewYear, financialYear, incomeChart, expectedIncome, monthKey, monthName, moneyFigures, ofWords, OUTGOING_GROUPS, poundsWords,
+  addMonths, clientRows, copyToNewYear, financialYear, incomeChart, expectedIncome, monthKey, monthName, moneyFigures, ofWords, offeredGroups, poundsWords,
   proBono, sameEveryMonth, sameEveryMonthSums, sectorsFor, shareWords, stripeFees, targetRows, targetsByMonth, targetsShown, outgoingRows, threeMonthAverage, yearExport,
   EXPORT_COLUMNS, yearStartWords, hoursWords, bankCheckDue, newYearCheckDue, newYearCopyRows, targetsToSave, waitingForPounds, securedAhead, PAID_BY_WORDS, paidByOf,
 } from '../../lib/finance/index.js';
@@ -652,7 +652,7 @@ function CashFlow() {
   // Only how far ahead, onto the settings as they are now; refused (and said) when another device changed them since.
   const setMonths = (v) => saveChange(userId, 'finance_settings', { coach_id: settings.coach_id }, { cash_months: Number(v) })
     .then((status) => { if (status === 'superseded') toast.error(SUPERSEDED_MESSAGE); }).catch(() => {});
-  const groups = (outgoingGroups || []).length ? outgoingGroups.map((g) => g.name) : [...OUTGOING_GROUPS];
+  const groups = offeredGroups((outgoingGroups || []).map((g) => g.name)); // B291, B292: never Your pay; Premises and office, Other
   const single = (r) => (r.items || []).length === 1 && r.items[0].name;
   const rowTitle = (r) => single(r) || r.group;
   const rowFacts = (r) => (single(r) ? r.group : r.names);
