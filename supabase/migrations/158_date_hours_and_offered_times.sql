@@ -8,8 +8,15 @@
 -- free times (_cal_free_times, as 102 left it) read a date's own hours before its weekday's, for booking ('hours') and
 -- Open for calls every week ('open'). Everything else is 102's function unchanged.
 --
+-- Part 2 (B202, NEXT.md 9 Dec 07:22: "Offer times by email" on the Calendar, each time a one-tap booking link that
+-- books it and releases the others, Calendly's "Share availability"): a single-use link (051's coach_booking_links)
+-- may hold the times the coach picked (`offered`, up to 8) and the reader's zone (`offer_zone`, for the email). Such a
+-- link offers only those times: _booking_target gives it the source 'link:<id>', which _cal_free_times reads, so
+-- booking_free_times and booking_make (125's, unchanged) offer and check exactly those, still against everything busy.
+-- The link books once, so booking one time closes the others.
+--
 -- Safe to run twice. Needs 102.
--- Test: supabase/158_date_specific_hours_test.sql.
+-- Test: supabase/158_date_hours_and_offered_times_test.sql.
 -- =============================================================================
 
 do $$
@@ -20,6 +27,23 @@ begin
   end if;
 end
 $$;
+
+-- B202: the times a single-use link offers, and the zone they were written in for its email.
+alter table public.coach_booking_links add column if not exists offered timestamptz[];
+alter table public.coach_booking_links add column if not exists offer_zone text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'coach_booking_links_offered_ok') then
+    alter table public.coach_booking_links add constraint coach_booking_links_offered_ok
+      check (offered is null or (cardinality(offered) between 1 and 8 and array_position(offered, null) is null));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'coach_booking_links_offer_zone_ok') then
+    alter table public.coach_booking_links add constraint coach_booking_links_offer_zone_ok
+      check (offer_zone is null or public.zone_name_ok(offer_zone));
+  end if;
+end
+$$;
+comment on column public.coach_booking_links.offered is '158 (B202): the times Offer times by email picked; the link offers only these, each still checked against everything busy.';
 
 create or replace function public._cal_free_times(
   p_coach uuid, p_source text, p_minutes integer, p_gap_before integer, p_gap_after integer, p_notice_hours integer,
@@ -90,6 +114,13 @@ begin
     ) as x(x)
     where p_source in ('hours', 'open') and jsonb_typeof(x.x) = 'object'
       and (x.x ->> 'from') ~ '^([01]\d|2[0-3]):[0-5]\d$' and (x.x ->> 'to') ~ '^([01]\d|2[0-3]):[0-5]\d$' and (x.x ->> 'to') > (x.x ->> 'from')
+    union all
+    -- 158 (B202): a link made by Offer times by email offers only its own picked times ('link:<id>', _booking_target),
+    -- each still checked against everything busy below, so one booked releases the others (the link books once).
+    select o.o, o.o + v_len
+    from public.coach_booking_links bl
+    cross join lateral unnest(coalesce(bl.offered, '{}'::timestamptz[])) as o(o)
+    where p_source = 'link:' || bl.id::text and bl.coach_id = p_coach
   ),
   busy as materialized (
     select o.starts_at as a, o.ends_at as z, o.is_call
@@ -129,4 +160,47 @@ $$;
 
 revoke all on function public._cal_free_times(uuid, text, integer, integer, integer, integer, integer, integer, timestamptz, timestamptz, uuid, uuid, timestamptz) from public, anon, authenticated;
 
-select public.record_migration(158, '158_date_specific_hours');
+-- B202: 051's _booking_target, with a link's own offered times as its source.
+create or replace function public._booking_target(p_key uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  t public.coach_call_types%rowtype;
+  l public.coach_booking_links%rowtype;
+  v_active boolean;
+begin
+  if p_key is null then return null; end if;
+  select * into t from public.coach_call_types ct where ct.page_key = p_key;
+  if found then
+    select c.active into v_active from public.coaches c where c.id = t.coach_id;
+    return jsonb_build_object('target', 'page', 'coach_id', t.coach_id, 'type_id', t.id, 'type_key', t.key, 'name', t.name,
+      'description', t.description, 'minutes', t.minutes, 'gap_before', t.gap_before, 'gap_after', t.gap_after,
+      'notice_hours', t.notice_hours, 'ahead_weeks', t.ahead_weeks, 'day_limit', t.day_limit, 'questions', t.questions,
+      'place_kind', t.place_kind, 'source', 'open', 'makes_lead', t.makes_lead,
+      'state', case when t.active and coalesce(v_active, false) then 'open' else 'closed' end);
+  end if;
+  select * into l from public.coach_booking_links bl where bl.key = p_key;
+  if found then
+    select c.active into v_active from public.coaches c where c.id = l.coach_id;
+    return jsonb_build_object('target', 'link', 'coach_id', l.coach_id, 'link_id', l.id, 'profile_id', l.profile_id,
+      'name', coalesce(nullif(btrim(l.call_name), ''), l.purpose), 'for_name', l.for_name, 'for_email', l.for_email,
+      'minutes', l.minutes, 'gap_before', 15, 'gap_after', 15,
+      'notice_hours', l.notice_hours, 'ahead_weeks', l.ahead_weeks, 'day_limit', 5, 'questions', '[]'::jsonb,
+      -- 158 (B202): a link with its own offered times offers only those ('link:<id>', read by _cal_free_times).
+      'place_kind', l.place_kind, 'source', case when coalesce(cardinality(l.offered), 0) > 0 then 'link:' || l.id::text
+                                                 when l.profile_id is null then 'open' else 'hours' end, 'makes_lead', l.profile_id is null,
+      'state', case when l.revoked_at is not null or not coalesce(v_active, false) then 'closed'
+                    when l.used_at is not null then 'used'
+                    when l.expires_on is not null and l.expires_on < (now() at time zone public._cal_coach_zone(l.coach_id))::date then 'expired'
+                    else 'open' end);
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public._booking_target(uuid) from public, anon, authenticated;
+
+select public.record_migration(158, '158_date_hours_and_offered_times');

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Dropdown, IconButton, InlineChoice, SearchField, SlidePanel, TextBox, useToast } from '../../components/design';
-import { rowsOf } from '../../lib/coach/store';
+import { Button, Dropdown, ErrorMessage, IconButton, InlineChoice, SearchField, SlidePanel, TextBox, useToast } from '../../components/design';
+import { newId, noteRows, rowsOf } from '../../lib/coach/store';
 import {
-  BOOKING_LENGTHS, invited, INVITED_EXAMPLE, INVITED_LABEL, newPollPlan, OFFER_MAX, OFFER_TIMES, OFFER_ZONE_LABEL, offerNote, offerPickWords, offerTimesText, offerZoneChoices,
-  pickedEntries, pickPeople, pickTime, PLACES, POLL_MAX, pollPickWords, pollProblem,
+  OFFER_SEND, OFFER_WHO, offerLinkRow, offerPeople, offerProblem, offerSentWords, offerZoneLine, offerZoneOf,
+} from '../../lib/coach/offerTimes';
+import { offerTimesByEmail } from '../../lib/coach/offerTimesSend';
+import {
+  BOOKING_LENGTHS, invited, INVITED_EXAMPLE, INVITED_LABEL, newPollPlan, OFFER_MAX, OFFER_TIMES, offerPickWords,
+  pickedEntries, pickPeople, pickTime, PLACES, POLL_MAX, pollPickWords, pollProblem, refusedPick,
 } from '../../lib/coach/calendar';
 import { TextLink } from './parts';
 import { CAL_HOOKS } from './calendarParts';
-import { copyWords } from './BookCall';
 import './booking.css';
 
 // Picking times on the calendar itself (Phase 6a run 3; M11's "cft" and
@@ -87,51 +90,84 @@ export function usePick(cal, side, { start = null, onDone }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [starts, setStarts] = useState([]);
-  const [zone, setZone] = useState(null);
   const [minutes, setMinutes] = useState(60);
   const [poll, setPoll] = useState(null); // a poll's details, once its panel is done
+  // B202: who the times are for, picked from clients and leads (never typed); B203: why a pick was refused, one line.
+  const [person, setPerson] = useState(null);
+  const [q, setQ] = useState('');
+  const [problem, setProblem] = useState(null);
   const busy = useRef(false);
-  useEffect(() => { setStarts([]); setPoll(null); }, [side]);
-  const zones = useMemo(() => offerZoneChoices(cal.settings, cal.coachZone), [cal.settings, cal.coachZone]);
-  const readerZone = zone || zones[1]?.value || cal.coachZone;
+  useEffect(() => { setStarts([]); setPoll(null); setPerson(null); setQ(''); setProblem(null); }, [side]);
+  const readerZone = offerZoneOf(person, cal.coachZone);
   const length = side === 'poll' ? poll?.minutes || 60 : minutes;
   const entries = useMemo(() => (side ? pickedEntries(starts, length, { coachZone: cal.coachZone, zone: side === 'offer' ? readerZone : null }) : []), [side, starts, length, cal.coachZone, readerZone]);
   if (!side) return null;
 
   const create = ({ day, fromMin }) => {
     const next = pickTime(starts, { day, startMin: fromMin, minutes: length, coachZone: cal.coachZone, data: cal.data, now: cal.now, max: side === 'poll' ? POLL_MAX : OFFER_MAX });
-    if (next.problem) { toast.show(next.problem); return; }
+    // B203 (NEXT.md 9 Dec 07:22): a refused pick says why, in one mistake line under the bar's count.
+    if (next.problem) { setProblem(next.problem); return; }
+    setProblem(null);
     setStarts(next.starts);
   };
-  const open = (e) => { if (e.type === 'pick') setStarts(starts.filter((s) => `pick:${s.getTime()}` !== e.key)); };
+  // A press on a picked time takes it off; on anything else, the line says why it can't be picked (B203).
+  const open = (e) => {
+    if (e.type === 'pick') { setStarts(starts.filter((s) => `pick:${s.getTime()}` !== e.key)); setProblem(null); return; }
+    setProblem(refusedPick(e));
+  };
   const cancel = () => onDone();
 
   let bar;
   if (side === 'offer') {
-    const made = offerTimesText({ starts, minutes, zone: readerZone });
-    const note = offerNote({ starts, minutes, zone: readerZone, coachFirstName: cal.coach.display_first_name || '' });
-    const copy = async () => {
-      if (made.problem) { toast.show(made.problem); return; }
-      const ok = await copyWords(made.text);
-      toast.show(ok ? made.words : 'That didn’t copy. Open it in your email instead.');
+    const found = person ? [] : offerPeople(q, { clients: cal.pickClients || cal.clients, leads: rowsOf(cal.state, 'coach_leads') });
+    const send = async () => {
+      if (busy.current) return;
+      const stop = offerProblem({ person, starts });
+      if (stop) { setProblem(stop); return; }
+      busy.current = true;
+      try {
+        const row = offerLinkRow({ id: newId(), key: newId(), coachId: cal.coach.id, person, starts, minutes, coachZone: cal.coachZone, now: Date.now() });
+        const answer = await offerTimesByEmail(row);
+        if (!answer.ok) { setProblem(answer.message); return; }
+        noteRows(cal.userId, [['coach_booking_links', row]]);
+        if (answer.sent) { toast.show(offerSentWords(person, readerZone)); onDone(); return; }
+        setProblem(answer.reason === 'preview' ? 'The link is made, but this isn’t the live site, so no email went.' : answer.message || 'That didn’t send. Try again in a moment.');
+      } finally { busy.current = false; }
     };
     bar = (
-      <div className="cc-pickbar" role="group" aria-label={OFFER_TIMES}>
+      <div className="cc-pickbar cc-offerbar" role="group" aria-label={OFFER_TIMES}>
         <p className="cc-pickbar-count" role="status">{offerPickWords(starts.length)}</p>
-        <div className="cc-pickbar-field"><Dropdown label={OFFER_ZONE_LABEL} options={zones} value={readerZone} onChange={setZone} /></div>
+        <div className="cc-pickbar-field cc-offer-who">
+          {person ? (
+            <div className="cc-cal-guest" role="group" aria-label={OFFER_WHO}>
+              <span><b>{person.name}</b><small>{[person.kind, person.email || 'No email yet'].join(' · ')}</small></span>
+              <IconButton label={`Remove ${person.name}`} onClick={() => { setPerson(null); setProblem(null); }} />
+            </div>
+          ) : (
+            <>
+              <SearchField label={OFFER_WHO} placeholder="Type a client’s or lead’s name" value={q} onChange={(v) => { setQ(v); setProblem(null); }} />
+              {found.length > 0 && (
+                <div className="cc-cal-found" role="list" aria-label="Clients and leads">
+                  {found.map((p) => <button key={p.key} type="button" role="listitem" className="cc-cal-found-row" onClick={() => { setPerson(p); setQ(''); setProblem(null); }}><b>{p.name}</b><small>{[p.kind, p.email || 'No email yet'].join(' · ')}</small></button>)}
+                </div>
+              )}
+            </>
+          )}
+        </div>
         <div className="cc-pickbar-field"><Dropdown label="How long?" options={LENGTHS} value={String(minutes)} onChange={(v) => { setMinutes(Number(v)); setStarts([]); }} /></div>
+        {person && <p className="cc-note cc-offer-zone">{offerZoneLine(person, cal.coachZone)}</p>}
+        {problem && <ErrorMessage>{problem}</ErrorMessage>}
         <div className="cc-pickbar-acts">
-          <Button variant="outline" onClick={copy}>Copy</Button>
-          {starts.length > 0 && <a className="ds-link" href={`mailto:?subject=${encodeURIComponent(note.subject)}&body=${encodeURIComponent(note.body)}`}>Open in my email</a>}
           <TextLink onClick={cancel}>Cancel</TextLink>
+          <Button variant="primary" onClick={send}>{OFFER_SEND}</Button>
         </div>
       </div>
     );
   } else {
     const make = async () => {
       if (busy.current) return;
-      const problem = pollProblem(starts);
-      if (problem) { toast.show(problem); return; }
+      const stop = pollProblem(starts);
+      if (stop) { setProblem(stop); return; }
       busy.current = true;
       const plan = newPollPlan({ ...poll, zone: cal.coachZone, starts }, cal.ctx);
       const ok = await cal.run(plan);
@@ -142,6 +178,7 @@ export function usePick(cal, side, { start = null, onDone }) {
       <div className="cc-pickbar" role="group" aria-label="A poll’s times">
         <p className="cc-pickbar-count" role="status">{pollPickWords(starts.length)}</p>
         <p className="cc-pickbar-what">{poll.title}, {poll.minutes} minutes</p>
+        {problem && <ErrorMessage>{problem}</ErrorMessage>}
         <div className="cc-pickbar-acts">
           <TextLink onClick={cancel}>Cancel</TextLink>
           <Button variant="primary" onClick={make}>Make the poll</Button>

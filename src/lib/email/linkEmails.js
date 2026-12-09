@@ -12,6 +12,7 @@ import { organisationLine } from './billingEmails.js';
 import { INVOICE_NUMBER } from '../billing/money.js';
 import { possessive } from '../possessive.js';
 import { invoiceWhatFor } from '../billing/invoiceLine.js';
+import { clockWords, dayWords, isZone, zoneLabel } from '../time/index.js';
 
 const firstOf = (name) => oneLine(name).split(' ')[0];
 const coachLine = (coachFirst) => {
@@ -182,5 +183,33 @@ export function toolLinkEmail({ firstName = '', coachName, coachFirst = '', tool
       { type: 'text', text: firstOf(coachFirst) || from },
     ],
     footer: { lines: [`You get this because ${from} sent you a tool.`, EMAIL_SIGN_OFF] },
+  };
+}
+
+/**
+ * Offer times by email (B202, cycle 24; NEXT.md 9 Dec 07:22, Calendly's "Share availability"): the times the coach
+ * picked on the calendar, each a link that opens the booking page with that time chosen, written in the READER's own
+ * zone (dayWords and clockWords on their clock: "Wed 16 Dec, 7:15 am" for New York). The link books once, so the
+ * first time booked releases the others. From the no-reply address named as the coach's full name, replying to them.
+ * @param {{ firstName?: string, coachName: string, coachFirst?: string, minutes: number, zone: string, times: { at: string|Date, href: string }[] }} m
+ */
+export function offerTimesEmail({ firstName = '', coachName, coachFirst = '', minutes, zone, times }) {
+  const from = oneLine(coachName).slice(0, 120) || firstOf(coachFirst);
+  if (!from) throw new Error('An email from a coach needs the coach’s name.');
+  if (!isZone(zone)) throw new Error('Offered times are written in the reader’s zone.');
+  const list = (times || []).filter((t) => t?.at && t?.href).slice(0, 8);
+  if (!list.length) throw new Error('Offer times needs at least one time.');
+  const length = Number(minutes) > 0 ? `${Number(minutes)}-minute ` : '';
+  return {
+    brand: 'portal',
+    subject: `Times for a call with ${from}`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `Would any of these work for a ${length}call? They are in ${zoneLabel(zone)}.` },
+      ...list.map((t) => ({ type: 'link', label: `${dayWords(new Date(t.at), zone)}, ${clockWords(new Date(t.at), zone)}`, href: safeHref(t.href) })),
+      { type: 'text', text: 'Choose one and it’s booked. The others are then let go.' },
+      { type: 'text', text: firstOf(coachFirst) || from },
+    ],
+    footer: { lines: [`You get this because ${from} offered you times for a call.`, EMAIL_SIGN_OFF] },
   };
 }

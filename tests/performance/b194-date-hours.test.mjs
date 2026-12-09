@@ -78,7 +78,7 @@ test('the words, the page and B193’s row', () => {
   assert.match(page, /<MonthPicker /);
   const css = readFileSync(new URL('../../src/components/design/timePick.css', import.meta.url), 'utf8');
   assert.match(css, /\.ds-tp \{ align-self: start; \}/);
-  const sql = readFileSync(new URL('../../supabase/migrations/158_date_specific_hours.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../../supabase/migrations/158_date_hours_and_offered_times.sql', import.meta.url), 'utf8');
   assert.match(sql, /-> 'dates' -> to_char\(d\.d, 'YYYY-MM-DD'\)/);
-  assert.match(sql, /record_migration\(158, '158_date_specific_hours'\)/);
+  assert.match(sql, /record_migration\(158, '158_date_hours_and_offered_times'\)/);
 });

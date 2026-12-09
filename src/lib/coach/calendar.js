@@ -1911,6 +1911,8 @@ export const BOOKING_WORDS = Object.freeze({
   not_found: 'This link isn’t working. Ask for a new one.',
   closed: 'This page is closed at the moment. Ask for a new link.',
   used: 'This link has already been used. Ask for a new one.',
+  // B202: a time from an Offer times email that is no longer free.
+  offerGone: 'That time isn’t free any more. Choose another.',
   expired: 'This link has run out. Ask for a new one.',
   name: 'Type your name to carry on.',
   email: 'That email doesn’t look right. Check it and try again.',
@@ -2980,6 +2982,15 @@ export function pickTime(starts, { day, startMin, minutes, coachZone, data = {},
   const busy = busySpans({ items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], from: at, to: new Date(end) }).find((o) => o.start < end && o.end > at);
   if (busy) return { starts, problem: `That overlaps ${busy.title}. Pick a free time.` };
   return { starts: [...starts, at].sort((a, b) => a - b), problem: null };
+}
+
+/**
+ * B203 (NEXT.md 9 Dec 07:22): a press on something already on the calendar while times are picked says why it can't be
+ * picked, as pickTime's refusals do: "That overlaps Ring Hannah. Pick a free time."
+ */
+export function refusedPick(entry) {
+  const title = clean(entry?.title);
+  return title ? `That overlaps ${title}. Pick a free time.` : 'That time is taken. Pick a free time.';
 }
 
 /** The picked times as tiles on the calendar: dashed, each saying its time (in the reader's zone when one is chosen: "7:00 am New York"). A press takes one off. */

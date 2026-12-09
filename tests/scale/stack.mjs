@@ -377,6 +377,11 @@ async function standIn(req, res, path) {
     const { toolEmailOnStandIn } = await import('../coach/tool-email-standin.mjs');
     return send(res, 200, await toolEmailOnStandIn({ base: `http://127.0.0.1:${PORT}`, token: tok, sub: c.sub, body, origin: req.headers.origin || '' }));
   }
+  // B202 (cycle 24): Offer times by email through the server's own code (coach-send.js's offerTimesSend), written to STANDIN_SENT.
+  if (path === '/offer-email') {
+    const { offerEmailOnStandIn } = await import('../coach/tool-email-standin.mjs');
+    return send(res, 200, await offerEmailOnStandIn({ base: `http://127.0.0.1:${PORT}`, token: tok, sub: c.sub, email: c.email || null, body, origin: req.headers.origin || '' }));
+  }
   // Follow-up 17, item 3: an invoice drafted from an engagement goes through the real server code (coach-billing.js),
   // with Stripe and the email stood in (tests/coach/billing-standin.mjs), so its rows are the server's own.
   // B55 (cycle 6): the nightly round's overdue reminders, drafted on demand for a suite (the scheduler's job, never a page).

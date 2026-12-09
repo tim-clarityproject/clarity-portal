@@ -138,6 +138,16 @@ export function BookingPage() {
   }, [key]);
   const isOpen = data?.state === 'open';
   useEffect(() => { if (isOpen) loadTimes(); }, [isOpen, loadTimes]);
+  // B202 (cycle 24): a time tapped in an Offer times email (`?at=`) opens with that time chosen and the details filled
+  // from the link, so one press books it (Calendly's times in an email). A time no longer free says so above the rest.
+  const offeredAt = useMemo(() => { const v = new URLSearchParams(window.location.search).get('at'); const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d : null; }, []);
+  const tookOffer = useRef(false);
+  useEffect(() => {
+    if (!offeredAt || !starts || tookOffer.current) return;
+    tookOffer.current = true;
+    const hit = starts.find((x) => x.getTime() === offeredAt.getTime());
+    if (hit) { setChosen(hit); setEarlyLate(true); setStep('details'); } else setProblem({ at: 'times', line: BOOKING_WORDS.offerGone });
+  }, [offeredAt, starts]);
   useEffect(() => { document.title = data?.name ? `${data.name}, The Clarity Project` : 'The Clarity Project'; }, [data]);
   const holiday = useHolidayLine(chosen, zone);
 

@@ -100,6 +100,8 @@ const SUITES = [
   { name: 'c24-agreement-dates', file: 'tests/coach/c24-agreement-dates.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // B194 and B193 (cycle 24): date-specific hours in Working hours, read by My coaching's booking for a client abroad; a time list never drops its neighbour.
   { name: 'c24-date-hours', file: 'tests/coach/c24-date-hours.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B202 and B203 (cycle 24): Offer times by email on the Calendar, to a lead in New York, each time a link that books it and releases the others.
+  { name: 'c24-offer-times', file: 'tests/coach/c24-offer-times.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },
