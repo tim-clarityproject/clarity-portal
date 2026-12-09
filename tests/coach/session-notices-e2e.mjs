@@ -99,6 +99,11 @@ const client = await as('local-client@example.com');
 const day = (n, time, zone = 'Europe/London') => { const d = new Date(Date.now() + n * 86400000); const k = wallClock(d, zone).date; return { k, at: new Date(`${k}T${time}:00Z`) }; };
 // A quiet day far enough ahead for every notice rule, each path its own hour.
 const when = (n, hh) => { const { k } = day(n); return new Date(new Date(`${k}T00:00:00Z`).getTime() + hh * 3600000); };
+// The first day n or more days ahead that is a weekday in London, so the times asked for fall in working hours
+// whichever day the suite runs (cycle 22: 10 to 12 days ahead of Wed 9 Dec was a Saturday and Sunday, with no times).
+const weekday = (n) => { let m = n; while ([0, 6].includes(new Date(`${day(m).k}T12:00:00Z`).getUTCDay())) m += 1; return m; };
+const SAM_DAY = weekday(10);
+const PAGE_DAY = weekday(3);
 
 // A snapshot seeded after 095 holds the seed's own calls waiting to be told (follow-up 17 found 31): they go first, so
 // each path below is counted on its own.
@@ -123,7 +128,7 @@ try {
   }
   // 1c  the client books on My coaching
   {
-    const times = ok(await client.rpc('my_booking_times', { p_from: when(10, 0).toISOString(), p_to: when(12, 0).toISOString(), p_minutes: null }), 'my times');
+    const times = ok(await client.rpc('my_booking_times', { p_from: when(SAM_DAY, 0).toISOString(), p_to: when(SAM_DAY + 1, 0).toISOString(), p_minutes: null }), 'my times');
     assert.ok(times.length, 'Sam has free times');
     const r = ok(await client.rpc('my_session_book', { p_start: times[0].starts_at, p_minutes: null }), 'my_session_book');
     assert.equal(r.status, 'booked', JSON.stringify(r));
@@ -132,7 +137,7 @@ try {
   // 1d  the public Discovery call page: an open time, then a visitor books it
   {
     const type = ok(await server.from('coach_call_types').select('page_key').eq('coach_id', ALEX.id).eq('key', 'chemistry').maybeSingle(), 'type');
-    const start = when(3, 14);
+    const start = when(PAGE_DAY, 14);
     ok(await server.from('coach_open_blocks').insert({ coach_id: ALEX.id, starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 2 * 3600000).toISOString(), time_zone: 'Europe/London' }), 'open block');
     const free = ok(await anon.rpc('booking_free_times', { p_key: type.page_key, p_from: start.toISOString(), p_to: new Date(start.getTime() + 2 * 3600000).toISOString() }), 'free');
     assert.ok(free.length, 'the page has a free time');
