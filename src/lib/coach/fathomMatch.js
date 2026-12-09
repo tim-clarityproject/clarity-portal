@@ -164,7 +164,7 @@ export const FATHOM_WORDS = Object.freeze({
   dismiss: 'It wasn’t a client call',
   dismissed: 'Dismissed. Nothing of it is kept.',
   held: (name) => `${name} has no session at that time.`,
-  heldMade: (when, minutes) => `The summary goes on a held session at ${when}, ${minutes} minutes.`,
+  heldMade: (when, minutes) => `The summary goes on a held session on ${when}, for ${minutes} minutes.`,
   kind: 'What kind of session was it?',
   engagement: 'Which engagement does it count towards?',
   addIt: 'Add the summary',

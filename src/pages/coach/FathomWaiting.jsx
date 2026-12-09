@@ -205,7 +205,8 @@ export default function FathomWaiting({ waiting }) {
           </Rows>
         </Card>
       )}
-      <SlidePanel open={Boolean(open) && !adding} onClose={close} title={WORDS.panel}>
+      <SlidePanel open={Boolean(open) && !adding} onClose={close} title={WORDS.panel}
+        footer={open && step === 'held' && picked ? <div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={addHeld}>{WORDS.addIt}</Button></div> : undefined}>
         {open && step === 'who' && (
           <>
             {/* Which recording this is, so several waiting are never confused (UI tester, 2 Dec). */}
@@ -244,12 +245,11 @@ export default function FathomWaiting({ waiting }) {
         {open && step === 'held' && picked && (
           <>
             <p className="cc-quiet">{WORDS.held(picked.name)}</p>
-            <p className="cc-quiet">{WORDS.heldMade(clockOfInstant(open.starts_at || open.received_at), fathomMinutes(open.starts_at, open.ends_at))}</p>
+            <p className="cc-quiet">{WORDS.heldMade(when(open.starts_at || open.received_at), fathomMinutes(open.starts_at, open.ends_at))}</p>
             <div className="cc-field"><Dropdown label={WORDS.kind} options={kinds} value={held.kind} onChange={(v) => setHeld((h) => ({ ...h, kind: v }))} /></div>
             {picked.engagements.length > 1 && (
               <div className="cc-field"><Dropdown label={WORDS.engagement} options={picked.engagements.map((e) => ({ value: e.id, label: e.name || 'Coaching' }))} value={held.engagement} onChange={(v) => setHeld((h) => ({ ...h, engagement: v }))} /></div>
             )}
-            <div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={addHeld}>{WORDS.addIt}</Button></div>
             <div className="cc-acts"><TextLink onClick={() => setStep('who')}>{WORDS.back}</TextLink></div>
           </>
         )}
