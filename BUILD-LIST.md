@@ -543,7 +543,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B121 | A paid agreement invoice's own page has no Refund | invoice page | built (cycle 7, h4: Give money back on the settled agreement invoice's page and Finances' panel opens the agreement's flow with it chosen; `c7-h4-booking-money` R 1280 and 390) |
 | B122 | The refund check doesn't say what's already refunded | refunds | built (cycle 7, h4: "From PRACTICE-0031, £1,456.66, settled, £400 already given back." leads the check; `c7-h4-booking-money.test`, suite R) |
 | B123 | Associate Today's This week says "0 of 15" twice and shows leads | Today | built (cycle 7, h5: no leads row for an associate, the hours row's spoken figure no longer repeats its name; `tests/performance/cycle7-h5-booking-settings.test.mjs` (10), `tests/coach/c7-h5.mjs` (56: PARTS assoc, 1280 and 390, twice), `this-week-booked.test.mjs`) |
-| B124 | A per-session engagement saves with no invoicing; the client never sees the price | engagement form | built (cycle 7, h4: Per session starts on Per session; Save asks beside the question; 140 and the confirm step's "£175 for 60 minutes, invoiced after the session."; suite E and C; migration 140 to run) |
+| B124 | A per-session engagement saves with no invoicing; the client never sees the price | engagement form | built (cycle 7, h4; the second half confirmed in cycle 26 close: "£175 for 60 minutes, invoiced after the session." on the confirm step, none when an organisation funds; `c7-h4-booking-money`, `c26-booking` part M; walked by Samir; at 390 the line can sit below a long grid, For Claude) |
 | B125 | The client menu has no My coaching | client menu | built (cycle 7, h4: My coaching after Home for a coached client; Upcoming's link reads My coaching; suite C) |
 | C7-T1 | A question with a term's ⓘ ran off a 390px phone (First check-in and Monthly review: strength training, drink in a week, heavy drinking) | client tools | built (cycle 7, h9): keepWords titleWithAside/endWithIcon and TermInfo hold only the icon to its word; persona-reviews C7-T1 |
 | C7-T2 | The open weekly debrief unreachable from Home before 12:00 or in another time zone | Home | built (cycle 7, h9): What needs you "Your weekly debrief · Open until …"; home-cards test, persona-reviews C7-T2 |
@@ -849,7 +849,7 @@ Cycle 24 had no report, so none of its rows has a recorded run-through: each is 
 | C24-C6 | 07:22 §5 note C6: Home's greeting on the app day's clock, so greeting and date agree | Home | partly (no run-through record) |
 | C24-F1 | The cash warning names the first month under the keep-above line: "Cash falls below your £5,700 in January (£3,650). It goes below £0 in March." | money | built (cycle 25 money: `cashWarning`, one form with its stop on Overview, Close the gap, Cash flow and Today (B253); `c25-money.test`, `c25-money` warn; walked by c01 and c04 at both sizes, twice) |
 | C24-F2 | With nothing added, Cash flow shows only the line and Add your bank balance | money | built (cycle 25 money; `c25-money` empty; walked by c01 and c04) |
-| C22-FORECAST-2 | C22-FORECAST passes once C24-F1 and B238 are walked again on a practice with nothing signed coming in | money | to do (sweep slice 1 walked b19e5419, before the fixes; walk again on `next`) |
+| C22-FORECAST-2 | C22-FORECAST passes once C24-F1 and B238 are walked again on a practice with nothing signed coming in | money | partly (cycle 26 sweep re-walk: C24-F1, C24-F2, B253, B254 pass for both people at both sizes; B238's New agreement lands on a dead end (B290); passes once B290 is fixed) |
 
 ### Sweep slice 0 (cycle 24; sweep-slice0-cycle24.md): new bugs, with 09:22's calls
 | Id | What | Area | Status |
@@ -895,32 +895,71 @@ Cycle 24 had no report, so none of its rows has a recorded run-through: each is 
 | C25-AUDIT | 09:30 item 2: PERFORMANCE-SYSTEM-AUDIT.md, read-only, with 102 shots at 390 | — | — | — | built (in ~/Downloads/clarity-phase-6a) |
 | C25-EDIT | 05:22 item 3: Fathom's match row reads "Matched to X by you · Edit"; the Fathom exception is gone from check-words | Fathom | `fathom-match.test`; `fathom-choose` 66/66 | — | partly (scripted walk only) |
 | C25-WORKSHOP-SPLIT | Row 63: a workshop takes the client and organisation split and deposit then the rest | Stripe Invoicing | `c25-kinds` E | AC, IN | built (walked by c04 twice, c01 once) |
-| C25-POLL-ZONE | 08:22 answer 5: a visitor's zone choice on a poll is saved and remembered; the zone box isn't full width | Calendly, Doodle | — | TZ | to do (not reached in cycle 25) |
+| C25-POLL-ZONE | 08:22 answer 5: a visitor's zone choice on a poll is saved and remembered; the zone box isn't full width | Calendly, Doodle | — | TZ | partly (cycle 26 close, 165 `poll_zone`: the zone saved on the poll person and remembered in the browser; `poll-zone-saved`, `poll-zone`; walked by one visitor (Margit) at both sizes: a second to do) |
 | C25-USE-BUYER | "Use Owen Pryce as the buyer" when it stands alone | HubSpot | `b176-org` updated | — | partly (built; browser check not rerun by the helper; For Claude: "billing contact" may be more accurate) |
-| C25-SCEN-IMPOSSIBLE | Mark Add client's workshop-per-session, workshop-monthly and block-monthly pairs impossible in `tests/scenarios/sets.mjs` (08:22 rules them out) | tests | — | AC | to do |
+| C25-SCEN-IMPOSSIBLE | Mark Add client's workshop-per-session, workshop-monthly and block-monthly pairs impossible in `tests/scenarios/sets.mjs` (08:22 rules them out) | tests | — | AC | built (cycle 26 small: the three pairs and block of hours with per session marked impossible (For Claude); `npm run test:scenarios` 19/19) |
 
 ### Sweep slice 1 (cycle 25; sweep-slice1-cycle25.md): new bugs
 | Id | What | Area | Status |
 |---|---|---|---|
-| B255 | Book a call's day picker draws today filled and the chosen day as a ring (`FreeMonth.jsx:51`) | booking | to do |
-| B256 | (b) A time very early or late for the client is offered with no word | booking | to do (b) |
-| B257 | Past the cut-off, "contact Alex" has no link without Email clients see (`CoachingSessions.jsx:171`) | client | to do |
-| B258 | Choosing mode's ticks straddle the card's edge at 1280 | clients | to do (polish) |
-| B259 | (b) The guided close leaves a running agreement and booked sessions in place, silently (C39 down) | clients | to do (b) |
-| B260 | A non-client member "counts against the group's engagement" when there's none (`GroupPage.jsx:88`) | groups | to do (polish) |
-| B261 | An associate opening the owner's group reads "This group isn't here any more" | groups | to do (polish) |
-| B262 | (b) On a phone the lead stage bar shows no stage names | leads | to do (b) |
-| B263 | Coach search shows a calendar item next year with no year (`calendar.js:602`) | search | to do |
-| B264 | "Carry on the draft agreement" reopens at the first question; "You can change any of them" | agreements | to do |
-| B265 | (b) The visitor's booking details label wraps at 390 | booking | to do (b) |
-| B266 | A one-off invoice's coach PDF lacks "What is it for?" (`InvoiceSent.jsx:159`) | invoices | to do |
-| B267 | (b) A settled invoice's PDF still says "Amount due … Due" | invoices | to do (b) |
-| B268 | At 1280, Back with a panel open changes the tab underneath (M40 down; `Dialogs.jsx:131`) | panels | to do |
-| B269 | The Finances › Invoices row panel has no PDF or way to the invoice's page | invoices | to do (polish) |
-| B270 | Reopening New invoice at 390 leaves its suggestion list open | invoices | to do (polish) |
+| B255 | Book a call's day picker draws today filled and the chosen day as a ring (`FreeMonth.jsx:51`) | booking | built (cycle 26 close: FreeMonth on MonthGrid picker, chosen filled, today a ring, on every booking page; `c26-booking`; walked by c01, c04) |
+| B256 | (b) A time very early or late for the client is offered with no word | booking | built (cycle 26 close: ", early for Hannah" outside 07:00 to 20:00 her time; `c26-booking`; walked by c01 and c04 with Hannah, Toronto) |
+| B257 | Past the cut-off, "contact Alex" has no link without Email clients see (`CoachingSessions.jsx:171`) | client | partly (cycle 26 close, 165: `my_coach_email()` falls back to the sign-in email, "Email Alex" always there past the cut-off; `c26-booking`; walked by Samir only: a second client to do) |
+| B258 | Choosing mode's ticks straddle the card's edge at 1280 | clients | partly (cycle 26 small: the tick inside the card at 1280; `c26-small-coach`; walked by c01 only) |
+| B259 | (b) The guided close leaves a running agreement and booked sessions in place, silently (C39 down) | clients | built (cycle 26 close: "Still running" names the agreement and each booked session; "End after their last session (…)" default, or "End today: cancel N sessions and end the agreement" through 095's notices; `c26-close.test` 14/14, `b259-close` 21/21 at each size; walked by c01 and c04 with Oliver and Rory; words For Claude) |
+| B260 | A non-client member "counts against the group's engagement" when there's none (`GroupPage.jsx:88`) | groups | built (cycle 26 small: no "counts against" line without an engagement; walked by c01, c02) |
+| B261 | An associate opening the owner's group reads "This group isn't here any more" | groups | built (cycle 26 small, 164 `coach_group_owner_name`: "This group is Alex's."; walked by c01, c02) |
+| B262 | (b) On a phone the lead stage bar shows no stage names | leads | partly (cycle 26 small: under 600px one button opens "Stage" with the current one ticked, one tap moves, Undo; `c26-small-coach` part stage; walked by c01 only: a second coach to do) |
+| B263 | Coach search shows a calendar item next year with no year (`calendar.js:602`) | search | built (cycle 26 money: next year's items keep their year in coach search; `b263-search-year.test`; walked by c01, c04) |
+| B264 | "Carry on the draft agreement" reopens at the first question; "You can change any of them" | agreements | built (cycle 26 close: reopens at "Does this read right?" on every device, "You can edit any of them."; `b264-carry-on` 6/6 at each size; walked by c01 with Hannah) |
+| B265 | (b) The visitor's booking details label wraps at 390 | booking | partly (cycle 26 close: the visitor sees only their own time, one line at 390; `c26-booking`, `book-flows` updated; walked by one visitor, LA, at both sizes: a second test person to do) |
+| B266 | A one-off invoice's coach PDF lacks "What is it for?" (`InvoiceSent.jsx:159`) | invoices | built (cycle 26 money: every invoice PDF made and stored on the server at Send, the email attaches it, every Download gives the stored file, remade once if the money changes; "What is it for?" on every copy; `b266-invoice-pdf-kept.test` 9/9, `c26-money` 3 runs, `c26-money-walk`; walked by c01, c04, p02, p05) |
+| B267 | (b) A settled invoice's PDF still says "Amount due … Due" | invoices | built (cycle 26 money: "Amount paid … · Paid …", refunds and part payments as decided, with the year (pdf.md rule 19, For Claude); PDF pack A4 and Letter; walked as B266) |
+| B268 | At 1280, Back with a panel open changes the tab underneath (M40 down; `Dialogs.jsx:131`) | panels | built (cycle 26 money: a side panel adds a history step at every width, Back closes it, the tab stays; walked by c01, c04) |
+| B269 | The Finances › Invoices row panel has no PDF or way to the invoice's page | invoices | built (cycle 26 money: "Open the invoice" and "Download the PDF" in the row panel; walked by c01, c04) |
+| B270 | Reopening New invoice at 390 leaves its suggestion list open | invoices | built (cycle 26 money: a restored pick comes back picked, list closed; also fixed the draft overwriting the pick; `b268-b270-panels.test`; walked by c01, c04) |
 | B271 | Quick add on Home: "Saved" shows on Log today, the toast covers rows | performance | held for the redesign |
-| B272 | The Time audit's commit pre-picks the first Strategy (`StopDoingAudit.jsx:375`) | client tools | to do |
+| B272 | The Time audit's commit pre-picks the first Strategy (`StopDoingAudit.jsx:375`) | client tools | built (cycle 26 small: the Time audit starts on "Choose a Strategy" with several, Time picked in 15-minute steps (`TimePick pickOnly`); also a shared commit-tick bug fixed; `time-audit-commit-b272.test` 6/6, `c26-small`; walked by p07, p24, p11, p17. Other commit tools still pre-pick: For Claude) |
 | B273 | (b) Someone with no plan must pick a day for the Time audit's action, and it goes nowhere | client tools | to do (b) |
 | B274 | (test) The stand-in ignored an email change | tests | built (c25-sweep f42c64fa) |
-| B275 | (b) The plan pop-up's Start is always monthly | plans | to do (b) |
-| B276 | On a phone the Journal needs two Dones | client tools | to do (polish) |
+| B275 | (b) The plan pop-up's Start is always monthly | plans | built (cycle 26 money: Monthly / Yearly switch in PlanOffer, Monthly first, "Yearly gives you two months free" (For Claude); `b275-plan-interval.test` 4/4, `plan-offer` part 11, 234/234; walked by p01, p03) |
+| B276 | On a phone the Journal needs two Dones | client tools | built (cycle 26 small: one Done on a phone finishes a one-box Journal entry; `c26-small`; walked by p07, p24, p11, p17) |
+
+### Cycle 26: built
+| Id | What | Best tool | Pass test | Scenario set | Status |
+|---|---|---|---|---|---|
+| C26-MIG | NEXT.md 10:45: 099's test failed on the test project because its coaches have no coach_settings row; the tests now make it, passes are notices (150, 154, 155, 156 raised them as errors), tests needing seeded rows make their own; TEST-MIGRATIONS-2026-12-09-099-to-155.sql and -156-to-162.sql | — | `prove-bundle.mjs` from 092 via 094-097 as one file, three starting states, 84 passes 0 failures each; `test-migrations-bundle.test` 8/8 | — | built (no screens; live unaffected: 099's migration unchanged) |
+| C26-ZONE | NEXT.md 10:33 and 10:40 item 2: every client's day rolls over at 04:00 in their own saved zone (163: `person_zone`, `my_app_day`, `person_today`, `todos_record_move`, `_guest_claim_steps`); the coach side stays on the coach's zone | time-zone-safeguards item 12 | `app-day-own-zone.test` 16 (2,304-case grid), `163_…_test.sql`, `app-day-own-zone` chicago and sydney 30/30 each | TZ (grid in unit tests) | built (walked by p13 Chicago and p08 Sydney at 390 and 1280, twice) |
+| C26-FATHOM-OWN | NEXT.md 10:40 item 3(a): the coach's own invitees (emails, names, a title alone) never count as the client; Eddy's shape matches by email, Dan's waits | Fathom | `fathom-coach-own-c26.test`, `c26-small-coach` part fathom | — | partly (walked by c01 only) |
+| C26-FATHOM-REMEMBER | NEXT.md 10:40 item 3(b): "Remember <email> for Dan?" after Choose client; `client_profiles.fathom_emails` for matching only (164) | HubSpot | `164_…_test.sql`, `c26-small-coach` | — | partly (walked by c01 only; wording For Claude) |
+| C26-L1 | Pre-existing suite failures seen this cycle, failing the same on `next` before cycle 26: `cycle4-refunds` part G at 390 (row click), `book-flows` coach "a busy time can't be offered" | tests | — | — | to do (first in next cycle's lane 2) |
+| C26-L2 | Fast set steps over the best tool, already failing before cycle 26: booking 0002, 0014, 0022, 0029 (one step over); invoicing 0005, 0014, 0021, 0035, 0037, 0048 (0021 and 0048: an unknown paying organisation) | scenarios | — | BK, IN | to do |
+
+### Sweep slice 2 (cycle 26; sweep-slice2-cycle26.md): new bugs
+| Id | What | Area | Status |
+|---|---|---|---|
+| B277 | Coach Settings sections fall back to "Your my calendars settings are here." | coach settings | to do (a, polish; words For Claude) |
+| B278 | **Sending a new agreement leaves a stray draft Version 2: "VERSION 2, NOT SIGNED YET", Send a reminder now and Withdraw hidden** (`Builder.jsx:79-83`) | agreements | to do (a, important) |
+| B279 | With no kept exchange rate, the check sends the coach to a skipped currency question, so the send is blocked | agreements | to do (a; the fix's shape For Claude) |
+| B280 | "None sent yetThe last one goes on…" still on one screen (against B217) | invoices | to do (a) |
+| B281 | **A reminder sent early states false days overdue ("14 days" at 4)** (`billingEmails.js:87`) | invoices, emails | to do (a, important: C18 Wrong) |
+| B282 | Send a reminder now can be pressed again at once, each press a harsher stage | invoices | to do (b) |
+| B283 | A refused 4th pin shows a tick; pinned notes aren't at the top | client page | to do (polish) |
+| B284 | A private note opened from history search sits below the screen, unhighlighted | client page | to do (a) |
+| B285 | The empty history search suggests the word just searched; the funder's invoices aren't searchable | client search | to do (a, polish) |
+| B286 | Workshop registration answers are saved but shown nowhere | workshops | to do (a) |
+| B287 | A workshop isn't on the coach's Calendar and isn't busy | workshops, calendar | to do (a) |
+| B288 | "See who has registered at In person, Dubuque, Iowa…" | workshops | to do (polish; words For Claude) |
+| B289 | No duplicate hint on Leads' Quick add | leads | to do (polish) |
+| B290 | Close the gap's New agreement opens a page with nothing to press (`closeGap.jsx:69`, `AgreementStart.jsx:165-171`) | money, agreements | to do (a) |
+| B291 | "Your pay" is still an outgoing group (against 8 Dec's Business / Me) | money | to do (a) |
+| B292 | No outgoing group for rent or premises, and no Other | money | to do (b, words) |
+| B293 | Edit engagement's Name shows "Pay as you go" | clients | to do (a, polish) |
+| B294 | At 390, Pricing has two unlabelled prices per package (M52 down) | money | to do (a) |
+| B295 | "12 of 60 minutes, every 2 weeks" | clients | to do (a, polish) |
+| B296 | A guest's Get unstuck step is filed on the sign-up day, no time, "today's list" (`guest_claim`, 150; against B234; needs a migration) | guests | to do (a) |
+| B297 | The picked day isn't shown in the step's summary (guest end page; Life balance) | guests, client tools | to do (polish; guest half against B234, Life balance half held) |
+| B298 | Life balance's "and when?" takes no time | client tools | to do (b) |
+| B299 | The weekly debrief's first thing has a day but no time | performance | held for the redesign |
+| B300 | A dated to-do with no Strategy sits in the Backlog, never on its day | performance | held for the redesign |
+| B301 | A person with no plan is never offered the wind down on Home at night | performance | held for the redesign |
