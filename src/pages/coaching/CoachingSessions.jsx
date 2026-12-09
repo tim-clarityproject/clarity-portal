@@ -157,6 +157,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   else if (!state.there) body = <p className="ipp-muted">{BOOKING_WORDS.not_ready}</p>;
   else {
     const late = mode?.session ? lateLine(mode.session.starts_at, new Date(), mode.kind === 'cancel' ? 'cancel' : 'move') : null;
+    const priceLine = mode && mode.kind === 'book' && !closed && chosen && offer ? bookingPriceLine(offer.price, length || 60) : null;
     body = (
       <>
         {state.data.length === 0 && !mode && <Empty>No sessions are booked with {who} yet.</Empty>}
@@ -198,11 +199,12 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             {closed ? <p className="coaching-ask-line" role="status">{bookingWords(closed)}</p>
               : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
             {/* B124: the confirm step says what the session costs, as Calendly's does when it takes payment. */}
-            {!closed && mode.kind === 'book' && chosen && offer && bookingPriceLine(offer.price, length || 60) && (
-              <p className="coaching-note" data-line="booking-price">{bookingPriceLine(offer.price, length || 60)}</p>
-            )}
+            {/* B124 at 390 (NEXT.md 9 Dec 17:22, answer 5): on a phone the line sits in the foot with Book instead, so it
+                is on screen whenever Book is; at 1280 it stays here, as built. */}
+            {priceLine && <p className="coaching-note coaching-price--page" data-line="booking-price">{priceLine}</p>}
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}
             <div className="coaching-acts">
+              {priceLine && <p className="coaching-note coaching-price--foot" data-line="booking-price-foot">{priceLine}</p>}
               {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
               {mode.kind === 'move' && <Button variant="outline" onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
               <Button variant="text" onClick={() => setMode(null)}>{late ? late.stay : 'Not now'}</Button>

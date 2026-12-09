@@ -392,7 +392,9 @@ export async function rateTeam(page, { stopAfter = Infinity, people = M10.people
 
 /** Picks the day `n` days from today in the step's "Which day?" date picker (B46: the team check's commit day). */
 export async function pickCommitDay(page, n) {
-  const box = page.locator('.ds-guide-body .ds-choice', { hasText: 'Which day?' }).locator('button.ds-date').last();
+  const dateBox = page.locator('.ds-guide-body .ds-choice', { hasText: 'Which day?' }).locator('button.ds-date').last();
+  // The one commit-day control (cycle 28): "Another day" opens the month picker.
+  const box = (await dateBox.count()) ? dateBox : page.locator('.ds-guide-body').getByRole('button', { name: 'Another day' }).last();
   await box.click();
   await page.waitForTimeout(300);
   const on = new Date(); on.setDate(on.getDate() + n);

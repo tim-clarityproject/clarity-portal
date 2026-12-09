@@ -60,3 +60,20 @@ export function toolNameForm({ form = 'full', fits, hasShort = false }) {
   if (form === 'full' && hasShort) return 'short';
   return 'wrap';
 }
+
+/**
+ * Where the progress line stands after a move (B312, cycle 28): `prev` { at, shown } is the last step drawn and its
+ * percent (null before the first draw), `i` the step now and `n` how many steps there are now. A forward move shares
+ * what is left of the line among the steps still to come, so steps that appear part-way (the Monthly review's travel
+ * follow-ups) never hold it still, and the last step is 100. With no steps added it is exactly i / (n - 1). A move
+ * back, or the first draw, shows the step's own place. Staying on a step keeps its place whatever the steps do.
+ */
+export function lineForward(prev, i, n) {
+  const last = Math.max(0, n - 1);
+  const own = last > 0 ? Math.min(100, (i / last) * 100) : 100;
+  if (!prev || i < prev.at) return { at: i, shown: own };
+  if (i === prev.at) return prev;
+  if (i >= last) return { at: i, shown: 100 };
+  const shown = prev.shown + ((100 - prev.shown) * (i - prev.at)) / Math.max(1, last - prev.at);
+  return { at: i, shown: Math.min(100, shown) };
+}

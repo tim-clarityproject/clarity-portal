@@ -98,7 +98,7 @@ function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, 
       question: PM.QUESTIONS.first,
       // The commit question: the one that can't be skipped (question rule 34).
       required: true,
-      check: () => PM.firstProblem(a),
+      check: () => PM.firstProblem(a) || commit.problem,
       onNext: commit.onNext,
       render: () => (
         <BoxAndWhen

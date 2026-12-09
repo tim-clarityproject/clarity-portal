@@ -156,7 +156,7 @@ export default function AfterActionTool({
       ...where('change'),
       // The commit question can't be skipped (question rule 34).
       required: true,
-      check: () => commitMissing(review),
+      check: () => commitMissing(review) || commit.problem,
       onNext: commit.onNext,
       render: () => (
         <BoxAndWhen

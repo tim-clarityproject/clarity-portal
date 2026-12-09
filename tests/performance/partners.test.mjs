@@ -56,9 +56,10 @@ test('the database\'s refusals in the portal\'s words, never its own', async () 
 test('the list says how far each link has got, in a sentence', () => {
   const today = new Date().toISOString();
   // C5-10 (cycle 6; 132): "Sent" only once the email went; otherwise the link was made, and that's all that's known.
-  assert.equal(partnerStatusLine({ status: 'invited', created_at: today }), 'Link made today, not started yet.');
-  assert.equal(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: null }), 'Link made today, not started yet.');
-  assert.equal(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: today }), 'Sent today, not started yet.');
+  // B244 (cycle 28): an unstarted link also says how long it works ("Works until …", 30 days from sending).
+  assert.match(partnerStatusLine({ status: 'invited', created_at: today }), /^Link made today, not started yet\. Works until .+\.$/);
+  assert.match(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: null }), /^Link made today, not started yet\. Works until /);
+  assert.match(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: today }), /^Sent today, not started yet\. Works until /);
   assert.equal(partnerStatusLine({ status: 'in_progress' }), 'Started, not finished yet.');
   assert.equal(partnerStatusLine({ status: 'complete', completed_at: today, shared: true }), 'Finished today.');
   assert.equal(partnerStatusLine({ status: 'complete', completed_at: today, shared: false }), 'Finished today, kept to themselves.');

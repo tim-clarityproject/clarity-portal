@@ -143,11 +143,17 @@ try {
       await until(async () => (await times.count()) > 0);
       check('M B124 no price shows before a time is chosen', (await page.locator('[data-line="booking-price"]').count()) === 0);
       await times.first().click();
-      const price = page.locator('[data-line="booking-price"]');
+      // Cycle 28 (NEXT.md 9 Dec 17:22, answer 5): at 390 the line is in the foot with Book; at 1280 where it was.
+      const price = page.locator('[data-line="booking-price"]:visible, [data-line="booking-price-foot"]:visible').first();
       await until(() => price.isVisible());
-      await price.scrollIntoViewIfNeeded();
+      const book = page.locator('.coaching-book .coaching-acts .ds-btn').first();
+      await book.scrollIntoViewIfNeeded();
       await shot(page, 'm-price');
       check('M B124 the confirm step says "£175 for 60 minutes, invoiced after the session."', flat(await price.innerText()) === '£175 for 60 minutes, invoiced after the session.');
+      const inFoot = await price.evaluate((el) => Boolean(el.closest('.coaching-acts')));
+      check(`M B124 at ${SIZE} the price line is ${SIZE < 600 ? 'in the foot with Book' : 'above the foot, as built'}`, inFoot === (SIZE < 600));
+      const seen = async (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+      check('M B124 the price line is on screen whenever Book is', (await seen(book)) && (await seen(price)));
       // An organisation funds it now: the client never sees money.
       const org = (await db.sql(`select id from public.organisations limit 1`))[0];
       await db.exec(`update public.engagements set organisation_id = ${q(org.id)} where profile_id = ${q(samir.id)} and status = 'active';`);

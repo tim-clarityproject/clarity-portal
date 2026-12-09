@@ -230,6 +230,8 @@ export default function ToughConversationStep2Coaching() {
           onNext={async () => {
             if (whenMissing) { setAskedWhen(true); return; }
             if (isSaving) return;
+            // B272 everywhere: with several Strategies the to-do waits for the person's own pick.
+            if (commit.check()) return;
             await commit.onNext();
             save('finish');
           }}

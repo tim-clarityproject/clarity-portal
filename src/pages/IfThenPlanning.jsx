@@ -163,7 +163,7 @@ function PressurePlanTool({ answers: a, onAnswers, draftKey, initialStep, onClos
       question: PP.QUESTIONS.rehearse,
       // The commit question: the one that can't be skipped (question rule 34).
       required: true,
-      check: () => PP.rehearseProblem(a),
+      check: () => PP.rehearseProblem(a) || commit.problem,
       onNext: commit.onNext,
       render: () => (
         <BoxAndWhen

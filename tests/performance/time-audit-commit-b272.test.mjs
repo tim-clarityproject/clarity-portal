@@ -45,7 +45,8 @@ test('the words are Quick add\'s', () => {
 
 test('the Time audit asks the Strategy itself and its Time is a picker in 15-minute steps', () => {
   const src = readFileSync(new URL('../../src/pages/StopDoingAudit.jsx', import.meta.url), 'utf8');
-  assert.match(src, /choose: true/);
+  // Cycle 28: every commit chooses now (useCommitTodo has no `choose` any more; c28-client.test.mjs).
+  assert.doesNotMatch(src, /choose: true/);
   assert.match(src, /if \(commit\.check\(\)\) return;/);
   assert.match(src, /<TimePick [^>]*\bpickOnly\b/);
   const pick = readFileSync(new URL('../../src/components/design/TimePick.jsx', import.meta.url), 'utf8');

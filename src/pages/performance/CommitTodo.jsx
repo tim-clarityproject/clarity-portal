@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
-import { CalendarPopover, Choice, DatePicker, Dropdown, TextBox, TimePick, dayLabel, todayKey } from '../../components/design';
+import { DatePicker, TextBox, TimePick, todayKey } from '../../components/design';
+import { DayAnswers } from '../toolFocus/CommitDay';
+import CommitStrategyPick from '../toolFocus/CommitStrategyPick';
 import '../toolFocus/draft6.css';
-import { COMMIT_DAY_LABEL, COMMIT_MAX, COMMIT_STRATEGY } from '../../lib/performance/commitQuestions';
+import { COMMIT_DAY_LABEL, COMMIT_MAX } from '../../lib/performance/commitQuestions';
 
 // The answer to a commit question that becomes a to-do (Stage D, Draft 11):
 // the box, and "Which Strategy does it serve?" only when the plan has more
@@ -30,40 +31,8 @@ export default function CommitTodo({ question, text, onText, strategies = [], st
           {onTime && <TimePick label="Time" optional value={time || ''} onChange={onTime} />}
         </div>
       )}
-      {options.length > 1 && (
-        <Dropdown label={COMMIT_STRATEGY} options={options} value={strategyId} onChange={onStrategy} />
-      )}
-    </div>
-  );
-}
-
-/** "Which day?" as answers (SprintStartChoice's shape): a day picked from the calendar joins them as its own answer. */
-function DayAnswers({ days, anotherDay, value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const anotherRef = useRef(null);
-  const known = days.some((d) => d.value === value);
-  const shown = value && !known && anotherDay ? [...days, { value, label: dayLabel(value) }] : days;
-  return (
-    <div className="ds-sprintset commit-days">
-      <Choice label={COMMIT_DAY_LABEL} form="rows" options={shown} value={value || null} onChange={onChange} />
-      {anotherDay && (
-        <>
-          <div className="ds-rows-tail">
-            <button ref={anotherRef} type="button" className="ds-answer" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-              Another day
-            </button>
-          </div>
-          <CalendarPopover
-            open={open}
-            onClose={() => setOpen(false)}
-            anchorRef={anotherRef}
-            title={COMMIT_DAY_LABEL}
-            value={value}
-            min={days[0]?.value}
-            onChange={onChange}
-          />
-        </>
-      )}
+      {/* The one Strategy picker (B272 everywhere): it starts on "Choose a Strategy" when nothing is picked. */}
+      <CommitStrategyPick strategies={options} value={strategyId || null} onChange={onStrategy} />
     </div>
   );
 }

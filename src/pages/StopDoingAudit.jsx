@@ -150,7 +150,6 @@ export default function StopDoingAudit() {
     set: (patch) => { if ('todo' in patch) setTodo(patch.todo); },
     decisionId: auditId,
     // B272 (cycle 26): the Strategy it serves is the person's own pick, never the first one.
-    choose: true,
   });
 
   const persist = async (name, status) => {

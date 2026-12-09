@@ -83,9 +83,13 @@ async function person(p) {
 
 // The month grid: the day `n` days on from today, in the person's own calendar.
 async function pickDay(page, scope, today, n) {
-  const box = scope.locator('button.ds-date').last();
+  // The one commit-day control (cycle 28): Today, Tomorrow, Next Monday and "Another day", which opens the month picker.
+  const another = page.locator('button.ds-answer:visible', { hasText: /^Another day$/ }).last();
+  const box = (await another.count()) ? another : scope.locator('button.ds-date').last();
   await box.click();
   await page.waitForTimeout(300);
+  // A Time list left open by the boxes typed before takes the first press to close (as any open list does).
+  if ((await another.count()) && (await another.getAttribute('aria-expanded')) !== 'true') { await another.click(); await page.waitForTimeout(300); }
   const key = addDay(today, n);
   const on = new Date(`${key}T12:00:00Z`);
   const month = on.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });

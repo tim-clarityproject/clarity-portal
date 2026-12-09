@@ -21,6 +21,7 @@ import {
 import { clockText } from '../../components/design/clockTimes';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
 import { newId } from '../../lib/syncQueue';
+import { commitStrategyOf } from '../../lib/draft6Tools/commitTodo';
 import {
   GOAL_EXAMPLE,
   GOAL_MAX,
@@ -159,7 +160,10 @@ export default function GetUnstuckTool({
           onPlan((p) => setAct(p, a.id, { placed: key, where }));
           continue;
         }
-        const strategyId = a.strategyId && todo.strategies.some((x) => x.value === a.strategyId) ? a.strategyId : todo.strategies[0]?.value || null;
+        // B272 everywhere (cycle 28): never the first Strategy picked for them. Their own pick, or the one Strategy when
+        // there is only one; with several and none picked, the step lands on its day as a step of their own day, and
+        // its line's link opens the panel where they choose a Strategy (commitStrategyOf, the commits' one rule).
+        const strategyId = commitStrategyOf(a.strategyId, todo.strategies, true);
         const id = newId();
         madeHere.current.add(id);
         // Kept before it is sent, so a quick Finish carries its id.

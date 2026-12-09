@@ -50,7 +50,8 @@ try {
     await box().fill(text);
   };
   const pickDay = async () => {
-    await page.locator('.ds-date').first().click();
+    // The one commit-day control (cycle 28): "Another day" opens the month picker.
+    await ((await page.getByRole('button', { name: 'Another day' }).count()) ? page.getByRole('button', { name: 'Another day' }).first() : page.locator('.ds-date').first()).click();
     await page.getByRole('button', { name: 'Next month' }).click();
     await page.getByRole('button', { name: /^15 [A-Z][a-z]+ 20\d\d$/ }).first().click();
     await page.waitForTimeout(300);

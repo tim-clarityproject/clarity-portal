@@ -73,7 +73,9 @@ const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 function thisMonday() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
 
 async function pickDay(page, label, n) {
-  const box = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
+  const dateBox = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
+  // The one commit-day control (cycle 28): "Another day" opens the month picker.
+  const box = (await dateBox.count()) ? dateBox : page.getByRole('button', { name: 'Another day' }).last();
   await box.click();
   await page.waitForTimeout(300);
   const on = addDays(n);
