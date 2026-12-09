@@ -172,3 +172,9 @@ test('a workshop takes the split between client and organisation, and a deposit 
   const up = inv.engagementDrafts({ engagement: { ...r, invoicing: 'up_front' }, today: TODAY });
   assert.deepEqual(up.map((x) => [x.share, x.totalMinor]), [['organisation', 180000], ['client', 120000]]);
 });
+
+test('the client’s page names a block priced as the block "Price for the block", and hides "Used so far" until something is used', () => {
+  const page = src('pages/coach/ClientPage.jsx');
+  assert.match(page, /kind === 'hours' && unitOfRow\(e\) === 'package' \? 'Price for the block'/);
+  assert.match(page, /credit\.total > 0 && credit\.used > 0 && <Row name="Used so far"/);
+});

@@ -160,6 +160,9 @@ function AboutPanel({ open, onClose, profile, about }) {
 }
 
 // ---------------------------------------------------------------- the page
+/** The price's label: a block of hours priced as the block reads "Price for the block" (cycle 25), never "Package price". */
+const priceLabelOf = (e) => (e?.kind === 'hours' && unitOfRow(e) === 'package' ? 'Price for the block' : PRICE_LABELS[unitOfRow(e)]);
+
 export default function ClientPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
   const navigate = useNavigate();
@@ -622,7 +625,7 @@ export default function ClientPage() {
               // A block of hours (cycle 25; NEXT.md 9 Dec 08:22 answer 2): "12 of 20 hours left", each held session off it.
               <Card label={engagement.kind === 'hours' ? 'Hours left' : 'Time credit left'} data-part="block-left">
                 <Figure value={engagement.kind === 'hours' && credit.left > 0 ? hoursLeftParts(credit).value : minutesWords(credit.left)} unit={engagement.kind === 'hours' && credit.left > 0 ? hoursLeftParts(credit).unit : undefined} empty={credit.total ? (engagement.kind === 'hours' ? 'All the hours in this block have been used.' : 'All the time credit has been used.') : 'No time credit is set for this engagement yet.'} />
-                {credit.total > 0 && <Row name="Used so far" value={`${minutesWords(credit.used)} of ${minutesWords(credit.total)}`} />}
+                {credit.total > 0 && credit.used > 0 && <Row name="Used so far" value={`${minutesWords(credit.used)} of ${minutesWords(credit.total)}`} />}
               </Card>
             )}
 
@@ -715,7 +718,7 @@ export default function ClientPage() {
                       {credit && engagement.kind !== 'hours' && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
                       {/* A block of hours (cycle 25): "12 of 20 hours left", each held session off it. */}
                       {credit && engagement.kind === 'hours' && <Detail label="Hours left">{hoursLeftLine(credit)}</Detail>}
-                      {engagement.price_minor != null && engagement.currency && <Detail label={PRICE_LABELS[unitOfRow(engagement)]} edit>{engCell(PRICE_LABELS[unitOfRow(engagement)], moneyText(Number(engagement.price_minor), engagement.currency))}</Detail>}
+                      {engagement.price_minor != null && engagement.currency && <Detail label={priceLabelOf(engagement)} edit>{engCell(priceLabelOf(engagement), moneyText(Number(engagement.price_minor), engagement.currency))}</Detail>}
                       {engagement.funded_by && (
                         <Detail label="Funded by">
                           {isOwner && engagement.organisation_id && organisations.some((o) => o.id === engagement.organisation_id)
