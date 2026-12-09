@@ -164,6 +164,9 @@
 .ui-root .fin-price-row.ds-li { display: grid; grid-template-columns: minmax(0, 1fr) var(--fin-price-col) var(--fin-price-col); gap: var(--space-3); }
 .ui-root .fin-price { text-align: right; font-size: var(--fs-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ui-root .fin-price--quiet { color: var(--text-2); }
+/* B294: each price's own label, shown only on a phone, where the column heads are hidden. */
+.ui-root .fin-price-label { display: none; }
+.ui-root .fin-ctl--pricing { margin-bottom: var(--card-gap); }
 
 /* ---------------------------------------------------------------- Invoices' search, 40px, beside Filter (M11) */
 .ui-root .fin-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; margin-top: var(--space-px18); }
@@ -208,6 +211,8 @@
   .ui-root .fin-trow--head > span:first-child { display: none; }
   .ui-root .fin-price-row.ds-li { grid-template-columns: minmax(0, 1fr) auto; }
   .ui-root .fin-price-row .fin-price { grid-column: 2; }
+  .ui-root .fin-price-row .fin-price-label { display: inline; font-size: var(--fs-note); color: var(--text-2); }
+  .ui-root .fin-price-row .fin-price--none { display: none; }
   .ui-root .fin-months { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* On a phone every other month is labelled, counting back from the last (M11's phone: Today, Nov, Jan, Mar, May), and
      the rest of this month, right beside Today, isn't. */

@@ -246,6 +246,18 @@ export const ENGAGEMENT_KINDS = [
 ];
 
 /**
+ * An engagement's coaching sessions as the client's Engagement fold says them (B295, cycle 27): "12 sessions of 60
+ * minutes, every 2 weeks", "1 session of 90 minutes", "12 sessions, every week" with no length kept.
+ */
+export function sessionsLineWords({ total, minutes = null, everyWeeks = null } = {}) {
+  const n = Number(total) || 0;
+  const count = `${n} ${n === 1 ? 'session' : 'sessions'}`;
+  const len = Number(minutes) > 0 ? ` of ${Number(minutes)} minutes` : '';
+  const every = Number(everyWeeks) > 0 ? `, every ${Number(everyWeeks) === 1 ? 'week' : `${Number(everyWeeks)} weeks`}` : '';
+  return `${count}${len}${every}`;
+}
+
+/**
  * An engagement's name as people read it (the functionality tester, Stage E, P4): older rows were named after their
  * kind's former words ("Pay as you go"), now "Per session" on every coach screen (Tim, Stage E: Settled, Per session and
  * instalment). Display only; the stored name keeps its words.

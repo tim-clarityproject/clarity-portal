@@ -26,7 +26,7 @@ import {
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
-  TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateNotice, rateOf, sendWords,
+  TEAM_SESSIONS, addDiscount, builderOpening, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateNotice, rateOf, rateSourceWords, rateWords, sendWords, typedRate,
   startPackages, termsFromPackage, isUntouched, isUntouchedNext, stableText,
 } from '../../../lib/coach/agreementBuilder';
 import { SUPERSEDED_MESSAGE } from '../../../lib/friendlyError';
@@ -61,10 +61,16 @@ export default function Builder() {
 /** Makes the draft the page edits when there isn't one yet: the next 6 months (?renew=), or the next version. */
 function useMakeDraft({ renew, d }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // B278 (cycle 27): a next version is drafted only when the coach asks for one (Make a change, a change request's
+  // reply: `state.newVersion`), never because the builder's own send has just left no draft behind.
+  const asked = Boolean(location.state?.newVersion);
   const { userId, coach, isOwner, todayKey, agreements = [], agreementVersions = [], clients = [], organisations = [] } = d.portal;
   const made = useRef(false);
   useEffect(() => {
     if (made.current || d.loading) return;
+    // A visit that opened on a draft never makes another: once it is sent there is none, and that's the end of it.
+    if (d.draft) { made.current = true; return; }
     if (renew) {
       const from = agreements.find((a) => a.id === renew);
       if (!from) return;
@@ -77,11 +83,17 @@ function useMakeDraft({ renew, d }) {
         .then(() => navigate(`/coach/agreements/${draft.agreement.id}/edit`, { replace: true })).catch(() => { made.current = false; });
       return;
     }
-    if (d.agreement && !d.draft && d.versions.length && d.versions.every((v) => v.status !== 'draft')) {
+    const next = builderOpening({ asked, hadDraft: made.current, agreement: d.agreement, draft: d.draft, versions: d.versions, whole: d.portal.whole && !d.portal.partial });
+    if (next === 'next') {
       made.current = true;
       saveRow(userId, 'agreement_versions', nextVersionDraft({ agreement: d.agreement, versions: d.versions, versionId: newId(), coachId: coach.id })).catch(() => { made.current = false; });
+    } else if (next === 'page') {
+      // Opened by its address with nothing to edit and no change asked for: the agreement's own page, where Make a
+      // change is.
+      made.current = true;
+      navigate(`/coach/agreements/${d.agreement.id}`, { replace: true });
     }
-  }, [renew, d.loading, d.agreement, d.draft, d.versions, agreements, agreementVersions, clients, organisations, coach, isOwner, todayKey, userId, navigate]);
+  }, [renew, asked, d.loading, d.agreement, d.draft, d.versions, d.portal.whole, d.portal.partial, agreements, agreementVersions, clients, organisations, coach, isOwner, todayKey, userId, navigate]);
 }
 
 /**
@@ -191,7 +203,7 @@ function AgreementQuestions({ d }) {
   // The client's record from the check (NEXT.md 8 Dec 00:35, answer 1): the engagement the agreement was made from.
   const [recordOpen, setRecordOpen] = useState(false);
   const engagement = rowsOf(portal.state, 'engagements').find((e) => e.id === (agreement.engagement_id || draft.terms?.carried?.engagementId)) || null;
-  const rate = rateOf(d.rates, terms.currency || 'GBP', { typed: terms.fxTyped }).unitsPerGbp;
+  const rate = rateOf(d.rates, terms.currency || 'GBP', typedRate(terms)).unitsPerGbp;
 
   // Any answer marks the draft as answered (P4): an untouched one is opened again by New agreement, and × removes it.
   const save = useCallback((given, opts = {}) => {
@@ -429,7 +441,7 @@ function AgreementQuestions({ d }) {
             sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
             saved={saved} isOwner={isOwner} onPreview={async (as) => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview${as === 'quote' ? '?as=quote' : ''}`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
-            onRecord={profile ? () => setRecordOpen(true) : null}
+            onRecord={profile ? () => setRecordOpen(true) : null} rates={d.rates}
           />
         )}
         {problem && !MONEY_KEYS.includes(key) && <MistakeLine>{problem}</MistakeLine>}
@@ -757,13 +769,13 @@ function CurrencyQuestion({ t, save, ctx, rates }) {
   // B148 (NEXT.md 8 Dec 19:24 §5): a missing rate never blocks. The newest kept rate is used with its day; with none,
   // the coach types the rate, and where it came from is kept with the version (rateSource). A currency is still chosen
   // with its own rate (F4): a rate typed for another currency is never carried into it.
-  const r = rateOf(rates, c, { typed: t.fxTyped });
+  const r = rateOf(rates, c, typedRate(t));
   const [typing, setTyping] = useState(t.fxTyped ? String(t.fxTyped) : '');
   const pick = (code) => {
     setProblem(null);
     setTyping('');
     const units = rateOf(rates, code).unitsPerGbp;
-    save(answer({ ...t, fxTyped: null }, 'cur', code, { ...ctx, rate: units }));
+    save(answer({ ...t, fxTyped: null, fxTypedOn: null }, 'cur', code, { ...ctx, rate: units }));
   };
   const keepTyped = () => {
     const raw = typing.trim();
@@ -771,7 +783,7 @@ function CurrencyQuestion({ t, save, ctx, rates }) {
     const n = Number(raw.replace(/[^\d.]/g, ''));
     if (!(n > 0 && n < 100000)) { setProblem('Type the rate as a number, such as 1.27.'); return; }
     setProblem(null);
-    save(answer({ ...t, fxTyped: n }, 'cur', c, { ...ctx, rate: n }));
+    save(answer({ ...t, fxTyped: n, fxTypedOn: ctx.today || null }, 'cur', c, { ...ctx, rate: n }));
   };
   const notice = rateNotice(r, c);
   const sym = (CURRENCY[c]?.symbol || `${c} `).trim();
@@ -945,10 +957,60 @@ function QuoteCard({ t, onTerms, first }) {
   );
 }
 
+/**
+ * B279 (cycle 27; NEXT.md 9 Dec 16:22): the rate, in the check's money row. With no kept rate for the currency the row
+ * offers "Type today's rate" in place (the currency question is skipped when the records say the currency, so the check
+ * can't send the coach there), and the send is never blocked (B148). A typed rate is said with where it came from,
+ * "Typed by you, Wed 9 Dec", kept in the version's terms (fxTypedOn, fxSource), with Edit to type it again.
+ */
+function CheckRate({ t, rates, ctx, onTerms }) {
+  const c = t.currency || 'GBP';
+  const r = rateOf(rates, c, typedRate(t));
+  const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(t.fxTyped ? String(t.fxTyped) : '');
+  const [problem, setProblem] = useState(null);
+  if (c === 'GBP' || !onTerms || (r.source !== null && r.source !== 'typed')) return null;
+  const sym = (CURRENCY[c]?.symbol || `${c} `).trim();
+  const keep = () => {
+    const raw = typing.trim();
+    if (!raw) { setProblem('Type the rate as a number, such as 1.27.'); return; }
+    const n = Number(raw.replace(/[^\d.]/g, ''));
+    if (!(n > 0 && n < 100000)) { setProblem('Type the rate as a number, such as 1.27.'); return; }
+    setProblem(null);
+    setOpen(false);
+    onTerms(answer({ ...t, fxTyped: n, fxTypedOn: ctx.today || null }, 'cur', c, { ...ctx, rate: n }));
+  };
+  if (open) {
+    return (
+      <span className="ab-check-rate" data-part="check-rate">
+        <TextField label={`How many ${sym} to £1 today?`} inputMode="decimal" value={typing} placeholder="Such as 1.27" autoComplete="off" autoFocus
+          onChange={(e) => { setTyping(e.target.value); setProblem(null); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); keep(); } if (e.key === 'Escape') { e.preventDefault(); setOpen(false); } }} />
+        {problem && <MistakeLine>{problem}</MistakeLine>}
+        <span className="ab-check-rate-do"><Button onClick={keep}>Keep this rate</Button></span>
+      </span>
+    );
+  }
+  if (r.source === 'typed') {
+    return (
+      <span className="ab-check-rate" data-part="check-rate">
+        {`${rateWords(r.unitsPerGbp, c)}. ${rateSourceWords(r, { today: ctx.today })}.`}{' '}
+        <button type="button" className="ds-link ab-change" data-action="edit-rate" aria-label="Edit the rate" onClick={() => setOpen(true)}>Edit the rate</button>
+      </span>
+    );
+  }
+  return (
+    <span className="ab-check-rate" data-part="check-rate">
+      {'Today’s rate isn’t available for this currency.'}{' '}
+      <button type="button" className="ds-link ab-change" data-action="type-rate" onClick={() => setOpen(true)}>Type today’s rate</button>
+    </span>
+  );
+}
+
 const NOTE_MAX = 1000;
 
 /** "Does this read right?": the plain sentences with Edit (never Change: NEXT.md 8 Dec 04:25 and 08:35), the standard terms, the note, and how it goes. */
-function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, quoteOnly = false, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
+function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, quoteOnly = false, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord, rates = null }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
   const record = recordLines(t, ctx.first);
@@ -963,7 +1025,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
               value={<button type="button" className="ds-link ab-change" data-action="edit-record" aria-label={`Edit where ${ctx.first} is and who pays`} onClick={onRecord}>Edit</button>} />
           )}
           {lines.map((l) => (
-            <Row key={l.key} name={l.text}
+            <Row key={l.key} name={l.text} sub={l.key === 'fee' ? <CheckRate t={t} rates={rates} ctx={ctx} onTerms={onTerms} /> : undefined}
               value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}

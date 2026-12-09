@@ -191,6 +191,10 @@
 .ui-root .ab-check .ab-change:not(#_) { position: relative; min-height: 0 !important; font-size: var(--fs-meta) !important; line-height: var(--lh-text); color: var(--text-2); }
 .ui-root .ab-check .ab-change::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap-min)); height: var(--tap-min); transform: translate(-50%, -50%); }
 @media (hover: hover) { .ui-root .ab-check .ab-change:hover { color: var(--text); } }
+/* B279: the rate in the money row, under the price; typing it opens the box in place. */
+.ui-root .ab-check .ab-check-rate { display: block; margin-top: var(--space-1); }
+.ui-root .ab-check .ab-check-rate .cc-field, .ui-root .ab-check .ab-check-rate .ds-field { margin-top: var(--space-2); }
+.ui-root .ab-check .ab-check-rate-do { display: block; margin-top: var(--space-2); }
 .ui-root .ab-check-more { display: flex; }
 /* A note to Sam (M28 v6 .box.ta): three lines high, 96px, before anything is typed; it still grows with the words. */
 .ui-root .ab-check-note .ds-grow > .ds-text:not(#_), .ui-root .ab-check-note .ds-grow:not(#_)::after { min-height: calc(var(--space-6) * 2) !important; }

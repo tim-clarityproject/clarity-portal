@@ -1,8 +1,8 @@
 import { leadFirst } from '../../../lib/coach/leadWho';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Loading, PageOpening, useToast } from '../../../components/design';
-import { BUILDER_LINES } from '../../../content/pageLines/coach';
+import { BUILDER_LINES, NEW_AGREEMENT_WHO } from '../../../content/pageLines/coach';
 import { coach136Ready, newId, noteRows, rowNow, rowsOf, saveRow, saveRows } from '../../../lib/coach/store';
 import { builderTitle, quoteLeadOf, quoteProfileFor } from '../../../lib/coach/leadQuote';
 import { mobileForLinks } from '../../../lib/coach/network';
@@ -20,6 +20,8 @@ import './builder.css';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 import { ownerWaitWords, waitButtonWords, waitingFor } from '../../../lib/coach/agreementWaits';
 import { ownerFirst } from '../../../lib/coach/orgAsks';
+import { WhoPicker } from '../financeParts';
+import '../finances.css';
 
 // New agreement (Phase 6b run 3, Group B; Polish 1, Stage C: M28 version 6 has no starting page): /coach/agreements/
 // new?for=client:<id> | org:<id> | lead:<id> (&as=quote: "Send Sam a quote"). The draft is made at once from the first
@@ -48,6 +50,7 @@ function usePackages() {
 export default function AgreementStart() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const portal = useCoachPortal();
   const { userId, coach, isOwner, todayKey, clients = [], organisations = [], leads = [], agreements = [], agreementVersions = [], purchaseOrders = [], state, partial } = portal;
@@ -164,10 +167,18 @@ export default function AgreementStart() {
 
   if (!profile && !organisation && !lead) {
     if (partial) return <div className="cc-page"><div className="cc-col"><Loading label="Loading" /></div></div>;
+    // B290 (cycle 27; NEXT.md 9 Dec 16:22): opened with nobody chosen (Close the gap's New agreement), it asks who it is
+    // for with New invoice's own search, then carries on as if opened from their page (DocuSign's recipient first).
+    const pick = (f) => {
+      if (!f || !f.id) return;
+      const at = f.kind === 'org' ? `org:${f.id}` : `client:${f.id}`;
+      navigate(`/coach/agreements/new?for=${at}${asQuote ? '&as=quote' : ''}`, { replace: true });
+    };
     return (
-      <div className="cc-page"><div className="cc-col">
-        <Back to="Clients" onClick={() => navigate('/coach/clients')} />
-        <PageOpening title="New agreement" line="Start an agreement from a client’s or an organisation’s page." />
+      <div className="cc-page"><div className="cc-col ab-page" data-part="agreement-who">
+        <Back to={location.key === 'default' ? 'Finances' : 'Back'} onClick={() => (location.key === 'default' ? navigate('/coach/finances') : navigate(-1))} />
+        <PageOpening title={builderTitle({ asQuote })} line={NEW_AGREEMENT_WHO} />
+        <div className="cc-field"><WhoPicker label="Who is it for?" value={null} onChange={pick} /></div>
       </div></div>
     );
   }

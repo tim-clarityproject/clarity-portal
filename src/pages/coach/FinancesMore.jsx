@@ -85,7 +85,7 @@ export function PricingTab() {
   const sections = pricingSections(packages, financeSectors);
   return (
     <>
-      <div className="fin-ctl"><Button variant="outline" onClick={() => setPanel({ kind: 'sweep' })}>Update all prices</Button></div>
+      <div className="fin-ctl fin-ctl--pricing"><Button variant="outline" onClick={() => setPanel({ kind: 'sweep' })}>Update all prices</Button></div>
       {sections.length === 0 && <p className="cc-quiet">No packages yet.</p>}
       {sections.map((s) => (
         <FinPart key={s.name} title={s.name} aside={vatOn ? 'Organisations + VAT, personally including VAT' : null}>
@@ -94,8 +94,10 @@ export function PricingTab() {
             <button key={p.id} type="button" className="ds-li ds-li--go fin-row fin-price-row" onClick={() => setPanel({ kind: 'package', id: p.id })}
               aria-label={`${p.name}: organisations ${priceWords(p.org_price_minor, p.per) || 'none'}, personally ${priceWords(p.personal_price_minor, p.per) || 'none'}. Edit`}>
               <span className="ds-li-name fin-row-words">{p.name}<small className="ds-li-sub">{packageDetail(p, { vatOn })}</small></span>
-              <span className="fin-price">{priceWords(p.org_price_minor, p.per)}</span>
-              <span className="fin-price fin-price--quiet">{priceWords(p.personal_price_minor, p.per)}</span>
+              {/* B294 (cycle 27; rule 20): on a phone the column heads are gone, so each price carries its own label, and a
+                  package with one price shows one line. */}
+              <span className={`fin-price${priceWords(p.org_price_minor, p.per) ? '' : ' fin-price--none'}`}><span className="fin-price-label" aria-hidden="true">Organisations </span>{priceWords(p.org_price_minor, p.per)}</span>
+              <span className={`fin-price fin-price--quiet${priceWords(p.personal_price_minor, p.per) ? '' : ' fin-price--none'}`}><span className="fin-price-label" aria-hidden="true">Personally </span>{priceWords(p.personal_price_minor, p.per)}</span>
             </button>
           ))}
         </FinPart>
