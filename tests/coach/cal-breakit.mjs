@@ -51,6 +51,16 @@ import { addDays, instantAt, wallClock } from '../../src/lib/time/index.js';
 import { bookOwnTime } from './bookOwnTime.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+// A tile's panel: a session's or a call's opens on its summary with "Edit the call" (cycle 4, T4; cycle 6, h3), an own
+// event's straight on its form. The Starts picker, with the form opened first where it needs to be (C7-L6, cycle 8).
+const startsOf = async (page) => {
+  const d = page.locator('.ds-modal--shown .ds-dialog').last();
+  if (!(await d.getByRole('combobox', { name: 'Starts', exact: true }).count())) {
+    const edit = d.getByRole('button', { name: /^Edit( the call)?$/ }).or(d.getByRole('link', { name: /^Edit( the call)?$/ })).first();
+    if (await edit.count()) { await edit.click(); await page.waitForTimeout(600); }
+  }
+  return page.locator('.ds-modal--shown .ds-dialog').last().getByRole('combobox', { name: 'Starts', exact: true });
+};
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
 
 export const CAL_BREAK_PARTS = ['b-double', 'b-tabs', 'b-offline', 'b-midnight', 'b-repeat', 'b-forced', 'b-google', 'b-reach', 'b-odd'];
@@ -219,12 +229,20 @@ async function guestPage(store, { size = 1440, theme = 'light', when = TUE, time
 async function readyToBook(g, { name, email, time = null, answer = 'A first conversation.' }) {
   const t = time ? g.page.locator('.cc-book-time', { hasText: time }).first() : g.page.locator('.cc-book-time').first();
   await t.click(); await settle(g.page, 300);
-  if (await g.page.getByLabel('Your name').count()) await g.page.getByLabel('Your name').fill(name);
-  await g.page.getByLabel('Your email').fill(email);
+  // A chosen time goes on with Continue to Your details (Polish 1, the example's two screens; the boxes ask "What’s your
+  // name?" and "What’s your email?", cycle 8 lane 2: C7-L6).
+  if (!(await g.page.locator('.cc-book-form').count())) { await g.page.locator('.cc-book-go').first().click(); await settle(g.page, 500); }
+  if (await g.page.getByLabel('What’s your name?').count()) await g.page.getByLabel('What’s your name?').fill(name);
+  await g.page.getByLabel('What’s your email?').fill(email);
   const q = g.page.getByLabel('What would you like from the call?');
   if (await q.count()) await q.fill(answer);
   return (await g.page.locator('.cc-book-when').textContent().catch(() => '')) || '';
 }
+// The booking page's days are a month grid since cycle 6 (h4, C5-7: days with no free time greyed, any month one tap from
+// its name): a day is a grid button named by its day ("Friday 27 November"), the greyed ones disabled.
+const bookDays = (page) => page.locator('.cc-public .ds-cal button.ds-cal-day:not([disabled])');
+const WEEKDAY_LONG = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+const bookDay = (page, short) => { const [wd, n] = short.split(' '); return page.locator(`.cc-public .ds-cal button.ds-cal-day:not([disabled])[aria-label^="${WEEKDAY_LONG[wd]} ${n} "]`); };
 const bookButton = (g) => g.page.locator('.cc-book-form .ds-btn--primary');
 
 const PARTS = {};
@@ -264,14 +282,14 @@ PARTS['b-repeat'] = async (role) => {
 
   // ---- "this and following", then the original edited "all", then one of the following deleted
   await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-  await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '10:00');
+  await typeTime(await startsOf(page), '10:00');
   await dialog(page).getByRole('radio', { name: 'This and following' }).click(); await settle(page, 300);
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   let all = await items();
   const next = all.find((i) => i.split_from === CAL.training);
   pass(`${tag}: "this and following" cuts the series the day before and starts a new one`, all.find((i) => i.id === CAL.training)?.repeat_rule?.until === D.mon && Boolean(next) && same(next.starts_at, at(D.tue, '10:00')));
   await tile(page, D.mon, 'Training').click(); await settle(page, 700);
-  await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '09:30');
+  await typeTime(await startsOf(page), '09:30');
   await dialog(page).getByRole('radio', { name: 'All of them' }).click(); await settle(page, 300);
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   all = await items();
@@ -385,7 +403,17 @@ PARTS['b-odd'] = async (role) => {
     for (const [what, title] of [['emoji', 'Team lunch 🎉🇬🇧👍🏽'], ['right-to-left text', 'اجتماع الفريق الأسبوعي'], ['markup', '<img src=x onerror=alert(1)> & "quotes"']]) {
       await quickAdd(page, title); await save(page);
       made = (await items()).find((i) => i.title === title);
-      const shown = await page.locator('[data-cal-key] .cc-cal-title', { hasText: title }).count();
+      let shown = await page.locator('[data-cal-key] .cc-cal-title', { hasText: title }).count();
+      // Titles made at the same time crowd one slot: those that don't fit side by side fold into "+N more" (Thursday 3
+      // Dec, part 4; cycle 8 lane 2, C7-L6), so a title there counts as shown once its "+N more" lists it.
+      if (!shown) {
+        for (const more of await page.locator('.cc-cal-more').all()) {
+          await more.click().catch(() => {}); await settle(page, 300);
+          const listed = await page.locator('[role=menu]').last().innerText().catch(() => '');
+          await page.keyboard.press('Escape'); await settle(page, 200);
+          if (listed.includes(title)) { shown = 1; break; }
+        }
+      }
       pass(`${tag}: a title with ${what} is saved whole and shown as text`, Boolean(made) && shown >= 1 && (await page.locator('.cc-cal img').count()) === 0, `${Boolean(made)} ${shown}`);
     }
     // An emoji made of several joined together (a family): run 1's rule for names takes the joiners out, so it is saved as its parts.
@@ -434,9 +462,9 @@ PARTS['b-odd'] = async (role) => {
       const line = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
       const row = await t.one('coach_cal_items', CAL.admin);
       pass(`${tag}: “${typed}” put into Starts is never saved as a time`, same(row.starts_at, at(D.wed, '14:00')) && (kept === '' ? /carry on\.$/.test(line) : true) && !(await broke(page)), `box holds "${kept}", says "${line}"`);
-      await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '14:00'); await settle(page, 200);
+      await typeTime(await startsOf(page), '14:00'); await settle(page, 200);
     }
-    await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '14:03'); await settle(page, 250);
+    await typeTime(await startsOf(page), '14:03'); await settle(page, 250);
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 600);
     pass(`${tag}: a time off the 5-minute step is refused calmly`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'Times go in 5-minute steps. Choose the nearest one.');
     await closePanel(page);
@@ -946,7 +974,7 @@ PARTS['b-double'] = async (role) => {
   const times = await offered(l1);
   await l1.page.locator('.cc-book-time').first().click(); await settle(l1.page, 300);
   await l2.page.locator('.cc-book-time').nth(Math.min(4, times.length - 1)).click(); await settle(l2.page, 300);
-  for (const x of [l1, l2]) await x.page.getByLabel('Your email').fill('paul@example.invalid');
+  for (const x of [l1, l2]) { await x.page.locator('.cc-book-go').first().click(); await settle(x.page, 400); await x.page.getByLabel('What’s your email?').fill('paul@example.invalid'); }
   await Promise.all([bookButton(l1).click(), bookButton(l2).click()]);
   await settle(l1.page, 1200); await settle(l2.page, 300);
   const got = [/You’re booked/.test(await l1.words()), /You’re booked/.test(await l2.words())];
@@ -958,7 +986,7 @@ PARTS['b-double'] = async (role) => {
   // ---- a guest against the coach's own Book a call, for the same time
   const g = await guestPage(store);
   await g.open(`/book/${CAL.chemKey}`);
-  await g.page.locator('.cc-book-days').getByRole('radio', { name: 'Fri 27', exact: true }).click(); await settle(g.page, 300);
+  await bookDay(g.page, 'Fri 27').click(); await settle(g.page, 300);
   const friWhen = await readyToBook(g, { name: 'Grace Liu', email: 'grace@example.invalid', time: '14:00' });
   await t.go('/coach/calendar/book');
   await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
@@ -971,7 +999,7 @@ PARTS['b-double'] = async (role) => {
   const after = await offered(g);
   pass(`${tag}: and their times no longer hold 14:00 to 15:00, or the 15 minutes after`, !['14:00', '14:15', '14:30', '14:45', '15:00'].some((x) => after.includes(x)), after.join(' '));
   // The other way round: a guest has the time, and the coach's own Book a call for it is refused.
-  await g.page.locator('.cc-book-days').getByRole('radio', { name: 'Fri 27', exact: true }).click().catch(() => {}); await settle(g.page, 300);
+  await bookDay(g.page, 'Fri 27').click().catch(() => {}); await settle(g.page, 300);
   await readyToBook(g, { name: 'Grace Liu', email: 'grace@example.invalid', time: '15:15' });
   await bookButton(g).click(); await settle(g.page, 1000);
   const grace = named('Grace Liu')[0];
@@ -1011,7 +1039,7 @@ PARTS['b-double'] = async (role) => {
   pass(`${tag}: two more calls on Fri 27 make five (a call booked through a single-use link counts), and a sixth is refused`, made.every((x) => x === 'booked') && friCalls === 5 && cs(sixth) === 'taken', `${made.join(',')} then ${cs(sixth)}; ${friCalls} calls`);
   const h = await guestPage(store);
   await h.open(`/book/${CAL.chemKey}`);
-  pass(`${tag}: so a booking page offers no time at all on that day`, (await h.page.locator('.cc-book-days').getByRole('radio', { name: 'Fri 27', exact: true }).count()) === 0 && ((await h.page.locator('.cc-book-days').getByRole('radio').count()) > 0 || /There are no free times at the moment\. Try again in a few days\./.test(await h.words())), flat(await h.words()).slice(0, 160));
+  pass(`${tag}: so a booking page offers no time at all on that day`, (await bookDay(h.page, 'Fri 27').count()) === 0 && ((await bookDays(h.page).count()) > 0 || /There are no free times at the moment\. Try again in a few days\./.test(await h.words())), flat(await h.words()).slice(0, 160));
   {
     const fresh = bookStore(seedWith(), { now: () => new Date(TUE) });
     const e = 'many@example.invalid';
@@ -1045,7 +1073,7 @@ PARTS['b-forced'] = async (role) => {
   // Since Polish 1 the zone is a line ("Times are in Tokyo time."), its search behind "Edit the time zone".
   const zone = flat(await g.page.locator('.cc-book-zoneline').innerText());
   pass(`${tag}: the page starts in the visitor's own zone (Tokyo)`, /Tokyo/.test(zone), zone);
-  const allTimes = async () => { const out = []; const days = g.page.locator('.cc-book-days').getByRole('radio'); for (let i = 0; i < await days.count(); i += 1) { await days.nth(i).click(); await settle(g.page, 150); out.push(...(await g.page.locator('.cc-book-time').allTextContents()).map((x) => x.trim())); } return out; };
+  const allTimes = async () => { const out = []; const days = bookDays(g.page); for (let i = 0; i < await days.count(); i += 1) { await days.nth(i).click(); await settle(g.page, 150); out.push(...(await g.page.locator('.cc-book-time').allTextContents()).map((x) => x.trim())); } return out; };
   const shownFirst = await allTimes();
   pass(`${tag}: 02:00 Tokyo time is hidden to start with, and so is every time outside 07:00 to 20:00 there (here, all of them: the page says so)`, shownFirst.every((x) => x >= '07:00' && x <= '19:30') && !shownFirst.includes('02:00') && (shownFirst.length > 0 || /The free times are early or late where you are\./.test(await g.words())), `${shownFirst.join(' ')} ${flat(await g.words()).slice(0, 140)}`);
   await g.page.getByRole('button', { name: 'Show early and late times', exact: true }).click(); await settle(g.page, 400);
@@ -1080,7 +1108,7 @@ PARTS['b-forced'] = async (role) => {
   for (const [what, mutate, want] of cases) {
     await g.open(`/book/${CAL.chemKey}`);
     await g.page.getByRole('button', { name: 'Show early and late times', exact: true }).click(); await settle(g.page, 300);
-    const days = g.page.locator('.cc-book-days').getByRole('radio');
+    const days = bookDays(g.page);
     let found = false;
     for (let i = 0; i < await days.count() && !found; i += 1) { await days.nth(i).click(); await settle(g.page, 150); found = (await g.page.locator('.cc-book-time', { hasText: /^02:00$/ }).count()) > 0; }
     await readyToBook(g, { name: 'Forced Guest', email: 'forced@example.invalid', time: /^02:00$/ });
@@ -1094,7 +1122,7 @@ PARTS['b-forced'] = async (role) => {
   // And unforced, 02:00 books, anchored to Tokyo.
   await g.open(`/book/${CAL.chemKey}`);
   await g.page.getByRole('button', { name: 'Show early and late times', exact: true }).click(); await settle(g.page, 300);
-  { const days = g.page.locator('.cc-book-days').getByRole('radio'); for (let i = 0; i < await days.count(); i += 1) { await days.nth(i).click(); await settle(g.page, 150); if (await g.page.locator('.cc-book-time', { hasText: /^02:00$/ }).count()) break; } }
+  { const days = bookDays(g.page); for (let i = 0; i < await days.count(); i += 1) { await days.nth(i).click(); await settle(g.page, 150); if (await g.page.locator('.cc-book-time', { hasText: /^02:00$/ }).count()) break; } }
   const both = await readyToBook(g, { name: 'Haruto Sato', email: 'haruto@example.invalid', time: /^02:00$/ });
   await bookButton(g).click(); await settle(g.page, 1000);
   const made = store.rows.coach_bookings.find((b) => b.name === 'Haruto Sato');
@@ -1272,7 +1300,11 @@ PARTS['b-midnight'] = async (role) => {
   // ---- in the second time column's zone: a Chicago client's call moved so that it is the day before for them
   await t.go('/coach/calendar?view=day&day=2026-11-17'); await whole();
   await page.locator('.cc-cal-zone-btn').click(); await settle(page, 400);
-  await page.getByRole('menuitemcheckbox', { name: 'Chicago' }).click(); await settle(page, 600);
+  // The second zone may be Chicago already (the stand-in's settings since cycle 6): ticked, it is left as it is, since
+  // pressing a ticked zone takes it away (C7-L6, cycle 8).
+  const chicago = page.getByRole('menuitemcheckbox', { name: 'Chicago' });
+  if ((await chicago.getAttribute('aria-checked')) === 'true') await page.keyboard.press('Escape'); else await chicago.click();
+  await settle(page, 600);
   const jordan0 = await t.one('coach_cal_items', CAL.jordanTue);
   await dragTile(page, tile(page, D.tue, 'Jordan Reyes'), { fromDay: D.tue, toDay: D.tue, minutes: -(15 * 60 + 45 - 5 * 60 - 30) }); // 15:45 to 05:30 UK time: 23:30 on Monday in Chicago
   row = await t.one('coach_cal_items', CAL.jordanTue);
@@ -1475,11 +1507,20 @@ PARTS['b-offline'] = async (role) => {
   console.log(`  COUNT offline: made, moved, deleted, a to-do placed and a call booked with no connection say: ${said.map((x) => `“${x}”`).join(', ')}.`);
   pass(`${tag}: each change made with no connection says "Will sync" (a delete says "Deleted", with its Undo), calmly, and nothing says it didn't save`, said.every((x, n) => x === (n === 2 ? 'Deleted' : 'Will sync')) && !said.some((x) => /didn’t|fail|error/i.test(x)), said.join(' | '));
   const text = await words(page);
-  pass(`${tag}: the page shows them all meanwhile`, (await page.locator('[data-cal-key]', { hasText: 'Made offline' }).count()) === 1 && /14:15/.test((await tile(page, D.wed, 'Admin').getAttribute('aria-label')) || '') && (await page.locator('[data-cal-key]', { hasText: 'Supervision with Maya' }).count()) === 0 && (await page.locator(`[data-cal-key="todo:${todoId}"]`).count()) === 1 && !/hit a problem/i.test(text));
+  // Booking a call from its address leaves the calendar on its month (Polish 1's MonthGrid; cycle 8 lane 2, C7-L6): the
+  // week's tiles are read, so the week is shown again first, as the coach would.
+  const weekShown = async () => {
+    const weekBtn = page.getByRole('radio', { name: 'Week', exact: true }).or(page.getByRole('button', { name: 'Week', exact: true })).first();
+    if (await weekBtn.count() && !(await page.locator(`[data-cal-day="${D.wed}"]`).count())) { await weekBtn.click(); await settle(page, 900); }
+  };
+  await weekShown();
+  const shown = [(await page.locator('[data-cal-key]', { hasText: 'Made offline' }).count()) === 1, /14:15/.test((await tile(page, D.wed, 'Admin').getAttribute('aria-label', { timeout: 3000 }).catch(() => '')) || ''), (await page.locator('[data-cal-key]', { hasText: 'Supervision with Maya' }).count()) === 0, (await page.locator(`[data-cal-key="todo:${todoId}"]`).count()) === 1, !/hit a problem/i.test(text)];
+  pass(`${tag}: the page shows them all meanwhile`, shown.every(Boolean), `made, moved, deleted, to-do, no problem: ${JSON.stringify(shown)} (to-do ${todoId}; ${await page.locator('[data-cal-key^="todo:"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-cal-key')).join(','))})`);
   pass(`${tag}: and the database holds none of it yet`, snapshot() === before);
   // A reload with no connection still shows what waits (the app itself comes from this computer's server here, as the service worker gives it to a real phone).
   await ctx.setOffline(false);
   await page.reload(); await page.waitForSelector('.cc-app', { timeout: 20000 }); await settle(page, 1500);
+  await weekShown();
   pass(`${tag}: reloaded while the database still can't be reached, what waits is still on the calendar`, snapshot() === before && (await page.locator('[data-cal-key]', { hasText: 'Made offline' }).count()) === 1 && (await page.locator('[data-cal-key]', { hasText: 'Supervision with Maya' }).count()) === 0);
   // Back online.
   store.down = false;
@@ -1561,7 +1602,7 @@ PARTS['b-google'] = async (role) => {
   await tile(page, D.wed, 'Ruth Adeyemi').click(); await settle(page, 800);
   const isPanel = (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).count()) === 1;
   pass(`${tag}: a Discovery call opens its own panel`, isPanel && Boolean(ruth));
-  await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '13:10'); await dialog(page).getByLabel('Title').fill('Ruth Adeyemi, typed'); await settle(page, 300);
+  await typeTime(await startsOf(page), '13:10'); await dialog(page).getByLabel('Title').fill('Ruth Adeyemi, typed'); await settle(page, 300);
   await google('move', ruth.id, { dateTime: '2026-11-19T10:00:00', timeZone: LON }, { dateTime: '2026-11-19T10:30:00', timeZone: LON });
   await t.round();
   pass(`${tag}: a call moved in Google while its panel is open: the typing is kept and the panel says so`, (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '13:10' && (await dialog(page).getByLabel('Title').inputValue()) === 'Ruth Adeyemi, typed' && (await dialog(page).textContent()).includes('This changed in Google Calendar. Save to keep your version, or close to take the new one.'));
