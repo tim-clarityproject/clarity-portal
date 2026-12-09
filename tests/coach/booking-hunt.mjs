@@ -108,16 +108,17 @@ try {
       check(`A ${tag}: Starts offers only free times: none from 10:00 to 10:45`, listed.length > 10 && !listed.some((t) => /^10:(00|15|30|45)$/.test(t)), listed.slice(10, 20).join(' '));
       await box.fill('10:00'); await box.press('Enter');
       const took = await box.getAttribute('data-time');
-      // The next one listed at or after 10:00: 11:00, or 12:15 once the 1280 run has booked 11:00 (with its 15-minute gap).
+      // The next one listed at or after 10:00, never inside the school run (10:00 to 11:00). Which one it is depends on
+      // what else the seed has booked that day (cycle 22: 14:15 on Tue 22 Dec), so it's read from the list, not fixed.
       const next = listed.find((t) => t >= '10:00');
-      check(`A ${tag}: 10:00 typed is taken as the next free time (${next})`, took === next && ['11:00', '12:15'].includes(took), `${took} ${next}`);
+      check(`A ${tag}: 10:00 typed is taken as the next free time (${next})`, Boolean(next) && took === next && next >= '11:00', `${took} ${next}`);
       await shot(page, `A-clash-taken-as-next-${tag}`);
       if (tag === '1280') {
         const had = ok(await server.from('coach_cal_items').select('id').eq('profile_id', SAM.id), 'before').length;
         await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click();
         await settle(page, 1500);
         const items = ok(await server.from('coach_cal_items').select('id, starts_at').eq('profile_id', SAM.id), 'after');
-        check(`A ${tag}: Book saves the call at 11:00, first time, no retry`, items.length === had + 1 && items.some((i) => wallClock(i.starts_at, LON).time === '11:00' && wallClock(i.starts_at, LON).date === clashDay), `${had} -> ${items.length}`);
+        check(`A ${tag}: Book saves the call at ${took}, first time, no retry`, items.length === had + 1 && items.some((i) => wallClock(i.starts_at, LON).time === took && wallClock(i.starts_at, LON).date === clashDay), `${had} -> ${items.length}`);
       }
       await ctx.close();
     }
