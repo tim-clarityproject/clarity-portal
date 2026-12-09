@@ -41,7 +41,14 @@ test('the page has one agreements card and City among the details', () => {
 
 // Cycle 25 (NEXT.md 9 Dec 08:22 item 6): standing alone on its row, the offer says what the name is for.
 test('the billing offer reads "Use Owen Pryce as the buyer"', async () => {
-  const { useBuyerWords } = await import('../../src/lib/coach/orgFacts.js');
-  assert.equal(useBuyerWords('Owen Pryce'), 'Use Owen Pryce as the buyer');
-  assert.equal(useBuyerWords('  Ngaire Tatham '), 'Use Ngaire Tatham as the buyer');
+  const { buyerOfferWords } = await import('../../src/lib/coach/orgFacts.js');
+  assert.equal(buyerOfferWords('Owen Pryce'), 'Use Owen Pryce as the buyer');
+  assert.equal(buyerOfferWords('  Ngaire Tatham '), 'Use Ngaire Tatham as the buyer');
+});
+
+// B336 (cycle 29): the offer's words were named like a hook (useBuyerWords) and called inside a condition, which the
+// rules of hooks fail. Nothing orgFacts exports is a hook, so nothing it exports is named use….
+test('B336: orgFacts exports no name that reads as a hook', async () => {
+  const all = await import('../../src/lib/coach/orgFacts.js');
+  assert.deepEqual(Object.keys(all).filter((k) => /^use[A-Z]/.test(k)), []);
 });
