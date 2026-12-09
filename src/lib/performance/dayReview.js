@@ -133,12 +133,22 @@ const singular = (word) => {
   if (/[^s]s$/i.test(word)) return word.slice(0, -1);
   return word;
 };
+// A name that ends in a past participle ("One-to-ones held", "Investor
+// update sent") counts the noun before it, never the participle: "6
+// one-to-ones held", never "6 one-to-ones helds" (B184, Callum's Home).
+const PARTICIPLES = new Set(['held', 'done', 'made', 'sent', 'met', 'kept', 'read', 'run', 'given', 'taken', 'written', 'seen', 'had', 'won', 'paid', 'built', 'shipped', 'closed', 'booked']);
+const isParticiple = (word) => PARTICIPLES.has(word.toLowerCase()) || (/[a-z]{2,}ed$/i.test(word) && !/(?:need|seed|speed|feed|bed|shed|red)$/i.test(word));
 /** "training sessions" for 4, "training session" for 1; names longer than three words stay as they are. */
-function countNoun(name, count) {
+export function countNoun(name, count) {
   const words = lowerFirst(name).split(' ');
   if (words.length > 3) return words.join(' ');
+  const count1 = (word) => (count === 1 ? singular(word) : plural(word));
   const last = words[words.length - 1];
-  return [...words.slice(0, -1), count === 1 ? singular(last) : plural(last)].join(' ');
+  if (words.length > 1 && isParticiple(last)) {
+    const noun = words[words.length - 2];
+    return [...words.slice(0, -2), count1(noun), last].join(' ');
+  }
+  return [...words.slice(0, -1), count1(last)].join(' ');
 }
 /** A verb for each kind of thing (Tim's model): sent, read, completed, else done. */
 function verbFor(name) {
