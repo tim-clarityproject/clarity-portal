@@ -7,6 +7,10 @@
 //   today), new Date().toISOString() cut to a date, todayIn() with no zone, and dayIn(zone, new Date() or now()).
 //   SQL (migrations numbered after 137): current_date, now()::date and (now() at time zone …)::date.
 //
+// Each person's own zone (163; NEXT.md 9 Dec 10:33 and 10:40 item 2): a person's day is read on their own saved zone,
+// so getAppDay or appDayHour handed London by name (APP_DAY_TIME_ZONE or 'Europe/London') fails in JS, and app_day()
+// or app_day(now()) with no zone fails in SQL from 163 on (pass public.person_zone(<person>), or use my_app_day()).
+//
 // A place that means the calendar, not a person's day (an invoice's due date, a booking, a date picker's earliest
 // day, a coach's own zone) stays, listed in ALLOWED with its reason and how many times it may appear. A new use in a
 // listed file fails too, once its count is passed. docs/app-day-sites.md is the list of every site and what it does.
@@ -23,6 +27,8 @@ export const JS_PATTERNS = [
   { name: 'new Date().toISOString() as a date', re: /new Date\(\s*\)\.toISOString\(\)\s*\.(?:slice|substring|substr|split)\(/g },
   { name: 'todayIn() with no zone', re: /\btodayIn\(\s*\)/g },
   { name: 'dayIn(zone, now)', re: /\bdayIn\([^()]*(?:\([^()]*\))?[^()]*,\s*(?:new Date\(\s*\)|now\(\s*\))\s*\)/g },
+  { name: "the app's day handed London by name", re: /\blocalToday\(\s*(?:APP_DAY_TIME_ZONE|['"]Europe\/London['"])/g },
+  { name: "the app's day handed London by name", re: /\b(?:getAppDay|appDayHour)\([^()]*(?:\([^()]*\))?[^()]*,\s*(?:APP_DAY_TIME_ZONE|['"]Europe\/London['"])\s*\)/g },
 ];
 export const SQL_PATTERNS = [
   { name: 'current_date', re: /\bcurrent_date\b/gi },
@@ -31,6 +37,11 @@ export const SQL_PATTERNS = [
 ];
 // SQL from this migration on is checked (the older ones are history; 137 made the database's own today the app's day).
 export const SQL_FROM = 138;
+// From 163 on a person's day is read on their own zone: app_day with no zone is London's, so it fails.
+export const SQL_ZONE_PATTERNS = [
+  { name: 'app_day() with no zone', re: /\bapp_day\(\s*(?:now\(\s*\))?\s*\)/gi },
+];
+export const SQL_ZONE_FROM = 163;
 
 const CAL = 'the calendar, not a person\'s day';
 // file: { n: how many matches at most, why }
@@ -115,7 +126,7 @@ export function findSites(root = ROOT) {
     const n = Number((name.match(/^(\d+)_/) || [])[1]);
     if (!Number.isFinite(n) || n < SQL_FROM || !name.endsWith('.sql')) continue;
     const text = sqlCode(fs.readFileSync(path.join(migDir, name), 'utf8'));
-    for (const { name: pname, re } of SQL_PATTERNS) {
+    for (const { name: pname, re } of [...SQL_PATTERNS, ...(n >= SQL_ZONE_FROM ? SQL_ZONE_PATTERNS : [])]) {
       for (const m of text.matchAll(re)) found.push({ file: `supabase/migrations/${name}`, line: text.slice(0, m.index).split('\n').length, pattern: pname });
     }
   }

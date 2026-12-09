@@ -2,7 +2,7 @@
 
 Tim, 8 Dec 2026, 13:30 (NEXT.md): a day in The Clarity Portal runs from **04:00 to 03:59 Europe/London**, for everyone. One helper works it out: `getAppDay(instant, timeZone = APP_DAY_TIME_ZONE)` and `addAppDays(day, n)` in `src/lib/time/appDay.js` (exported from `src/lib/time`), with `APP_DAY_ROLLOVER_HOUR = 4` and `APP_DAY_TIME_ZONE = 'Europe/London'` beside them. Its SQL twin is `public.app_day(timestamptz, text)` (migration 137). `scripts/check-app-day.mjs` stops the build on new raw "today" maths outside it (its `ALLOWED` list carries each calendar place with its reason); `tests/performance/app-day-guard.test.mjs` keeps it honest.
 
-The per-person zone (clients abroad) is one argument away and stays off until Tim says yes.
+**Since 163 (cycle 26; NEXT.md 9 Dec 10:33 and 10:40 item 2) the day is each person's own:** `getAppDay`, `appDayHour` and `localToday` read `appDayZone()` when no zone is given (the person's saved zone, set by `readSettings` in `src/lib/performance/api.js` through `setAppDayZone`, cleared at Sign out in `AuthContext`; else the device's zone; else London), and the database's `person_today`, `my_app_day()` (the to-dos' `created_on` default), `todos_record_move` and `_guest_claim_steps` read `app_day(now(), person_zone(person))`. Every site below therefore follows the person's own clock; the London words below are history.
 
 Line numbers are as of branch `hotfix-app-day` (from main a0456ef4).
 

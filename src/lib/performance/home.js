@@ -21,7 +21,7 @@ import { REVIEW_EARLY_HOURS, isDailyHabit } from './dayReview';
 import { recoveryEndOn, settingForWeek, toMeasure } from './rows';
 import { dayName } from './sprintPage';
 import { TOOLS } from '../navigation';
-import { appDayHour, APP_DAY_TIME_ZONE } from '../time/appDay.js';
+import { appDayHour, appDayZone } from '../time/appDay.js';
 
 /**
  * A gap (decided for Phase 4): 7 days in a row with nothing logged,
@@ -58,11 +58,10 @@ export function homeGreeting(hour) {
 
 /**
  * Home's greeting on the same clock as Home's date (NEXT.md 9 Dec 07:22, note C6): the date is the app's day
- * (`getAppDay`, London until Tim answers the abroad question), so the greeting's part of the day is read from that same
- * clock, never the device's. Marcus in Chicago at 23:16 on Tuesday is 05:16 Wednesday in London: "Wednesday 9
- * December" with "Good morning", never "Good evening" under Wednesday.
+ * (`getAppDay`, on the person's own saved zone since 163), so the greeting's part of the day is read from that same
+ * clock. Marcus in Chicago at 23:16 on Tuesday reads "Tuesday 8 December" with "Good evening".
  */
-export const homeGreetingAt = (now = new Date(), timeZone = APP_DAY_TIME_ZONE) => homeGreeting(appDayHour(now, timeZone) ?? new Date(now).getHours());
+export const homeGreetingAt = (now = new Date(), timeZone = appDayZone()) => homeGreeting(appDayHour(now, timeZone) ?? new Date(now).getHours());
 
 const minutesOf = (hhmm) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');
@@ -78,7 +77,7 @@ const minutesOf = (hhmm) => {
 export function windDownEvening({ today, hour, minute = 0, from = WIND_DOWN_FROM }) {
   const start = from === 'off' ? null : minutesOf(from);
   if (start == null) return null;
-  // `today` is the app's day (04:00 to 03:59 London, src/lib/time/appDay.js): after midnight it is still the evening's.
+  // `today` is the app's day (04:00 to 03:59 on the person's own clock, src/lib/time/appDay.js): after midnight it is still the evening's.
   if (hour < WIND_DOWN_UNTIL_HOUR) return today;
   return hour * 60 + minute >= start ? today : null;
 }
@@ -154,7 +153,7 @@ export function homePerson({ sprintView, recovery, steps }) {
  *   'planned'      today is planned and not yet reviewed
  *   'reviewed'     Daily review is finished (Close my day): "Your day's
  *                  done", at any time of day
- * The day is the app's day (Tim, 8 Dec 2026: 04:00 to 03:59 London time,
+ * The day is the app's day (Tim, 8 Dec 2026: 04:00 to 03:59 on the person's own clock,
  * src/lib/time/appDay.js), so before 04:00 "today" is still the evening's
  * day and only that day's own review counts: "Your day's done" shows only
  * after the day's own review, never on the morning after one saved at 00:30.

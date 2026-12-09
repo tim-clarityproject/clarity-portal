@@ -6,6 +6,7 @@ import { justSignedOut, noteSessionEnded, noteSignedOut } from '../lib/signIn/ad
 import { isCoachPlace } from '../lib/signIn/coachAuth';
 import { sessionManager } from '../lib/sessionManager';
 import { diag } from '../utils/diag';
+import { setAppDayZone } from '../lib/time/appDay';
 import { clearAfterSignOutElsewhere, clearAppStorage } from '../lib/clearAppStorage';
 import { startDraftsFor, stopDraftsFor } from '../lib/drafts';
 import { sendToolAnswersBeforeSignOut } from '../lib/toolAnswers';
@@ -308,6 +309,7 @@ export function AuthProvider({ children }) {
       // the sign-out is on its way and put its copy back on the device.
       clearUserDrafts(clearing);
       sessionManager.clearSession();
+      setAppDayZone(null); // the next person's day reads their own zone, never this one's (163)
       setUser(null);
     } catch (err) {
       console.error('Logout error:', err);

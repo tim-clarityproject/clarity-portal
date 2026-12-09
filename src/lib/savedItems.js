@@ -1,7 +1,7 @@
 import { parseDbTimestamp, formatSavedDate, formatClockTime } from './dateFormatter';
 import { addAppDays, getAppDay } from './time/appDay.js';
 
-// A saved row's day is the app's day it belongs to (Tim, 8 Dec 2026: 04:00 to 03:59 London time,
+// A saved row's day is the app's day it belongs to (Tim, 8 Dec 2026: 04:00 to 03:59 on the person's own clock,
 // src/lib/time/appDay.js): a day key as it is, a timestamp by the app's day it fell in, read against today's app day,
 // so "Today" and "Yesterday" agree with the Daily plan and review rows' own days.
 const isDayKeyOnly = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);

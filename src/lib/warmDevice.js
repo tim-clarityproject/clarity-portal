@@ -73,7 +73,7 @@ async function pages(userId) {
     [DASHBOARD_CACHE, () => loadDashboard(userId, today)],
     [PATTERNS_CACHE, () => loadPatternRows(userId, today)],
   ];
-  // Just after midnight `today` is already the evening's day (the app's day, 04:00 to 03:59 London time), so the
+  // Just after midnight `today` is already the evening's day (the app's day, 04:00 to 03:59 on the person's own clock), so the
   // review warmed above is the one a late review opens.
   return list;
 }

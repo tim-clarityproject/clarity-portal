@@ -3,7 +3,7 @@
 // page loads the rows (api.js) and these turn them into objectives for M9
 // and a sprint week for M5, so no screen works out a score itself.
 
-import { APP_DAY_TIME_ZONE, getAppDay, isZone } from '../time/index.js';
+import { appDayZone, getAppDay, isZone } from '../time/index.js';
 import { addDays } from '../scores/dates.js';
 import {
   m0SprintCalendar,
@@ -15,13 +15,13 @@ import {
 
 /**
  * Today (M0.2), the person's day: the app's day (Tim, 8 Dec 2026), which runs
- * from 04:00 to 03:59 London time for everyone (src/lib/time/appDay.js), so a
- * Daily review saved at 00:30 belongs to the evening before. `timeZone` reads
- * the app's day in another zone instead (the hook for clients abroad, off until
- * Tim says yes; only checks and scripts pass one).
+ * from 04:00 to 03:59 on the person's own clock (their saved zone, else the
+ * device's, else London; src/lib/time/appDay.js, 163), so a Daily review saved
+ * at 00:30 belongs to the evening before. `timeZone` reads the app's day in a
+ * given zone instead (checks and scripts).
  */
 export function localToday(timeZone, now = new Date()) {
-  return getAppDay(now, timeZone && isZone(timeZone) ? timeZone : APP_DAY_TIME_ZONE);
+  return getAppDay(now, timeZone && isZone(timeZone) ? timeZone : appDayZone());
 }
 
 /** An outcome_objectives row and its figures, as M9 reads it. */

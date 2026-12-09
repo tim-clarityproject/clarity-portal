@@ -12,9 +12,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_DAY_ROLLOVER_HOUR, APP_DAY_TIME_ZONE, addAppDays, getAppDay } from '../../src/lib/time/index.js';
+import { APP_DAY_ROLLOVER_HOUR, APP_DAY_TIME_ZONE, addAppDays, getAppDay, setAppDayZone } from '../../src/lib/time/index.js';
 import { localToday } from '../../src/lib/performance/rows.js';
 import { dayPlanView, dayState, homeSuggestion } from '../../src/lib/performance/index.js';
+
+// Every check here is a London client's (their saved zone is London, as Tim's is): since 163 a person's day reads their
+// own saved zone (tests/performance/app-day-own-zone.test.mjs has Chicago, Sydney and Kolkata), and a London client's
+// is exactly as before, whatever the machine's zone.
+setAppDayZone('Europe/London');
 
 const at = (iso) => new Date(iso);
 const zoneNote = `process zone ${process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone}`;
@@ -62,7 +67,7 @@ test(`addAppDays is a pure date sum; a zone is an argument (${zoneNote})`, () =>
   assert.equal(getAppDay(at('2026-12-08T05:30:00Z'), 'America/Chicago'), '2026-12-07');
   assert.equal(getAppDay(at('2026-12-08T00:30:00Z'), 'Not/AZone'), '2026-12-07', 'an unknown zone reads London');
   assert.equal(getAppDay(at('nonsense')), null);
-  // localToday, the day every daily page asks, is the app's day in London whatever the device's zone.
+  // localToday, the day every daily page asks, is a London client's app day in London whatever the device's zone.
   assert.equal(localToday(undefined, at('2026-12-08T00:30:00Z')), '2026-12-07');
   assert.equal(localToday(undefined, at('2026-12-08T09:00:00Z')), '2026-12-08');
 });

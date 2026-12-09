@@ -22,4 +22,4 @@ export {
   MORNING_HOUR, MORNING_ENDS, LEADING_IDEAS_WEEKDAY, PUBLIC_LIST_ZONE,
   morningOf, inTheMorning, dayBeforeReminderAt, hourBeforeReminderAt, nextLeadingIdeasAt,
 } from './reminders.js';
-export { APP_DAY_ROLLOVER_HOUR, APP_DAY_TIME_ZONE, getAppDay, addAppDays, appDayHour } from './appDay.js';
+export { APP_DAY_ROLLOVER_HOUR, APP_DAY_TIME_ZONE, getAppDay, addAppDays, appDayHour, appDayZone, setAppDayZone } from './appDay.js';

@@ -74,6 +74,9 @@ const SUITES = [
     { tag: 'offline..stale', env: { PARTS: 'offline,resetoffline,stale' } },
     { tag: 'typed..text', env: { PARTS: 'typed,sixletters,file,newcodes,secrets,sw,text' } },
   ] },
+  // Cycle 26 (163; NEXT.md 9 Dec 10:33): every client's day follows their own zone. Marcus in Chicago and Tamsin in Sydney
+  // at 02:00 and 05:00 their time (a mocked clock): Home's date, the Daily review saved under the evening, the Daily plan.
+  { name: 'app-day-own-zone', file: 'tests/app-day/own-zone.mjs', runs: [{ tag: 'chicago', env: { PEOPLE: 'p13' } }, { tag: 'sydney', env: { PEOPLE: 'p08' } }] },
   { name: 'app-errors', file: 'tests/app-errors/browser.mjs', app: 'dev' },
   // Cycle 2's own browser tests: Refund and Void told, the bugs B2 to B6, airports in the place search.
   { name: 'refund-void-tell', file: 'tests/coach/refund-void-tell.mjs', sent: true },

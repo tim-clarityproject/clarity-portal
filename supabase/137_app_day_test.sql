@@ -82,7 +82,9 @@ begin
     a := pg_temp.t_user('a');
     insert into public.person_settings (user_id, time_zone) values (a, 'America/Chicago')
       on conflict (user_id) do update set time_zone = excluded.time_zone;
-    f := f || pg_temp.t_eq('b1 person_today is the app''s day, whatever zone is saved', public.person_today(a)::text, public.app_day(now())::text);
+    -- After 163 the database's own today is the person's own day (their saved zone); before it, London's for everyone.
+    f := f || pg_temp.t_eq('b1 person_today is the app''s day (the saved zone''s after 163)', public.person_today(a)::text,
+      case when exists (select 1 from public.migration_log where number = 163) then public.app_day(now(), 'America/Chicago') else public.app_day(now()) end::text);
 
     -- c ---------------------------------------------------------------- the clean-up
     -- a: 00:30 on Tue 8 Dec (Tim's night), with priorities and a Strategy
@@ -143,7 +145,7 @@ begin
 
     -- e ---------------------------------------------------------------- a to-do's days
     f := f || pg_temp.t_eq('e1 created_on defaults to the app''s day', ((select pg_get_expr(adbin, adrelid) from pg_attrdef where adrelid = 'public.todos'::regclass and adnum = (select attnum from pg_attribute where attrelid = 'public.todos'::regclass and attname = 'created_on')) like '%app_day%')::text, 'true');
-    f := f || pg_temp.t_eq('e2 todos_record_move reads the app''s day', ((select prosrc from pg_proc where oid = 'public.todos_record_move()'::regprocedure) like '%app_day(now())%')::text, 'true');
+    f := f || pg_temp.t_eq('e2 todos_record_move reads the app''s day', ((select prosrc from pg_proc where oid = 'public.todos_record_move()'::regprocedure) like '%app_day(now()%')::text, 'true');  -- 163 adds the person's zone
 
     -- f ---------------------------------------------------------------- recorded
     f := f || pg_temp.t_eq('f1 137 recorded', (select count(*)::text from public.migration_log where number = 137), '1');

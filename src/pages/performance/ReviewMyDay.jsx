@@ -124,7 +124,7 @@ import { TOOL_CLOSED } from '../../content/pageLines/client';
 //
 // Which day: /my-day/review/:date is that day's review (a past one opens
 // on its summary, still changeable). /my-day/review is today's: the app's
-// day, which runs 04:00 to 03:59 London time (Tim, 8 Dec 2026;
+// day, which runs 04:00 to 03:59 on the person's own clock (Tim, 8 Dec 2026;
 // src/lib/time/appDay.js), so a review just after midnight is the
 // evening's own, whether or not that day was planned.
 

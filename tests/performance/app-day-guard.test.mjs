@@ -46,3 +46,25 @@ test('a new raw today fails, in code and in a new migration', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('each person\'s own zone (163): London handed by name, or app_day with no zone from 163, fails', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'app-day-guard-zone-'));
+  try {
+    fs.mkdirSync(path.join(root, 'src/lib'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'supabase/migrations'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/lib/day.js'), [
+      'const a = getAppDay(new Date(), APP_DAY_TIME_ZONE);',
+      "const b = appDayHour(now, 'Europe/London');",
+      'const c = localToday(APP_DAY_TIME_ZONE);',
+      "const ok1 = getAppDay(at, 'America/Chicago'); const ok2 = getAppDay(at); const ok3 = localToday(undefined, now);",
+    ].join('\n'));
+    fs.writeFileSync(path.join(root, 'supabase/migrations/163_new.sql'), 'select public.app_day(now()); select public.app_day(); select public.app_day(now(), public.person_zone(u)); select public.my_app_day();\n');
+    fs.writeFileSync(path.join(root, 'supabase/migrations/150_old.sql'), 'select public.app_day(now());\n');
+    const byFile = Object.fromEntries(appDayProblems(root, {}).map((p) => [p.file, p.sites.map((s) => s.pattern)]));
+    assert.equal(byFile['src/lib/day.js'].length, 3);
+    assert.deepEqual(byFile['supabase/migrations/163_new.sql'], ['app_day() with no zone', 'app_day() with no zone']);
+    assert.equal(byFile['supabase/migrations/150_old.sql'], undefined, 'before 163, London\'s app day was the rule');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
