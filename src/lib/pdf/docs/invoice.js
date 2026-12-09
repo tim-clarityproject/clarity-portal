@@ -55,7 +55,7 @@ import { shownInvoiceLine } from '../../billing/invoiceLine.js';
  * the business's from Settings, Business. The organisation's invoice email says "by bank transfer to the details on the
  * invoice" only when it does (cycle 5, B92b).
  */
-export const hasPaymentDetails = (bank, business) => Boolean((bank && bank.accountNumber) || businessOf(business).bank);
+export const hasPaymentDetails = (bank, business) => Boolean((bank && (bank.accountNumber || bank.iban)) || businessOf(business).bank);
 
 export function invoicePdf({
   number = null, issuedOn, dueOn, termsDays = 30, orgName, legalName = '', contact = '', address = '', email = '', poNumber = null,
@@ -93,16 +93,22 @@ export function invoicePdf({
   });
 
   // The bank: the organisation's own transfer account, else the business's (Settings, Business).
-  const own = bank && bank.accountNumber ? bank : null;
+  const own = bank && (bank.accountNumber || bank.iban) ? bank : null;
   const account = own || biz.bank; // hasPaymentDetails above says the same
   const payRef = [ref || 'The invoice number', po].filter(Boolean).join(' / ');
   // No bank details (Settings, Business left empty: clients settle through Stripe, follow-up 14): no Payment details
-  // at all, not even a payment reference for a transfer nobody is asked to make.
+  // at all, not even a payment reference for a transfer nobody is asked to make. SP-17: an organisation's own details
+  // are in the invoice's currency, so a US dollar invoice gives a routing number (and SWIFT), a euro one an IBAN and BIC.
+  const kind = own?.kind || (own?.iban ? 'iban' : own?.routingNumber ? 'aba' : 'sort_code');
+  const accountRows = kind === 'iban'
+    ? [['IBAN', one(account.iban)], one(account.bic) ? ['BIC', one(account.bic)] : null]
+    : kind === 'aba'
+      ? [['Routing number', one(account.routingNumber)], ['Account number', one(account.accountNumber)], one(account.swiftCode) ? ['SWIFT', one(account.swiftCode)] : null]
+      : [['Sort code', one(account?.sortCode)], ['Account number', one(account?.accountNumber)]];
   const payRows = account ? [
     ['Account name', one(account.accountName) || biz.name],
     one(account.bankName || account.name) ? ['Bank', one(account.bankName || account.name)] : null,
-    ['Sort code', one(account.sortCode)],
-    ['Account number', one(account.accountNumber)],
+    ...accountRows,
     ['Payment reference', payRef],
   ].filter(Boolean) : [];
 

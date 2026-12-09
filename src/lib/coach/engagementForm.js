@@ -11,6 +11,7 @@
 // organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
 // Plain rules with no window: tests/performance/engagement-form.test.mjs.
 import { CURRENCY, isCurrency, moneyText } from '../agreements/currency.js';
+import { possessive } from '../possessive.js';
 import { addMonthsToDay, invoicingOptions, invoicingProblem, priceUnit, restDueDefault, sessionsAMonthFor, unitOfRow } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
@@ -262,7 +263,9 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     // Switched off, the day goes with it.
     invoiced_from: invoiced ? ((before?.invoicing && before?.invoiced_from) || today || null) : null,
     organisation_id: funded && org ? org.id : null,
-    funding_agreement_id: funded && org && d.agreementId ? d.agreementId : null,
+    // B155: linked to the organisation's agreement that covers them, unless the coach chose to invoice anyway (the
+    // form said "… agreement already covers …" first), when the way they picked is kept and drafts as it says.
+    funding_agreement_id: funded && org && d.agreementId && !(d.covering && d.covering.id === d.agreementId && invoiced) ? d.agreementId : null,
     funded_by: funded ? (org ? String(org.name).slice(0, 120) : (d.fundedText || null)) : null,
     // 114: funded by the organisation and the client together, and what the way of invoicing chosen asks (only its own).
     split_percent: split && org ? split : null,
@@ -321,6 +324,28 @@ export function fundingAgreements(agreements, orgId) {
   return (agreements || []).filter((a) => a.kind === 'sponsor' && a.organisation_id === orgId)
     .sort((a, b) => rank(a) - rank(b) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
 }
+/**
+ * B155 (NEXT.md 8 Dec 15:22 §3.2): the organisation's running agreement that already covers this client, or null: a
+ * signed agreement of that organisation whose people include them (a team agreement's terms.team.people, as the
+ * organisation page's "Under CLARITY-AG-0022" reads them), or a signed sponsor agreement made for them. Newest first.
+ */
+export function coveringAgreement({ profileId, orgId, agreements = [], versions = [] }) {
+  if (!profileId || !orgId) return null;
+  const signed = (agreements || []).filter((a) => a && a.organisation_id === orgId && a.status === 'signed')
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  for (const a of signed) {
+    if (a.kind === 'sponsor' && a.profile_id === profileId) return a;
+    const v = (versions || []).filter((x) => x && x.agreement_id === a.id && (x.status === 'signed' || x.version === a.current_version))
+      .sort((x, y) => (Number(y.version) || 0) - (Number(x.version) || 0))[0];
+    if ((v?.terms?.team?.people || []).some((p) => p?.profileId === profileId)) return a;
+  }
+  return null;
+}
+/** "Covered by CLARITY-AG-0022." */
+export const coveredByLine = (a) => `Covered by ${a?.reference || 'its agreement'}.`;
+/** "Harbour Rowing’s agreement already covers Elena’s sessions." */
+export const alreadyCoveredLine = (orgName, first) => `${possessive(orgName || 'The organisation')} agreement already covers ${first ? possessive(first) : 'their'} sessions.`;
+
 const STATUS_WORDS = { draft: 'Draft', sent: 'Sent, waiting to be signed', signed: 'Signed', ended: 'Ended', ended_not_renewed: 'Ended' };
 /** "CLARITY-AG-0012 · Signed". */
 export const agreementChoiceWords = (a) => `${a.reference || 'Agreement'} · ${STATUS_WORDS[a.status] || 'Draft'}`;

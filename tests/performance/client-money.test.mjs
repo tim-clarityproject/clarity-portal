@@ -172,6 +172,9 @@ test('no client-facing string in Group C’s files says pay, paid or payment (Ap
     const strings = [...src.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`|>([^<>{}\n]+)</g)].map((x) => x[1] ?? x[2] ?? x[3]).filter(Boolean);
     for (const s of strings) {
       if (/^[./@]|^[a-z_-]+$|^\w+:\/\/|className|^\$\{/.test(s)) continue; // paths, keys and classes
+      // B165's two lines for a plan switch, word for word as Claude decided them (NEXT.md 8 Dec 15:22 §3.4): Stripe
+      // takes the difference at once, and these are a portal plan's words, not a coaching client's settling.
+      if (/^You’ll pay the difference for the rest of this (month|year) today\.$/.test(s)) continue;
       assert.ok(!/\b(pay|pays|paid|paying|unpaid|payment)\b/i.test(s.replace(/Apple Pay/g, '')), `${f}: ${s}`);
       assert.ok(!/\bOpened\b/.test(s), `${f}: ${s}`);
     }

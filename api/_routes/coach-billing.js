@@ -39,7 +39,7 @@ import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../..
 import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
 import { daysForChoice, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
-import { stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
+import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
 import { currentReminders, daysOverdue, nextReminderStage, reminderDue, settleBy } from '../../src/lib/billing/money.js';
@@ -1363,7 +1363,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         poNumber: o.poNumber || null, supplierNumber: o.profile.supplier_number, theirReference: o.profile.their_reference,
         coachName: me?.full_name || me?.display_first_name || '',
         lines: o.lines,
-        currency: o.currency, bank: bank || o.profile.bank_details || null,
+        currency: o.currency, bank: bank || bankFor(o.profile.bank_details, o.currency) || null,
         timesheet: o.profile.timesheet ? o.rows.map((r) => ({ day: r.day, what: r.what, who: r.who || '', minutes: r.minutes })) : null,
       }, await this._evidenceBytes(o.evidence));
     },
@@ -1386,10 +1386,16 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const { data: again } = await server.from('org_billing_profiles').select('stripe_customer_id').eq('id', o.profile.id).maybeSingle();
         customerId = again?.stripe_customer_id || customerId;
       }
-      let bank = o.profile.bank_details || null;
-      if (!bank?.accountNumber && o.currency === 'GBP' && stripe.fundingInstructions) {
-        bank = await stripe.fundingInstructions(customerId).catch(() => null);
-        if (bank) await server.from('org_billing_profiles').update({ bank_details: bank }).eq('id', o.profile.id);
+      // SP-17: the details in the invoice's own currency (pounds, US dollars or euros), each kept once on the profile.
+      const cur = String(o.currency || 'GBP').toUpperCase();
+      let bank = bankFor(o.profile.bank_details, cur);
+      if (!bank && FUNDING_TRANSFER[cur] && stripe.fundingInstructions) {
+        bank = await stripe.fundingInstructions(customerId, cur).catch(() => null);
+        if (bank) {
+          const kept = withBank(o.profile.bank_details, cur, bank);
+          await server.from('org_billing_profiles').update({ bank_details: kept }).eq('id', o.profile.id);
+          o.profile.bank_details = kept;
+        }
       }
       return { customerId, bank };
     },
@@ -1401,10 +1407,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { data: org } = await server.from('organisations').select('id, name').eq('id', organisationId).maybeSingle();
       const { data: profile } = await server.from('org_billing_profiles').select('*').eq('coach_id', coach.id).eq('organisation_id', organisationId).maybeSingle();
       if (!org || !profile) throw calm(409, 'Set up their billing first.');
-      if ((profile.currency || 'GBP') !== 'GBP') throw calm(409, 'Bank transfer details are for invoices in pounds.');
-      const { bank } = await this._orgCustomer({ org, profile, currency: 'GBP' });
+      const cur = String(profile.currency || 'GBP').toUpperCase();
+      if (!FUNDING_TRANSFER[cur]) throw calm(409, 'Bank transfer details are for invoices in pounds, US dollars or euros.');
+      const { bank } = await this._orgCustomer({ org, profile, currency: cur });
       if (!bank) throw calm(502, 'Stripe didn’t give the bank details yet. Try again in a moment.');
-      return { bankDetails: { accountName: bank.accountName, sortCode: bank.sortCode, accountNumber: bank.accountNumber } };
+      return { bankDetails: { currency: cur, kind: bank.kind || 'sort_code', accountName: bank.accountName || '', sortCode: bank.sortCode || '', accountNumber: bank.accountNumber || '',
+        routingNumber: bank.routingNumber || '', swiftCode: bank.swiftCode || '', bankName: bank.bankName || '', iban: bank.iban || '', bic: bank.bic || '' } };
     },
 
     /**
@@ -1439,7 +1447,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       try {
         ({ customerId, bank } = await this._orgCustomer(o));
         inv = await stripe.draftInvoice({ customer: customerId, currency: o.currency, daysUntilDue: termsDays, lines: o.lines.map((l) => ({ description: l.description, amount: l.amount })),
-          poNumber: o.poNumber || null, metadata: { organisation_id: o.org.id, kind: 'org_hours' }, methods: ['card', 'customer_balance'] }, `org_hours:${row.id}`);
+          poNumber: o.poNumber || null, metadata: { organisation_id: o.org.id, kind: 'org_hours' }, methods: ['card', 'customer_balance'], euTransfer: Boolean(bank) }, `org_hours:${row.id}`);
         const kept = await server.from('invoices').update({ stripe_invoice_id: inv.id, stripe_customer_id: customerId }).eq('id', row.id);
         if (kept.error) { await stripe.void(inv.id).catch(() => {}); throw kept.error; }
       } catch (e) {

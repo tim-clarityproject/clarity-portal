@@ -66,3 +66,48 @@ test('M30: the price repeated with its currency in words', () => {
   assert.equal(priceSummary({ kind: 'ongoing', invoicing: 'monthly', pricePer: 'month', price: 180000, currency: 'AED' }) !== null, true);
   assert.equal(priceSummary({ kind: 'pay_as_you_go', invoicing: 'per_session', price: null, currency: 'USD' }), null);
 });
+
+test('B149: the earlier sessions sit beside the payer’s settled invoices from the same months', async () => {
+  const { earlierOffer, paidSameMonths, paidSameMonthsWords } = await import('../../src/lib/coach/engagementInvoice.js');
+  const e = { id: 'e-samir', profile_id: 'p-samir', kind: 'ongoing', status: 'active', invoicing: 'per_session', price_minor: 45000, currency: 'GBP', default_minutes: 60, invoiced_from: '2026-12-08', starts_on: '2026-02-01' };
+  const sessions = ['2026-02-10', '2026-03-10', '2026-11-10'].map((d, n) => ({ id: `s${n}`, profile_id: 'p-samir', engagement_id: 'e-samir', outcome: 'held', kind: 'coaching', starts_at: `${d}T10:00:00Z`, ends_at: `${d}T11:00:00Z` }));
+  const invoices = [
+    { id: 'i1', profile_id: 'p-samir', status: 'paid', paid_minor: 45000, total_minor: 45000, currency: 'GBP', issued_on: '2026-02-12', stripe_number: 'PRACTICE-0080' },
+    { id: 'i2', profile_id: 'p-samir', status: 'paid', paid_minor: 45000, total_minor: 45000, currency: 'GBP', issued_on: '2026-03-12', stripe_number: 'PRACTICE-0081' },
+    { id: 'i3', profile_id: 'p-samir', status: 'sent', paid_minor: 0, total_minor: 45000, currency: 'GBP', issued_on: '2026-04-12', stripe_number: 'PRACTICE-0082' },
+    { id: 'i4', profile_id: 'p-other', status: 'paid', paid_minor: 45000, total_minor: 45000, currency: 'GBP', issued_on: '2026-03-12' },
+    { id: 'i5', profile_id: 'p-samir', status: 'paid', paid_minor: 45000, total_minor: 45000, currency: 'GBP', issued_on: '2025-12-12' },
+  ];
+  const offer = earlierOffer({ engagement: e, sessions, invoices, zone: 'Europe/London', payer: 'Samir' });
+  assert.equal(offer.sessions.length, 3);
+  const paid = paidSameMonths({ engagement: e, offer, invoices });
+  assert.deepEqual(paid.invoices.map((i) => i.number), ['PRACTICE-0081', 'PRACTICE-0080']);
+  assert.equal(paidSameMonthsWords(paid, 'Samir', '2026-12-09'), 'Samir has settled 2 invoices since February, £900 in all.');
+  assert.equal(paidSameMonths({ engagement: e, offer, invoices: [] }), null);
+});
+
+test('B155: an engagement a running organisation agreement covers links to it, and is never billed per session on top', async () => {
+  const { coveringAgreement, coveredByLine, alreadyCoveredLine } = await import('../../src/lib/coach/engagementForm.js');
+  const { engagementDrafts } = await import('../../src/lib/coach/engagementInvoice.js');
+  const ag = { id: 'ag-22', reference: 'CLARITY-AG-0022', kind: 'team', organisation_id: 'o-harbour', status: 'signed', current_version: 1, created_at: '2026-10-01T09:00:00Z' };
+  const versions = [{ agreement_id: 'ag-22', version: 1, status: 'signed', terms: { team: { people: [{ profileId: 'p-elena' }, { profileId: 'p-ana' }] } } }];
+  assert.equal(coveringAgreement({ profileId: 'p-elena', orgId: 'o-harbour', agreements: [ag], versions }).reference, 'CLARITY-AG-0022');
+  assert.equal(coveringAgreement({ profileId: 'p-other', orgId: 'o-harbour', agreements: [ag], versions }), null);
+  assert.equal(coveringAgreement({ profileId: 'p-elena', orgId: 'o-harbour', agreements: [{ ...ag, status: 'sent' }], versions }), null);
+  assert.equal(coveredByLine(ag), 'Covered by CLARITY-AG-0022.');
+  assert.equal(alreadyCoveredLine('Harbour Rowing', 'Elena'), 'Harbour Rowing’s agreement already covers Elena’s sessions.');
+  // Linked (the form's default), nothing is drafted per session.
+  const e = { id: 'e-elena', profile_id: 'p-elena', kind: 'pay_as_you_go', status: 'active', invoicing: 'organisation', organisation_id: 'o-harbour', funding_agreement_id: 'ag-22', price_minor: 15000, currency: 'GBP', default_minutes: 60 };
+  const s = [{ id: 's1', profile_id: 'p-elena', engagement_id: 'e-elena', outcome: 'held', kind: 'coaching', starts_at: '2026-12-08T10:00:00Z', ends_at: '2026-12-08T11:00:00Z' }];
+  assert.deepEqual(engagementDrafts({ engagement: e, sessions: s, agreements: [ag], today: '2026-12-09' }), []);
+});
+
+test('B155: the saved row links the covering agreement, unless the coach chose to invoice anyway', async () => {
+  const { engagementRow, draftOf } = await import('../../src/lib/coach/engagementForm.js');
+  const base = { ...draftOf(null, { id: 'e1', today: '2026-12-09' }), kind: 'pay_as_you_go', minutes: 60, starts: '2026-12-09', funder: 'org', orgId: 'o-harbour', covering: { id: 'ag-22', reference: 'CLARITY-AG-0022' }, agreementId: 'ag-22' };
+  const org = { id: 'o-harbour', name: 'Harbour Rowing' };
+  assert.equal(engagementRow({ ...base, invoicing: null }, null, { coachId: 'c', profileId: 'p-elena', org, today: '2026-12-09' }).funding_agreement_id, 'ag-22');
+  const anyway = engagementRow({ ...base, invoicing: 'per_session', price: 15000 }, null, { coachId: 'c', profileId: 'p-elena', org, today: '2026-12-09' });
+  assert.equal(anyway.invoicing, 'per_session');
+  assert.equal(anyway.funding_agreement_id, null);
+});

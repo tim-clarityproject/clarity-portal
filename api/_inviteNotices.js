@@ -15,7 +15,7 @@
 //
 // Nothing is logged: no address, name, key or link.
 import { maySend } from './_guestEmails.js';
-import { canSend, isMissingFunction } from './_coachEmails.js';
+import { canSend, fromAddress, isMissingFunction } from './_coachEmails.js';
 import { sendAs } from './_routes/coach-agreements.js';
 import { serverClient } from './_sessionNotices.js';
 import { calendarLinks } from '../src/lib/coach/sessionNotice.js';
@@ -25,6 +25,8 @@ import { sessionIcs } from '../src/lib/oneClick/ics.js';
 import { isZone } from '../src/lib/time/index.js';
 
 const ms = (v) => new Date(v).getTime();
+/** The portal's no-reply address alone ("no-reply@…"), from the sending address, or ''. */
+export const noReplyAddress = (env) => { const raw = fromAddress(env); return (/<([^>]+)>/.exec(raw)?.[1] || raw).trim(); };
 const HOME_ZONE = 'Europe/London';
 
 /**
@@ -50,17 +52,21 @@ export function inviteNotices({ server, env = {}, send = sendAs, now = () => new
     const title = workshopIcsTitle(w.title);
     const details = [joinLink ? `Join: ${joinLink}` : place ? `Where: ${place}` : ''].filter(Boolean).join('\n\n');
     let ics = null;
-    // An invite goes to someone with a place (never the waiting list), when the coach has an address to send it from.
-    if (!waiting && coach.email && at && endsAt) {
+    // An invite goes to everyone with a place (never the waiting list). B146 (NEXT.md 8 Dec 15:22 §3.7): always, with the
+    // no-reply address as its organiser when the coach has no "Email clients see", so "and a calendar invite" is true.
+    const organiser = coach.email || noReplyAddress(env);
+    if (!waiting && organiser && at && endsAt) {
       try {
         ics = sessionIcs({ method: kind === 'cancelled' ? 'CANCEL' : 'REQUEST', uid: `ws-${w.id}`, startsAt: at, endsAt, title,
-          organizer: { name: fromOf(coach), email: coach.email }, attendee: { name: a.name || '', email: a.email },
+          organizer: { name: fromOf(coach), email: organiser }, attendee: { name: a.name || '', email: a.email },
           location: joinLink || place, description: kind === 'cancelled' ? '' : details, now: now() });
       } catch { ics = null; }
     }
     const doc = workshopNoticeEmail({
       kind: kind === 'registered' && waiting ? 'waiting' : kind, waiting, title: w.title, at, endsAt, was, zone, place, joinLink,
-      calendarLinks: ics && kind !== 'cancelled' ? calendarLinks({ title, startsAt: at, endsAt, details, location: joinLink || place }) : null,
+      // Add to Google Calendar and Outlook: a workshop sends no Google invite of its own, so the links always go with a
+      // place (7 Dec 15:40: only when no Google invite is sent), never with a cancel or the waiting list.
+      calendarLinks: !waiting && kind !== 'cancelled' && at && endsAt ? calendarLinks({ title, startsAt: at, endsAt, details, location: joinLink || place }) : null,
       invite: ics ? 'attached' : null, cancelLink: a.survey_key ? `${origin}/workshop/place/${a.survey_key}` : null,
     });
     return mail(coach, a.email, doc, ics ? [{ filename: kind === 'cancelled' ? 'cancel.ics' : 'invite.ics', content: Buffer.from(ics).toString('base64') }] : []);

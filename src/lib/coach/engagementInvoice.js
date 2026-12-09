@@ -22,6 +22,7 @@
 import { dayIn, dayKeyWords } from '../time/index.js';
 import { moneyText } from '../agreements/currency.js';
 import { possessive } from '../possessive.js';
+import { shownInvoiceNumber } from '../billing/money.js';
 
 export const INVOICING = Object.freeze([
   { value: 'up_front', label: 'A package up front' },
@@ -221,6 +222,40 @@ export function stripePaid(args) {
   }
   if (!by.size) return null;
   return { amounts: [...by.entries()].map(([currency, minor]) => ({ currency, minor })), since };
+}
+
+/**
+ * B149 (NEXT.md 8 Dec 15:22 §3.3): the payer's settled invoices from the same months as the sessions the one-time offer
+ * lists (the first offered session's month to "Invoiced from"'s), whether made in the portal or brought from Stripe, so
+ * the coach can tell whether "no invoice linked to them" means unbilled or just unlinked. Newest first.
+ * { invoices: [{ id, number, day, minor, currency, fromStripe }], amounts: [{ currency, minor }], since } or null.
+ */
+export function paidSameMonths({ engagement, offer, invoices = [], engagements = [] }) {
+  const e = engagement;
+  if (!e || !offer?.sessions?.length) return null;
+  const from = offer.sessions.map((x) => x.day).sort()[0].slice(0, 7);
+  const to = String(dayKey(e.invoiced_from) || offer.sessions.map((x) => x.day).sort().at(-1)).slice(0, 7);
+  const org = e.organisation_id || null;
+  const people = new Set(org ? (engagements || []).filter((x) => x && x.organisation_id === org && x.profile_id).map((x) => x.profile_id) : []);
+  if (e.profile_id) people.add(e.profile_id);
+  const list = (invoices || []).filter((i) => i && i.status === 'paid' && (Number(i.paid_minor) || 0) > 0
+    && ((i.profile_id && people.has(i.profile_id)) || (org && i.organisation_id === org)))
+    .map((i) => ({ id: i.id, number: shownInvoiceNumber(i), day: dayKey(i.issued_on) || dayKey(i.paid_at), minor: Number(i.paid_minor), currency: i.currency || 'GBP', fromStripe: imported(i) }))
+    .filter((i) => i.day && i.day.slice(0, 7) >= from && i.day.slice(0, 7) <= to)
+    .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  if (!list.length) return null;
+  const by = new Map();
+  for (const i of list) by.set(i.currency, (by.get(i.currency) || 0) + i.minor);
+  return { invoices: list, amounts: [...by.entries()].map(([currency, minor]) => ({ currency, minor })), since: list.at(-1).day };
+}
+
+/** "Samir has settled 8 invoices since February, £3,600 in all." (the year only outside today's). */
+export function paidSameMonthsWords(paid, payer, today = '') {
+  if (!paid) return null;
+  const n = paid.invoices.length;
+  const money = paid.amounts.map((a) => moneyText(a.minor, a.currency)).join(' and ');
+  const month = `${monthOf(paid.since)}${paid.since.slice(0, 4) !== String(today || '').slice(0, 4) ? ` ${paid.since.slice(0, 4)}` : ''}`;
+  return `${payer} has settled ${n === 1 ? '1 invoice' : `${n} invoices`} since ${month}, ${money}${n === 1 ? '' : ' in all'}.`;
 }
 
 /**

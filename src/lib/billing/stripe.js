@@ -22,6 +22,58 @@ const API = 'https://api.stripe.com/v1';
  */
 export const BANK_TRANSFER = Object.freeze({ GBP: 'gb_bank_transfer', USD: 'us_bank_transfer' });
 
+/**
+ * SP-17 (STRIPE-PARITY.md; NEXT.md 8 Dec 14:22 §7): an organisation's own bank transfer details in the invoice's own
+ * currency, as Stripe Invoicing gives them: pounds by UK sort code, US dollars by US routing number (ABA, with SWIFT for
+ * a transfer from abroad), euros by IBAN (an EU account in Ireland, EU_TRANSFER_COUNTRY: Stripe needs a country for
+ * euros, and it is where the virtual account sits, not the organisation). The request for each, and only these three.
+ */
+export const EU_TRANSFER_COUNTRY = 'IE';
+export const FUNDING_TRANSFER = Object.freeze({
+  GBP: Object.freeze({ type: 'gb_bank_transfer' }),
+  USD: Object.freeze({ type: 'us_bank_transfer' }),
+  EUR: Object.freeze({ type: 'eu_bank_transfer', eu_bank_transfer: Object.freeze({ country: EU_TRANSFER_COUNTRY }) }),
+});
+const clip = (v, n = 80) => (v == null ? '' : String(v).trim().slice(0, n));
+/**
+ * The details from Stripe's funding_instructions answer (its financial_addresses, by type), in one shape the PDF and
+ * the coach's page read: { currency, kind: 'sort_code' | 'aba' | 'iban', accountName, bankName, sortCode, accountNumber,
+ * routingNumber, swiftCode, iban, bic }; null when Stripe gave none the portal knows.
+ */
+export function bankDetailsFrom(answer, currency = 'GBP') {
+  const cur = String(answer?.currency || currency || 'GBP').toUpperCase();
+  const list = answer?.bank_transfer?.financial_addresses || [];
+  const by = (t) => list.find((a) => a?.type === t)?.[t] || null;
+  const sc = by('sort_code');
+  if (sc?.sort_code && sc.account_number) return { currency: cur, kind: 'sort_code', accountName: clip(sc.account_holder_name), sortCode: clip(sc.sort_code, 20), accountNumber: clip(sc.account_number, 34) };
+  const aba = by('aba');
+  if (aba?.routing_number && aba.account_number) {
+    const swift = by('swift');
+    return { currency: cur, kind: 'aba', accountName: clip(aba.account_holder_name), bankName: clip(aba.bank_name), routingNumber: clip(aba.routing_number, 20), accountNumber: clip(aba.account_number, 34), swiftCode: clip(swift?.swift_code, 20) };
+  }
+  const iban = by('iban');
+  if (iban?.iban) return { currency: cur, kind: 'iban', accountName: clip(iban.account_holder_name), iban: clip(iban.iban, 34), bic: clip(iban.bic, 20) };
+  return null;
+}
+/**
+ * An organisation's kept details for this currency (org_billing_profiles.bank_details): pounds at the top level, as
+ * before SP-17, and any other currency under `byCurrency`. Null when none are kept for it.
+ */
+export function bankFor(kept, currency = 'GBP') {
+  const cur = String(currency || 'GBP').toUpperCase();
+  if (!kept || typeof kept !== 'object') return null;
+  if (cur === 'GBP') return kept.accountNumber && (!kept.currency || kept.currency === 'GBP') ? kept : null;
+  const own = kept.byCurrency?.[cur];
+  return own && (own.accountNumber || own.iban) ? own : null;
+}
+/** The kept details with this currency's added (pounds at the top, the rest under byCurrency). */
+export function withBank(kept, currency, details) {
+  const cur = String(currency || 'GBP').toUpperCase();
+  const base = kept && typeof kept === 'object' ? kept : {};
+  if (cur === 'GBP') return { ...details, ...(base.byCurrency ? { byCurrency: base.byCurrency } : {}) };
+  return { ...base, byCurrency: { ...(base.byCurrency || {}), [cur]: details } };
+}
+
 // ---------------------------------------------------------------- test or live (the Friday pack, part 2)
 // A live key (sk_live_…, pk_live_…) is used only on the live site: a Vercel production deployment of the project whose
 // production address is the portal's own (Vercel sets both, VERCEL_ENV and VERCEL_PROJECT_PRODUCTION_URL; a request's
@@ -103,11 +155,12 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     // Phase 6b run 3: `methods` narrows how it can be settled (since 1 Dec every invoice offers card and bank transfer, Apple Pay
     // riding on card; an organisation's: ['customer_balance'] with UK bank transfer details), `defaultPaymentMethod` with
     // `automatic` collects a later instalment by the Bacs Direct Debit set up after the first payment.
-    draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, description, footer = null, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }, idem) => {
+    draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, description, footer = null, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [], euTransfer = false }, idem) => {
       // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
       // elsewhere the page offers card (and Apple Pay) alone.
       const asked = methods || ['card', 'customer_balance', ...(DIRECT_DEBIT_ON && currency === 'GBP' ? ['bacs_debit'] : [])];
-      const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
+      // SP-17: an organisation's euro invoice takes euro bank transfer too (its details given by IBAN, FUNDING_TRANSFER).
+      const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || (euTransfer && String(currency || '').toUpperCase() === 'EUR' ? 'eu_bank_transfer' : null);
       const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
       const inv = await call('POST', '/invoices', {
@@ -119,7 +172,7 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
         payment_settings: {
           payment_method_types: types,
           ...(types.includes('customer_balance') && transfer
-            ? { payment_method_options: { customer_balance: { funding_type: 'bank_transfer', bank_transfer: { type: transfer } } } } : {}),
+            ? { payment_method_options: { customer_balance: { funding_type: 'bank_transfer', bank_transfer: { type: transfer, ...(transfer === 'eu_bank_transfer' ? { eu_bank_transfer: { country: EU_TRANSFER_COUNTRY } } : {}) } } } } : {}),
         },
       }, idem && `${idem}:invoice`);
       for (const [i, l] of lines.entries()) {
@@ -164,11 +217,16 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
       const r = await call('GET', `/payment_methods?customer=${encodeURIComponent(customer)}&type=bacs_debit&limit=1`);
       return r?.data?.[0]?.id || null;
     },
-    /** An organisation's own UK bank transfer details (sort code and account number), so its transfers match by themselves. */
-    fundingInstructions: async (customer) => {
-      const r = await call('POST', `/customers/${customer}/funding_instructions`, { currency: 'gbp', funding_type: 'bank_transfer', bank_transfer: { type: 'gb_bank_transfer' } });
-      const sc = (r?.bank_transfer?.financial_addresses || []).find((a) => a.type === 'sort_code')?.sort_code;
-      return sc ? { accountName: sc.account_holder_name || '', sortCode: sc.sort_code || '', accountNumber: sc.account_number || '' } : null;
+    /**
+     * An organisation's own bank transfer details in the invoice's currency (SP-17: pounds, US dollars or euros), so its
+     * transfers match by themselves. Null for any other currency.
+     */
+    fundingInstructions: async (customer, currency = 'GBP') => {
+      const cur = String(currency || 'GBP').toUpperCase();
+      const transfer = FUNDING_TRANSFER[cur];
+      if (!transfer) return null;
+      const r = await call('POST', `/customers/${customer}/funding_instructions`, { currency: cur.toLowerCase(), funding_type: 'bank_transfer', bank_transfer: transfer });
+      return bankDetailsFrom(r, cur);
     },
     /** Test mode only: a bank transfer arriving in a customer's balance (Stripe then settles its open invoices). */
     fundCashBalance: (customer, amount, reference) => call('POST', `/test_helpers/customers/${customer}/fund_cash_balance`, { amount, currency: 'gbp', reference }),
@@ -325,11 +383,11 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     /** A message as Stripe would post it: its body and its signature header. */
     delivery: (event) => { const body = JSON.stringify(event); return { body, signature: signatureFor(body, secret, event.created) }; },
     customer: async (c) => { const cu = { id: id('cus'), ...c }; s.customers.set(cu.id, cu); return cu; },
-    draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }) => {
+    draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [], euTransfer = false }) => {
       // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
-      // elsewhere the page offers card (and Apple Pay) alone.
+      // elsewhere the page offers card (and Apple Pay) alone. An organisation's euro invoice too (SP-17).
       const asked = methods || ['card', 'customer_balance', ...(DIRECT_DEBIT_ON && currency === 'GBP' ? ['bacs_debit'] : [])];
-      const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
+      const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || (euTransfer && String(currency || '').toUpperCase() === 'EUR' ? 'eu_bank_transfer' : null);
       const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
       // As Stripe does: days_until_due gives a due_date counted from the draft's own moment (until dueDate replaces it),
@@ -425,11 +483,23 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       return structuredClone(si);
     },
     bacsMethod: async (customer) => s.bacs.get(customer) || null,
-    fundingInstructions: async (customer) => {
+    fundingInstructions: async (customer, currency = 'GBP') => {
       if (!s.customers.has(customer)) throw Object.assign(new Error('No such customer.'), { code: 'resource_missing' });
+      const cur = String(currency || 'GBP').toUpperCase();
+      if (!FUNDING_TRANSFER[cur]) return null;
       const n = [...s.customers.keys()].indexOf(customer) + 1;
-      // Invented and never real: Stripe's test sort code, and an account number from the customer's place in the list.
-      return { accountName: 'The Clarity Project LTD', sortCode: '10-88-00', accountNumber: String(10000000 + n).slice(-8) };
+      // Invented and never real, in the shape Stripe's funding_instructions answer takes for each currency (its OpenAPI
+      // spec: financial_addresses of type sort_code, aba and swift, iban): Stripe's test sort code, a test routing
+      // number and IBAN, and an account number from the customer's place in the list.
+      const acct = String(10000000 + n).slice(-8);
+      const addresses = {
+        GBP: [{ type: 'sort_code', sort_code: { account_holder_name: 'The Clarity Project LTD', sort_code: '108800', account_number: acct } }],
+        USD: [{ type: 'aba', aba: { account_number: `9${acct}`, bank_name: 'Test Bank', routing_number: '110000000' } }, { type: 'swift', swift: { account_number: `9${acct}`, bank_name: 'Test Bank', swift_code: 'TESTUS00' } }],
+        EUR: [{ type: 'iban', iban: { account_holder_name: 'The Clarity Project LTD', bic: 'TESTIE00', country: 'IE', iban: `IE29TEST9000${acct}00` } }],
+      }[cur];
+      const details = bankDetailsFrom({ currency: cur.toLowerCase(), funding_type: 'bank_transfer', bank_transfer: { type: FUNDING_TRANSFER[cur].type, financial_addresses: addresses } }, cur);
+      // The stand-in has always shown the sort code with its dashes.
+      return details?.kind === 'sort_code' ? { ...details, sortCode: '10-88-00' } : details;
     },
     /** A bank transfer arriving: the customer's oldest open bank-transfer invoices it covers are settled, as Stripe's reconciliation does. */
     fundCashBalance: async (customer, amount) => {

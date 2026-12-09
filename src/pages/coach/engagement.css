@@ -17,3 +17,6 @@
 .ui-root .cc-currency-line { margin: 0; min-height: var(--field-h); display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); color: var(--text); }
 .ui-root .cc-length-prices .cc-currency-line { min-height: var(--tap-min); }
 .ui-root .cc-length-price + .cc-length-price { border-top: 1px solid var(--line); }
+/* B149: the payer's settled invoices from the same months, beside the earlier sessions. */
+.ui-root .cc-eng-earlier-paid { margin: 0 0 var(--space-2); padding: 0; list-style: none; color: var(--text-2); font-size: calc(13 * var(--u)); }
+.ui-root .cc-eng-earlier-paid li { padding: var(--space-1) 0; }
