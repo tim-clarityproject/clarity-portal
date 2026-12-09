@@ -87,6 +87,7 @@ begin
   -- f  a late move keeps the place (the session is moved to under 24 hours, then moved again with late_ok)
   update public.coach_sessions set starts_at = now() + interval '3 hours' where id = (got ->> 'session_id')::uuid;
   update public.coach_cal_items set starts_at = now() + interval '3 hours', ends_at = now() + interval '3 hours 45 minutes' where session_id = (got ->> 'session_id')::uuid;
+  insert into public.coach_settings (coach_id) values (cl.coach_id) on conflict (coach_id) do nothing; -- a coach who never saved a setting (cycle 26)
   update public.coach_settings set booking = coalesce(booking, '{}'::jsonb) || '{"cutoff_hours": 0}'::jsonb where coach_id = cl.coach_id;
   perform set_config('role', 'authenticated', true);
   got := public.my_session_move((got ->> 'session_id')::uuid, v_slots[cardinality(v_slots) - 1], true);

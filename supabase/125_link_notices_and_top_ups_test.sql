@@ -34,6 +34,7 @@ declare
   v_inv uuid := gen_random_uuid();
   h jsonb;
   v_block integer;
+  v_hours uuid := gen_random_uuid();
 begin
   select c.id into v_coach from public.coaches c where c.active and c.role = 'owner' order by c.created_at limit 1;
   if v_coach is null then raise exception '125 FAILED: no owner coach to check with.'; end if;
@@ -89,6 +90,21 @@ begin
   -- f
   select a.id, p.user_id, a.coach_id into r from public.agreements a join public.client_profiles p on p.id = a.profile_id
    where a.agreement_kind = 'hours' and p.user_id is not null order by a.created_at limit 1;
+  if r.id is null then
+    -- None to borrow (a project without seed part 6's Rhys Evans): a signed block of hours of its own for a client in the
+    -- portal, £2,000 at £150 an hour, rolled back (cycle 26).
+    select p.id as profile_id, p.coach_id into r from public.client_profiles p join public.coaches c on c.id = p.coach_id and c.active
+     where p.user_id is not null and p.merged_into is null order by p.created_at limit 1;
+    if r.profile_id is not null then
+      insert into public.agreements (id, coach_id, profile_id, kind, agreement_kind, current_version)
+      values (v_hours, r.coach_id, r.profile_id, 'coaching', 'hours', 1);
+      insert into public.agreement_versions (agreement_id, coach_id, version, status, coach_signed_at, sent_at, client_signed_at, signed_name,
+                                             signed_email, fingerprint, currency, terms)
+      values (v_hours, r.coach_id, 1, 'signed', now(), now(), now(), 'Quillon Teague', 'quillon.teague@example.com', repeat(md5('125-test-block'), 2),
+              'GBP', '{"hours": {"rateMinor": 15000, "blockMinor": 200000}}'::jsonb);
+    end if;
+    select a.id, p.user_id, a.coach_id into r from public.agreements a join public.client_profiles p on p.id = a.profile_id where a.id = v_hours;
+  end if;
   if r.id is null then raise exception '125 FAILED: f no block of hours with a client in the portal to check with'; end if;
   update public.invoices set status = 'void' where agreement_id = r.id and kind = 'top_up';
   perform set_config('request.jwt.claims', json_build_object('sub', r.user_id, 'role', 'authenticated')::text, true);

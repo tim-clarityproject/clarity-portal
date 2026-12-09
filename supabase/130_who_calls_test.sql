@@ -18,6 +18,7 @@ declare
   f text[] := '{}';
   v_coach uuid;
   e record;
+  v_p uuid;
   v_session uuid := gen_random_uuid();
   v_item uuid := gen_random_uuid();
   v_item2 uuid := gen_random_uuid();
@@ -29,6 +30,16 @@ begin
   if v_coach is null then raise exception '130 FAILED: no owner coach to check with.'; end if;
   update public.coaches set mobile = '+447700900999' where id = v_coach;
   select x.* into e from public.engagements x where x.coach_id = v_coach and x.status = 'active' and x.profile_id is not null order by x.created_at limit 1;
+  if e.id is null then
+    -- None to borrow (a project without seed part 6): an ongoing one of its own for one of the owner's clients, or a
+    -- client of its own, rolled back (cycle 26).
+    select p.id into v_p from public.client_profiles p where p.coach_id = v_coach and p.merged_into is null order by p.created_at limit 1;
+    if v_p is null then
+      insert into public.client_profiles (coach_id, name, status) values (v_coach, 'Isolde Penhaligon', 'active') returning id into v_p;
+    end if;
+    insert into public.engagements (profile_id, coach_id, kind, status) values (v_p, v_coach, 'ongoing', 'active') returning id into v_p;
+    select x.* into e from public.engagements x where x.id = v_p;
+  end if;
   if e.id is null then raise exception '130 FAILED: no active engagement to check with.'; end if;
 
   -- a

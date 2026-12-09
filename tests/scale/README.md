@@ -49,3 +49,7 @@ node tests/scale/explain.mjs --from $P/base-scale.tar
 ```
 
 Stop the stand-in and the server with `kill` when you're done. PGlite runs single-threaded in WASM on one connection, so its absolute times differ from hosted Supabase: parallel requests wait in a queue. Read the request counts, rows, bytes and plans alongside the times, because those carry over to the real database.
+
+## Proving a TEST-MIGRATIONS bundle (cycle 26)
+
+`prove-bundle.mjs` runs a bundle made by `scripts/make-test-migrations-bundle.mjs` on PGlite from the state the hosted test project is in, the way Tim runs it in the SQL Editor: `--upto N` (024 to N, cached), `--seed 5,6`, `--seed-sql` (e.g. one that takes every coach's settings row away, as the test project's coaches have none), `--before` (the exact files Tim already ran, such as `TEST-MIGRATIONS-094-to-097.sql`), `--bundle` (one or more), `--twice` (a rerun), `--keep-going` (part by part, listing every part that would stop the SQL Editor). It prints one line a file and each test's PASSED or FAILED, never a row of data. Example: `node prove-bundle.mjs --upto 92 --seed 5,6 --before <094-to-097> --before ../../supabase/migrations/098_….sql --before ../../supabase/migrations/099_….sql --bundle <099-to-155> --twice`. `scripts/test-project-usage.sql` is the test project's usage report and clean-up, for Tim to run (its part B refuses any project but the test one).

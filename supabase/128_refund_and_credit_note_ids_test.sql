@@ -19,7 +19,11 @@ declare
   v_id uuid := gen_random_uuid();
 begin
   select i.coach_id, i.profile_id into v_inv from public.invoices i where i.profile_id is not null order by i.created_at limit 1;
-  if v_inv.coach_id is null then raise exception '128 FAILED: the seed has no client invoice to copy'; end if;
+  if v_inv.coach_id is null then
+    -- No invoice to copy (a project without seed part 6): any client and their coach will do (cycle 26).
+    select p.coach_id, p.id as profile_id into v_inv from public.client_profiles p order by p.created_at limit 1;
+  end if;
+  if v_inv.coach_id is null then raise exception '128 FAILED: no client to make an invoice for'; end if;
 
   -- a
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'credit_notes' and column_name = 'stripe_refund_id') then f := f || 'a stripe_refund_id'; end if;

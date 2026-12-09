@@ -4,6 +4,8 @@
 // the test project's SQL Editor. It never connects to anything: it only reads the repo and writes the file.
 //
 //   node scripts/make-test-migrations-bundle.mjs --from 98 --out ~/Downloads/clarity-phase-6a/TEST-MIGRATIONS-2026-12-08.sql
+//   node scripts/make-test-migrations-bundle.mjs --from 99 --to 155 --intro header.txt --out …   (a part of the list)
+// Prove a bundle on the local stand-in before Tim runs it: tests/scale/prove-bundle.mjs (from the state the project has).
 //
 // How the file keeps the test project safe when run as one script:
 //   - each migration sits in its own begin … commit, so one that stops undoes only itself, and nothing after it runs
@@ -33,11 +35,17 @@ export const hasTxLine = (sql) => TX.test(topLevel(sql));
 /** Whether a file has its own top-level begin; … rollback; pair (and no commit), so it wraps itself. */
 export const wrapsItself = (sql) => { const t = topLevel(sql); return /(^|;)\s*begin\s*;/i.test(t) && /(^|;)\s*rollback\s*;\s*$/i.test(t) && !/(^|;)\s*(commit|end)\s*;/i.test(t); };
 
+/** A bundle's parts, in order: its header and read-only check, then each migration and each test (prove-bundle's
+ * --keep-going runs them one by one to list every part that would stop the SQL Editor). */
+export function bundleParts(sql) {
+  return String(sql).split(/^(?=-- =+\n-- \d{3}: supabase\/migrations\/|-- -{10,} \d{3}'s test: )/m).filter((p) => p.trim());
+}
+
 /** Each migration from `from` on, in number order, with its test's file name or null. */
-export function migrationsFrom(from, { root = ROOT } = {}) {
+export function migrationsFrom(from, { root = ROOT, to = Infinity } = {}) {
   const dir = path.join(root, 'supabase', 'migrations');
   const tests = fs.readdirSync(path.join(root, 'supabase')).filter((f) => /^\d{3,4}_.*_test\.sql$/.test(f));
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.sql') && numberOf(f) != null && numberOf(f) >= from)
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.sql') && numberOf(f) != null && numberOf(f) >= from && numberOf(f) <= to)
     .sort((a, b) => numberOf(a) - numberOf(b) || a.localeCompare(b))
     .map((f) => {
       const base = f.replace(/\.sql$/, '');
@@ -47,8 +55,8 @@ export function migrationsFrom(from, { root = ROOT } = {}) {
 }
 
 /** The bundle's text. Throws when a file would end the wrapping early. */
-export function bundle(from, { root = ROOT, made = new Date().toISOString().slice(0, 10) } = {}) {
-  const list = migrationsFrom(from, { root });
+export function bundle(from, { root = ROOT, made = new Date().toISOString().slice(0, 10), to = Infinity, intro = [] } = {}) {
+  const list = migrationsFrom(from, { root, to });
   if (!list.length) throw new Error(`No migrations from ${from} on.`);
   const top = list.at(-1).n;
   const pad = (n) => String(n).padStart(3, '0');
@@ -58,6 +66,8 @@ export function bundle(from, { root = ROOT, made = new Date().toISOString().slic
     `-- TEST-MIGRATIONS (${made}): migrations ${pad(list[0].n)} to ${pad(top)} for the TEST project (clarity-portal-test) only`,
     `-- Made by scripts/make-test-migrations-bundle.mjs from the branch's supabase/ folder. Never run it on live.`,
     `--`,
+    ...intro.map((line) => (line ? `-- ${line}` : `--`)),
+    ...(intro.length ? [`--`] : []),
     `-- What the test project already has is NOT known from here: the refine loop may not query any hosted database.`,
     `-- So first run the read-only check below on its own, and compare its numbers with the list under it.`,
     `--`,
@@ -116,7 +126,10 @@ export function bundle(from, { root = ROOT, made = new Date().toISOString().slic
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
   const from = Number(arg('--from') || 98);
+  const to = arg('--to') ? Number(arg('--to')) : Infinity;
   const out = arg('--out');
-  const text = bundle(from);
+  // --intro FILE: lines for the header (what the project has now, what changed and why), each made a comment.
+  const intro = arg('--intro') ? fs.readFileSync(arg('--intro'), 'utf8').trimEnd().split('\n') : [];
+  const text = bundle(from, { to, intro });
   if (out) { fs.writeFileSync(out.replace(/^~(?=\/)/, process.env.HOME), text); console.log(`Wrote ${out}`); } else process.stdout.write(text);
 }

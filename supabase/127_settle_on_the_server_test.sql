@@ -21,7 +21,14 @@ declare
   v_ok boolean;
 begin
   select i.id, i.coach_id into v_inv from public.invoices i where i.status = 'sent' order by i.created_at limit 1;
-  if v_inv.id is null then raise exception '127 FAILED: the seed has no sent invoice to test with'; end if;
+  if v_inv.id is null then
+    -- None to borrow (a project without seed part 6, as the hosted test project): one of its own, rolled back (cycle 26).
+    insert into public.invoices (coach_id, profile_id, status, currency, total_minor, payer_name)
+    select p.coach_id, p.id, 'sent', 'GBP', 16000, 'Quillon Teague' from public.client_profiles p join public.coaches c on c.id = p.coach_id and c.active
+     order by p.created_at limit 1
+    returning id, coach_id into v_inv;
+  end if;
+  if v_inv.id is null then raise exception '127 FAILED: no client with an active coach to make a sent invoice for'; end if;
   select c.user_id into v_user from public.coaches c where c.id = v_inv.coach_id;
 
   -- a

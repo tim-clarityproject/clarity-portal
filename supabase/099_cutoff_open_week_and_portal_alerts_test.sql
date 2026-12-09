@@ -48,11 +48,24 @@ declare
 begin
   select p.id as profile_id, p.coach_id, p.user_id, p.name into m
     from public.client_profiles p join public.coaches c on c.id = p.coach_id and c.active
-   where p.user_id is not null and p.merged_into is null and p.status <> 'past' limit 1;
+   where p.user_id is not null and p.merged_into is null and p.status <> 'past'
+   -- A client with one profile first, so the client's own functions (_my_coaching) find this same profile.
+   order by exists (select 1 from public.client_profiles q where q.user_id = p.user_id and q.id <> p.id and q.merged_into is null), p.created_at
+   limit 1;
   if m.profile_id is null then raise exception '099 FAILED: no client with an account and an active coach to test with.'; end if;
   v_user := m.user_id;
   v_zone := public._cal_coach_zone(m.coach_id);
   begin
+    -- The coach's settings row, made here when the coach has none (rolled back). Every update below changes that row, so
+    -- without one they changed nothing and the cut-off stayed 24 (cycle 26: the test project's coaches, copied from
+    -- live, had never saved a setting; 11 checks failed there, "expected 48, got 24", while the stand-in's coaches had
+    -- rows from seed part 5). A coach with no row has the defaults, which is right: a, the first check, says so.
+    insert into public.coach_settings (coach_id) values (m.coach_id) on conflict (coach_id) do nothing;
+    -- A real calendar's own booking settings (notice, how far ahead, the gap, a day's limit) are set aside too, so the
+    -- checks below read only what they set.
+    update public.coach_settings set booking = '{}'::jsonb, booking_hours = '{}'::jsonb, working_hours = '{}'::jsonb where coach_id = m.coach_id;
+    delete from public.coach_away where coach_id = m.coach_id;
+    delete from public.coach_busy_times where coach_id = m.coach_id;
     -- a
     update public.coach_settings set booking = coalesce(booking, '{}'::jsonb) - 'cutoff_hours' where coach_id = m.coach_id;
     f := f || pg_temp.p99_eq('a no cut-off set is 24 hours', public._cal_cutoff_hours(m.coach_id)::text, '24');
@@ -78,7 +91,8 @@ begin
 
     -- c
     update public.coach_settings set booking = booking || '{"cutoff_hours": 24}' where coach_id = m.coach_id;
-    select f2 into v_new from public._cal_free_times(m.coach_id, 'hours', 60, 15, 15, 24, 4, 5, now() + interval '2 days', now() + interval '20 days', v_item) f2 limit 1;
+    select f2 into v_new from public._cal_free_times(m.coach_id, 'hours', 60, 15, 15, public._cal_setting(m.coach_id, 'notice', 24, 0, 720),
+      public._cal_setting(m.coach_id, 'ahead', 4, 1, 12), 5, now() + interval '2 days', now() + interval '20 days', v_item) f2 limit 1;
     perform pg_temp.p99_as(v_user);
     if v_new is not null then
       r := public.my_session_move(v_sess, v_new, false);
@@ -104,8 +118,9 @@ begin
     v_tue := v_tue + ((2 - extract(dow from v_tue)::int + 7) % 7);
     -- That Tuesday cleared of the coach's own items (rolled back with the test): a real calendar may already hold its
     -- day's limit of 5 there (cycle 7, h8: Alex Morgan's seeded practice had 6 on Tue 22 Dec, so nothing was offered).
-    delete from public.coach_cal_items where coach_id = m.coach_id
-       and starts_at < (v_tue + 1 + time '00:00') at time zone v_zone and ends_at > (v_tue + time '00:00') at time zone v_zone;
+    -- Every item of the coach's but this test's own, repeating series included (an earlier weekly series still fills
+    -- that Tuesday; cycle 26).
+    delete from public.coach_cal_items where coach_id = m.coach_id and id <> v_item;
     select count(*) into n from public._cal_free_times(m.coach_id, 'open', 30, 15, 15, 24, 4, 5, (v_tue + time '00:00') at time zone v_zone, (v_tue + time '23:59') at time zone v_zone) x
      where (x at time zone v_zone)::time not between time '10:00' and time '11:30';
     f := f || pg_temp.p99_eq('e nothing outside the pattern', n::text, '0');
