@@ -274,11 +274,15 @@ test('F6: the route handler refuses a second pause, a pause in the past and an e
   assert.equal(first.endsOn, '2027-07-30');
   await assert.rejects(api.pause({ agreementId: U(30), from: '2026-12-14', to: '2027-01-08' }), /can be paused once/);
   assert.deepEqual([a.paused_from, a.paused_to, a.ends_on], ['2026-11-30', '2026-12-25', '2027-07-30'], 'the first pause and its end kept');
-  await assert.rejects(api.endEarly({ agreementId: U(30), endsOn: '2030-01-01', by: 'coach' }), /already ends on Fri 30 Jul 2027/);
-  await assert.rejects(api.endEarly({ agreementId: U(30), endsOn: '2027-07-30', by: 'coach' }), /before then/);
+  // C15 (cycle 24): the pause still waits, so ending early cancels it and is measured against the end before it.
+  await assert.rejects(api.endEarly({ agreementId: U(30), endsOn: '2030-01-01', by: 'coach' }), /already ends on Fri 2 Jul 2027/);
+  await assert.rejects(api.endEarly({ agreementId: U(30), endsOn: '2027-07-02', by: 'coach' }), /before then/);
   assert.equal(a.ending_by ?? null, null);
+  assert.deepEqual([a.paused_from, a.paused_to], ['2026-11-30', '2026-12-25'], 'a refused early end leaves the pause');
   const e = await api.endEarly({ agreementId: U(30), endsOn: '2027-04-30', by: 'client' });
   assert.equal(e.endingOn, '2027-04-30');
+  assert.equal(e.pauseCancelled, true);
+  assert.deepEqual([a.paused_from ?? null, a.paused_to ?? null, a.ends_on], [null, null, '2027-07-02'], 'the pause is cancelled in the same step and the end goes back');
   await assert.rejects(api.endEarly({ agreementId: U(30), endsOn: '2027-05-28', by: 'client' }), /already ends on Fri 30 Apr 2027/, 'an early end already set counts');
 });
 
