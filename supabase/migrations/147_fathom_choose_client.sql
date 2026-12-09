@@ -23,6 +23,13 @@
 --      loses Fathom's draft and actions), never once that session's summary is sent. Each choice is remembered.
 --   3. fathom_recordings gains profile_id, lead_id, matched_by and made_session (read under 080's rule: the coach's own).
 --   4. fathom_match_rules: the remembered matches, the coach's own, reached only through these functions.
+--   5. The coach's own invitees are never the client (rule 9 point 3, NEXT.md 9 Dec 17:22; cycle 28): an invitee is the
+--      coach's own when the email is any of the coach's addresses (coaches.email, "Email clients see"; the sign-in email;
+--      any Google calendar of theirs named by an address), or when the name is the coach's own (first name, full name,
+--      display name, a title such as "Dr" left off, or the title alone, as Fathom's "Dr") and the email isn't one of the
+--      coach's clients' or leads'. fathom_take() leaves them out of every step and _fathom_remember() never remembers
+--      one, so a call with the coach's other address on it can never be matched to the last client chosen. A rerun
+--      deletes any remembered email that is the coach's own. Test: supabase/147_fathom_coach_own_test.sql.
 --
 -- Additive and safe to run twice. Needs 080 (and 050, 051, 052, 065). It replaces fathom_take() whole: 080's body,
 -- with the steps above added after its session match. Nothing else of 080 changes.
@@ -212,7 +219,63 @@ end;
 $$;
 revoke all on function public._fathom_to_client(uuid, uuid, text, text, uuid, uuid) from public, anon, authenticated, service_role;
 
--- Remembers a match: each invitee's email but the coach's own, and the title's pattern.
+-- ---------------------------------------------------------------- 5. the coach's own invitees (cycle 28)
+create or replace function public._fathom_name_key(p_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  -- Lower case, punctuation made spaces, titles left off. "Dr Tim Dutton" is "tim dutton", "Dr." alone is nothing (null).
+  select nullif(btrim(regexp_replace(regexp_replace(regexp_replace(lower(coalesce(p_name, '')) || ' ', '[^[:alnum:][:space:]''-]+', ' ', 'g'),
+                                     '^\s*((dr|mr|mrs|ms|miss|mx|prof|sir|dame)\s+)+', ''), '\s+', ' ', 'g')), '');
+$$;
+revoke all on function public._fathom_name_key(text) from public, anon;
+
+create or replace function public._fathom_coach_own(p_coach uuid, p_email text, p_name text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_name text := lower(btrim(regexp_replace(coalesce(p_name, ''), '[[:space:]]+', ' ', 'g')));
+  v_key text := public._fathom_name_key(p_name);
+  c public.coaches;
+  v_full text;
+begin
+  select * into c from public.coaches where id = p_coach;
+  if c.id is null then return false; end if;
+  if v_email <> '' and (
+       v_email = lower(coalesce(c.email, ''))
+    or v_email = (select lower(coalesce(u.email, '')) from auth.users u where u.id = c.user_id)
+    or exists (select 1 from public.coach_google_calendars g where g.coach_id = c.id and lower(g.google_id) = v_email)) then
+    return true;
+  end if;
+  if v_name = '' then return false; end if;
+  -- A client's or a lead's email is theirs, whatever name Fathom gives it (a client also called Tim).
+  if v_email <> '' and (
+       exists (select 1 from public.client_profiles p left join auth.users u on u.id = p.user_id
+                where p.coach_id = c.id and p.merged_into is null and (lower(p.email) = v_email or lower(u.email) = v_email))
+    or exists (select 1 from public.coach_leads l where l.coach_id = c.id and lower(l.email) = v_email)) then
+    return false;
+  end if;
+  v_full := public._fathom_name_key(c.full_name);
+  return coalesce(v_key is null                           -- the title alone: "Dr"
+      or v_key = public._fathom_name_key(c.display_first_name)
+      or v_key = v_full
+      or (v_full is not null and v_key = split_part(v_full, ' ', 1)), false);
+end;
+$$;
+revoke all on function public._fathom_coach_own(uuid, text, text) from public, anon, authenticated, service_role;
+
+-- A rerun takes out any remembered email that is the coach's own (made before this check).
+delete from public.fathom_match_rules m
+ where m.kind = 'email' and public._fathom_coach_own(m.coach_id, m.key, null);
+
+-- Remembers a match: each invitee's email but the coach's own (any of the coach's addresses or names), and the title's pattern.
 create or replace function public._fathom_remember(p_recording uuid)
 returns void
 language plpgsql
@@ -237,6 +300,7 @@ begin
   select r.coach_id, 'email', lower(x ->> 'email'), v_target_profile, r.lead_id
     from jsonb_array_elements(r.invitees) x
    where (x ->> 'email') ~ '^[^@\s]+@[^@\s]+$' and not (lower(x ->> 'email') = any (coalesce(v_coach_emails, '{}')))
+     and not public._fathom_coach_own(r.coach_id, x ->> 'email', x ->> 'name')
   on conflict (coach_id, kind, key) do update set profile_id = excluded.profile_id, lead_id = excluded.lead_id, updated_at = now();
   v_key := public.fathom_title_key(r.title);
   if v_key is not null then
@@ -357,11 +421,11 @@ begin
           case when (p_meeting ->> 'shareUrl') ~ '^https://fathom\.video/' then left(p_meeting ->> 'shareUrl', 300) end)
   returning id into v_rec;
 
-  -- Who was there, by email, the coach's own left out.
+  -- Who was there, by email, the coach's own left out (any of the coach's addresses, or the coach's own name unless that
+  -- email is a client's or a lead's: "Dr" and "Tim" on Tim's calls are Tim).
   select array_agg(distinct lower(x ->> 'email')) into v_emails
     from jsonb_array_elements(coalesce((select invitees from public.fathom_recordings where id = v_rec), '[]'::jsonb)) x
-   where lower(x ->> 'email') not in (select lower(coalesce(c.email, '')) from public.coaches c where c.id = v_coach
-                                      union select lower(coalesce(u.email, '')) from auth.users u where u.id = v_coach_user);
+   where not public._fathom_coach_own(v_coach, x ->> 'email', x ->> 'name');
   -- a. A portal session within 2 hours (147; 080 said 45 minutes) with that client or a group member.
   if v_start is not null and coalesce(array_length(v_emails, 1), 0) > 0 then
     select array_agg(s.id) into v_found
