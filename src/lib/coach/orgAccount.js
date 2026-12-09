@@ -9,6 +9,7 @@
 import { shownInvoiceNumber } from '../billing/money.js';
 import { moneyText } from '../agreements/currency.js';
 import { sessionsLeft } from './model.js';
+import { exclusionFor, exclusionsOf } from '../agreements/leftAgreement.js';
 
 const live = (e) => e && e.status !== 'ended';
 
@@ -18,6 +19,7 @@ const live = (e) => e && e.status !== 'ended';
  * organisation_id, or an older engagement's "Funded by" words that are its name), or a person of its signed agreement
  * (a team programme's people, terms.team.people[].profileId): Harbour Rowing's running agreement funds Elena, Marcus
  * and Nina though their engagements are from before 098. `agreements` and `versions` are the coach's own reads.
+ * `left` (C27-ELENA, 176): the agreement a person left and when ({ agreementId, on, invoicing, reference }), or null.
  */
 export function orgClients({ orgId, orgName = '', clients = [], engagements = [], agreements = [], versions = [] }) {
   if (!orgId) return [];
@@ -32,12 +34,20 @@ export function orgClients({ orgId, orgName = '', clients = [], engagements = []
   }
   // The people of the organisation's signed agreements, the newest agreement naming them.
   const underAgreement = new Map();
+  const left = exclusionsOf(engagements);
+  const leftFrom = new Map();
   const signed = (agreements || []).filter((a) => a && a.organisation_id === orgId && a.status === 'signed')
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   for (const a of signed) {
     const v = (versions || []).filter((x) => x.agreement_id === a.id && (x.status === 'signed' || x.version === a.current_version))
       .sort((x, y) => (Number(y.version) || 0) - (Number(x.version) || 0))[0];
-    for (const p of v?.terms?.team?.people || []) if (p?.profileId && !underAgreement.has(p.profileId)) underAgreement.set(p.profileId, a.id);
+    for (const p of v?.terms?.team?.people || []) {
+      if (!p?.profileId || underAgreement.has(p.profileId)) continue;
+      // C27-ELENA (176): a person who left it is under it no more; their row says when, and how they're billed now.
+      const x = exclusionFor(left, a.id, p.profileId);
+      if (x) { if (!leftFrom.has(p.profileId)) leftFrom.set(p.profileId, { ...x, reference: a.reference || null }); continue; }
+      underAgreement.set(p.profileId, a.id);
+    }
   }
   // Funded through the agreement alone: their current engagement is the one it funds.
   const current = (profileId) => (engagements || []).filter((e) => live(e) && e.profile_id === profileId)
@@ -46,7 +56,8 @@ export function orgClients({ orgId, orgName = '', clients = [], engagements = []
     .filter((p) => p && !p.merged_into && p.status !== 'past' && (p.organisation_id === orgId || funded.has(p.id) || underAgreement.has(p.id)))
     .map((p) => {
       const engagement = funded.get(p.id) || (underAgreement.has(p.id) ? current(p.id) : null);
-      return { profile: p, engagement, agreementId: engagement?.funding_agreement_id || underAgreement.get(p.id) || null };
+      const agreementId = engagement?.funding_agreement_id || underAgreement.get(p.id) || null;
+      return { profile: p, engagement, agreementId, left: agreementId ? null : leftFrom.get(p.id) || null };
     })
     .sort((a, b) => a.profile.name.localeCompare(b.profile.name));
 }

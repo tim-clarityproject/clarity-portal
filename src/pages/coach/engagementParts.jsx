@@ -261,7 +261,9 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
   const orgs = organisations || [];
   // B155: the organisation's running agreement that already covers this client is offered and linked (never billed
   // per session on top of it); "Covered by CLARITY-AG-0022" says so.
-  const covering = draft.funder === 'org' && draft.orgId ? coveringAgreement({ profileId, orgId: draft.orgId, agreements: rowsOf(state, 'agreements'), versions: agreementVersions || [] }) : null;
+  const named = draft.funder === 'org' && draft.orgId ? coveringAgreement({ profileId, orgId: draft.orgId, agreements: rowsOf(state, 'agreements'), versions: agreementVersions || [] }) : null;
+  // C27-ELENA (176): an agreement they've left covers them no more (picking it under "Under which agreement?" takes them back).
+  const covering = named && named.id !== draft.leftAgreementId ? named : null;
   const agreements = [...(covering && covering.kind !== 'sponsor' ? [covering] : []), ...fundingAgreements(rowsOf(state, 'agreements'), draft.orgId)];
   const coveringId = covering?.id || null;
   useEffect(() => {

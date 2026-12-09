@@ -20,7 +20,7 @@ import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/fin
 import { moneyWords, owedMinor, sentWithinADay } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS, toMajor } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
-import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, offeredGroups, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
+import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, offeredGroups, PAID_BY_WORDS, paidByOf, retiredGroupLine } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { CurrencyEdit } from './engagementParts';
 import { useRates } from './agreements/builderParts';
@@ -230,16 +230,18 @@ export function FinFigures({ items }) {
  * A row (rule 14): its title, quiet facts under it, and a figure (or a link) at its right in grey; on a phone the figure
  * goes under the title. `onClick` makes the whole row open its item.
  */
-export function FigRow({ title, facts = [], value, onClick, label, children, className = '' }) {
+export function FigRow({ title, facts = [], value, onClick, label, children, className = '', keep = [] }) {
   const line = useRef(null);
   useGreyLineNow(line); // trimmed as it is drawn, so the first screen shows the line the whole page keeps (coach rule 49)
   // A fact that only repeats the title (a group called Marketing holding one outgoing called Marketing) is left out.
+  // `keep`: facts never left out on a phone, the line wrapping instead (a part-settled invoice's number and amounts).
+  const kept = new Set(keep.filter(Boolean));
   const shown = facts.filter(Boolean).filter((f) => typeof f !== 'string' || typeof title !== 'string' || f.trim().toLowerCase() !== title.trim().toLowerCase());
   const inner = (
     <>
       <span className="ds-li-name fin-row-words">
         {title}
-        {shown.length > 0 && <small ref={line} className="ds-li-sub fin-row-facts" data-grey-line>{shown.map((f, i) => <span key={`${i}:${f}`} data-drop={i}>{f}</span>)}</small>}
+        {shown.length > 0 && <small ref={line} className="ds-li-sub fin-row-facts" data-grey-line>{shown.map((f, i) => <span key={`${i}:${f}`} data-drop={i} data-keep={kept.has(f) ? '' : undefined}>{f}</span>)}</small>}
       </span>
       {/* A row that opens something ends in the row's chevron, on the name's line at every width (walk item 20). */}
       {onClick ? <span className="ds-li-value fin-row-value">{value != null && value !== '' && <span>{value}</span>}<Chevron direction="right" /></span>
@@ -585,7 +587,7 @@ export function InvoicePanels({ panel, onClose }) {
   // B231: the organisation's sessions and time waiting since its last invoice, read as its own New invoice reads them.
   const waitingFor = (orgId) => orgInvoiceRows({
     organisationId: orgId, clients: portal.clients, sessions: portal.sessions, entries: rowsOf(state, 'time_entries'), engagements: rowsOf(state, 'engagements'),
-    sources: rowsOf(state, 'invoice_sources'), zone: coachZoneOf(portal.settings, deviceZone()), now: portal.now, covered: scheduledProfiles(agreements, agreementVersions || rowsOf(state, 'agreement_versions'), portal.clients),
+    sources: rowsOf(state, 'invoice_sources'), zone: coachZoneOf(portal.settings, deviceZone()), now: portal.now, covered: scheduledProfiles(agreements, agreementVersions || rowsOf(state, 'agreement_versions'), portal.clients, rowsOf(state, 'engagements')),
   });
   // Who it's for chosen: the currency follows them (their engagement's, their agreement's, else the organisation's;
   // invoiceCurrency.js), as Stripe opens an invoice in the customer's currency. A currency picked by hand wins (SC1).
@@ -850,7 +852,9 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
       {once && cur !== 'GBP' && paidMinor != null && <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}</p>}
       {once && <div className="cc-field"><DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       {once && nameField}
-      <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} /></div>
+      <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} />
+        {/* An old Your pay outgoing (18:22 answer 4): no group picked, and the reason, until one is chosen. */}
+        {!form.group && retiredGroupLine(before?.group_name) && <p className="cc-note" data-line="retired-group">{retiredGroupLine(before.group_name)}</p>}</div>
       <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
       {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}

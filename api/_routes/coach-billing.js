@@ -83,7 +83,7 @@ const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
   'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
-  'delete_draft', 'edit_draft', 'lower', 'skip_draft', 'settle_undo', 'invoice_pdf'];
+  'delete_draft', 'edit_draft', 'lower', 'skip_draft', 'settle_undo', 'invoice_pdf', 'bank_payment_undo'];
 /** Cycle 5, 22b: a voided invoice's sessions are invoiced again later, or let go. */
 export const VOID_SESSIONS = ['again', 'let_go'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
@@ -121,6 +121,8 @@ export const strictMinor = (v) => (typeof v === 'number' && Number.isInteger(v) 
 export function askedFor(body, now = new Date()) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   if (!KINDS.includes(b.kind)) return null;
+  // B334 (cycle 29): Undo on Add bank payment's toast, for the payment that press kept (one settling no invoice).
+  if (b.kind === 'bank_payment_undo') return UUID.test(String(b.paymentId || '')) ? { kind: b.kind, paymentId: String(b.paymentId).toLowerCase() } : null;
   // Finances (run 2, owner only): a payment made straight to the bank, and a one-off invoice. Each names who it's from
   // or for: a client, an organisation, or (a bank payment only) a name typed in.
   if (b.kind === 'bank_payment' || b.kind === 'one_off') {
@@ -442,6 +444,22 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       }).select('id').maybeSingle();
       if (error) throw error;
       return { id: data?.id || null };
+    },
+
+    /**
+     * B334 (cycle 29; "Payment added" with Undo, as every other save): the payment Add bank payment just kept, taken out
+     * again. Only the coach's own, added by them, settling no invoice, within 10 minutes of being added; a payment that
+     * settled an invoice is undone through settle_undo inside its 12 seconds instead.
+     */
+    async undoBankPayment(paymentId) {
+      ownerOnly();
+      const { data: row } = await server.from('payments').select('*').eq('id', paymentId).maybeSingle();
+      if (!row || row.coach_id !== coach.id || !row.added_by_coach || row.invoice_id) throw calm(404, 'That payment can’t be undone here.');
+      const at = Date.parse(row.created_at || '');
+      if (Number.isFinite(at) && now().getTime() - at > 10 * 60000) throw calm(409, 'That payment was added a while ago, so it stays. Delete it from its row in Finances.');
+      const { error } = await server.from('payments').delete().eq('id', row.id).eq('coach_id', coach.id);
+      if (error) throw error;
+      return { undone: true };
     },
 
     /**
@@ -1370,6 +1388,15 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const inOrg = new Map((people || []).map((p) => [p.id, p]));
       const rows = [];
       let teams = null;
+      // C27-ELENA (176): the exclusions of those who left an agreement (their engagements'), so the server's covered
+      // matches the page's. A database before 176 has no such columns: nobody has left, so none.
+      const leftOf = async (ids) => {
+        if (!ids.length) return [];
+        try {
+          const { data, error } = await server.from('engagements').select('id, profile_id, invoicing, left_agreement_id, left_agreement_on').in('profile_id', ids).eq('coach_id', coach.id);
+          return error ? [] : (data || []).filter((e) => e.left_agreement_id);
+        } catch { return []; }
+      };
       const teamAgreements = async () => {
         if (!teams) teams = (await server.from('agreements').select('id, profile_id, status, ends_on, ending_on, ending_by').eq('organisation_id', org.id).eq('coach_id', coach.id).eq('kind', 'sponsor')).data || [];
         return teams.filter((x) => !x.profile_id);
@@ -1389,7 +1416,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         // And the organisation's own team programmes: their people's sessions are settled through them (F3).
         const ags = [...(own || []), ...(await teamAgreements())];
         const { data: avs } = ags.length ? await server.from('agreement_versions').select('agreement_id, version, status, terms, funded_by, client_signed_at, sponsor_signed_at').in('agreement_id', ags.map((x) => x.id)) : { data: [] };
-        const covered = scheduledProfiles(ags, avs || [], people || []);
+        const covered = scheduledProfiles(ags, avs || [], people || [], await leftOf(who));
         if ((ss || []).some((x) => onSchedule(covered, x.profile_id, dayIn('Europe/London', new Date(x.starts_at))))) throw calm(409, 'That coaching session is covered by its own agreement, so it isn’t invoiced to the organisation.');
       }
       if (asked.entryIds.length) {
@@ -1408,7 +1435,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const { data: ownE } = whoE.length ? await server.from('agreements').select('id, profile_id, status, ends_on, ending_on, ending_by').in('profile_id', whoE).eq('coach_id', coach.id) : { data: [] };
         const agsE = [...(ownE || []), ...(await teamAgreements())];
         const { data: avsE } = agsE.length ? await server.from('agreement_versions').select('agreement_id, version, status, terms, funded_by, client_signed_at, sponsor_signed_at').in('agreement_id', agsE.map((x) => x.id)) : { data: [] };
-        const coveredE = scheduledProfiles(agsE, avsE || [], people || []);
+        const coveredE = scheduledProfiles(agsE, avsE || [], people || [], await leftOf(whoE));
         if ((es || []).some((e) => engProfile.get(e.engagement_id) && onSchedule(coveredE, engProfile.get(e.engagement_id), dayIn('Europe/London', new Date(e.started_at))))) {
           throw calm(409, 'That time is covered by the client’s own agreement, so it isn’t invoiced to the organisation.');
         }
@@ -1880,7 +1907,7 @@ export default async function handler(req, res, env = process.env) {
   if (noCode) return reply(res, noCode.status, noCode.body);
   // A payment straight to the bank, Mark as uploaded and a price review need no Stripe; everything else does.
   // Mark as settled (127) saves a pending mark and Undo clears it: neither asks Stripe (the server settles it later).
-  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'paid_by_hand', 'settle_undo', 'invoice_pdf'].includes(asked.kind);
+  const noStripe = ['bank_payment', 'bank_payment_undo', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'paid_by_hand', 'settle_undo', 'invoice_pdf'].includes(asked.kind);
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
   // A live key only on the live site (the Friday pack, part 2): elsewhere refused, plainly, and never used.
   const check = stripeKeyCheck(env);
@@ -1908,6 +1935,7 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'draft') return reply(res, 200, { ok: true, ...(await b.draft(asked.id)) });
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
     if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.markSettled(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) });
+    if (asked.kind === 'bank_payment_undo') return reply(res, 200, { ok: true, ...(await b.undoBankPayment(asked.paymentId)) });
     if (asked.kind === 'settle_undo') return reply(res, 200, { ok: true, ...(await b.undoSettle(asked.id)), invoice: await b.invoiceRow(asked.id) });
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))) });
     if (asked.kind === 'delete_draft') return reply(res, 200, { ok: true, ...(await b.deleteDraft(asked.id)) });

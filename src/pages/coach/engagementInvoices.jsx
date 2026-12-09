@@ -7,6 +7,7 @@ import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, 
 import { orgBillTo } from '../../lib/coach/orgBillTo';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadCoach, noteRows, rowsOf, saveRow } from '../../lib/coach/store';
+import { scheduledProfiles } from '../../lib/agreements/duringAgreement';
 import { engagementToSave } from '../../lib/coach/day';
 import { dayKeyWords, deviceZone } from '../../lib/time';
 import { TextLink, useCoachPortal } from './parts';
@@ -27,18 +28,20 @@ export function useEngagementDrafts(profileId = null) {
   const sources = rowsOf(p.state, 'invoice_sources');
   return useMemo(() => {
     const out = [];
+    // C27-ELENA: what every agreement settles (a team's people up to the day they left it), so no session is billed twice.
+    const covered = scheduledProfiles(p.agreements || [], p.agreementVersions || rowsOf(p.state, 'agreement_versions'), p.clients || [], engagements);
     for (const e of engagements) {
       if (e.coach_id !== p.coach.id || !e.invoicing || (profileId && e.profile_id !== profileId)) continue;
       const client = (p.clients || []).find((c) => c.id === e.profile_id);
       if (!client) continue;
       // Cycle 3, B13: `name` is the payer (the organisation when it pays), `clientName` who was coached.
       const orgName = e.organisation_id ? (p.organisations || []).find((o) => o.id === e.organisation_id)?.name || '' : '';
-      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, engagements, today: p.todayKey, zone, clientName: client.name, orgName })) {
+      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, engagements, today: p.todayKey, zone, clientName: client.name, orgName, covered })) {
         out.push({ ...d, name: draftPayerName(d, { clientName: client.name, organisations: p.organisations }), clientName: client.name });
       }
     }
     return out;
-  }, [engagements, sources, p.coach.id, p.clients, p.sessions, p.invoices, p.agreements, p.organisations, p.todayKey, zone, profileId]);
+  }, [engagements, sources, p.coach.id, p.clients, p.sessions, p.invoices, p.agreements, p.agreementVersions, p.state, p.organisations, p.todayKey, zone, profileId]);
 }
 
 /** Where it goes, in words: the client's own email, or the organisation's billing contact. */

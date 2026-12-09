@@ -362,6 +362,11 @@ export function earlierOffer({ engagement, sessions = [], sources = [], invoices
   return { sessions: list, paid: stripePaid({ engagement: e, invoices, engagements }), payer };
 }
 
+/** Whether a day of a client's is settled by an agreement (duringAgreement's onSchedule, kept here so neither file imports the other's). */
+const settledByAgreement = (covered, profileId, day) => {
+  const ranges = covered?.get?.(profileId);
+  return Array.isArray(ranges) && ranges.some((r) => day >= (r.from || '') && (!r.to || day <= r.to));
+};
 /** Whether this client's coaching is invoiced by a signed agreement that's running (its own schedule wins). */
 export const agreementBills = (agreements, profileId) => (agreements || []).some((a) => a.profile_id === profileId && a.status === 'signed' && a.kind !== 'sponsor');
 /** Whether an organisation's signed sponsor agreement bills this engagement on its own schedule. */
@@ -448,9 +453,17 @@ export function splitDraft(d, pct, { orgName = '' } = {}) {
  * names a part that bills no session (package, deposit, rest, instalment:n, month:YYYY-MM), so each is invoiced once;
  * `day` is the day it's for, and `later` is true while that day is still to come (the rest, a later instalment): shown on
  * the client's page, in Needs you once its day comes. `today` is the coach's day key and `zone` their zone (each
- * session's day is read there). `orgName`: the funding organisation's name, for a split's words.
+ * session's day is read there). `orgName`: the funding organisation's name, for a split's words. `covered`:
+ * scheduledProfiles' map (with the engagements, for their exclusions), so no session an agreement settles is billed twice.
  */
-export function engagementDrafts(args) {
+export function engagementDrafts(input) {
+  // C27-ELENA (cycle 29): a session an agreement settles (scheduledProfiles' `covered`: a team agreement naming the client,
+  // up to the day they left it, or from the day they joined it) is never billed by the engagement too, so an organisation
+  // pays for each session once, whichever side of a mid-month change it falls.
+  const covered = input.covered;
+  const pid = input.engagement?.profile_id;
+  const zoneOf = input.zone || 'Europe/London';
+  const args = covered && pid ? { ...input, sessions: (input.sessions || []).filter((x) => x.profile_id !== pid || !settledByAgreement(covered, pid, dayIn(zoneOf, new Date(x.starts_at)))) } : input;
   // The extras are billed at their own price, so the package's own way never bills them as its sessions too.
   const extras = new Set(extraSessions(args).map((x) => x.id));
   const own = extras.size ? { ...args, sessions: (args.sessions || []).filter((x) => !extras.has(x.id)) } : args;

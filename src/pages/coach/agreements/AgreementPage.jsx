@@ -28,6 +28,7 @@ import MistakeLine from '../../../components/agreements/MistakeLine';
 import { signedPdfProblem } from '../../../lib/agreements/askClient';
 import './agreementPage.css';
 import { possessive } from '../../../lib/possessive';
+import { exclusionsOf, leftLine } from '../../../lib/agreements/leftAgreement';
 
 // An agreement's own page (Phase 6b run 3, Group D; Polish 1, Stage C, C4: M28 v6 draws no such page, so it follows
 // M28's "sent" page). The opening (its version, the agreement's name, where it stands in one sentence), then two
@@ -90,6 +91,10 @@ export default function AgreementPage() {
   const points = forCoach(k === 'team' ? teamPoints(shownTerms) : k === 'hours' ? hoursPoints(shownTerms)
     : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a), today: p.todayKey }));
   const today = p.todayKey;
+  // C27-ELENA (176): the people of a team agreement who have left it since, each with the day and how they're billed now.
+  const leftPeople = k === 'team' ? exclusionsOf(rowsOf(p.state, 'engagements')).filter((x) => x.agreementId === a.id)
+    .map((x) => ({ ...x, name: (t.team?.people || []).find((q) => q?.profileId === x.profileId)?.name || p.clients.find((c) => c.id === x.profileId)?.name || '' }))
+    .filter((x) => x.name).sort((x, y) => x.on.localeCompare(y.on)) : [];
   // The 14 days count from the agreement's FIRST signing; a later signed version is an amendment (agreements rule 12).
   const firstV = firstSignedVersion(p.agreementVersions || [], a.id) || v;
   const signDay = signedDay(firstV);
@@ -188,6 +193,9 @@ export default function AgreementPage() {
           <div>
             <Card label="Main points" data-year="">
               {points.filter((r) => r.value).map((r) => <Row key={r.label} name={r.label} value={r.value} className="ap-point" />)}
+              {/* C27-ELENA (176): the signed people stay as signed; who has left since says so under them, the agreement's
+                  own record of the change (DocuSign keeps an amendment beside the envelope, never a new copy). */}
+              {leftPeople.map((x) => <Row key={`left:${x.profileId}`} name={x.name} sub={leftLine(x, a.reference, { today: p.todayKey })} className="ap-point" data-line="left-agreement" />)}
             </Card>
             {k === 'hours' ? (
               <Card label="Block of hours" link={{ children: 'Hours log', onClick: () => navigate(`/coach/agreements/${a.id}/hours`) }}>

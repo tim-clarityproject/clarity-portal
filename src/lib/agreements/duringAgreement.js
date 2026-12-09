@@ -17,6 +17,7 @@ import { fileName as orgFileName } from './orgInvoice.js';
 import { priceReviewDue, priceReviewShows, renewalShows, termEnds, TERM_MONTHS } from './renewals.js';
 import { addMonths, signedVersionsOf } from './settling.js';
 import { isPerSession, kindOf, selfFunded } from './terms.js';
+import { exclusionFor, exclusionsOf, rangeWithExclusion } from './leftAgreement.js';
 import { termMonths } from './standardWording.js';
 import { currentReminders, payerToday, stageOwed } from '../billing/money.js';
 
@@ -437,12 +438,14 @@ export function needsYouItems(f) {
   // held session for a client invoiced per session, and a month that's over for one invoiced monthly or billed to the
   // organisation (the month still running is on the client's page, growing as sessions are held).
   if (f.isOwner) {
+    // C27-ELENA: what every agreement settles (a team's people up to the day they left it), so no session is billed twice.
+    const covered = scheduledProfiles(mine, versions, clients, f.engagements || []);
     for (const e of f.engagements || []) {
       if (e.coach_id !== coachId || !e.invoicing) continue;
       const client = clients.find((c) => c.id === e.profile_id);
       if (!client || client.status === 'past') continue;
       const orgName = e.organisation_id ? organisations.find((o) => o.id === e.organisation_id)?.name || '' : '';
-      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, engagements: f.engagements, today, zone, clientName: client.name, orgName })) {
+      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, engagements: f.engagements, today, zone, clientName: client.name, orgName, covered })) {
         // A month still running, and a part for a day still to come (the rest, a later instalment; 114), wait on the
         // client's page until their day.
         if ((d.month && !d.over) || d.later) continue;
@@ -507,13 +510,21 @@ export function orgInvoiceRows({ organisationId, clients = [], sessions = [], en
  * organisation invoice too (nothing invoiced twice): a running 065 agreement an organisation funds (priced, or a team
  * member's under the team's), from its start on (agreements rule 12); and ANY signed self-funded agreement, whatever its
  * status now, from its start (or first signing, if earlier) to the end it has now (the break-it tester, run 3, finding
- * 4: the client already settled those). Map: profile id → [{ from, to }] day keys, '' for open.
+ * 4: the client already settled those). Map: profile id → [{ from, to }] day keys, '' for open. `engagements`: the
+ * coach's engagements, whose exclusions (C27-ELENA, 176: a client who left the agreement) end its range the day before.
  */
-export function scheduledProfiles(agreements = [], versions = [], clients = []) {
+export function scheduledProfiles(agreements = [], versions = [], clients = [], engagements = []) {
   const out = new Map();
-  const add = (profileId, from, to) => out.set(profileId, [...(out.get(profileId) || []), { from: from || '', to: to || '' }]);
+  // C27-ELENA (176): a client who left the agreement (their engagement's exclusion) is settled by it only before that day.
+  const left = exclusionsOf(engagements);
+  let agreementNow = null;
+  const add = (profileId, from, to) => {
+    const r = rangeWithExclusion({ from: from || '', to: to || '' }, exclusionFor(left, agreementNow, profileId));
+    if (r) out.set(profileId, [...(out.get(profileId) || []), r]);
+  };
   const byEmail = (email) => (clients || []).find((c) => text(c.email) && text(c.email).toLowerCase() === text(email).toLowerCase())?.id || null;
   for (const a of agreements || []) {
+    agreementNow = a?.id || null;
     // A team programme (a sponsor's agreement, no client of its own): each person it names is settled through it, from
     // its start to the end it has now (F3, Polish 1), so their sessions never go on an hourly invoice as well.
     if (!a?.profile_id) {

@@ -17,6 +17,7 @@
 import { CURRENCY, isCurrency, moneyText } from '../agreements/currency.js';
 import { possessive } from '../possessive.js';
 import { shownEngagementName } from './model.js';
+import { leavingOf } from '../agreements/leftAgreement.js';
 import { addMonthsToDay, invoicingOptions, invoicingProblem, isProBono, orgStartWay, priceUnit, restDueDefault, sessionsAMonthFor, unitOfRow } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
@@ -151,7 +152,7 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   // 152: an older engagement of the kind 'pro_bono' reads as ongoing coaching that nobody pays for (the same questions).
   const proBono = isProBono(e);
   return {
-    id: e.id, kind: e.kind === 'pro_bono' ? 'ongoing' : e.kind || 'sessions', name: shownEngagementName(e.name), // B293: the name as every screen shows it ("Per session", never the older "Pay as you go"), saved as shown
+    id: e.id, kind: e.kind === 'pro_bono' ? 'ongoing' : e.kind || 'sessions', leftAgreementId: e.left_agreement_id || null, name: shownEngagementName(e.name), // B293: the name as every screen shows it ("Per session", never the older "Pay as you go"), saved as shown
     perMonth: e.kind === 'retainer' && e.sessions_a_month != null ? Number(e.sessions_a_month) : null,
     hours: e.kind === 'hours' && Number(e.time_credit_minutes) > 0 ? Number(e.time_credit_minutes) / 60 : null,
     extras: Number(e.extra_price_minor) > 0, extraPrice: Number(e.extra_price_minor) > 0 ? Number(e.extra_price_minor) : null,
@@ -355,6 +356,11 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
       : way === 'monthly_advance' && priceUnit(d.kind, way) === 'session' ? monthCountOf(d) : null,
     status: before?.status || 'active',
   };
+  // C27-ELENA (176): invoiced by the engagement while the organisation's signed agreement still names them, the client
+  // leaves that agreement today (a record of its own; the signed agreement is never rewritten). Linked to it again, they're
+  // back. Sent only when there is something to say, so a database before 176 is never asked for the columns.
+  const leaving = leavingOf({ before, covering: funded && org ? d.covering : null, invoiced, linkedTo: row.funding_agreement_id, today });
+  if (leaving) Object.assign(row, leaving);
   // 149: a price set for another length. Sent only when one is set, or to clear one set before (held until 149 is there).
   const lengths = lengthPricesOf(d);
   if (lengths || before?.length_prices) row.length_prices = lengths;

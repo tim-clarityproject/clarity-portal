@@ -33,6 +33,7 @@ import { OrganisationPanel } from './OrganisationsTab';
 // B305: New invoice from the record is Finances' own New invoice panel.
 import { InvoicePanels } from './financeParts';
 import { billingFrom, billingOffer, cityOf, buyerOfferWords, zoneFromCity } from '../../lib/coach/orgFacts';
+import { leftLine } from '../../lib/agreements/leftAgreement';
 
 // An organisation (M11, with version 3.6's account map), the owner's: Who's
 // who (contacts with their roles and when you last spoke or emailed, the
@@ -270,8 +271,9 @@ export default function OrganisationPage() {
         <Card label="Coaching funded">
           {fundedRows.length === 0 && <Empty>{`No engagement names ${org.name} as its funder yet. Choose it under Funded by on a client’s engagement.`}</Empty>}
           <div className="ds-rows-list">
-            {fundedRows.map(({ profile: p, engagement: e, agreementId }) => (
-              <PersonRow key={p.id} name={p.name} facts={[e ? sessionsUsed(e, packs)?.words : null, agreementId ? `Under ${agreementRef(agreementId) || 'its agreement'}` : 'No agreement linked']} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
+            {fundedRows.map(({ profile: p, engagement: e, agreementId, left }) => (
+              // C27-ELENA: a person who left the team agreement says so, with the day and how they're billed now.
+              <PersonRow key={p.id} name={p.name} facts={[e ? sessionsUsed(e, packs)?.words : null, agreementId ? `Under ${agreementRef(agreementId) || 'its agreement'}` : left ? leftLine(left, left.reference, { today: todayKey }) : 'No agreement linked']} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
             ))}
           </div>
         </Card>
