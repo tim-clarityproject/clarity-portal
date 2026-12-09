@@ -197,8 +197,8 @@ function AwayAndCover() {
     <>
       {away.length === 0 && <p className="cc-quiet">You have no time away planned.</p>}
       {away.map((a) => {
-        // B232 (cycle 25; Google Calendar's out of office): the coaching sessions already booked inside it, each with Move
-        // and Cancel (both in the session's own pop-up on the calendar, as a pause's list does). Nothing moves by itself.
+        // B232 (cycle 25; Google Calendar's out of office): the coaching sessions already booked inside it, each opening its
+        // own panel on the calendar to move it or cancel it (as a pause's list does). Nothing moves by itself.
         const inside = sessionsInPause(sessions, { from: a.starts_on, to: a.ends_on, people: clients.map((c) => c.id), zone: coachZone, now: Date.now() });
         return (
           <div key={a.id}>
@@ -216,8 +216,9 @@ function AwayAndCover() {
                   return (
                     <Line key={x.id} title={who} small={when}>
                       <span className="cc-line-actions">
-                        <TextLink aria-label={`Move ${possessive(who.split(' ')[0])} session on ${when}`} onClick={() => navigate(`/coach/calendar?item=${encodeURIComponent(x.id)}`)}>Move</TextLink>
-                        <TextLink aria-label={`Cancel ${possessive(who.split(' ')[0])} session on ${when}`} onClick={() => navigate(`/coach/calendar?item=${encodeURIComponent(x.id)}`)}>Cancel</TextLink>
+                        {/* One link: the session's own panel holds both, its time to move it and Cancel the session (one step,
+                            Tell ticked), so the same place is never offered twice on one row. */}
+                        <TextLink aria-label={`Move or cancel ${possessive(who.split(' ')[0])} session on ${when}`} onClick={() => navigate(`/coach/calendar?item=${encodeURIComponent(x.id)}`)}>Move or cancel</TextLink>
                       </span>
                     </Line>
                   );

@@ -2,8 +2,8 @@
 // (seed part 6). Invented names. Run once a size (SIZES=1280 or 390).
 //
 //   A1  B243: Away and cover's page line says what it's for; the foot reads "Ask each client before cover starts."
-//   A2  B232: a time away over a booked session says "1 session is booked inside." with Move and Cancel, and Move opens
-//       that session's own pop-up on the calendar
+//   A2  B232: a time away over a booked session says "1 session is booked inside." with Move or cancel, which opens
+//       that session's own panel on the calendar (its time to move it, and Cancel the session)
 //   L1  B228: with no Open for calls times, a lead's Booking link says "You’ve no Open for calls times in the next 4
 //       weeks." with "Set Open for calls", which opens Settings › Booking
 //   L2  B227: a lead's Book a call starts with the lead invited (their email in Who's invited) and Discovery call chosen
@@ -62,13 +62,13 @@ if (PHONE) check('A1 B243 the page line says what Away and cover is for', away.i
 check('A1 B243 the foot reads "Ask each client before cover starts."', away.includes('Ask each client before cover starts.') && !away.includes('Each client agrees first'));
 check('A2 B232 "1 session is booked inside." under the time away', away.includes('1 session is booked inside.'), away.slice(0, 500));
 const first = next.name.split(' ')[0];
-const move = page.getByRole('button', { name: new RegExp(`^Move ${first}`) }).or(page.getByRole('link', { name: new RegExp(`^Move ${first}`) })).first();
-check('A2 B232 the session has Move and Cancel', (await move.isVisible().catch(() => false)) && (await page.getByText('Cancel', { exact: true }).count()) > 0);
+const move = page.getByRole('button', { name: new RegExp(`^Move or cancel ${first}`) }).or(page.getByRole('link', { name: new RegExp(`^Move or cancel ${first}`) })).first();
+check('A2 B232 the session has Move or cancel', await move.isVisible().catch(() => false));
 await move.click();
 const popped = await until(async () => /\/coach\/calendar/.test(page.url()) && (await page.locator('.ds-modal--shown, [role="dialog"]').count()) > 0);
 await settle(page);
 await shot(page, 'away-move');
-check('A2 B232 Move opens that session on the calendar', Boolean(popped), page.url());
+check('A2 B232 it opens that session on the calendar, with its time to move and Cancel the session', Boolean(popped) && /Cancel the session/.test(await words(page)), page.url());
 
 // L1, L2, W1 on an open lead with an email.
 const lead = (await db.sql(`select l.id, l.name, l.email from public.coach_leads l left join public.coach_lead_stages s on s.id = l.stage_id
