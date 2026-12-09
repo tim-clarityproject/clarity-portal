@@ -83,7 +83,7 @@ for (const size of SIZES) {
     await page.goto(`${APP}/coach/settings/coaches`);
     await settle(page, 1200);
     await page.getByRole('button', { name: 'Add a coach' }).click();
-    await page.getByLabel('First name').fill('Saoirse');
+    // FC14 (cycle 8): one Full name box; the first name is its first word.
     await page.getByLabel('Full name').fill('Saoirse Achterberg-Nwosu');
     await page.getByLabel('Email').fill(email);
     await page.getByRole('button', { name: 'Send the invite' }).click();
@@ -106,6 +106,7 @@ for (const size of SIZES) {
   const welcome = await bodyText(page);
   await shot(page, `invite-${size}`);
   check(`I2 ${size} the link opens Welcome with their first name`, /WELCOME, SAOIRSE/i.test(welcome), welcome.slice(0, 200));
+  check(`I2 ${size} B138: it says the owner added them as a coach`, /has added you as a coach\./.test(welcome) && !/Your coach has set up/.test(welcome), welcome.slice(0, 200));
   check(`I2 ${size} their email is filled in`, (await page.getByLabel('Email').inputValue().catch(() => '')) === email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('checkbox').first().check();
@@ -115,6 +116,8 @@ for (const size of SIZES) {
 
   // I3 on to the coach portal: the authenticator, the codes, Today.
   await settle(page, 1200);
+  // B139 (cycle 8): an invited coach goes straight on to the coach portal's stops, never the client's Home.
+  check(`I3 ${size} Set my password goes straight on to the coach portal's set-up`, /\/coach\/sign-in\/set-up/.test(page.url()), page.url());
   if (!/\/coach/.test(page.url())) {
     // From their own Home the menu's "Coach portal" (follow-up 14's switch); on a phone the crosshair opens the menu.
     if (phone) await page.getByRole('button', { name: /menu/i }).first().click().catch(() => {});

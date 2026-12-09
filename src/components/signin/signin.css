@@ -1045,3 +1045,9 @@
   width: max(100%, var(--tap-min));
   transform: translateX(-50%);
 }
+
+/* FC20 (C54, cycle 8): "Open in my authenticator" (the otpauth address) is for a phone only; a laptop scans the QR. */
+.ui-root .si-alt:has(> .si-otp-open) { display: none; }
+@media (max-width: 600px) {
+  .ui-root .si-alt:has(> .si-otp-open) { display: flex; }
+}

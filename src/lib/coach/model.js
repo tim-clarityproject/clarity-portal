@@ -707,6 +707,19 @@ export function birthdaysOn(abouts, profiles, todayKey) {
     .map((a) => (profiles || []).find((p) => p.id === a.profile_id && !p.merged_into && p.status !== 'past')).filter(Boolean);
 }
 
+/**
+ * B140 (C54's bugs, cycle 8; Claude's words, for Tim's approval): an invited coach's state on Settings, Coaches, from
+ * 151's coach_invite_states(): "Invited Tue 8 Dec, not set up yet", then "Set up Tue 8 Dec". `dayOf` turns a timestamp
+ * into the coach's own day key. Null when there's nothing to say (a coach from before invites were kept).
+ */
+export function inviteStateWords(state, dayOf, todayKey) {
+  if (!state) return null;
+  if (state.set_up_at) return `Set up ${dayWords(dayOf(state.set_up_at), todayKey)}`;
+  if (state.invited_at) return `Invited ${dayWords(dayOf(state.invited_at), todayKey)}, not set up yet`;
+  return null;
+}
+/** True while an invited coach hasn't set up: Send the invite again is offered. */
+export const invitePending = (state) => Boolean(state?.invited_at && !state?.set_up_at);
 export const firstName = (name) => clean(name).split(' ')[0] || '';
 /** "Sam’s", "Marcus’s". */
 import { possessive } from '../possessive.js';

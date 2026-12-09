@@ -54,6 +54,8 @@ export const COACH_AUTH_WORDS = {
     stepApp: 'Open an authenticator app on your phone. No app yet? Any of these works:',
     apps: AUTHENTICATOR_APPS,
     stepScan: 'Scan this code with it.',
+    // FC20 (C54, cycle 8; Claude's words, for Tim's approval): on a phone, the authenticator's own address.
+    openInApp: 'Open in my authenticator',
     qrLabel: 'QR code for your authenticator app',
     cantScan: 'Can’t scan it? Type this key instead:',
     copyKey: 'Copy the key',
@@ -75,8 +77,8 @@ export const COACH_AUTH_WORDS = {
     // Download and Copy, a matching pair of text links (follow-up 13; Copy was a lone icon).
     copy: 'Copy',
     back: 'Back',
-    // Back after Make new codes, before the box is ticked (Stage E, item 15; Claude's words).
-    saveFirst: ['Your earlier codes stopped working when these were made.', 'Save these, then tick the box to go back.'],
+    // After Make new codes, under Done (C56, migration 151; Claude's words): the new set is let go, the old codes carry on.
+    keepOld: 'Keep my old codes',
   },
   lost: {
     title: 'Lost your authenticator app?',
@@ -101,7 +103,7 @@ export const COACH_AUTH_WORDS = {
     newPhone: 'Set up on a new phone',
     codes: 'Recovery codes',
     makeNew: 'Make new codes',
-    makeNewNote: 'Making new codes stops the old ones working.',
+    makeNewNote: 'Your old codes work until you save new ones.', // 151: the old set stops only at Done
     // Claude's: "needs a current 6-digit code first" (the prompt), not drawn in M26.
     currentCodeTitle: 'Enter your code',
     currentCodeLine: 'Type the 6-digit code from your authenticator app to carry on.',
@@ -110,6 +112,7 @@ export const COACH_AUTH_WORDS = {
     currentCodeButton: 'Carry on', // Claude's: the current-code step's one button
     newPhoneSaved: 'Your authenticator is on your new phone.', // Claude's: back on Sign-in security
     codesSaved: 'Your new recovery codes are in force.', // Claude's: back on Sign-in security
+    codesKept: 'Your old recovery codes still work.', // Claude's (151): after Keep my old codes
   },
   // Claude's: the 2-or-fewer line after a sign-in with the 6-digit code
   // shows once on You're in, with this one button.
@@ -478,17 +481,19 @@ export const COACH_AUTH_PATHS = {
  *               a recovery code removed the lost phone's).
  *   'codes'     the authenticator is on, 053 is there, and the codes in
  *               force haven't been ticked as saved (typing the coach
- *               portal's address doesn't skip it).
+ *               portal's address doesn't skip it), or a new set waits (151).
  * Not a coach, or nothing could be told (offline): null, and the older rule
  * (signInStop) still asks for the code where there is an authenticator.
  * @param {{ isCoach: boolean|null, hasFactor: boolean, level: string|null, ready: boolean, codesSaved: boolean, sessionOk: boolean }} s
  */
-export function coachAuthStop({ isCoach, hasFactor, level, ready, codesSaved, sessionOk = true }) {
+export function coachAuthStop({ isCoach, hasFactor, level, ready, codesSaved, codesPending = false, sessionOk = true }) {
   if (isCoach !== true) return null;
   if (ready && sessionOk === false) return 'signedOut';
   if (hasFactor && level !== 'aal2') return 'code';
   if (!hasFactor) return 'setup';
-  if (ready && !codesSaved) return 'codes';
+  // 151: a set made but not yet saved or kept out holds the coach too (Stage E item 15: never skip "Have you saved your
+  // codes?"), and since 151 it is the same set wherever the stop sends them, so no stop ever replaces a set.
+  if (ready && (!codesSaved || codesPending)) return 'codes';
   return null;
 }
 
@@ -504,6 +509,24 @@ export function sessionKeyOf(accessToken) {
     const part = String(accessToken || '').split('.')[1] || '';
     const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
     return json.session_id || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * B157 (cycle 8): the level of a sign-in kept on the device ('aal1', 'aal2' or null), read from its access token. A
+ * sign-in that hasn't given its 6-digit code is refused every coach read (054), and the coach portal's early first
+ * screen refused that way filled the error log from the code page ("coach_first_screen_lean answered 403 … on
+ * /coach/sign-in/code"), so it waits for aal2. A refresh keeps a sign-in's level, so the stored token says it.
+ * @param {string|null} raw the stored session's JSON (localStorage 'clarity-portal-auth')
+ */
+export function levelOfStored(raw) {
+  try {
+    const part = String((raw ? JSON.parse(raw) : null)?.access_token || '').split('.')[1];
+    if (!part) return null;
+    const claims = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    return claims?.aal === 'aal2' || claims?.aal === 'aal1' ? claims.aal : null;
   } catch {
     return null;
   }

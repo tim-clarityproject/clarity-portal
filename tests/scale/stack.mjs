@@ -265,8 +265,12 @@ async function gotrue(req, res, path, url) {
     const body = JSON.parse(String(await readBody(req)) || '{}');
     const email = String(body.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { code: 400, error_code: 'validation_failed', msg: 'Unable to validate email address: invalid format' });
-    if (await personOf(email)) return send(res, 422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' });
-    const p = await makeUser(email, body.data || {}, { invited: true });
+    const already = await personOf(email);
+    // As GoTrue: an invited person who hasn't confirmed yet is sent the invite again (B140's Send the invite again);
+    // anyone else already there is refused.
+    const again = already && made.get(already.id);
+    if (already && !(again && again.invitedAt && !again.confirmedAt)) return send(res, 422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' });
+    const p = already || await makeUser(email, body.data || {}, { invited: true });
     // {{ .SiteURL }} is the project's own Site URL on Supabase: here STANDIN_SITE_URL (the app this stand-in serves).
     const site = process.env.STANDIN_SITE_URL || linkOrigin(url.searchParams.get('redirect_to'), 'http://localhost');
     keepMail('invite', email, `${site}/auth/invite?token_hash=${tokenFor(email, 'invite')}&type=invite`, { firstName: body.data?.first_name || '' });

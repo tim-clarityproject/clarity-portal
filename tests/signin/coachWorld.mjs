@@ -119,6 +119,8 @@ export function makeWorld(o = {}) {
     factors: o.factor === 'verified' ? [{ id: SEED_FACTOR, factor_type: 'totp', status: 'verified', friendly_name: 'Authenticator', created_at: seededAt, updated_at: seededAt }] : [],
     keys: new Map(o.factor === 'verified' ? [[SEED_FACTOR, M26_KEY]] : []),
     codeRows: [],
+    // 151 (C56): the set shown but not yet ticked, made once and read back: { set, plains, known, madeAt } | null.
+    pending: null,
     codesMade: o.codesMade ?? true,
     codesSaved: o.codesSaved !== false,
     turnedOnAt: o.turnedOnAt === undefined ? (o.factor === 'verified' ? seededAt : null) : o.turnedOnAt,
@@ -142,7 +144,8 @@ export function makeWorld(o = {}) {
     ],
   };
   const keep = (plain) => { const salt = randomBytes(16); return { salt, hash: hashOf(plain, salt) }; };
-  const setOf = (plains, { known }) => { const set = randomUUID(); return plains.map((p, i) => ({ ...keep(p), set, position: i + 1, plain: known ? p : null, usedAt: null })); };
+  const setOf = (plains, { known, set = randomUUID() }) => {
+    return plains.map((p, i) => ({ ...keep(p), set, position: i + 1, plain: known ? p : null, usedAt: null })); };
   if (world.codesMade) {
     world.codeRows = setOf(M26_CODES, { known: true });
     world.codeRows.forEach((r, i) => { if (i < 10 - (o.codesLeft ?? 10)) r.usedAt = new Date().toISOString(); });
@@ -202,7 +205,7 @@ export function makeWorld(o = {}) {
   world.state = (claims) => ({
     coach: true, owner: world.role === 'owner', owner_first_name: owner()?.display_first_name ?? null, turned_on_at: world.turnedOnAt,
     codes_left: world.left(), codes_total: world.codeRows.length, codes_made_at: world.codeRows.length ? '2026-11-02T10:05:00Z' : null,
-    codes_saved: world.codesSaved && world.codeRows.length > 0, wait_seconds: Math.max(0, Math.ceil((world.waitUntil - Date.now()) / 1000)),
+    codes_saved: world.codesSaved && world.codeRows.length > 0, codes_pending: Boolean(world.pending), wait_seconds: Math.max(0, Math.ceil((world.waitUntil - Date.now()) / 1000)),
     recovered_at: world.recoveredAt, last_reset_at: world.lastResetAt ? new Date(world.lastResetAt).toISOString() : null, session_ok: sessionOk(claims),
     ended_by: endedBy(claims),
   });
@@ -237,6 +240,7 @@ export function makeWorld(o = {}) {
       if (t.user_id !== world.user.id) return ok({ status: 'reset', codes_removed: 0, factors_removed: 0, sessions_removed: 0 });
       const codes = world.codeRows.length;
       world.codeRows = [];
+      world.pending = null;
       const removed = sqlRemove(true);
       Object.assign(world, { turnedOnAt: null, codesSaved: false, wrongRecovery: 0, waitUntil: 0, recoveredAt: null, lastResetAt: Date.now() });
       world.resets.push({ by: me, whom: t.user_id, at: new Date().toISOString(), codes, factors: removed.factors, sessions: removed.sessions });
@@ -247,7 +251,7 @@ export function makeWorld(o = {}) {
     const stale = () => !sessionOk(claims);
     if (name === 'coach_authenticator_on' && aal2 && stale()) return ok({ status: 'signed_out' });
     if (name === 'coach_recovery_codes_make' && aal2 && stale()) return ok({ status: 'signed_out' });
-    if ((name === 'coach_recovery_codes_saved' || name === 'coach_recovery_code_use') && stale()) return ok({ status: 'signed_out' });
+    if ((name === 'coach_recovery_codes_saved' || name === 'coach_recovery_code_use' || name === 'coach_recovery_codes_cancel') && stale()) return ok({ status: 'signed_out' });
     if (name === 'coach_authenticator_on') {
       if (!aal2) return ok({ status: 'needs_code' });
       world.turnedOnAt = new Date().toISOString();
@@ -255,30 +259,57 @@ export function makeWorld(o = {}) {
       world.waitUntil = 0;
       return ok({ status: 'on', turned_on_at: world.turnedOnAt });
     }
+    // 151 (C56): one waiting set, made once and read back (the same in every tab and after a reload); the codes in
+    // force keep working until it is ticked, which puts it in force; Keep my old codes deletes it.
+    const promote = () => {
+      const p = world.pending;
+      world.codeRows = setOf(p.plains, { known: p.known, set: p.set });
+      world.pending = null;
+      world.codesSaved = true;
+    };
+    const unusedOld = () => world.codesSaved && world.codeRows.some((r) => !r.usedAt);
+    const shown = (p) => ({ status: 'made', codes: p.plains.map((c) => `${c.slice(0, 4)}-${c.slice(4)}`), made_at: p.madeAt, set_id: p.set, pending: true, keeps_old: unusedOld() });
     if (name === 'coach_recovery_codes_make') {
       if (!aal2) return ok({ status: 'needs_code' });
-      const m26 = world.firstMake === 'm26' && world.madeSets === 0;
-      const plains = m26 ? [...M26_CODES] : [];
-      while (plains.length < 10) { const c = newCode(); if (!plains.includes(c)) plains.push(c); }
-      world.madeSets += 1;
-      world.codeRows = setOf(plains, { known: m26 });
-      world.codesMade = true;
-      world.codesSaved = false;
-      world.wrongRecovery = 0;
-      world.waitUntil = 0;
-      return ok({ status: 'made', codes: plains.map((c) => `${c.slice(0, 4)}-${c.slice(4)}`), made_at: new Date().toISOString(), set_id: world.codeRows[0].set });
+      if (!world.pending) {
+        const m26 = world.firstMake === 'm26' && world.madeSets === 0;
+        const plains = m26 ? [...M26_CODES] : [];
+        while (plains.length < 10) { const c = newCode(); if (!plains.includes(c)) plains.push(c); }
+        world.madeSets += 1;
+        world.pending = { set: randomUUID(), plains, known: m26, madeAt: new Date().toISOString() };
+        world.codesMade = true;
+      }
+      return ok(shown(world.pending));
     }
     if (name === 'coach_recovery_codes_saved') {
+      if (world.pending && (!args?.p_set || args.p_set === world.pending.set)) {
+        if (!aal2) return ok({ status: 'needs_code' });
+        promote();
+        return ok({ status: 'saved' });
+      }
       if (!world.codeRows.length) return ok({ status: 'none' });
       // 053 since the break-it tester (21 Nov): the tick names its set; one replaced since is refused.
       if (args?.p_set && args.p_set !== world.codeRows[0].set) return ok({ status: 'replaced' });
       world.codesSaved = true;
       return ok({ status: 'saved' });
     }
+    if (name === 'coach_recovery_codes_cancel') {
+      if (!aal2) return ok({ status: 'needs_code' });
+      if (!world.pending) return ok({ status: 'none' });
+      if (args?.p_set && args.p_set !== world.pending.set) return ok({ status: 'replaced' });
+      if (!unusedOld()) return ok({ status: 'nothing_to_keep' });
+      world.pending = null;
+      return ok({ status: 'kept' });
+    }
     if (name === 'coach_recovery_code_use') {
       if (world.waitUntil > Date.now()) return ok({ status: 'wait', wait_seconds: Math.ceil((world.waitUntil - Date.now()) / 1000) });
       const plain = plainOf(args?.p_code);
-      const hit = /^[a-z0-9]{8}$/.test(plain) ? world.codeRows.find((r) => !r.usedAt && timingSafeEqual(hashOf(plain, r.salt), r.hash)) : null;
+      let hit = /^[a-z0-9]{8}$/.test(plain) ? world.codeRows.find((r) => !r.usedAt && timingSafeEqual(hashOf(plain, r.salt), r.hash)) : null;
+      // 151: a code from the set shown but never ticked works too, and that set comes into force.
+      if (!hit && world.pending && /^[a-z0-9]{8}$/.test(plain)) {
+        const at = world.pending.plains.indexOf(plain);
+        if (at >= 0) { promote(); hit = world.codeRows[at]; }
+      }
       if (!hit) {
         if (world.wrongRecovery + 1 >= 5) { world.wrongRecovery = 0; world.waitUntil = Date.now() + 30000; return ok({ status: 'wait', wait_seconds: 30, started: true }); }
         world.wrongRecovery += 1;
@@ -472,7 +503,7 @@ export function makeWorld(o = {}) {
 
     // ---- 053's functions (or "not there yet").
     const rpc = /\/rest\/v1\/rpc\/([a-z_]+)$/.exec(path)?.[1];
-    if (rpc && ['coach_auth_state', 'coach_authenticator_on', 'coach_recovery_codes_make', 'coach_recovery_codes_saved', 'coach_recovery_code_use', 'coach_authenticator_reset'].includes(rpc)) {
+    if (rpc && ['coach_auth_state', 'coach_authenticator_on', 'coach_recovery_codes_make', 'coach_recovery_codes_saved', 'coach_recovery_codes_cancel', 'coach_recovery_code_use', 'coach_authenticator_reset'].includes(rpc)) {
       const out = world.rpc(rpc, body, claims);
       return json(route, out.body, out.status);
     }

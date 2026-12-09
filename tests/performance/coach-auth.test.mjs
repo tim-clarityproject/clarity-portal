@@ -137,7 +137,7 @@ test('M26’s words, the owner named from the data, and they and them', () => {
   assert.deepEqual(COACH_AUTH_WORDS.code.lines, ['Enter the 6-digit code from your authenticator app.']);
   assert.equal(COACH_AUTH_WORDS.setUp.cantScan, 'Can’t scan it? Type this key instead:');
   assert.equal(COACH_AUTH_WORDS.codes.tick, 'I’ve saved them somewhere safe.');
-  assert.equal(COACH_AUTH_WORDS.security.makeNewNote, 'Making new codes stops the old ones working.');
+  assert.equal(COACH_AUTH_WORDS.security.makeNewNote, 'Your old codes work until you save new ones.');
   assert.deepEqual(AUTHENTICATOR_APPS.map((a) => a.name), ['Google Authenticator', 'Microsoft Authenticator', '1Password']);
   assert.ok(AUTHENTICATOR_APPS.every((a) => a.href.startsWith('https://')));
   assert.equal(lostCodesLine({ ownerFirstName: 'Tim' }), 'Lost your codes too? Ask Tim to reset your authenticator. Tim checks it’s you on a video call first.');
@@ -205,7 +205,7 @@ test('with 053: the state, the stop, the codes made once and a code used', async
   const auth = await loadCoachAuth(sb, { id: 'u1' }, { storage });
   assert.deepEqual([auth.isCoach, auth.ready, auth.codesLeft, auth.ownerFirstName, auth.sessionOk], [true, true, 9, 'Tess', true]);
   assert.equal(await coachSignInStop(sb, { id: 'u1' }, { storage }), null);
-  assert.deepEqual(await makeRecoveryCodes(sb, { storage }), { status: 'made', codes: CODES, madeAt: '2026-12-02T09:31:00Z' });
+  assert.deepEqual(await makeRecoveryCodes(sb, { storage }), { status: 'made', codes: CODES, madeAt: '2026-12-02T09:31:00Z', keepsOld: false });
   assert.deepEqual(await spendRecoveryCode(sb, ' K7Q2 9FMD ', { storage }), { status: 'used', left: 8, factorsRemoved: 1, othersEnded: true });
   assert.deepEqual(sb.calls.find(([n]) => n === 'coach_recovery_code_use')[1], { p_code: 'k7q29fmd' }, 'sent as 053 keeps it');
   assert.deepEqual(await spendRecoveryCode(sb, 'nope', { storage }), { status: 'type_it' }, 'nothing that could be a code is never sent');

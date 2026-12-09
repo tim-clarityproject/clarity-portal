@@ -317,6 +317,9 @@ const SUITES = [
   // own statements never run inside PostgREST's transaction; then the owner invites an associate who gets all the way in.
   { name: 'standin-auth', file: 'tests/scale/standin-auth-check.mjs' },
   { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
+  // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).
+  { name: 'c56-codes', file: 'tests/coach/c56-codes.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

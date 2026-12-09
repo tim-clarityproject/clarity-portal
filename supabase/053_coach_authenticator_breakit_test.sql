@@ -472,13 +472,17 @@ begin
   f := f || pg_temp.b_eq('3a tab 1 uses the code', (select v from b_kept where k = 'tab1'), 'used');
   f := f || pg_temp.b_eq('3b tab 2, in its own transaction afterwards, is refused as a wrong code is', (select v from b_kept where k = 'tab2'), 'no_match');
   f := f || pg_temp.b_eq('3c the code was used once (the later sets replaced it, so none of the first set is left)', (select v from b_kept where k = 'tab1'), 'used');
-  f := f || pg_temp.b_eq('3d new codes twice: the first tab''s tick is refused, and nothing is marked saved', concat_ws('/',
-    (select v from b_kept where k = 'tickA'), (select v from b_kept where k = 'savedAfterA')), 'replaced/false');
-  f := f || pg_temp.b_eq('3e the second tab''s tick counts', (select v from b_kept where k = 'tickB'), 'saved');
-  f := f || pg_temp.b_eq('3f the first tab''s codes don''t work; the second''s do', concat_ws('/',
-    (select v from b_kept where k = 'useA'), (select v from b_kept where k = 'useB')), 'no_match/used');
+  -- Since 151 (C56) the two tabs are shown ONE set, made once and read back, so either tab's tick counts and the codes
+  -- a coach saved from either tab work (before 151 the first tab's set was silently replaced: a lockout).
+  f := f || pg_temp.b_eq('3d new codes twice (151): both tabs show the same set; the first tab''s tick counts', concat_ws('/',
+    ((select v from b_kept where k = 'setA') = (select v from b_kept where k = 'setB'))::text,
+    (select v from b_kept where k = 'tickA'), (select v from b_kept where k = 'savedAfterA')), 'true/saved/true');
+  f := f || pg_temp.b_eq('3e the second tab''s tick counts too', (select v from b_kept where k = 'tickB'), 'saved');
+  f := f || pg_temp.b_eq('3f the first tab''s code works, once (the second tab''s is the same code)', concat_ws('/',
+    (select v from b_kept where k = 'useA'), (select v from b_kept where k = 'useB')), 'used/no_match');
   delete from public.coach_authenticator_resets where coach_user_id in (m, o);
   delete from public.coach_recovery_codes where user_id in (m, o);
+  delete from public.coach_recovery_pending where user_id in (m, o);
   delete from public.coach_authenticators where user_id in (m, o);
   delete from public.coaches where user_id in (m, o);
   delete from auth.users where id in (m, o);

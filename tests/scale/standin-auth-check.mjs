@@ -34,11 +34,15 @@ check('A1 the profile trigger made their profile', prof?.[0]?.n === 1, JSON.stri
 const inviteMail = await mailFor(invited, 'invite');
 check('A1 the invite email is kept with the invite page\'s token link', inviteMail && /\/auth\/invite\?token_hash=[0-9a-f]+&type=invite$/.test(inviteMail.link), inviteMail?.link);
 r = await post('/auth/v1/invite', { email: invited }, { Authorization: `Bearer ${SERVICE}` });
-check('A1 a second invite to the same email is refused (422)', r.status === 422, r.status);
+// As GoTrue (B140's Send the invite again, cycle 8): an invited person who hasn't opened it yet is sent it again.
+const mailsTo = async (email) => (await (await fetch(`${API}/__auth_mail`)).json()).filter((m) => m.to === email && m.kind === 'invite').length;
+check('A1 a second invite before it is opened is sent again (200, a second email)', r.status === 200 && (await mailsTo(invited)) === 2, r.status);
 
 // A2 The link's token signs them in once; a second use is refused.
 r = await post('/auth/v1/verify', { token_hash: tokenOf(inviteMail.link), type: 'invite' });
 const session = await r.json();
+const again = await post('/auth/v1/invite', { email: invited }, { Authorization: `Bearer ${SERVICE}` });
+check('A2 once opened, another invite to the same email is refused (422), as Supabase refuses it', again.status === 422, again.status);
 check('A2 the invite link gives a session', r.status === 200 && session.access_token && session.user?.email === invited, r.status);
 r = await post('/auth/v1/verify', { token_hash: tokenOf(inviteMail.link), type: 'invite' });
 check('A2 the same link a second time is refused', r.status === 403, r.status);

@@ -103,8 +103,8 @@ test('older problems: the Free plan’s price is the word Free, never £0', () =
   assert.ok(!PLANS.some((p) => /£0\b/.test(p.price)));
 });
 
-test('item 15: Back from new codes, before they are saved, says why in two sentences', () => {
-  const lines = COACH_AUTH_WORDS.codes.saveFirst;
-  assert.equal(lines.length, 2);
-  for (const l of lines) assert.match(l, /^[A-Z].*\.$/);
+test('item 15, since 151 (C56): after Make new codes the old codes keep working until Done, so the page offers Keep my old codes, never "stopped working"', () => {
+  assert.equal(COACH_AUTH_WORDS.codes.saveFirst, undefined);
+  assert.equal(COACH_AUTH_WORDS.codes.keepOld, 'Keep my old codes');
+  assert.equal(COACH_AUTH_WORDS.security.makeNewNote, 'Your old codes work until you save new ones.');
 });
