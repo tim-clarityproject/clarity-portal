@@ -14,7 +14,7 @@ import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/fin
 import { moneyWords, owedMinor } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
-import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, OUTGOING_GROUPS, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
+import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, OUTGOING_GROUPS, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
 
@@ -709,7 +709,7 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
     if (!panel) { setForm(null); return; }
     const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
     setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
-      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
+      : { name: '', amount: '', every: 'month', group: panel.group || (once ? lastOneOffGroup(outgoings, groups) : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
     setProblem(null);
   }, [panel?.kind, panel?.id]);
   if (!panel || !form) return null;
@@ -717,6 +717,7 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
     const amount = poundsFromTyped(form.amount);
     if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
     if (amount == null) { setProblem(amountProblem(form.amount, '95')); return; }
+    if (!form.group) { setProblem('Pick a group to carry on.'); return; }
     if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
     let receipt = before?.receipt_path || null;
     if (form.file) {
@@ -745,7 +746,7 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
           : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
       </div>
       <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
-      <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} onChange={(v) => setForm({ ...form, group: v })} /></div>
+      <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} /></div>
       <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
       {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}

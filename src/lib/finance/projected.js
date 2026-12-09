@@ -184,8 +184,12 @@ export function securedAhead({ today, invoices = [], versions = [], agreements =
   const securedMinor = items.reduce((a, i) => a + (i.pounds || 0), 0);
   if (!(securedMinor > 0)) return { securedMinor: 0, months: null, monthsWords: '', until: null, note: 'No signed agreements ahead yet.' };
   if (!(monthlyOut > 0)) return { securedMinor, months: null, monthsWords: '', until: null, note: 'Add your outgoings to see how long it covers.' };
-  const months = Math.floor((securedMinor / monthlyOut) * 10) / 10;
+  const raw = Math.floor((securedMinor / monthlyOut) * 10) / 10;
+  // Capped at 12 months (NEXT.md 8 Dec 19:24 §3): only the next 12 months' instalments count, so more than 12 months
+  // of cover means the outgoings are small beside them, never "48 months": it reads "12 months or more".
+  if (raw > 12) return { securedMinor, months: 12, monthsWords: '12 months or more', until: addDays(today, 365), capped: true, note: '' };
+  const months = raw;
   const runsOut = addDays(today, Math.floor((securedMinor / monthlyOut) * 30.44));
   const monthsWords = months === 1 ? '1 month' : `${months.toLocaleString('en-GB', { maximumFractionDigits: 1 })} months`;
-  return { securedMinor, months, monthsWords, until: runsOut, note: '' };
+  return { securedMinor, months, monthsWords, until: runsOut, capped: false, note: '' };
 }

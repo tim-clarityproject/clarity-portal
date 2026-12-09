@@ -254,6 +254,7 @@ function Overview() {
 function securedFigure(secured, todayKey) {
   if (!secured.months) return { label: 'Secured ahead', value: '', empty: secured.note };
   const [n, ...unit] = secured.monthsWords.split(' ');
+  if (secured.capped) return { label: 'Secured ahead', value: n, unit: unit.join(' '), note: 'Signed agreements cover your outgoings for the next 12 months.' };
   return { label: 'Secured ahead', value: n, unit: unit.join(' '), note: `Signed agreements cover your outgoings to ${dayWordsFrom(secured.until, todayKey)}.` };
 }
 

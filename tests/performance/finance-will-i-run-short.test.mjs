@@ -129,6 +129,19 @@ test('Secured ahead: months of outgoings the signed agreements cover, and the da
   assert.equal(f.securedAhead({ today: TODAY, invoices, versions, monthlyOut: 0 }).months, null);
 });
 
+test('Secured ahead is capped at 12 months: over 12 reads "12 months or more", never "48 months" (NEXT.md 8 Dec 19:24 §3)', () => {
+  // £13,000 secured over £270 going out would be 48.1 months.
+  const s = f.securedAhead({ today: TODAY, invoices, versions, monthlyOut: 27000 });
+  assert.equal(s.months, 12);
+  assert.equal(s.monthsWords, '12 months or more');
+  assert.equal(s.capped, true);
+  assert.doesNotMatch(s.monthsWords, /48/);
+  // Exactly 12 or under keeps its own figure.
+  const twelve = f.securedAhead({ today: TODAY, invoices, versions, monthlyOut: Math.ceil(1300000 / 12) });
+  assert.equal(twelve.capped, false);
+  assert.ok(twelve.months <= 12);
+});
+
 test('the four ways to close the gap, each with what it needs', () => {
   const tight = f.cashFlow({ ...base, settings: { ...settings, keep_above_minor: 950000 } });
   const ways = f.closeGapWays({

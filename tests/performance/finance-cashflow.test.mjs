@@ -133,3 +133,21 @@ test('low cash: the Needs you line, Today’s short note, and none when cash sta
   assert.equal(dip.needsYou, 'Cash drops £1,800 below your £3,600 in February.');
   assert.equal(dip.todayShort, 'Cash drops £1,800 below your £3,600 in February');
 });
+
+test('a new one-off cost starts in the last group used; the very first starts unpicked (NEXT.md 8 Dec 19:24 §4 h7)', async () => {
+  const { lastOneOffGroup, OUTGOING_GROUPS } = await import('../../src/lib/finance/outgoings.js');
+  assert.equal(lastOneOffGroup([]), '');
+  assert.notEqual(lastOneOffGroup([]), 'Training and supervision');
+  // Only recurring outgoings so far: still unpicked.
+  assert.equal(lastOneOffGroup([{ every: 'month', group_name: 'Software', created_at: '2026-11-01T09:00:00' }]), '');
+  const rows = [
+    { every: 'once', group_name: 'Travel', created_at: '2026-11-02T09:00:00' },
+    { every: 'once', group_name: 'Marketing', created_at: '2026-12-01T09:00:00' },
+    { every: 'month', group_name: 'Software', created_at: '2026-12-05T09:00:00' },
+  ];
+  assert.equal(lastOneOffGroup(rows, [...OUTGOING_GROUPS]), 'Marketing');
+  // One just added on the device (no created_at yet) is the newest.
+  assert.equal(lastOneOffGroup([...rows, { every: 'once', group_name: 'Tax' }]), 'Tax');
+  // A group since removed isn't offered back.
+  assert.equal(lastOneOffGroup(rows, ['Travel', 'Software']), '');
+});
