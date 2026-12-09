@@ -12,10 +12,13 @@ import { AddLink, CardHead, Row, Rows } from '../../components/design/Blocks';
 import { useMoneyBack } from './orgBilling/MoneyBack';
 import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/financeActions';
 import { moneyWords, owedMinor } from '../../lib/billing/money';
-import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
+import { CURRENCY, CURRENCY_OPTIONS, toMajor } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
 import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, OUTGOING_GROUPS, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
+import { CurrencyEdit } from './engagementParts';
+import { useRates } from './agreements/builderParts';
+import { paidColumns, paidInPounds, paidLine } from '../../lib/finance/paidIn';
 import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
 
 // Finances' shared parts (Phase 6b run 2; M11 C4 to C9): the data every tab reads, the months chart, the cash flow's
@@ -713,19 +716,28 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
   const once = panel?.kind === 'oneoff';
+  const rates = useRates(Boolean(panel) && once);
   const before = panel?.id ? (outgoings || []).find((o) => o.id === panel.id) : null;
   useEffect(() => {
     if (!panel) { setForm(null); return; }
     const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
-    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
-      : { name: '', amount: '', every: 'month', group: panel.group || (once ? lastOneOffGroup(outgoings, groups) : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
+    // B210 (159): a cost paid in another currency opens in what was paid, its pounds worked out again on save.
+    const paidIn = before?.paid_currency && Number(before.paid_minor) > 0 ? before.paid_currency : 'GBP';
+    setForm(before ? { name: before.name, amount: paidIn === 'GBP' ? typedPounds(before.amount_minor) : String(toMajor(Number(before.paid_minor), paidIn)), currency: paidIn, every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
+      : { name: '', amount: '', currency: 'GBP', every: 'month', group: panel.group || (once ? lastOneOffGroup(outgoings, groups) : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
     setProblem(null);
   }, [panel?.kind, panel?.id]);
   if (!panel || !form) return null;
+  // B210 (cycle 24, 159): a one-off cost's currency beside its amount ("£ · Edit", M30), turned into pounds at the day's
+  // rate for every total (B148's date rule); recurring outgoings stay in pounds.
+  const cur = once ? form.currency || 'GBP' : 'GBP';
+  const paidMinor = poundsFromTyped(form.amount, { currency: cur });
+  const conv = cur !== 'GBP' && paidMinor != null ? paidInPounds(paidMinor, cur, rates, { today: todayKey }) : null;
   const save = async () => {
-    const amount = poundsFromTyped(form.amount);
+    const amount = cur === 'GBP' ? paidMinor : conv && !conv.problem ? conv.poundsMinor : null;
     if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
-    if (amount == null) { setProblem(amountProblem(form.amount, '95')); return; }
+    if (paidMinor == null) { setProblem(amountProblem(form.amount, '95', { currency: cur })); return; }
+    if (conv?.problem) { setProblem(conv.problem); return; }
     if (!form.group) { setProblem('Pick a group to carry on.'); return; }
     if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
     let receipt = before?.receipt_path || null;
@@ -737,6 +749,9 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
     // Business or Me (146): sent once the column is known to be there (a row read back has it), or when it's Me; before
     // 146 a Business outgoing saves as it always did, and the "Your pay" group reads as Me.
     if (form.paidBy === 'me' || (outgoings || []).some((o) => 'paid_by' in o)) row.paid_by = form.paidBy;
+    // 159's columns: sent once they're known to be there (a row read back has them) or when it was paid in another
+    // currency; before 159 the pounds are still right, only what was paid isn't kept.
+    if (cur !== 'GBP' || (outgoings || []).some((o) => 'paid_currency' in o)) Object.assign(row, paidColumns(paidMinor, cur, conv));
     const ok = await done(() => saveRow(userId, 'finance_outgoings', row), 'Saved.', () => (before ? saveRow(userId, 'finance_outgoings', before) : removeRow(userId, 'finance_outgoings', row.id)));
     if (ok) onClose();
   };
@@ -750,10 +765,13 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
       footer={<div className="cc-panel-foot">{before ? <TextLink onClick={remove}>Delete</TextLink> : <TextLink onClick={onClose}>Cancel</TextLink>}<Button variant="primary" onClick={save}>{before ? 'Save my edit' : once ? 'Add cost' : 'Add outgoing'}</Button></div>}>
       {/* A one-off in a few taps on a phone (11:05 item 6): the amount first, today already picked, Business by default. */}
       <div className="cc-field cc-two">
-        <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
-        {once ? <DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} />
+        <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder={(CURRENCY[cur]?.symbol || '£').trim()} autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
+        {/* B210 (cycle 24): a one-off cost's currency beside its amount, as M30's price ("£ · Edit"). */}
+        {once ? <div data-field="cost-currency"><CurrencyEdit currency={cur} onCurrency={(c) => { setForm((f) => ({ ...f, currency: c })); setProblem(null); }} /></div>
           : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
       </div>
+      {once && cur !== 'GBP' && paidMinor != null && <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}</p>}
+      {once && <div className="cc-field"><DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
       <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} /></div>
       <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>

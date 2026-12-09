@@ -87,7 +87,8 @@ export default function SignSend() {
       >
         {mode === 'saved' && saved && (
           <div className="ab-sigbox">
-            <SavedSignature image={saved.image} />
+            {/* Cycle 24: a typed signature adopted before shows as the name it signs with. */}
+            {saved.kind === 'typed' ? <p className="ab-typed-sig" data-sig="typed">{saved.typed_name}</p> : <SavedSignature image={saved.image} />}
             <p className="ab-cap">Your saved signature</p>
             <TextLink onClick={() => setMode('draw')}>Draw a new signature</TextLink>
           </div>

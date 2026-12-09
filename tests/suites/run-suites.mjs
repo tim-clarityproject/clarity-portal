@@ -102,6 +102,10 @@ const SUITES = [
   { name: 'c24-date-hours', file: 'tests/coach/c24-date-hours.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // B202 and B203 (cycle 24): Offer times by email on the Calendar, to a lead in New York, each time a link that books it and releases the others.
   { name: 'c24-offer-times', file: 'tests/coach/c24-offer-times.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (setup): one session's one-tap count and no rhythm, B211 the currency's re-pick, B195 Edit engagement, B215
+  // Link the club, B210 a one-off cost in US dollars (159, run a second time and its SQL test), B196 a give is being in
+  // touch, B213 the lowest point, C23-HOURS a held session off a block of hours; at 1280 and 390.
+  { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

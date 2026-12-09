@@ -82,6 +82,7 @@
 .ui-root .ab-sigbox { border: var(--line-w) solid var(--field-line); border-radius: var(--radius-field); background: var(--card); padding: var(--space-px18) var(--space-px20); display: flex; flex-direction: column; gap: var(--space-px6); }
 .ui-root .ab-sigbox img { max-width: var(--ab-sig-w); max-height: var(--space-px64); object-fit: contain; }
 .ui-root .ab-cap { margin: 0; font-size: var(--fs-small); color: var(--placeholder); }
+.ui-root .ab-typed-sig { margin: 0; font-size: var(--fs-body); color: var(--text); overflow-wrap: anywhere; }
 .ui-root .ab-bsent { margin: 0 0 var(--space-px14); font-size: var(--fs-body); color: var(--text-2); }
 
 /* ---- What to say (M28 .panel.talk) */

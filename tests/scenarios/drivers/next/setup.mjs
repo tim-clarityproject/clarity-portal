@@ -45,6 +45,25 @@ function kindForBilling(v, kind, rec) {
   return kind;
 }
 
+/**
+ * A count (cycle 24): one tap where the form shows it as an answer box (QuickCount; the answer boxes of sessions a month
+ * and instalments), else Other (one tap) and the whole list (open, choose: two), as a person would. Same return as pickFrom.
+ */
+async function pickCount(page, scope, label, words, rec) {
+  const n = String(words).match(/^\d+/)?.[0];
+  const group = scope.getByRole('radiogroup', { name: label }).first();
+  if (n && (await group.count())) {
+    const box = group.getByRole('radio', { name: n, exact: true });
+    if (await box.count()) {
+      if ((await box.getAttribute('aria-checked')) !== 'true') { await box.click(); rec.step(`picked ${words}`); }
+      return { picked: words };
+    }
+    const other = group.getByRole('radio', { name: 'Other', exact: true });
+    if (await other.count()) { await other.click(); rec.step('Other'); await page.waitForTimeout(150); return pickFrom(page, scope, 'Another number', words, rec); }
+  }
+  return pickFrom(page, scope, label, words, rec);
+}
+
 const radio = (scope, field, name) => scope.locator(`[data-field="${field}"]`).getByRole('radio', { name, exact: true }).first();
 async function choose(scope, field, name, rec, what) {
   const r = radio(scope, field, name);
@@ -85,18 +104,19 @@ async function kindFields({ page, s, rec, scope, state }) {
   await page.waitForTimeout(150);
   if (await scope.locator('[data-field="sessions"]').count()) {
     const n = v.engagement === 'one_off' ? 1 : 10;
-    const got = await pickFrom(page, scope.locator('[data-field="sessions"]'), 'How many sessions?', n === 1 ? '1 session' : `${n} sessions`, rec);
+    await page.waitForTimeout(0);
+    const got = await pickCount(page, scope.locator('[data-field="sessions"]'), 'How many sessions?', n === 1 ? '1 session' : `${n} sessions`, rec);
     if (!got.picked) rec.workaround('sessions-not-offered', `${n}: ${(got.options || []).slice(0, 5).join(', ')}`);
     state.sessions = n;
   }
   // A retainer's sessions a month, and a block of hours' hours (152), each picked.
   if (await scope.locator('[data-field="perMonth"]').count()) {
     const n = { weekly: 4, fortnightly: 2, monthly: 1, irregular: 2 }[v.frequency] || 2;
-    const got = await pickFrom(page, scope.locator('[data-field="perMonth"]'), 'How many sessions a month?', n === 1 ? '1 session a month' : `${n} sessions a month`, rec);
+    const got = await pickCount(page, scope.locator('[data-field="perMonth"]'), 'How many sessions a month?', n === 1 ? '1 session a month' : `${n} sessions a month`, rec);
     if (!got.picked) rec.workaround('sessions-a-month-not-offered', `${n}: ${(got.options || []).slice(0, 6).join(', ')}`);
   }
   if (await scope.locator('[data-field="hours"]').count()) {
-    const got = await pickFrom(page, scope.locator('[data-field="hours"]'), 'How many hours?', '10 hours', rec);
+    const got = await pickCount(page, scope.locator('[data-field="hours"]'), 'How many hours?', '10 hours', rec);
     if (!got.picked) rec.workaround('hours-not-offered', `10: ${(got.options || []).slice(0, 6).join(', ')}`);
     state.hours = 10;
   }
@@ -188,7 +208,7 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   // What the way asks (114), every answer picked: 3 instalments; a 30% deposit (the rest's day kept as offered); each
   // month in advance keeps the sessions a month its rhythm suggests.
   if (ok && v.invoicing === 'instalments') {
-    const got = await pickFrom(page, scope.locator('[data-field="instalments"]'), 'How many instalments?', '3 instalments', rec);
+    const got = await pickCount(page, scope.locator('[data-field="instalments"]'), 'How many instalments?', '3 instalments', rec);
     if (!got.picked) rec.workaround('instalment-count-not-offered', (got.options || []).join(', '));
   }
   if (ok && v.invoicing === 'deposit_then_rest') await choose(scope, 'deposit', '30%', rec, 'the deposit');
@@ -461,8 +481,16 @@ async function agreement({ page, s, rec, state, sent }) {
 /** The coach's own signature, then the send. */
 async function sign(page, rec, state) {
   await page.getByRole('button', { name: /^Sign and send/ }).click(); rec.step('Sign and send');
-  await page.waitForURL(/\/sign/, { timeout: 8000 }).catch(() => {});
+  await page.waitForURL(/\/(sign|sent)(\?|$)/, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(800);
+  // Cycle 24: with a signature adopted before (a typed one too, DocuSign's Adopt your signature), the check signs and
+  // sends in that one press (M28 version 6) and Sent opens: there is no sign page.
+  if (/\/sent(\?|$)/.test(page.url())) {
+    await page.waitForTimeout(1700);
+    rec.note('afterSign', `${page.url().replace(/^https?:\/\/[^/]+/, '')} ${(await page.locator('main').innerText().catch(() => '')).slice(0, 600)}`);
+    state.afterSend = page.url();
+    return;
+  }
   // Cycle 5 (r1): with no saved signature it starts as the coach's full name typed (DocuSign's Adopt your signature);
   // "Type instead" and the typing only where it doesn't.
   const typeInstead = page.getByRole('button', { name: 'Type instead' });

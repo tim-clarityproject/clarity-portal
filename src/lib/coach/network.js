@@ -986,6 +986,18 @@ export function spokeToday(p, today) {
   return { patch: { id: p.id, last_spoke_on: today, snoozed_until: null }, undo: { id: p.id, last_spoke_on: p.last_spoke_on ?? null, snoozed_until: p.snoozed_until ?? null },
     toast: next ? `Logged. Next time is ${dayWords(next, today)}.` : 'Logged.' };
 }
+/**
+ * B196 (cycle 24; NEXT.md 9 Dec 07:22, HubSpot's last contacted moves with any logged activity): a give or an ask logged
+ * counts as being in touch on its day, so Last spoke moves to it (never back) and the next catch-up is worked out from
+ * it, as "I spoke to them today" does. Null when they'd already spoken that day or later.
+ */
+export function giveTouches(p, give, today) {
+  const day = give?.happened_on;
+  if (!p || !DAY.test(String(day || '')) || (p.last_spoke_on && p.last_spoke_on >= day)) return null;
+  const next = dueOn({ ...p, last_spoke_on: day, snoozed_until: null });
+  return { patch: { id: p.id, last_spoke_on: day, snoozed_until: null }, undo: { id: p.id, last_spoke_on: p.last_spoke_on ?? null, snoozed_until: p.snoozed_until ?? null },
+    toast: next ? `Logged. Next time is ${dayWords(next, today)}.` : 'Logged.' };
+}
 /** "Not now, in 2 weeks". */
 export function notNow(p, today) {
   const until = addDays(today, 14);

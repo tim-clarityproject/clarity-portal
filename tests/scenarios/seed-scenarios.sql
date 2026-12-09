@@ -12,3 +12,10 @@ select current_date, c, r, s from (values
   ('DKK', 8.73, 'ECB'), ('ZAR', 23.1, 'ECB'), ('JPY', 191.0, 'ECB'), ('AED', 4.664, 'peg')
 ) as v(c, r, s)
 on conflict (day, currency) do nothing;
+
+-- Cycle 24: Alex Morgan has signed agreements before (as Tim has), so his typed signature is adopted, DocuSign's Adopt
+-- your signature: a one-time account set-up the best tool doesn't count per envelope (benchmarks.md). Each scenario then
+-- signs from the agreement's check in one press, as the portal does after a coach's first agreement (useSend.js).
+insert into public.signatures (id, user_id, kind, typed_name, created_at)
+select md5('scenario-alex-typed-signature')::uuid, md5('standing-coach-owner')::uuid, 'typed', 'Alex Morgan', now() - interval '30 days'
+on conflict (id) do nothing;

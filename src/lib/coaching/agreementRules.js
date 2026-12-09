@@ -454,3 +454,12 @@ export function signatureFor(v, signatures) {
     .filter((s) => s && parseDbTimestamp(s.created_at).getTime() <= at)
     .sort((a, b) => parseDbTimestamp(b.created_at) - parseDbTimestamp(a.created_at))[0] || null;
 }
+
+/** The newest signature that can sign: a drawn one with its image, or (typedToo) a typed one with a full name. */
+export function newestUsable(rows, { typedToo = false } = {}) {
+  for (const row of rows) {
+    if (row?.kind === 'drawn' && isSignatureImage(row.image)) return row;
+    if (typedToo && row?.kind === 'typed' && String(row.typed_name || '').trim().length >= 3) return row;
+  }
+  return null;
+}

@@ -294,14 +294,38 @@ export function minutesClocked(entries, { engagementId, projectId } = {}, now = 
     .reduce((n, e) => n + minutesBetween(e.started_at, e.ended_at || now), 0);
 }
 
-/** Time credit: bought (the engagement's and its packs'), used, and left, in minutes; null when there is none. */
-export function timeCredit(engagement, packs = [], entries = [], now = new Date()) {
+/**
+ * The held sessions that come off a block of hours by themselves (C23-HOURS, cycle 24; Harvest's tracked time: "Each
+ * session held, and any time you log, comes off the hours"): a coaching session of the engagement's client marked held,
+ * on or after the day it starts, counted at its own length, unless time logged against the engagement already covers
+ * it (an entry overlapping the session), so a session clocked by hand is never counted twice. Only 152's 'hours' kind.
+ */
+export function heldSessionMinutes(engagement, sessions = [], entries = []) {
+  if (!engagement || engagement.kind !== 'hours') return 0;
+  const from = engagement.starts_on ? Date.parse(`${engagement.starts_on}T00:00:00Z`) - 14 * 3600000 : -Infinity;
+  const logged = (entries || []).filter((e) => e.engagement_id === engagement.id && e.ended_at)
+    .map((e) => [new Date(e.started_at).getTime(), new Date(e.ended_at).getTime()]);
+  return (sessions || []).filter((x) => x.profile_id === engagement.profile_id && x.outcome === 'held' && (x.kind || 'coaching') === 'coaching')
+    .reduce((n, x) => {
+      const a = new Date(x.starts_at).getTime();
+      const m = Number(x.minutes) || Number(engagement.default_minutes) || 60;
+      if (Number.isNaN(a) || a < from) return n;
+      const b = a + m * 60000;
+      return logged.some(([s, e]) => s < b && e > a) ? n : n + m;
+    }, 0);
+}
+
+/**
+ * Time credit: bought (the engagement's and its packs'), used, and left, in minutes; null when there is none. Used is
+ * the time logged and (a block of hours, cycle 24) each held session not already logged: `sessions`, the coach's.
+ */
+export function timeCredit(engagement, packs = [], entries = [], now = new Date(), sessions = []) {
   if (!engagement) return null;
   const extra = packsOf(engagement, packs).reduce((n, p) => n + (Number(p.minutes) || 0), 0);
   const total = (Number(engagement.time_credit_minutes) || 0) + extra;
   // None bought (0 or empty, with no pack) is no time credit, never "0 minutes, 0 minutes left" (B42's fold, cycle 5).
   if (total <= 0) return null;
-  const used = minutesClocked(entries, { engagementId: engagement.id }, now);
+  const used = minutesClocked(entries, { engagementId: engagement.id }, now) + heldSessionMinutes(engagement, sessions, entries);
   return { total, used, left: Math.max(0, total - used) };
 }
 
@@ -329,8 +353,8 @@ export function clockWords(startedAt, now = new Date()) {
 }
 
 /** The one line for a list, board card or table: "7 of 12", "2 hours 10 minutes credit", or nothing. */
-export function engagementLine(engagement, packs, entries, now, { toGo = false } = {}) {
-  const credit = timeCredit(engagement, packs, entries, now);
+export function engagementLine(engagement, packs, entries, now, { toGo = false, sessions = [] } = {}) {
+  const credit = timeCredit(engagement, packs, entries, now, sessions);
   if (credit && sessionsLeft(engagement, packs) == null) return `${minutesWords(credit.left)} credit`;
   const s = sessionsLeft(engagement, packs);
   if (!s) return '';
@@ -768,7 +792,7 @@ export function exportRows(clients, ctx = {}, todayKey) {
     const p = c.profile;
     return [
       p.name, p.email || '', p.mobile || '', orgName(p.organisation_id), p.job_title || '', p.city || '', p.time_zone || '',
-      stageLabel(c.stage), engagementLine(c.engagement, ctx.packs, ctx.entries, ctx.now), p.last_contact_on ? dayWords(p.last_contact_on, todayKey) : '',
+      stageLabel(c.stage), engagementLine(c.engagement, ctx.packs, ctx.entries, ctx.now, { sessions: ctx.sessions || [] }), p.last_contact_on ? dayWords(p.last_contact_on, todayKey) : '',
       p.referred_by || '', (c.tags || []).map(tagName).filter(Boolean).join(', '),
       ...fields.map((f) => {
         const v = fieldValue(f, ctx.values, p.id);

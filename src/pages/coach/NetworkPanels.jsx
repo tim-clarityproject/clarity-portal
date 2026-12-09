@@ -13,7 +13,7 @@ import {
   ADD_RHYTHMS, ADD_WORDS, ARCHIVED_ONE, archivePlan, columnProblem, COLUMNS_WORDS, columnSwitches, contactChange, duplicateLine, exportChoices, exportQueries, exportRows, GIVE_WORDS, giveAskLine, giveCounts, giveDays,
   giveRows, howItIs, IMPORT_WORDS, importButtonWords, importedToast, importFileKind, importRows, importSummary, isNarrowed, lastSpokeLine, NETWORK_IMPORT_DROP, NETWORK_IMPORT_FIELDS, NETWORK_IMPORT_HELP, networkProblem,
   networkSheetRows, newColumn, newGive, newPerson, NO_RHYTHM, notNow, PANEL_WORDS, PERSON_GONE, PERSON_WORDS, personContacts, personSub, RATING_CHOICES, RATING_WORDS, ratingHistory, ratingOutOf, RATINGS, RATINGS_HELP,
-  ratingsChange, READY_BUTTONS, readyQuery, readyRow, RESTORED, RHYTHMS, rhythmWords, ROLES, spokeLabel, spokeToday, spotPeople, spotTitle, stopKeeping, TABLE_WORDS, withColumnShown,
+  giveTouches, ratingsChange, READY_BUTTONS, readyQuery, readyRow, RESTORED, RHYTHMS, rhythmWords, ROLES, spokeLabel, spokeToday, spotPeople, spotTitle, stopKeeping, TABLE_WORDS, withColumnShown,
   mergedPersonWords, NETWORK_MERGE_WORDS, networkMergePlan, networkMergeValues,
 } from '../../lib/coach/network';
 import { Part, Row, TextLink, useCoachPortal } from './parts';
@@ -134,7 +134,13 @@ export function PersonPanel({ id, onClose }) {
       const made = newGive({ id: newId(), coachId: coach.id, personId: person.id, direction: sub, kind: draft.kind, note: draft.note, today: draft.day || todayKey });
       if (made.error) { setProblem(made.error); return; }
       busy.current = true;
-      const ok = await act({ run: () => saveNetworkGive(userId, made.give), message: made.toast, undo: () => removeNetworkGive(userId, made.give.id) });
+      // B196 (cycle 24): a give or an ask is being in touch on its day (HubSpot's last contacted), one Undo for both.
+      const touch = giveTouches(person, made.give, todayKey);
+      const ok = await act({
+        run: async () => { const st = await saveNetworkGive(userId, made.give); if (touch) await saveNetworkPerson(userId, touch.patch); return st; },
+        message: touch ? touch.toast : made.toast,
+        undo: async () => { await removeNetworkGive(userId, made.give.id); if (touch) await saveNetworkPerson(userId, touch.undo); },
+      });
       busy.current = false;
       if (ok) back();
     }
