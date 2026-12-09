@@ -16,9 +16,7 @@ import { PageOpening,
   PeakMomentList,
   PeakMomentRow,
   SearchField,
-  TimePick,
   dayTimeWords,
-  todayKey,
   TextBox,
   WhoSees,
   clearGuideDraft,
@@ -87,6 +85,7 @@ import '../toolFocus/draft6.css';
 import './peakMoments.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 import useCommitTodo from '../toolFocus/useCommitTodo';
+import CommitDay from '../toolFocus/CommitDay';
 
 // Peak moments (mock-up M18, version 28, approved 11 Nov; Phase 8b part A,
 // with the brief's changes, which win over M18 where they differ):
@@ -681,13 +680,16 @@ function PeakReview() {
         return (
           <div className="d6-when">
             {typedBefore && <p className="ipp-muted peak-chance-before">{`You wrote: ${typedBefore}`}</p>}
-            <div className="d6-when-row d6-when-row--two">
-              <DatePicker label="Which day?" value={picked?.day || ''} min={todayKey()} onChange={(pickedDay) => setR((x) => ({ ...x, nextChance: nextChanceText(pickedDay, x.chanceTime) }))} />
-              <TimePick label="Time" optional value={r.chanceTime} onChange={(chanceTime) => setR((x) => {
+            {/* The one commit-day control (cycle 29, C28-COMMIT-DAY): Today, Tomorrow, Next Monday, Another day, then Time. */}
+            <CommitDay
+              date={picked?.day || ''}
+              onDate={(pickedDay) => setR((x) => ({ ...x, nextChance: nextChanceText(pickedDay, x.chanceTime) }))}
+              time={r.chanceTime}
+              onTime={(chanceTime) => setR((x) => {
                 const p = nextChanceParts(x.nextChance);
                 return { ...x, chanceTime, ...(p ? { nextChance: nextChanceText(p.day, chanceTime) } : {}) };
-              })} />
-            </div>
+              })}
+            />
             {commit.tick}
           </div>
         );

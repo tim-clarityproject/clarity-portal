@@ -7,7 +7,8 @@ import { clearProgress } from '../lib/saveProgress';
 import { useDraft } from '../lib/drafts';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
-import { Loading, TextBox, AddButton, IconButton, Choice, Counter, Row, Rows, useToast, DatePicker, TimePick, todayKey } from '../components/design';
+import { Loading, TextBox, AddButton, IconButton, Choice, Counter, Row, Rows, useToast } from '../components/design';
+import CommitDay from './toolFocus/CommitDay';
 import { newId } from '../lib/syncQueue';
 import { titleFrom } from '../lib/draft6Tools/shared';
 import { cleanTodo } from '../lib/draft6Tools/commitTodo';
@@ -369,10 +370,8 @@ export default function StopDoingAudit() {
             <div className="plan-field" data-field="ta-commit">
               <div className="d6-when">
                 <TextBox id="tsa-how" label="How specifically will you take action on this?" lines="many" placeholder="Type here" value={actionHow} onChange={setActionHow} maxLength={MAX_LONG} />
-                <div className="d6-when-row d6-when-row--two">
-                  <DatePicker label={WHEN_LABELS.day} value={when.date} min={todayKey()} onChange={(d) => { setWhen((w) => ({ ...w, date: d })); setWhenError(''); }} />
-                  <TimePick label={WHEN_LABELS.time} optional pickOnly value={when.time} onChange={(t) => setWhen((w) => ({ ...w, time: t }))} />
-                </div>
+                {/* The one commit-day control (cycle 29, C28-COMMIT-DAY); the Time stays picked, never typed (B272). */}
+                <CommitDay label={WHEN_LABELS.day} date={when.date} onDate={(d) => { setWhen((w) => ({ ...w, date: d })); setWhenError(''); }} time={when.time} onTime={(t) => setWhen((w) => ({ ...w, time: t }))} timeLabel={WHEN_LABELS.time} pickOnly />
                 {whenError && <p className="plan-save-error" role="alert">{whenError}</p>}
                 {commit.tick}
               </div>

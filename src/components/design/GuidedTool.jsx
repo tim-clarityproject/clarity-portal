@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useGuideBack } from './guideBack';
 import { toastReaches } from './toastAbove';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
@@ -152,6 +153,10 @@ import './design.css';
 //              tool's, so it lines up as every other.
 // onBack:   Back on the first step, when it isn't the same as Close (M7b:
 //           Back leaves for the email and code screen; Close saves).
+// browserBack: the browser's Back (and a phone's swipe back) steps back one
+//           question inside the tool, every answer kept, and leaves only from
+//           the first (FK7, cycle 29; guideBack.js). The form tools take it;
+//           the Daily plan waits for the redesign (09:30's hold).
 // A step's `check`: () => a calm message, or null. Pressing Next (or Save
 //           my edit) on a step whose check gives a message shows it under
 //           the answer ("Type your goal to carry on.") and stays put: the
@@ -327,6 +332,7 @@ export default function GuidedTool({
   calm = false,
   longName = false,
   onBack,
+  browserBack = false,
 }) {
   const scope = useThemeScope();
   const fullscreen = layout === 'fullscreen';
@@ -420,7 +426,7 @@ export default function GuidedTool({
     if (!fullscreen || !open) return undefined;
     const returnTo = openerOf(document.activeElement);
     lockPage();
-    const removeLayer = pushLayer(() => onCloseRef.current?.());
+    const removeLayer = pushLayer(() => closeRef.current());
     return () => {
       removeLayer();
       unlockPage();
@@ -495,16 +501,23 @@ export default function GuidedTool({
     setIndex(target);
   };
 
+  // FK7 (cycle 29): the browser's Back steps back one question inside the tool, every answer kept (guideBack.js).
+  const goBackRef = useRef(() => {});
+  const guideBack = useGuideBack({ enabled: browserBack && shown, deep: i > 0 || (returnTo != null && returnTo !== i), onBack: () => goBackRef.current() });
+  const closeRef = useRef(() => {});
+  closeRef.current = () => { guideBack.leave(() => onCloseRef.current?.()); };
+
   // The last button runs onFinish once, however often it is tapped. When
   // onFinish answers false (its save was refused and it said so), the
   // button works again, so a second tap can try once more.
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
-    Promise.resolve(onFinish?.()).then(
-      (ok) => { if (ok === false) finished.current = false; },
-      () => { finished.current = false; },
-    );
+    // FK7: the tool's own history entry comes off first, so the page's next move replaces the page's entry as before.
+    guideBack.leave(() => Promise.resolve(onFinish?.()).then(
+      (ok) => { if (ok === false) { finished.current = false; guideBack.sync(); } },
+      () => { finished.current = false; guideBack.sync(); },
+    ));
   };
 
   // Back to the summary the change was made from.
@@ -726,9 +739,10 @@ export default function GuidedTool({
       return;
     }
     if (changing) backToSummary();
-    else if (i === 0) (onBackRef.current || onCloseRef.current)?.();
+    else if (i === 0) { if (onBackRef.current) onBackRef.current(); else closeRef.current(); }
     else go(i - 1);
   };
+  goBackRef.current = goBack;
   // An edit with a second part to come keeps its own word on the button.
   const editHasMore = changing && step.editNext && step.thenEdit
     && steps.some((s, j) => s.key === step.thenEdit && j !== i && j !== returnTo);
@@ -770,7 +784,7 @@ export default function GuidedTool({
                   name={name}
                   onBack={backShown ? goBack : undefined}
                   backSlot={steps.length > 1 && !step.plain}
-                  onClose={() => onCloseRef.current?.()}
+                  onClose={() => closeRef.current()}
                   aside={(
                     <span className="ds-guide-where">
                       {!step.plain && <SaveStatus state={saveState} />}

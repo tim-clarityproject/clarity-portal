@@ -63,3 +63,14 @@
     border-bottom: var(--line-w) solid var(--line);
   }
 }
+
+/* The commit-day control (cycle 29): "Another day" as wide as the answers above it. In a guided step the answers take
+   the column's whole width (560px at 1280) in a tool, where the tail's row cap drew it 120px narrower; in a card both keep the cap. */
+.ui-root :is(.ds-guide, .ds-tool) .commit-days .ds-rows-tail {
+  max-width: none;
+}
+
+/* Get unstuck's next step: its "Which day?" stands clear of the step's box above it. */
+.ui-root .gu-when {
+  margin-top: var(--space-3);
+}

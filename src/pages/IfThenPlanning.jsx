@@ -193,6 +193,7 @@ function PressurePlanTool({ answers: a, onAnswers, draftKey, initialStep, onClos
   return (
     <>
       <GuidedTool
+        browserBack
         name={PP.TOOL_NAME}
         steps={steps}
         draftKey={draftKey}

@@ -92,17 +92,20 @@ export function commitOf(tool, a = {}) {
     // and a day; the to-do keeps the day itself (planned_on), so its words are the box's alone.
     const where = oneLineText(a.whenWhere).replace(/[.!…]+$/u, '').trim();
     const date = dateKey(a.whenOn);
-    return { text: cutText(where ? `Have the conversation, ${where}` : 'Have the conversation', 300), date, time: '' };
+    // Its optional Time (B323, cycle 29) is the to-do's time too.
+    return { text: cutText(where ? `Have the conversation, ${where}` : 'Have the conversation', 300), date, time: date ? clock(a.whenTime) : '' };
   }
   if (tool === 'aar') {
     // The After-action review (B206, cycle 24): "What will you change, and when?" with "By when?"; their own full stop
     // taken off, as the summary's to-do always did.
     const change = oneLineText(a.change).replace(/[.!…]+$/u, '').trim();
-    return { text: cutText(change, 300), date: dateKey(a.changeOn), time: '' };
+    const date = dateKey(a.changeOn);
+    return { text: cutText(change, 300), date, time: date ? clock(a.changeTime) : '' };
   }
   if (tool === 'healthcheck') {
     // The inside Health Check's next step (NEXT.md 9 Dec 07:22 §5 note C7): "What will you do first, and when?".
-    return { text: cutText(oneLineText(a.text).replace(/[.!…]+$/u, '').trim(), 300), date: dateKey(a.date), time: '' };
+    const date = dateKey(a.date);
+    return { text: cutText(oneLineText(a.text).replace(/[.!…]+$/u, '').trim(), 300), date, time: date ? clock(a.time) : '' };
   }
   return { text: '', date: '', time: '' };
 }

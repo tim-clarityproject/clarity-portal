@@ -385,6 +385,7 @@ export default function TeamCheckTool({
   return (
     <>
       <GuidedTool
+        browserBack
         calm
         longName
         name={TOOL_NAME}

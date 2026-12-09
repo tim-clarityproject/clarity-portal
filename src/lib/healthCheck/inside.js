@@ -315,14 +315,16 @@ export const NEXT_STEP = Object.freeze({
 });
 const NEXT_TEXT_MAX = 300;
 
-/** A version's next step as kept ({ text, date, todo }), or null when there is none. */
+/** A version's next step as kept ({ text, date, time?, todo }), or null when there is none. */
 export function tidyNextStep(n) {
   if (!isObj(n)) return null;
   const text = typeof n.text === 'string' ? Array.from(n.text).slice(0, NEXT_TEXT_MAX).join('') : '';
   const date = isDay(n.date) ? n.date : '';
   const todo = isObj(n.todo) ? n.todo : null;
+  // Its optional time (B323, cycle 29: every commit takes one), only with a day.
+  const time = date && typeof n.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(n.time) ? n.time : '';
   if (!text.trim() && !date && !todo) return null;
-  return { text, date, todo };
+  return { text, date, ...(time ? { time } : {}), todo };
 }
 
 /** What stops the next step being saved, in a mistake line's words, or null. */

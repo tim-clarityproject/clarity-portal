@@ -9,7 +9,8 @@ import { COACHING_QUESTIONS } from '../content/coachingQuestions';
 import { copyText } from '../lib/copyText';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
-import { TextBox, Button, useToast, Checkbox, DatePicker, TimePick, todayKey } from '../components/design';
+import { TextBox, Button, useToast, Checkbox } from '../components/design';
+import CommitDay from './toolFocus/CommitDay';
 import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText, scriptParts } from '../lib/feedback/model';
 import useCommitTodo from './toolFocus/useCommitTodo';
 import { newId } from '../lib/syncQueue';
@@ -245,10 +246,8 @@ export default function ToughConversationStep2Coaching() {
           closeTo="/interpersonal"
         >
           <div className="d6-when">
-            <div className="d6-when-row d6-when-row--two">
-              <DatePicker label={WHEN_LABELS.day} value={whenOn} min={todayKey()} onChange={(d) => { setWhenOn(d); setAskedWhen(false); }} />
-              <TimePick label={WHEN_LABELS.time} optional value={whenTime} onChange={setWhenTime} />
-            </div>
+            {/* The one commit-day control (cycle 29, C28-COMMIT-DAY): Today, Tomorrow, Next Monday, Another day, then Time. */}
+            <CommitDay label={WHEN_LABELS.day} date={whenOn} onDate={(d) => { setWhenOn(d); setAskedWhen(false); }} time={whenTime} onTime={setWhenTime} timeLabel={WHEN_LABELS.time} />
             <TextBox id="tc-when" label={WHEN_LABELS.where} lines="one" maxLength={200} value={whenWhere} onChange={setWhenWhere} />
             {commit.tick}
           </div>
@@ -298,7 +297,7 @@ export default function ToughConversationStep2Coaching() {
           )}
 
           <p className="tc-script-sent">
-            I've noticed{' '}
+            I’ve noticed{' '}
             <span
               className={`tc-editable${displayObservation ? '' : ' tc-blank'}`}
               role="button"

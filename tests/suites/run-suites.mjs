@@ -497,6 +497,10 @@ const SUITES = [
   // Strategy", refused with "Choose a Strategy to carry on." and no to-do, then filed under the one picked. Margaret (p01)
   // at 1280, Grace (p05) at 390. Migration 169 run twice with its test on the snapshot (B244).
   { name: 'c28-commits', file: 'tests/tools/c28-commits.mjs', sql: ['supabase/migrations/169_health_check_link_30_days.sql', 'supabase/169_health_check_link_30_days_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 29 (client): every tool's commit on the one commit-day control (C28-COMMIT-DAY), its Time (B323), one press on
+  // Another day with the Time list open (B338), the browser's Back inside the form tools (FK7), and the feedback script
+  // (B322, B331) and saved page (B332).
+  { name: 'c29-commits', file: 'tests/tools/c29-commits.mjs', sql: ['supabase/migrations/169_health_check_link_30_days.sql', 'supabase/169_health_check_link_30_days_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 28 (client): B244 the Health Check link's 30 days (Rowan Pell's list, Send a new link, the guest's ended page),
   // B257 "Clients see:" on Your details, the Monthly review's skippable commit and its line (B312), at 1280 and 390.
   { name: 'c28-client', file: 'tests/tools/c28-client.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

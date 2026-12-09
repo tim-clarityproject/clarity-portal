@@ -49,7 +49,7 @@ test('B134: Give difficult feedback and the Time audit name themselves from the 
 test('C6-8: a feedback summary with no script has no empty band, and Edit is then its main button', () => {
   const s = read('src/pages/ToughConversationSummary.jsx');
   assert.doesNotMatch(s, /No script this time\./);
-  assert.match(s, /\{script && \(\s*<div className="tc-script"/);
+  assert.match(s, /\{script && \(\s*<div className="tc-script( tc-script--sum)?"/);
   assert.match(s, /\{script && \(\s*<Button variant="primary" onClick=\{copyScript\}/);
   assert.match(s, /variant=\{script \? 'outline' : 'primary'\}/);
 });

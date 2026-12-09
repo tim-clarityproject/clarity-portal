@@ -165,6 +165,8 @@ export default function AfterActionTool({
           onText={(change) => set({ change: change.slice(0, TEXT_MAX) })}
           date={review.changeOn}
           onDate={(changeOn) => set({ changeOn })}
+          time={review.changeTime}
+          onTime={(changeTime) => set({ changeTime })}
           dayLabel="By when?"
           after={commit.tick}
         />
@@ -204,6 +206,7 @@ export default function AfterActionTool({
 
   return (
     <GuidedTool
+      browserBack
       calm
       name={TOOL_NAME}
       steps={steps}

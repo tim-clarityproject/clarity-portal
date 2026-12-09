@@ -2197,6 +2197,17 @@ html:has(.ui-root) {
   margin: var(--space-2) 0 var(--space-6);
 }
 
+/* B332 (cycle 29): on the saved page the script and the answers under it read as one list: no empty band between the
+   script's lower line and the first answer's line above it, so the answers' own line divides them. */
+.tc-script.tc-script--sum {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+.tc-script.tc-script--sum + .plan-sum {
+  margin-top: 0;
+}
+
 .tc-script-head {
   display: flex;
   justify-content: space-between;
