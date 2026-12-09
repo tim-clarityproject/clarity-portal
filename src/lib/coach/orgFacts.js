@@ -8,7 +8,10 @@ export function billingOffer(org, contacts = []) {
   return here.find((c) => (c.roles || []).includes('invoices')) || here.find((c) => (c.roles || []).includes('buyer')) || null;
 }
 
-/** What "Use Owen Pryce" saves: the contact's name, and their email as the billing email when none is set. */
+/** The offer's words (NEXT.md 9 Dec 08:22 item 6): standing alone on its row, it says what the name is for. */
+export const useBuyerWords = (name) => `Use ${String(name || '').trim()} as the buyer`;
+
+/** What "Use Owen Pryce as the buyer" saves: the contact's name, and their email as the billing email when none is set. */
 export function billingFrom(org, contact) {
   const patch = { billing_contact: String(contact.name).trim().slice(0, 120) };
   if (!org.billing_email && contact.email) patch.billing_email = String(contact.email).trim().toLowerCase();

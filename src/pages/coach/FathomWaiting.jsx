@@ -18,7 +18,7 @@ import {
 // "Someone new" (Add client or Add lead, filled from Fathom); "It wasn't a client call" last, with Undo for 10 seconds.
 // A client with a session near it joins that session; one without gets a held session at the recording's time and
 // length. Then the session page's own review and Send: nothing is sent from here. What the portal matched by itself
-// shows as "Matched to Dan Mayes · Change" until its summary is sent.
+// shows as "Matched to Dan Mayes · Edit" until its summary is sent.
 
 const UNDO_MS = 10000;
 // Dismissals waiting out their Undo, kept outside the component so leaving Today never loses one.
@@ -228,7 +228,7 @@ export default function FathomWaiting({ waiting }) {
                   <>
                     {WORDS.matchedTo(nameOf(r), r.matched_by)}
                     {' · '}
-                    <TextLink onClick={() => begin(r)} aria-label={`${WORDS.change} who ${r.title || 'this recording'} was with`}>{WORDS.change}</TextLink>
+                    <TextLink onClick={() => begin(r)} aria-label={`${WORDS.edit} who ${r.title || 'this recording'} was with`}>{WORDS.edit}</TextLink>
                   </>
                 )}
                 value={r.session_id ? <TextLink onClick={() => navigate(`/coach/sessions/${r.session_id}`)} aria-label={`Check the summary of ${r.title || 'this recording'}`}>{WORDS.check}</TextLink> : null} />
@@ -319,7 +319,7 @@ export function FathomMatchLine({ session, name, sent }) {
     <p className="cc-quiet cc-ses-fathom" data-fathom-match="">
       {WORDS.fromFathom(name || 'this client', rec.matched_by)}
       {' '}
-      <TextLink onClick={() => navigate(`/coach?fathom=${rec.id}`)} aria-label={`${WORDS.change} who this summary was with`}>{WORDS.change}</TextLink>
+      <TextLink onClick={() => navigate(`/coach?fathom=${rec.id}`)} aria-label={`${WORDS.edit} who this summary was with`}>{WORDS.edit}</TextLink>
     </p>
   );
 }

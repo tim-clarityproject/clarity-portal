@@ -563,7 +563,9 @@ export function MonthGrid({ month, today, selected, onSelect, hasItems, availabl
             const off = !out && available && !available(key);
             const cls = ['ds-cal-day'];
             if (out) cls.push('ds-cal-day--out');
-            if (off) cls.push('ds-cal-day--off');
+            // B246 (cycle 25): where days are bookable or not (`available`, the booking page), another month's days are
+            // greyed as an unbookable day is, never drawn like the days with times.
+            if (off || (out && available)) cls.push('ds-cal-day--off');
             if (key === today) cls.push('ds-cal-day--today');
             if (key === selected) cls.push('ds-cal-day--sel');
             if (!out && hasItems?.(key)) cls.push('ds-cal-day--has');

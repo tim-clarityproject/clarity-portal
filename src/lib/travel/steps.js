@@ -6,6 +6,7 @@ import { instantAt, offsetMinutes, wallClock } from '../time/index.js';
 import { RULES, HOUR } from './rules.js';
 import { usualBedAt, usualWakeAt, ontoDay, bedOnFlight } from './clock.js';
 import { whereOn, zoneOfAt } from './trip.js';
+import { sunsetOn } from './daylight.js';
 
 const MIN = 60000;
 
@@ -159,11 +160,19 @@ export function stepsFor(trip, day, { before = null, next = null } = {}) {
     const out = roundIn(later(landing, RULES.afterLanding), lightPlace.zone, { up: true });
     const morningEnds = later(allowed, RULES.lightHours);
     const z = lightPlace.zone;
-    if (goingLater) light = step('light', out, lightPlace, 'Get daylight from landing until dark.', { bright: span(out, bedRef) });
-    else if (Math.abs(move) <= 0.05 && out >= allowed) light = step('light', out, lightPlace, 'Get daylight from landing.', { bright: span(out, later(out, RULES.lightHours)) });
+    // B236 (cycle 25; NEXT.md 9 Dec 09:22): daylight only while it's light where they land. After sunset there, a later
+    // body clock keeps the lights bright until bedtime (the home evening's own words), and an earlier one has no
+    // daylight step that day; before it, "until dark" and a morning's end are clipped to sunset. Tim's words unchanged.
+    const dark = sunsetOn(day.date, z);
+    const clip = (t) => (dark && dark < t ? dark : t);
+    const afterDark = Boolean(dark && out >= dark);
+    if (goingLater) light = afterDark ? step('light', out, lightPlace, 'Keep the lights bright until bedtime.', { bright: span(out, bedRef) }) : step('light', out, lightPlace, 'Get daylight from landing until dark.', { bright: span(out, clip(bedRef)) });
     else if (out >= morningEnds) light = step('light', out, lightPlace, 'Keep the light low from landing until bedtime.', { low: span(out, bedRef) });
-    else if (out >= allowed) light = step('light', out, lightPlace, `Get daylight from landing until ${hhmm(morningEnds, z)}.`, { bright: span(out, morningEnds) });
-    else light = step('light', allowed, lightPlace, `Wear sunglasses until ${hhmm(allowed, z)}, then get daylight until ${hhmm(morningEnds, z)}.`, { bright: span(allowed, morningEnds), low: span(out, allowed) });
+    else if (afterDark) light = null;
+    else if (Math.abs(move) <= 0.05 && out >= allowed) light = step('light', out, lightPlace, 'Get daylight from landing.', { bright: span(out, clip(later(out, RULES.lightHours))) });
+    else if (out >= allowed) light = step('light', out, lightPlace, `Get daylight from landing until ${hhmm(clip(morningEnds), z)}.`, { bright: span(out, clip(morningEnds)) });
+    else if (dark && dark <= allowed) light = step('light', out, lightPlace, 'Keep the light low from landing until bedtime.', { low: span(out, bedRef) });
+    else light = step('light', allowed, lightPlace, `Wear sunglasses until ${hhmm(allowed, z)}, then get daylight until ${hhmm(clip(morningEnds), z)}.`, { bright: span(allowed, clip(morningEnds)), low: span(out, allowed) });
   } else if (goingLater) {
     const place = day.onBoard ? where.start : zoneAt(where, later(bedRef, -1));
     if (place.zone === homeZone) {
@@ -187,7 +196,7 @@ export function stepsFor(trip, day, { before = null, next = null } = {}) {
     else if (allowed - wake <= HOUR) light = step('light', allowed, place, `Get daylight as soon as it’s light${dim}.`, { bright: span(allowed, until) });
     else light = step('light', allowed, place, `Keep the light low until ${hhmm(allowed, place.zone)}, then get daylight until ${hhmm(until, place.zone)}${dim}.`, { bright: span(allowed, until), low: span(wake, allowed) });
   }
-  light = clearOfFlights(trip, day, light, { landing: frame.noNight ? null : landing, place: lightPlace, goingLater, bed: bedRef });
+  if (light) light = clearOfFlights(trip, day, light, { landing: frame.noNight ? null : landing, place: lightPlace, goingLater, bed: bedRef });
   if (light) {
     light.bodyWake = bodyWake.toISOString();
     steps.push(light);
@@ -220,6 +229,8 @@ export function stepsFor(trip, day, { before = null, next = null } = {}) {
     const wakesEarly = day.phase === 'away' && later(bodyWake, 24) < later(getUp, -0.75);
     let words;
     if (frame.sleepOnFlight) words = `Sleep on the flight, and go to bed at ${t}`;
+    // B236 (cycle 25): the sleep step keeps M21's own words on a flight day ("Stay awake on the flight, and go to bed at
+    // 22:00", the mock-up's table for a 15:00 landing), so only the light step is clipped to landing and daylight.
     else if (flewToday) words = `Stay awake on the flight, and go to bed at ${t}`;
     else if (diff === 0 && !wakesEarly) words = `Go to bed at your usual ${usual}`;
     else if (shifting) words = `Go to bed ${hoursWords(diff)} ${diff > 0 ? 'later' : 'earlier'} than usual${nightBeforeFlight || day.phase === 'turn' ? '' : `, and get up at ${hhmm(getUp, sleepPlace.zone)}`}`;

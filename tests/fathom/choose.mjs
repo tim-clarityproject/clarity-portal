@@ -5,14 +5,14 @@
 //     node --import ./tests/scores/register.mjs tests/fathom/choose.mjs
 //
 // The six cases of 16:40 item 5, as Tim's own days, with invented people (coach Alex, the stand-in's owner):
-//   1. a call booked in the portal (Eddy) matches its session by itself: Today says "Matched to Eddy Vantroy · Change";
+//   1. a call booked in the portal (Eddy) matches its session by itself: Today says "Matched to Eddy Vantroy · Edit";
 //   2. a call only in Google Calendar with the client as a guest (Dan): matched by itself, a held session made;
 //   3. no calendar event and the client's name in the title: suggested, "A client · named in the title", chosen, a held
 //      session made, the session page's own review and Send (nothing sent); the next with that title matches by itself;
 //   4. a brand-new person: Someone new, Add client filled with Fathom's name and email, then joined;
 //   5. two clients with the same first name: both suggested, neither picked;
 //   6. "It wasn't a client call" with Undo, then for real after 10 seconds.
-//   And Change: a matched summary moved to another client, the held session it made gone.
+//   And Edit: a matched summary moved to another client, the held session it made gone.
 // Prints only page words and counts, never a token. Every row it makes is removed at the end.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -113,7 +113,7 @@ try {
   check('Today: each row ends "Choose client"', (await card.locator('.ds-li').count()) === 3 && (cardText.match(/Choose client/g) || []).length === 3, cardText);
   const matchedText = (await page.locator('.cc-fathom-matched').innerText().catch(() => '')).replace(/\s+/g, ' ');
   // Who and why (NEXT.md 9 Dec 02:22 §3).
-  check('Today: "Matched to Eddy Vantroy by its booked session · Change" and "Matched to Dan Merrow by the calendar invite · Change"', matchedText.includes('Matched to Eddy Vantroy by its booked session · Change') && matchedText.includes('Matched to Dan Merrow by the calendar invite · Change'), matchedText);
+  check('Today: "Matched to Eddy Vantroy by its booked session · Edit" and "Matched to Dan Merrow by the calendar invite · Edit"', matchedText.includes('Matched to Eddy Vantroy by its booked session · Edit') && matchedText.includes('Matched to Dan Merrow by the calendar invite · Edit'), matchedText);
   await card.scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, '01-today');
   await page.locator('.cc-fathom-matched').scrollIntoViewIfNeeded().catch(() => {});
@@ -173,7 +173,7 @@ try {
   const toastWords = (await page.locator('.ds-toast').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
   check('3 the toast: "Matched to Eddy Vantroy by you. Check it, then send it." with Undo', toastWords.includes('Matched to Eddy Vantroy by you. Check it, then send it.') && (await page.locator('.ds-toast').getByRole('button', { name: 'Undo' }).count()) > 0, toastWords);
   const lineWords = (await page.locator('[data-fathom-match]').innerText().catch(() => '')).replace(/\s+/g, ' ');
-  check('3 the session page: "From Fathom. Matched to Eddy Vantroy by you. Change"', lineWords === 'From Fathom. Matched to Eddy Vantroy by you. Change', lineWords);
+  check('3 the session page: "From Fathom. Matched to Eddy Vantroy by you. Edit"', lineWords === 'From Fathom. Matched to Eddy Vantroy by you. Edit', lineWords);
   await shot(page, '06b-matched-by-you');
   const heldFirst = r3.session_id;
   await page.locator('.ds-toast').getByRole('button', { name: 'Undo' }).first().click();
@@ -192,13 +192,13 @@ try {
   await page.waitForTimeout(11500);
   const r3b = await recOf('Eddy & Alex - Leadership Check-In');
   check('3 chosen again, it stays once the 10 seconds are over', r3b.status === 'attached' && r3b.matched_by === 'coach' && r3b.name === 'Eddy Vantroy', JSON.stringify(r3b));
-  // Later, from the session: Change opens "Which client was it?" on this summary.
+  // Later, from the session: Edit opens "Which client was it?" on this summary.
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  await page.locator('[data-fathom-match]').getByRole('button', { name: /Change/ }).click();
+  await page.locator('[data-fathom-match]').getByRole('button', { name: /^Edit/ }).click();
   await page.waitForTimeout(1500);
   const changeWords = await panel(page).innerText().catch(() => '');
-  check('3 Change from the session opens "Which client was it?" on this summary', /Which client was it\?/i.test(changeWords) && changeWords.includes('Eddy & Alex - Leadership Check-In') && new URL(page.url()).pathname === '/coach', changeWords.slice(0, 160));
+  check('3 Edit from the session opens "Which client was it?" on this summary', /Which client was it\?/i.test(changeWords) && changeWords.includes('Eddy & Alex - Leadership Check-In') && new URL(page.url()).pathname === '/coach', changeWords.slice(0, 160));
   await shot(page, '06c-change-from-session');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
@@ -228,10 +228,10 @@ try {
   const r4 = await until(() => recOf('Intro call'), (r) => r.status === 'attached');
   check('4 then joined: Nadia is a client, the summary on her held session, nothing sent', r4.status === 'attached' && r4.name === 'Nadia Ferro' && !r4.recap_sent_at && /\/coach\/sessions\//.test(page.url()), JSON.stringify(r4));
 
-  // Change: Dan's calendar match moved to Sam Okoro; the held session it made goes
+  // Edit: Dan's calendar match moved to Sam Okoro; the held session it made goes
   await today(page);
   const danRow = page.locator('.cc-fathom-matched .ds-li', { hasText: 'Dan Merrow' }).first();
-  await danRow.getByRole('button', { name: /Change/ }).click();
+  await danRow.getByRole('button', { name: /^Edit/ }).click();
   await page.waitForTimeout(600);
   await panel(page).getByRole('searchbox').fill('Okoro');
   await page.waitForTimeout(300);
@@ -241,7 +241,7 @@ try {
   await page.waitForURL(/\/coach\/sessions\//, { timeout: 8000 }).catch(() => {});
   const r7 = await until(() => recOf('Dan & Alex - High-Performance Call 6'), (r) => r.name === 'Sam Okoro');
   const oldHeld = await sql(`select count(*)::int n from public.coach_sessions where id = '${r2.session_id}'`);
-  check('Change: moved to Sam Okoro, and Dan\'s held session is gone', r7.name === 'Sam Okoro' && r7.matched_by === 'coach' && oldHeld?.[0]?.n === 0, JSON.stringify({ r7, oldHeld }));
+  check('Edit: moved to Sam Okoro, and Dan\'s held session is gone', r7.name === 'Sam Okoro' && r7.matched_by === 'coach' && oldHeld?.[0]?.n === 0, JSON.stringify({ r7, oldHeld }));
 
   check('no page error', errors.length === 0, errors.join(' | '));
   await ctx.close();

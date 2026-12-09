@@ -252,6 +252,18 @@ export const resultDetail = (r) => (r?.kind === 'airport' ? r.serves || '' : nea
  * airports near the place typed, then near spellings ("Dubuqe", "Heathroe"). Cities, states, countries and airports
  * only once loadPlaces has answered; zones, their names and their letters straight away.
  */
+/**
+ * What Enter picks (B239, cycle 25): the row the arrows chose, else the first, unless the first is an airport found
+ * only by the town it serves while no place of that name is listed ("Galena" finding Galena, Alaska's airport, which
+ * would save America/Anchorage unseen). Then Enter picks nothing and the list stays open to choose from.
+ */
+export function enterPick(results = [], active = 0, moved = false) {
+  const r = results[active];
+  if (!r) return null;
+  if (!moved && r.byTown && !results.some((x) => x.kind === 'city' || x.kind === 'state')) return null;
+  return r;
+}
+
 export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
   const raw = String(query || '').trim();
   const q = fold(raw);
@@ -283,7 +295,9 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
   if (loaded) {
     // A city's district ("Zürich (Kreis 11)") after the city itself and other places.
     const cityHit = (score, c) => add(score + c.size * 4 - (c.name.includes('(') ? 300 : 0), cityPlace(c), c.zone, 'city', { city: c.name, near: nearOf(c).map((n) => ({ code: n.airport.code, city: n.airport.city, km: n.km })) });
-    const airportHit = (score, a) => add(score + (a.large ? 40 : 0) + Math.round(a.rank * 30), airportPlace(a), a.zone, 'airport', { city: a.city, code: a.code, serves: airportServes(a) });
+    // `byTown`: found only by the town it serves or a near spelling, never its code or name (B239: "Galena" finding
+    // Galena, Alaska's airport); such a row is never what Enter picks on its own (`enterPick`).
+    const airportHit = (score, a, byTown = false) => add(score + (a.large ? 40 : 0) + Math.round(a.rank * 30), airportPlace(a), a.zone, 'airport', { city: a.city, code: a.code, serves: airportServes(a), byTown });
 
     // US states, Canadian provinces, Australian states: "Iowa, US".
     for (const s of loaded.states) {
@@ -327,11 +341,23 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
       else if (a.icao && a.icao.toLowerCase() === q) airportHit(730, a);
       else if (a.key.startsWith(q)) airportHit(360, a);
       else if (words.every((w) => a.words.some((x) => x.startsWith(w)))) airportHit(340, a);
-      else if (a.cityKey === q) airportHit(420, a);
-      else if (q.length >= 3 && a.cityKey.startsWith(q)) airportHit(300, a);
+      else if (a.cityKey === q) airportHit(420, a, true);
+      else if (q.length >= 3 && a.cityKey.startsWith(q)) airportHit(300, a, true);
     }
     // Nearby: the airports near the place typed ("Dubuque" also lists Cedar Rapids' airport, 110 km away).
     if (best) nearOf(best).forEach((n, i) => airportHit(200 - i * 10, n.airport));
+    // A town too small for the list, with its state ("Galena, Illinois", "galena illinois"; B239, cycle 25): no town of
+    // that name in that state, so the state's own clocks are offered ("Illinois, US · Central Time"), never a
+    // same-named place elsewhere. Only when no place or airport is found by its own name ("Eastern Iowa" is CID).
+    if (!best && words.length > 1 && !hits.some((h) => h.kind === 'city' || (h.kind === 'airport' && !h.byTown))) {
+      for (let k = 1; k < words.length; k += 1) {
+        const region = words.slice(k).join(' ');
+        const s = region.length >= 2 ? loaded.states.find((x) => x.key === region || (region.length >= 4 && x.key.startsWith(region))) : null;
+        if (!s) continue;
+        s.zones.forEach((z, i) => add(760 - i, `${s.name}, ${countryShown(s.country)}`, z, 'state', { city: s.name }));
+        break;
+      }
+    }
     // Near spellings, only when nothing else matched: "Dubuqe", "Dubque", "Heathroe".
     if (q.length >= 4 && !hits.some((h) => h.kind === 'city' || h.kind === 'airport')) {
       const max = q.length >= 7 ? 2 : 1;
@@ -350,7 +376,7 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
       for (const a of loaded.airports) {
         let d = editDistance(q, a.cityKey, max);
         for (const w of a.words) if (w.length >= 4 && d > 0) d = Math.min(d, editDistance(q, w, max));
-        if (d <= max) airportHit(110 - d * 50, a);
+        if (d <= max) airportHit(110 - d * 50, a, true);
       }
     }
   }
@@ -369,6 +395,7 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
     if (h.code) r.code = h.code;
     if (h.serves) r.serves = h.serves;
     if (h.near?.length) r.near = h.near;
+    if (h.byTown) r.byTown = true;
     out.push(r);
     if (out.length >= limit) break;
   }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   REQUIRED, STAGE, STEP_KEYS, WHERE, emptyPlan, finishMessage, goalQuote, hasAnswers, inThisWeek, nudge, optionChoices,
   pickedOptions, planContent, planFrom, planTitle, question, removeOption, requiredMessage, savedForm, setAct,
-  summaryRows, tidyPlan, togglePick, whereLine,
+  summaryRows, tidyPlan, togglePick, whereLine, whenWords, placeKey, DAY_NEEDED, WHEN_LABELS,
 } from '../../src/lib/getUnstuck/model.js';
 import { GET_UNSTUCK_STEPS, RENAMED, TOOLS, renamedPath } from '../../src/lib/navigation.js';
 import { cleanCode, cleanEmail, searchWithoutEmail, guestError, guestWords, openProblem, tokenFrom, visitEnded, visitFrom, GUEST_WORDS } from '../../src/lib/guest/rules.js';
@@ -20,6 +20,8 @@ const full = () => {
   p = togglePick(p, 1, id);
   return p;
 };
+// Every next step with its day (B234, cycle 25: what and when).
+const dated = (p = full()) => ({ ...p, acts: p.acts.map((a, i) => ({ ...a, on: i ? '2026-12-14' : '2026-12-10', time: i ? '' : '09:00' })) });
 
 test('the screens, in M9’s order, with the stage names above the questions', () => {
   // Stage D, Draft 11 (Tim's answer 8): what's working comes first.
@@ -34,7 +36,7 @@ test('the questions carry the goal in quote marks, word for word', () => {
   assert.equal(question('opps', p), 'What’s already working for you on “Cut our time to hire to 30 days by March”?');
   assert.equal(question('opts', p), 'What could you do to reach “Cut our time to hire to 30 days by March”?');
   assert.equal(question('will', p), 'Which options will you act on?');
-  assert.equal(question('steps', p), 'What will you do, and when?'); // Stage D, Draft 11: the commit question
+  assert.equal(question('steps', p), 'What will you do?'); // B234 (NEXT.md 9 Dec 09:22): the day and time are picked under it
   assert.equal(question('sum', p, { name: 'Jordan' }), 'Here’s your plan, Jordan.');
   assert.equal(question('sum', p, { name: 'Jordan', guest: true }), 'Here’s your plan.');
   assert.equal(question('sum', p, {}), 'Here’s your plan.');
@@ -62,8 +64,9 @@ test('only the goal, the choice and the commit are needed, each with its calm me
   for (const k of ['cons', 'opps', 'opts', 'sum']) assert.equal(requiredMessage(k, p), null);
   // Stage D, Draft 11: the commit question can't be skipped; every chosen option's step needs its words.
   assert.equal(requiredMessage('steps', p), 'Type what you’ll do to carry on.');
-  assert.equal(requiredMessage('steps', full()), null);
-  const blank = full();
+  assert.equal(requiredMessage('steps', full()), DAY_NEEDED, 'B234: each next step needs its day');
+  assert.equal(requiredMessage('steps', dated()), null);
+  const blank = dated();
   assert.equal(requiredMessage('steps', setAct(blank, blank.acts[1].id, { text: ' ' })), REQUIRED.steps);
 });
 
@@ -92,9 +95,11 @@ test('taking an option out keeps each next step on its own option', () => {
 test('where each next step is, in M9’s words (the Backlog’s from M10)', () => {
   assert.deepEqual(whereLine({ where: WHERE.week }, 2), { line: 'It’s in this week’s sprint.', good: true, link: 'Edit', linkLabel: 'Edit next step 2 in this week' });
   assert.deepEqual(whereLine({ where: WHERE.backlog }, 1), { line: 'It’s in your backlog.', good: false, link: 'Edit', linkLabel: 'Edit next step 1 in your backlog' });
+  // B234: a day picked makes the to-do on Next, so nothing says "Add to this week" first.
   for (const where of [null, WHERE.none, undefined]) {
-    assert.deepEqual(whereLine({ where }, 1), { line: 'It isn’t in this week’s sprint yet.', good: false, link: 'Add to this week', linkLabel: 'Add next step 1 to this week' });
+    assert.deepEqual(whereLine({ where }, 1), { line: '', good: false, link: null, linkLabel: null });
   }
+  assert.deepEqual(whereLine({ where: WHERE.day }, 1), { line: 'It’s on your to-dos.', good: true, link: null, linkLabel: null });
 });
 
 test('the message on This week counts the next steps in this week', () => {
@@ -121,7 +126,7 @@ test('Your plan: five rows in M9’s order, blanks say so, a guest sees no sprin
   assert.deepEqual(rows[1].lines, [{ text: 'Referrals' }]);
   assert.deepEqual(rows[2].lines, [{ text: 'One recruiter' }]);
   assert.deepEqual(rows[4].lines[0], { text: 'Agree a 48-hour rule', sub: 'It’s in this week’s sprint.', good: true });
-  assert.deepEqual(rows[4].lines[1], { text: 'Pilot one-day loops', sub: 'It isn’t in this week’s sprint yet.', good: false });
+  assert.deepEqual(rows[4].lines[1], { text: 'Pilot one-day loops' });
   assert.deepEqual(summaryRows(p, { guest: true })[4].lines, [{ text: 'Agree a 48-hour rule' }, { text: 'Pilot one-day loops' }]);
   assert.deepEqual(summaryRows({ ...emptyPlan(), goal: 'g' })[1].lines, [{ text: 'You skipped this.' }]);
 });
@@ -137,7 +142,7 @@ test('saved in the old pages’ shape too, so old readers still work', () => {
   assert.equal(f.will_do, 'Agree a 48-hour rule\nPilot one-day loops');
   assert.equal(f.version, 2);
   assert.equal(f.shared_with_coach, true);
-  assert.deepEqual(f.next_steps[0], { id: p.acts[0].id, option: 0, text: 'Agree a 48-hour rule', where: 'week', todo_id: 't1', strategy_id: 's1' });
+  assert.deepEqual(f.next_steps[0], { id: p.acts[0].id, option: 0, text: 'Agree a 48-hour rule', on: null, time: null, where: 'week', todo_id: 't1', strategy_id: 's1', placed: null });
   const back = planFrom(JSON.parse(JSON.stringify(f)), id);
   assert.deepEqual(back, { ...p, shared: true });
 });
@@ -327,4 +332,30 @@ test('nothing unseen is drawn in a PDF: zero-width and direction marks go, an em
   const spec = seenSpec({ title: 'A​ plan', who: null, n: 3, at, bytes, sections: [{ blocks: [{ type: 'text', text: 'Step‮ one' }, ['x﻿']] }] });
   assert.deepEqual([spec.title, spec.who, spec.n, spec.sections[0].blocks[0].text, spec.sections[0].blocks[1][0]], ['A plan', null, 3, 'Step one', 'x']);
   assert.ok(spec.at === at && spec.bytes === bytes, 'what isn’t text is left as it is');
+});
+
+test('B234 (cycle 25): each next step has Which day? and Time; the day shows on Your plan, a guest’s too, and is kept', () => {
+  assert.deepEqual(WHEN_LABELS, { day: 'Which day?', time: 'Time' });
+  const p = dated();
+  assert.equal(whenWords(p.acts[0], { today: '2026-12-09' }), 'Thu 10 Dec, 09:00');
+  assert.equal(whenWords(p.acts[1], { today: '2026-12-09' }), 'Mon 14 Dec');
+  assert.equal(whenWords({ on: '2027-01-04', time: '14:30' }, { today: '2026-12-09' }), 'Mon 4 Jan 2027, 14:30');
+  assert.equal(whenWords({ on: '', time: '09:00' }), '', 'no day, no words');
+  assert.equal(whenWords({ on: '2026-12-10', time: '9am' }, { today: '2026-12-09' }), 'Thu 10 Dec', 'only a real time');
+  assert.equal(whenWords(p.acts[0], { today: '2026-12-09', clock: (t) => `${t} (12h)` }), 'Thu 10 Dec, 09:00 (12h)');
+  assert.equal(placeKey(p.acts[0]), '2026-12-10 09:00');
+  assert.equal(placeKey(p.acts[1]), '2026-12-14');
+  assert.equal(placeKey({ on: '', time: '09:00' }), '');
+  const guestRows = summaryRows(p, { guest: true })[4].lines;
+  assert.match(guestRows[0].sub, /^Thu 10 Dec(?: 2026)?, 09:00$/);
+  assert.match(guestRows[1].sub, /^Mon 14 Dec(?: 2026)?$/);
+  const placed = setAct(p, p.acts[0].id, { where: WHERE.week, todoId: 't9' });
+  assert.match(summaryRows(placed)[4].lines[0].sub, /^Thu 10 Dec(?: 2026)?, 09:00\. It’s in this week’s sprint\.$/);
+  const f = savedForm({ ...placed, acts: placed.acts.map((a, i) => (i ? a : { ...a, placed: '2026-12-10 09:00' })) });
+  assert.deepEqual([f.next_steps[0].on, f.next_steps[0].time, f.next_steps[0].placed], ['2026-12-10', '09:00', '2026-12-10 09:00']);
+  assert.deepEqual([f.next_steps[1].on, f.next_steps[1].time], ['2026-12-14', null]);
+  const back = planFrom(JSON.parse(JSON.stringify(f)), id);
+  assert.deepEqual(back.acts.map((a) => [a.on, a.time]), [['2026-12-10', '09:00'], ['2026-12-14', '']]);
+  const tidy = tidyPlan({ ...p, acts: [{ ...p.acts[0], on: '10 Dec', time: '25:00' }] }, id);
+  assert.deepEqual([tidy.acts[0].on, tidy.acts[0].time], ['', ''], 'a damaged day or time is dropped, never guessed');
 });

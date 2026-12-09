@@ -144,10 +144,13 @@ async function remind(width) {
 async function plan(width) {
   const t = `plan ${width} r${RUN}`;
   const title = `Chase Chloe’s overdue invoice ${tag}-${width}`;
+  // B199 (cycle 25): a second carried-over to-do, kept with no time given, keeps its old time (Todoist).
+  const keptTitle = `Send Imogen her session notes ${tag}-${width}`;
   const [owner] = await sql(`select id from public.coaches where role = 'owner' and active limit 1`);
   const yesterday = addDay(TODAY, -1);
   await exec(`delete from public.coach_days where coach_id = ${q(owner.id)} and day = '${TODAY}';
-    insert into public.coach_todos (coach_id, title, planned_on, planned_time, someday, position, minutes) values (${q(owner.id)}, ${q(title)}, '${yesterday}', '16:00', false, 9950, 15);`);
+    insert into public.coach_todos (coach_id, title, planned_on, planned_time, someday, position, minutes) values (${q(owner.id)}, ${q(title)}, '${yesterday}', '16:00', false, 9950, 15);
+    insert into public.coach_todos (coach_id, title, planned_on, planned_time, someday, position, minutes) values (${q(owner.id)}, ${q(keptTitle)}, '${yesterday}', '15:30', false, 9951, 15);`);
   const { ctx, page } = await pageAs(OWNER, width, { clock: new Date(`${TODAY}T08:30:00Z`) });
   try {
     await page.goto(`${APP}/coach`);
@@ -162,7 +165,9 @@ async function plan(width) {
     await shot(page, `${t}-1-carried`);
     await panel(page).getByRole('button', { name: 'Next' }).click(); await settle(page, 300);
     await panel(page).getByRole('button', { name: 'Next' }).click(); await settle(page, 300);
-    await panel(page).locator(`[aria-label="Add a time for “${title}”"]`).click(); await settle(page, 300);
+    const before = await words(panel(page));
+    check(`${t}: kept for today, it still shows its old time, 16:00 (cycle 25)`, (await panel(page).locator(`[aria-label="16:00. Edit the time for “${title}”"]`).count()) === 1, before.slice(0, 400));
+    await panel(page).locator(`[aria-label="16:00. Edit the time for “${title}”"]`).click(); await settle(page, 300);
     await panel(page).getByRole('combobox', { name: 'When will you do it?' }).click(); await settle(page, 300);
     const options = (await page.getByRole('option').allInnerTexts()).map((s) => s.trim()).filter((s) => /^\d\d:\d\d$/.test(s));
     const chosen = options.includes('11:45') ? '11:45' : options[options.length - 1];
@@ -175,6 +180,8 @@ async function plan(width) {
     const [now] = await sql(`select planned_on::text as d, planned_time::text as tm, first_planned_on::text as f from public.coach_todos where title = ${q(title)}`);
     check(`${t}: Start my day saves it on today at ${chosen}, never on yesterday`, Boolean(row) && String(row.tm).startsWith(chosen), JSON.stringify(now));
     check(`${t}: it keeps the day it was first planned for`, now?.f === yesterday, JSON.stringify(now));
+    const [kept] = await sql(`select planned_on::text as d, planned_time::text as tm from public.coach_todos where title = ${q(keptTitle)}`);
+    check(`${t}: kept with no time given, it's saved on today still at 15:30 (B199, cycle 25)`, kept?.d === TODAY && String(kept?.tm).startsWith('15:30'), JSON.stringify(kept));
     await shot(page, `${t}-3-started`);
   } finally { await ctx.close(); }
 }

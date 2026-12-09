@@ -3,7 +3,7 @@
 //         greeting's part of the day from that same (London) clock;
 //   B204  a coach to-do planned for yesterday and due today reads "Planned … · Due today", never "Overdue since";
 //   B197  a brand-new client's page says nothing about consent to note health details;
-//   B217  a sent invoice with no reminder gone reads "None sent yet. The next one goes on …".
+//   B217  a sent invoice with no reminder gone reads "None sent yet. The first goes on …" (08:22 item 6).
 // Prints only page words and counts.
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> [WIDTH=390] [SHOTS=<dir>] [ONLY=c6,b204] \
@@ -110,8 +110,8 @@ try {
       await page.getByRole('button', { name: /^Send a reminder/ }).first().click();
       await wait(1200);
       const said = (await page.locator('.ds-panel, [role="dialog"]').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
-      check('B217 "None sent yet. The next one goes on …." as two sentences', /None sent yet\. The next one goes on [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?\./.test(said), said.slice(0, 500));
-      check('B217 … never "the last one" or "The first goes on"', !/The last one goes on|The first goes on|None sent yetThe/.test(said), said.slice(0, 500));
+      check('B217 "None sent yet. The first goes on …" as two sentences', /None sent yet\. The first goes on [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?\./.test(said), said.slice(0, 500));
+      check('B217 … never "the last one", and never run together', !/The last one goes on|The next one goes on|None sent yetThe/.test(said), said.slice(0, 500));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/lane-${WIDTH}-b217-reminders.png` });
       await ctx.close();
     }

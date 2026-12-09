@@ -425,6 +425,9 @@ const SUITES = [
   // Cycle 24 (tools): B208 the feedback script's first slot lower-cased (never a name), B209 the browser's Back one screen
   // at a time in Give difficult feedback, at 1280 and 390.
   { name: 'c24-feedback', file: 'tests/tools/c24-feedback.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 25 (small): B223 answer taps guarded after a move, B234 Get unstuck's Which day? and Time (client and guest),
+  // B239 a small town's state zone and Enter, B235 the flight home's month, B246 the booking month's other days.
+  { name: 'c25-small', file: 'tests/tools/c25-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 24 (tools): B205, peak moments and travel plans' flights in Home's Upcoming, "Today: …" on the day, 1280 and 390.
   { name: 'c24-upcoming', file: 'tests/home/c24-upcoming.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 24 (tools): B200 the coach's weekly review opens with last week's change and makes it a to-do for Monday; B201

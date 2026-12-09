@@ -772,3 +772,26 @@ test('every short trip’s key day: on that day, in time order, where the person
   }
   assert.ok(checked > 300, `${checked} steps checked`);
 });
+
+// B236 (cycle 25; NEXT.md 9 Dec 09:22): a flight day's light step is clipped to local daylight where it lands.
+test('B236: sunset where a flight lands, and no "Get daylight" after dark', async () => {
+  const { sunsetOn } = await import('../../src/lib/travel/daylight.js');
+  const at = (d, z) => { const s = sunsetOn(d, z); return s ? new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(s) : null; };
+  // Chicago (Cedar Rapids' clock) on 8 Jan: about 16:35; London at midsummer: about 21:21; New York on 8 Nov: about 16:42.
+  assert.match(at('2027-01-08', 'America/Chicago'), /^16:3\d$/);
+  assert.match(at('2026-06-21', 'Europe/London'), /^21:2\d$/);
+  assert.match(at('2026-11-08', 'America/New_York'), /^16:4\d$/);
+  assert.equal(sunsetOn('2026-12-21', 'Arctic/Longyearbyen'), null, 'the polar night has no sunset: the step stays as it was');
+  assert.equal(sunsetOn('2026-12-21', 'Not/AZone'), null);
+  // M21's own day still reads as the mock-up (landing 15:00 in New York, before dark), its bright light ending at dusk.
+  const plan = makeTravelPlan(M21);
+  const day = plan.days.find((d) => d.date === '2026-11-08');
+  const light = day.steps.find((s) => s.kind === 'light');
+  assert.equal(light.words, 'Get daylight from landing until dark.');
+  assert.ok(new Date(light.bright.to) <= sunsetOn('2026-11-08', NY), 'the daylight ends at sunset, never at bedtime');
+  // The same trip landing after dark (19:30 in New York): no "Get daylight" that day.
+  const late = makeTravelPlan({ ...M21, flightOut: f('2026-11-08', '16:30', 'London', L, '2026-11-08', '19:30', 'New York', NY) });
+  const lateDay = late.days.find((d) => d.date === '2026-11-08');
+  const lateLight = lateDay.steps.find((s) => s.kind === 'light');
+  assert.ok(!lateLight || !/daylight/i.test(lateLight.words), lateLight?.words);
+});

@@ -22,10 +22,12 @@ export function NextSteps({ children }) {
   return <div className="ds-nextsteps">{children}</div>;
 }
 
-export function NextStepRow({ label, value, onChange, maxLength, line, good = false, link, linkLabel, onLink, linkRef }) {
+// `children` sits under the box (Get unstuck's Which day? and Time, B234).
+export function NextStepRow({ label, value, onChange, maxLength, line, good = false, link, linkLabel, onLink, linkRef, children = null }) {
   return (
     <div className="ds-nextstep">
       <TextBox ariaLabel={label} lines="one" value={value} onChange={onChange} maxLength={maxLength} />
+      {children}
       {line && (
         <div className="ds-nextstep-meta">
           <span className={good ? 'ds-nextstep-good' : undefined}>{line}</span>

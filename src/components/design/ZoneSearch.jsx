@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
 import { deviceZone, isZone } from '../../lib/time/index.js';
-import { loadPlaces, placesLoaded, resultDetail, searchPlaces, shownPlace, zoneNowWords } from '../../lib/time/placeSearch.js';
+import { enterPick, loadPlaces, placesLoaded, resultDetail, searchPlaces, shownPlace, zoneNowWords } from '../../lib/time/placeSearch.js';
 import './zoneSearch.css';
 
 // The one time zone box (follow-up 16, item 1; Tim, 7 Dec 2026), everywhere a zone is chosen: one search box, as
@@ -27,6 +27,7 @@ export default function ZoneSearch({
   const [, setLoadedAt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const input = useRef(null);
+  const moved = useRef(false); // the arrows chose a row (B239)
   const reader = readerZone || deviceZone();
   const now = useMemo(() => new Date(), [query]); // eslint-disable-line react-hooks/exhaustive-deps
   // Results from the 2nd letter (Tim, 7 Dec, 18:58).
@@ -73,11 +74,12 @@ export default function ZoneSearch({
         value={query ?? chosen}
         onFocus={() => { setQuery(''); setActive(0); }}
         onBlur={() => setQuery(null)}
-        onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+        onChange={(e) => { setQuery(e.target.value); setActive(0); moved.current = false; }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && results.length) { e.preventDefault(); setActive((a) => Math.min(results.length - 1, a + 1)); }
-          else if (e.key === 'ArrowUp' && results.length) { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-          else if (e.key === 'Enter' && open) { e.preventDefault(); if (results[active]) { pick(results[active]); input.current?.blur(); } }
+          if (e.key === 'ArrowDown' && results.length) { e.preventDefault(); moved.current = true; setActive((a) => Math.min(results.length - 1, a + 1)); }
+          else if (e.key === 'ArrowUp' && results.length) { e.preventDefault(); moved.current = true; setActive((a) => Math.max(0, a - 1)); }
+          // B239: Enter never saves an airport found only by a same-named town elsewhere, unless the arrows chose it.
+          else if (e.key === 'Enter' && open) { e.preventDefault(); const r = enterPick(results, active, moved.current); if (r) { pick(r); input.current?.blur(); } }
           else if (e.key === 'Escape' && query != null) { e.preventDefault(); e.stopPropagation(); setQuery(null); input.current?.blur(); }
         }}
       />

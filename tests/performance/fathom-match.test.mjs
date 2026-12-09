@@ -1,7 +1,7 @@
 // Hotfix 3 (Tim, 8 Dec 16:40; migration 147): a Fathom summary with no booked session is never a dead end.
 // The pure parts: suggestions with why (a name is only ever a suggestion), the picked list of every client and lead,
 // the session a client's summary joins, Someone new's name and email, the title pattern, the held session's length,
-// what Today shows as "Matched to … · Change", the words, and the guests kept from Google so 147 can match by them.
+// what Today shows as "Matched to … · Edit", the words, and the guests kept from Google so 147 can match by them.
 // Invented people only. The database half is supabase/147_fathom_choose_client_test.sql; the screens tests/fathom/choose.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -143,11 +143,22 @@ test('the words Tim approved (16:40)', () => {
   assert.equal(FATHOM_WORDS.choose, 'Choose client');
   assert.equal(FATHOM_WORDS.panel, 'Which client was it?');
   assert.equal(FATHOM_WORDS.dismiss, 'It wasn’t a client call');
-  assert.equal(`${FATHOM_WORDS.matchedTo('Dan Mayes')} · ${FATHOM_WORDS.change}`, 'Matched to Dan Mayes · Change');
+  assert.equal(`${FATHOM_WORDS.matchedTo('Dan Mayes')} · ${FATHOM_WORDS.edit}`, 'Matched to Dan Mayes · Edit');
   // Who and why (9 Dec 02:22 §3).
   assert.equal(FATHOM_WORDS.matchedTo('Dan Mayes', 'coach'), 'Matched to Dan Mayes by you');
   assert.equal(FATHOM_WORDS.matchedTo('Dan Mayes', 'calendar'), 'Matched to Dan Mayes by the calendar invite');
   assert.equal(FATHOM_WORDS.chosen('Dan Mayes'), 'Matched to Dan Mayes by you. Check it, then send it.');
   assert.equal(FATHOM_WORDS.fromFathom('Dan Mayes', 'coach'), 'From Fathom. Matched to Dan Mayes by you.');
   assert.equal(FATHOM_WORDS.toLead('Maren Holt'), 'Added to Maren Holt’s timeline.');
+});
+
+// Cycle 25 (NEXT.md 9 Dec 05:22 item 3 and 08:22): "Edit", never "Change", and check-words keeps no Fathom exception,
+// so a "Change" opener anywhere in the Fathom words stops the build.
+test('Fathom match lines say Edit, and check-words has no Fathom exception', async () => {
+  const { EXCEPTIONS, wordsIn } = await import('../../scripts/check-words.mjs');
+  assert.equal(FATHOM_WORDS.edit, 'Edit');
+  assert.equal('change' in FATHOM_WORDS, false);
+  assert.equal(EXCEPTIONS.some((e) => /fathom/i.test(e.file)), false);
+  assert.deepEqual(wordsIn('Change').map((w) => w.use), ['Edit']);
+  assert.equal(`${FATHOM_WORDS.matchedTo('Rhian Calloway', 'coach')} · ${FATHOM_WORDS.edit}`, 'Matched to Rhian Calloway by you · Edit');
 });

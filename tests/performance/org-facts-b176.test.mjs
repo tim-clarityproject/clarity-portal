@@ -38,3 +38,10 @@ test('the page has one agreements card and City among the details', () => {
   assert.doesNotMatch(src, /label="City"\s+value=/);
   assert.match(src, /<PersonRow name="City"/);
 });
+
+// Cycle 25 (NEXT.md 9 Dec 08:22 item 6): standing alone on its row, the offer says what the name is for.
+test('the billing offer reads "Use Owen Pryce as the buyer"', async () => {
+  const { useBuyerWords } = await import('../../src/lib/coach/orgFacts.js');
+  assert.equal(useBuyerWords('Owen Pryce'), 'Use Owen Pryce as the buyer');
+  assert.equal(useBuyerWords('  Ngaire Tatham '), 'Use Ngaire Tatham as the buyer');
+});

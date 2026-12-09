@@ -53,9 +53,6 @@ export const EXCEPTIONS = [
   // A table's column heading, the difference between two check-ins (a noun, never an opener).
   { file: 'src/components/wheelOfLife/WheelDelta.jsx', text: /^Change$/, why: 'a column heading: the difference' },
   { file: 'src/pages/wheelOfLife/WheelResults.jsx', text: /^Change$/, why: 'a column heading: the difference' },
-  // Hotfix 3's own words (Tim, NEXT.md 8 Dec 16:40, newer than 00:35): "Matched to Dan Mayes · Change" chooses another
-  // person for a Fathom summary the portal matched, as Tim wrote it.
-  { file: 'src/lib/coach/fathomMatch.js', text: /^Change$/, why: 'Tim\'s 16:40 words: Matched to … · Change' },
 ];
 
 /** A string that is code's own, never read by a person: no space, or a lower-case column list. */

@@ -1395,9 +1395,11 @@ export function planChanges({ todos = [], keep = {}, picked = {}, times = {}, to
     const section = todoSection(t, todayKey);
     let next = t;
     if (section === 'today' && keep[t.id] === false) next = moveToDay(t, tomorrow);
-    // B199 (cycle 23): a carried-over to-do kept for today is planned on today (its old time let go), so a time given
-    // now lands on today's calendar, never on the day it came from, as Todoist's and Sunsama's reschedule to today.
-    else if (section === 'today' && t.planned_on < todayKey) next = moveToDay(t, todayKey);
+    // B199 (cycle 23): a carried-over to-do kept for today is planned on today, so a time given now lands on today's
+    // calendar, never on the day it came from, as Todoist's and Sunsama's reschedule to today. Its old time comes with
+    // it (cycle 25, NEXT.md 9 Dec 08:22 answer 3): Todoist keeps a task's time when its day moves and loses it only
+    // when someone clears it, so with no time given here it keeps the one it had ("No time" in the drop-down clears it).
+    else if (section === 'today' && t.planned_on < todayKey) next = { ...moveToDay(t, todayKey), planned_time: t.planned_time ?? null };
     else if (section === 'upcoming' && picked[t.id]) next = moveToDay(t, todayKey);
     if (todoSection(next, todayKey) === 'today' && Object.hasOwn(times, t.id) && (timeWords(times[t.id]) || null) !== (timeWords(next.planned_time) || null)) {
       next = { ...next, planned_time: timeWords(times[t.id]) || null };

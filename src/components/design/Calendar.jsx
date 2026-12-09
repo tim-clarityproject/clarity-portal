@@ -57,7 +57,9 @@ function weeksOf(key) {
 // min and max ('YYYY-MM-DD', optional): days outside them are greyed out.
 // `jump` (cycle 6; NEXT.md 8 Dec 08:35 answer 4): the month's title is a button that opens the months of its year (with
 // the year's own arrows), so any month is one tap away, as Google Calendar's and iOS's pickers do; picking one shows it.
-export function CalendarGrid({ value, min, max, onPick, focusRef, jump = false }) {
+// `openOn`: with no day chosen yet, the day (and so the month) it opens on, as Google Flights opens a return on the
+// outbound's month (B235, cycle 25); today otherwise.
+export function CalendarGrid({ value, min, max, onPick, focusRef, jump = false, openOn = null }) {
   const today = todayKey();
   const clamp = (key) => {
     if (key < min) return min;
@@ -65,7 +67,7 @@ export function CalendarGrid({ value, min, max, onPick, focusRef, jump = false }
     return key;
   };
   const outside = (key) => key < min || Boolean(max && key > max);
-  const startAt = value && !outside(value) ? value : clamp(today);
+  const startAt = value && !outside(value) ? value : openOn && !outside(openOn) ? openOn : clamp(today);
   const [focusKey, setFocusKey] = useState(startAt);
   const moved = useRef(false);
   const gridRef = useRef(null);
@@ -232,7 +234,7 @@ export function CalendarGrid({ value, min, max, onPick, focusRef, jump = false }
 // "Another day" row.
 // refusable: onChange returns false when it refuses the day (the Health Check's exact finish date), and the
 // calendar then stays open on it; otherwise picking a day always closes it.
-export function CalendarPopover({ open, onClose, anchorRef, title, value, onChange, min = todayKey(), max, refusable = false }) {
+export function CalendarPopover({ open, onClose, anchorRef, title, value, onChange, min = todayKey(), max, refusable = false, openOn = null }) {
   const focusRef = useRef(null);
   return (
     <Popover
@@ -244,7 +246,7 @@ export function CalendarPopover({ open, onClose, anchorRef, title, value, onChan
       width="css"
       initialFocusRef={focusRef}
     >
-      <CalendarGrid value={value} min={min} max={max} focusRef={focusRef} onPick={(key) => { if (onChange(key) === false && refusable) return; onClose(); }} />
+      <CalendarGrid value={value} min={min} max={max} openOn={openOn} focusRef={focusRef} onPick={(key) => { if (onChange(key) === false && refusable) return; onClose(); }} />
     </Popover>
   );
 }
@@ -255,7 +257,7 @@ export function CalendarPopover({ open, onClose, anchorRef, title, value, onChan
 // Outcome Objective's date (M6).
 // clearLabel: a date that may be left out ("Renews on, if it does"): once one is chosen, a quiet link under the box
 // with these words ("No renewal date") takes it off, onChange('') (B77, cycle 5).
-export default function DatePicker({ label, who, coachName, value, onChange, min, max, placeholder = 'Pick a date', format = dayLabel, clearLabel = null }) {
+export default function DatePicker({ label, who, coachName, value, onChange, min, max, placeholder = 'Pick a date', format = dayLabel, clearLabel = null, openOn = null }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
   const labelId = useId();
@@ -284,6 +286,7 @@ export default function DatePicker({ label, who, coachName, value, onChange, min
         onChange={onChange}
         min={min}
         max={max}
+        openOn={openOn}
       />
       {clearLabel && value && (
         <button type="button" className="ds-link ds-date-clear" onClick={() => { onChange(''); boxRef.current?.focus(); }}>{clearLabel}</button>
