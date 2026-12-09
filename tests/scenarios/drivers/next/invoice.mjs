@@ -178,6 +178,12 @@ async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
     if (org) {
       const [prof] = await rest.get(`org_billing_profiles?organisation_id=eq.${org.id}&coach_id=eq.${state.coach.id}&select=id,currency`).catch(() => []);
       if (prof && prof.currency !== f.money.currency) { r.note('org-currency-set', `${payingOrg}: ${prof.currency} from another scenario, set to ${f.money.currency}`); await rest.patch(`org_billing_profiles?id=eq.${prof.id}`, { currency: f.money.currency }).catch(() => {}); }
+      // C26-L2 (cycle 27): an organisation that pays has its billing profile in its own currency, as B181 keeps it when
+      // the organisation is made in Add client's set-up (engagementParts.jsx) and as the benchmark's Stripe customer
+      // already has one. The scene made the organisation by REST without it, so New invoice opened in pounds and the
+      // driver counted two steps (the currency picked) that a coach with this organisation on record never takes
+      // (invoicing-0005, 0035, 0037). Only made when missing; the currency picked by hand is still driven otherwise.
+      if (!prof) { r.note('org-currency-made', `${payingOrg}: billing profile in ${f.money.currency}`); await rest.post('org_billing_profiles', { id: randomUUID(), coach_id: state.coach.id, organisation_id: org.id, currency: f.money.currency }).catch(() => {}); }
     }
   }
   await page.goto(`${app}/coach/finances`);
@@ -205,7 +211,9 @@ async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
   for (let i = 0; i < lines.length; i += 1) {
     if (i > 0) { await dlg.getByRole('button', { name: 'Add a line' }).click(); r.step('Add a line'); await page.waitForTimeout(150); }
     const line = dlg.locator('.fin-line').nth(i);
-    if (lines[i][0] && lines.length > 1) { await line.getByLabel('Description').fill(lines[i][0]); r.step('typed the line'); }
+    // C26-L2 (cycle 27): the first line left empty reads what it's for, however many lines follow, so its words are
+    // typed only where they differ from "What is it for?".
+    if (lines[i][0] && lines.length > 1 && !(i === 0 && lines[i][0] === what)) { await line.getByLabel('Description').fill(lines[i][0]); r.step('typed the line'); }
     await line.getByLabel('Unit price').fill(String(lines[i][1])); r.step('typed the price');
   }
   // The currency (SC1): New invoice opens in the client's own when the portal knows it (their engagement's or

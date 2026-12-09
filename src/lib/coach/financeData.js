@@ -81,12 +81,13 @@ export function typedInvoiceLines(rows = [], currency = 'GBP') {
   const lines = [];
   let problem = null;
   const say = (at, words) => { if (!problem) problem = { at, words }; };
-  for (const r of rows) {
+  for (const [i, r] of rows.entries()) {
     const quantity = quantityFromTyped(r.quantity);
     // Read in the invoice's own currency (SC1): yen has no point.
     const unitMinor = poundsFromTyped(r.price, { currency });
     const description = String(r.description || '').replace(/\s+/g, ' ').trim();
-    if (rows.length > 1 && !description) say(`${r.key}:description`, 'Type what this line is for to carry on.');
+    // The first line left empty reads what the invoice is for (cleanLines), however many lines follow (C26-L2).
+    if (i > 0 && !description) say(`${r.key}:description`, 'Type what this line is for to carry on.');
     if (quantity == null) say(`${r.key}:quantity`, 'Type a whole number from 1 to 999.');
     if (unitMinor == null) say(`${r.key}:price`, amountProblem(r.price, '1,200', { currency }));
     if (quantity != null && unitMinor != null) lines.push({ description, quantity, unitMinor });

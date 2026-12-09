@@ -480,7 +480,7 @@ function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, on
           )}
           <div className="fin-line-field">
             <TextField ref={l.key === focusKey ? firstBox : undefined} label="Description" value={l.description} maxLength={200} autoComplete="off"
-              placeholder={many ? 'What this line is for' : (form.what.trim() || 'The same as what it’s for')} onChange={(e) => onChange(l.key, { description: e.target.value })} />
+              placeholder={many && i > 0 ? 'What this line is for' : (form.what.trim() || 'The same as what it’s for')} onChange={(e) => onChange(l.key, { description: e.target.value })} />
             {at(`${l.key}:description`)}
           </div>
           {set(l) ? (
