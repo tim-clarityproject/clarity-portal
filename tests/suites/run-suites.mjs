@@ -424,6 +424,13 @@ const SUITES = [
     { tag: 'c01-1280', env: { WIDTH: '1280', PERSONA: 'c01', RUN: '1' } }, { tag: 'c04-390', env: { WIDTH: '390', PERSONA: 'c04', RUN: '1' } },
     { tag: 'p13-390', env: { WIDTH: '390', PERSONA: 'p13', RUN: '1' } }, { tag: 'p09-1280', env: { WIDTH: '1280', PERSONA: 'p09', RUN: '1' } },
   ] },
+  // Cycle 27, remind (NEXT.md 9 Dec 16:22; C18): Send a reminder now the Stripe way (B282: the current stage again, the
+  // 24-hour question, one per double press), the true days overdue (B281), whole sentences (B280), and the outgoing
+  // groups (B291 no Your pay, B292 Premises and office and Other). Walked by c01 and c04 with p09 and p13, at both sizes.
+  { name: 'c27-remind', file: 'tests/coach/c27-remind.mjs', sent: true, runs: [
+    { tag: 'c01-1280', env: { WIDTH: '1280', PERSONA: 'c01', RUN: '1' } }, { tag: 'c01-390', env: { WIDTH: '390', PERSONA: 'c01', RUN: '1' } },
+    { tag: 'c04-390', env: { WIDTH: '390', PERSONA: 'c04', RUN: '1' } }, { tag: 'c04-1280', env: { WIDTH: '1280', PERSONA: 'c04', RUN: '1' } },
+  ] },
   { name: 'alerts-lane-screens', file: 'tests/bugs-c24/lane-screens.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // Cycle 24 (tools): B206 and the six-tool rule (NEXT.md 9 Dec 07:22 answer 3): each form tool walked to its commit, one
   // to-do in todos from the commit step on the day picked, "Added to this week", linked to the saved item, at 1280 and 390.
