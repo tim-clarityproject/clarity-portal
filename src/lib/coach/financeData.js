@@ -368,9 +368,9 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
   const gone = sent.length + unsure.length;
   const last = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS.at(-1)) : null;
   // B217 (cycle 23; NEXT.md 9 Dec 07:22): with none gone yet and the first still to come, the line is two sentences in
-  // one fact, "None sent yet. The next one goes on Sat 19 Dec.", so they never run together and never say "last".
+  // one fact, "None sent yet. The first goes on Sat 19 Dec." (NEXT.md 9 Dec 08:22 item 6: "first" when nothing has gone), so they never run together and never say "last".
   const first = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS[0]) : null;
-  if (first && gone === 0 && first >= today) lines.splice(lines.indexOf('None sent yet'), 1, `None sent yet. The next one goes on ${dayWordsFrom(first, today)}.`);
+  if (first && gone === 0 && first >= today) lines.splice(lines.indexOf('None sent yet'), 1, `None sent yet. The first goes on ${dayWordsFrom(first, today)}.`);
   else if (last && gone < REMINDER_DAYS.length) lines.push(`${last >= today ? 'The last one goes on' : 'The last one was due on'} ${dayWordsFrom(last, today)}`);
   // Owed and not drafted yet (the nightly round drafts once a night): Send a reminder now drafts it and sends it, so
   // this panel, Needs you and Finances' own list agree (Stage D, item 15).

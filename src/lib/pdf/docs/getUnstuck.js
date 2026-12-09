@@ -1,5 +1,5 @@
 import { formatDocDate, parseDbTimestamp } from '../../dateFormatter';
-import { nextSteps, planContent, TOOL_NAME, WHERE, whereLine } from '../../getUnstuck/model';
+import { nextSteps, planContent, TOOL_NAME, WHERE, whenWords, whereLine } from '../../getUnstuck/model';
 
 // A Get unstuck plan as a document for the shared PDF template (mock-up M9).
 // Action first: the next steps come straight after the At a glance panel,
@@ -45,9 +45,11 @@ export function getUnstuckPdf({
   const places = guest ? [] : (Array.isArray(where) ? where : acts.map((a) => (
     a.where === WHERE.week || a.where === WHERE.backlog ? whereLine(a, 1).line : ''
   )));
+  // Each step's day and time (B234, cycle 25), a guest's too, then where it is.
   const stepItems = steps.map((text, i) => {
+    const when = whenWords(acts[i]);
     const place = oneLine(places[i]);
-    return place ? `${oneLine(text)}\n${place}` : oneLine(text);
+    return [oneLine(text), when, place].filter(Boolean).join('\n');
   });
 
   // At a glance: two to four items, each a label and its words, never an empty one.

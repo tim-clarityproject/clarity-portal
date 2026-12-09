@@ -239,7 +239,9 @@ const flightPlace = ({ zone, place, city, code }) => ({ key: code || zone, code:
  * (as Google Calendar and Google Flights pick them, never typed), on that airport's own clock: the day it leaves and
  * its time where it leaves from, the day it lands and its time where it lands.
  */
-function FlightFields({ flight, onChange }) {
+// `after`: the day the flight before it lands (the outbound's, for the flight home), so an empty Leaves opens on that
+// month, as Google Flights opens the return (B235, cycle 25); an empty Lands opens on the day it leaves.
+function FlightFields({ flight, onChange, after = '' }) {
   const today = localToday();
   const [leaveDay, leaveTime] = whenParts(flight.leaves);
   const [landDay, landTime] = whenParts(flight.lands);
@@ -249,10 +251,10 @@ function FlightFields({ flight, onChange }) {
     <div className="travel-fields">
       <ZoneSearch label="From" placeholder="City or airport" zone={flight.from?.zone || null} place={flight.from?.name || null} onChange={(p) => onChange({ ...flight, from: flightPlace(p) })} />
       <ZoneSearch label="To" placeholder="City or airport" zone={flight.to?.zone || null} place={flight.to?.name || null} onChange={(p) => onChange({ ...flight, to: flightPlace(p) })} />
-      <DatePicker label="Leaves" value={leaveDay || null} min={earliest} placeholder="Choose a day" format={dayWordsOf}
+      <DatePicker label="Leaves" value={leaveDay || null} min={earliest} openOn={after || null} placeholder="Choose a day" format={dayWordsOf}
         onChange={(d) => onChange({ ...flight, leaves: joinWhen(d, leaveTime) })} />
       <TimePick label="Leaves at, local time" value={leaveTime} onChange={(t) => onChange({ ...flight, leaves: joinWhen(leaveDay, t) })} />
-      <DatePicker label="Lands" value={landDay || null} min={leaveDay ? addDays(leaveDay, -1) : earliest} placeholder="Choose a day" format={dayWordsOf} onChange={(d) => onChange({ ...flight, lands: joinWhen(d, landTime) })} />
+      <DatePicker label="Lands" value={landDay || null} min={leaveDay ? addDays(leaveDay, -1) : earliest} openOn={leaveDay || after || null} placeholder="Choose a day" format={dayWordsOf} onChange={(d) => onChange({ ...flight, lands: joinWhen(d, landTime) })} />
       <TimePick label="Lands at, local time" value={landTime} onChange={(t) => onChange({ ...flight, lands: joinWhen(landDay, t) })} />
     </div>
   );
@@ -387,7 +389,7 @@ function TravelSetup() {
       question: 'When do you fly home?',
       required: true,
       check: () => homeProblem(form.flightOut, form.flightHome),
-      render: () => <FlightFields flight={homeFrom(form.flightOut, form.flightHome)} onChange={(flightHome) => change({ flightHome })} />,
+      render: () => <FlightFields flight={homeFrom(form.flightOut, form.flightHome)} after={whenParts(form.flightOut?.lands)[0] || whenParts(form.flightOut?.leaves)[0] || ''} onChange={(flightHome) => change({ flightHome })} />,
     },
     {
       key: 'moments',

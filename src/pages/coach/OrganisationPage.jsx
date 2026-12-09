@@ -30,7 +30,7 @@ import { coachZoneOf } from '../../lib/coach/calendar';
 import { orgBillTo, orgClients, orgInvoices, sessionsUsed, sessionsUsedTotal } from '../../lib/coach/orgAccount';
 import { agreementRows } from '../../lib/coach/money';
 import { OrganisationPanel } from './OrganisationsTab';
-import { billingFrom, billingOffer, cityOf, zoneFromCity } from '../../lib/coach/orgFacts';
+import { billingFrom, billingOffer, cityOf, useBuyerWords, zoneFromCity } from '../../lib/coach/orgFacts';
 
 // An organisation (M11, with version 3.6's account map), the owner's: Who's
 // who (contacts with their roles and when you last spoke or emailed, the
@@ -252,7 +252,7 @@ export default function OrganisationPage() {
           <div className="ds-rows-list">
             <PersonRow name="Billing contact" facts={[org.billing_contact || 'Not added yet']} />
             {/* B176: Who's who's Invoices contact or Buyer is offered as the billing contact in one tap. */}
-            {buyer && <div className="cc-acts" data-part="use-buyer"><TextLink onClick={takeBuyer}>{`Use ${buyer.name}`}</TextLink></div>}
+            {buyer && <div className="cc-acts" data-part="use-buyer"><TextLink onClick={takeBuyer}>{useBuyerWords(buyer.name)}</TextLink></div>}
             {!billingSaysWhere && <PersonRow name="Invoices go to" facts={[billTo.email || 'No email yet: add a billing email', billTo.name && billTo.name !== org.name ? billTo.name : null]} />}
             {org.address && <PersonRow name="Address" facts={[org.address.replace(/\s*\n\s*/g, ', ')]} />}
             {/* B176: City sits with the other facts, and a city with no zone offers its zone in one tap. */}

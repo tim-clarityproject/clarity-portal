@@ -8,31 +8,59 @@
 //   cons   Reality  "What’s in the way of “goal”?"            rows
 //   opts   Options  "What could you do to reach “goal”?"      the timer, rows
 //   will   Will     "Which options will you act on?"          at least one
-//   steps  Will     "What will you do, and when?"             one box each;
-//                   the commit question, never skipped
+//   steps  Will     "What will you do?", then Which day? and   one box each,
+//                   Time under each (B234, cycle 25; as B100); the commit
+//                   question, never skipped
 // (Stage D, Draft 11, Tim's answer 8: what's working comes first; nothing
 // sits under a question, so `nudge` is kept only for older callers.)
 //   sum             "Here’s your plan, Sam."                  every answer
 //
 // A plan while it is being worked on:
 //   { goal, cons: [text], opps: [text], opts: [text],
-//     acts: [{ id, option, text, where, todoId, strategyId }],
+//     acts: [{ id, option, text, on, time, where, todoId, strategyId, placed }],
 //     shared }
 // `option` is the place in opts of the option a next step came from (null
 // once that option has gone); `where` is where its to-do went: 'week',
-// 'backlog', 'none' (Don’t add it) or null (not asked yet).
+// 'backlog', 'none' (Don’t add it), 'day' (a to-do on its day with no Strategy)
+// or null (not asked yet). `on` is the picked day (YYYY-MM-DD), `time` its
+// time ("HH:MM", or '' when it has none), and `placed` the "day time" its
+// to-do was last put on, so a new pick moves it and an unchanged one doesn't.
 //
 // Saved in `decisions` with tool_type 'grow', as before. The saved shape
 // keeps the fields the old pages wrote (goal, constraints, opportunities,
 // options, will_do), so anything that reads an old row reads a new one,
 // and adds the lists and the next steps beside them (savedForm, planFrom).
 
+import { dayKeyWords, getAppDay } from '../time/index.js';
+
 export const TOOL_TYPE = 'grow';
 export const TOOL_NAME = 'Get unstuck';
 export const TODO_SOURCE = 'get_unstuck';
 export const GOAL_MAX = 300;
 export const ROW_MAX = 300;
-export const WHERE = { week: 'week', backlog: 'backlog', none: 'none' };
+export const WHERE = { week: 'week', backlog: 'backlog', none: 'none', day: 'day' };
+
+/** Under each next step (B234, cycle 25; Give difficult feedback's B100 labels). */
+export const WHEN_LABELS = Object.freeze({ day: 'Which day?', time: 'Time' });
+export const DAY_NEEDED = 'Pick a day for each next step to carry on.';
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const dayOf = (v) => (typeof v === 'string' && DAY_RE.test(v) ? v : '');
+const timeOf = (v, day) => (day && typeof v === 'string' && TIME_RE.test(v.slice(0, 5)) ? v.slice(0, 5) : '');
+
+/** "Thu 10 Dec" or "Thu 10 Dec, 09:00": a next step's day and time, as the summary, the PDF and the email say them. */
+// `clock` shows a time as the person reads it (the screens pass clockText, their 12 or 24 hours); the server and the
+// tests keep the 24-hour "HH:MM" it's saved as.
+export function whenWords(act, { today = '', clock = (t) => t } = {}) {
+  const on = dayOf(act?.on);
+  if (!on) return '';
+  const t = timeOf(act?.time, on);
+  const day = dayKeyWords(on, { year: true, today: today || getAppDay() });
+  return t ? `${day}, ${clock(t)}` : day;
+}
+
+/** The "day time" a next step's to-do should be on now. */
+export const placeKey = (act) => (dayOf(act?.on) ? `${act.on} ${timeOf(act.time, act.on)}`.trim() : '');
 
 export const STEP_KEYS = ['goal', 'opps', 'cons', 'opts', 'will', 'steps', 'sum'];
 
@@ -76,7 +104,7 @@ export function question(key, plan, { name = '', guest = false } = {}) {
     case 'opps': return `What’s already working for you on ${goalQuote(plan)}?`;
     case 'opts': return `What could you do to reach ${goalQuote(plan)}?`;
     case 'will': return 'Which options will you act on?';
-    case 'steps': return 'What will you do, and when?';
+    case 'steps': return 'What will you do?';
     case 'sum': return !guest && clean(name) ? `Here’s your plan, ${clean(name)}.` : 'Here’s your plan.';
     default: return '';
   }
@@ -127,9 +155,12 @@ export function tidyPlan(value, newId = () => `step-${Math.random().toString(36)
         id,
         option: Number.isInteger(a.option) && a.option >= 0 && a.option < opts.length ? a.option : null,
         text: typeof a.text === 'string' ? a.text : '',
+        on: dayOf(a.on),
+        time: timeOf(a.time, dayOf(a.on)),
         where: Object.values(WHERE).includes(a.where) ? a.where : null,
         todoId: word(a.todoId),
         strategyId: word(a.strategyId),
+        placed: word(a.placed),
       };
     });
   return { goal: typeof p.goal === 'string' ? p.goal : '', cons: rows(p.cons), opps: rows(p.opps), opts, acts, shared: p.shared === true };
@@ -141,6 +172,8 @@ export function requiredMessage(key, plan) {
   if (key === 'will' && !(plan?.acts || []).length) return REQUIRED.will;
   // The commit question (Draft 11): every chosen option's next step has its words.
   if (key === 'steps' && (!(plan?.acts || []).length || (plan.acts || []).some((a) => !clean(a?.text)))) return REQUIRED.steps;
+  // What and when (B234, cycle 25): each next step has its day, as Give difficult feedback's commit (B100).
+  if (key === 'steps' && (plan.acts || []).some((a) => !dayOf(a?.on))) return DAY_NEEDED;
   return null;
 }
 
@@ -163,7 +196,7 @@ export function togglePick(plan, option, newId) {
   if (acts.some((a) => a.option === option)) return { ...plan, acts: acts.filter((a) => a.option !== option) };
   const words = clean(list(plan.opts)[option]);
   if (!words) return plan;
-  return { ...plan, acts: [...acts, { id: newId(), option, text: words, where: null, todoId: null, strategyId: null }] };
+  return { ...plan, acts: [...acts, { id: newId(), option, text: words, on: '', time: '', where: null, todoId: null, strategyId: null, placed: null }] };
 }
 
 /**
@@ -201,7 +234,9 @@ export function whereLine(act, n) {
   if (act?.where === WHERE.backlog) {
     return { line: 'It’s in your backlog.', good: false, link: 'Edit', linkLabel: `Edit next step ${n} in your backlog` };
   }
-  return { line: 'It isn’t in this week’s sprint yet.', good: false, link: 'Add to this week', linkLabel: `Add next step ${n} to this week` };
+  // A day picked makes the to-do on Next (B234, cycle 25), so there's no "Add to this week" to press first.
+  if (act?.where === WHERE.day) return { line: 'It’s on your to-dos.', good: true, link: null, linkLabel: null };
+  return { line: '', good: false, link: null, linkLabel: null };
 }
 
 /** How many next steps are in this week. */
@@ -224,15 +259,18 @@ export function finishMessage(plan) {
  * { key, step (the screen it opens), label, editName, lines: [{ text, sub, good }] }.
  * A list nobody filled in reads "You skipped this.".
  */
-export function summaryRows(plan, { guest = false } = {}) {
+export function summaryRows(plan, { guest = false, clock } = {}) {
   const lines = (rows) => {
     const out = filled(rows).map((t) => ({ text: t }));
     return out.length ? out : [{ text: 'You skipped this.' }];
   };
+  // Each next step with its day and time (B234, cycle 25), and for someone signed in where its to-do is.
   const steps = nextSteps(plan).map((a) => {
-    if (guest) return { text: a.text.trim() };
+    const when = whenWords(a, { clock });
+    if (guest) return when ? { text: a.text.trim(), sub: when } : { text: a.text.trim() };
     const w = whereLine(a, 1);
-    return { text: a.text.trim(), sub: w.line, good: w.good };
+    const sub = [when && `${when}.`, w.line].filter(Boolean).join(' ');
+    return sub ? { text: a.text.trim(), sub, good: w.good } : { text: a.text.trim() };
   });
   return [
     { key: 'goal', step: 'goal', label: 'Your goal', editName: 'your goal', lines: [{ text: clean(plan?.goal) }] },
@@ -265,9 +303,12 @@ export function savedForm(plan) {
     id: a.id,
     option: Number.isInteger(a.option) ? a.option : null,
     text: text(a.text),
+    on: dayOf(a.on) || null,
+    time: timeOf(a.time, dayOf(a.on)) || null,
     where: Object.values(WHERE).includes(a.where) ? a.where : null,
     todo_id: a.todoId || null,
     strategy_id: a.strategyId || null,
+    placed: a.placed || null,
   }));
   return {
     goal: text(plan.goal),
@@ -311,16 +352,19 @@ export function planFrom(form, newId = () => `step-${Math.random().toString(36).
       id: text(a.id) || newId(),
       option: Number.isInteger(a.option) && a.option >= 0 && a.option < plan.opts.length ? a.option : null,
       text: text(a.text),
+      on: dayOf(a.on),
+      time: timeOf(a.time, dayOf(a.on)),
       where: Object.values(WHERE).includes(a.where) ? a.where : null,
       todoId: a.todo_id || null,
       strategyId: a.strategy_id || null,
+      placed: typeof a.placed === 'string' ? a.placed : null,
     }));
   } else {
     // An old row: each line of "What will I do?" is a next step. One that
     // matches an option word for word is that option, chosen.
     plan.acts = lineRows(f.will_do).filter(Boolean).map((line) => {
       const at = plan.opts.findIndex((o) => o.trim() === line);
-      return { id: newId(), option: at >= 0 ? at : null, text: line, where: null, todoId: null, strategyId: null };
+      return { id: newId(), option: at >= 0 ? at : null, text: line, on: '', time: '', where: null, todoId: null, strategyId: null, placed: null };
     });
   }
   return plan;

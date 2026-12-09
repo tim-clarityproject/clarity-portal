@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DatePicker,
   GuidedSummary,
   GuidedTool,
   MultiChoice,
@@ -7,14 +8,18 @@ import {
   NextSteps,
   RowList,
   TextBox,
+  TimePick,
   Timer,
   ToolTodoPanel,
   GuestEye,
   WhoSees,
   useCoach,
   useToast,
+  todayKey,
   useToolTodo,
 } from '../../components/design';
+import { clockText } from '../../components/design/clockTimes';
+import { TODO_WHERE } from '../../lib/performance/sprintPage';
 import { newId } from '../../lib/syncQueue';
 import {
   GOAL_EXAMPLE,
@@ -26,8 +31,10 @@ import {
   STEP_KEYS,
   TODO_SOURCE,
   TOOL_NAME,
+  WHEN_LABELS,
   WHERE,
   optionChoices,
+  placeKey,
   pickedOptions,
   question,
   removeOption,
@@ -37,6 +44,7 @@ import {
   togglePick,
   whereLine,
 } from '../../lib/getUnstuck/model';
+import '../toolFocus/draft6.css';
 import './getUnstuck.css';
 
 // Get unstuck (mock-up M9, version 12; read in full with its notes): one
@@ -120,10 +128,53 @@ export default function GetUnstuckTool({
       const todoId = place === 'gone' ? null : a.todoId;
       if (where === a.where && todoId === a.todoId) return a;
       changed = true;
-      return { ...a, where, todoId };
+      // A to-do that has gone is forgotten with the day it was put on, so the next Next makes a new one (B234).
+      return { ...a, where, todoId, ...(todoId ? {} : { placed: null }) };
     });
     return changed ? { ...p, acts } : p;
   }, { quiet: true });
+
+  // What and when (B234, cycle 25; NEXT.md 9 Dec 09:22): Next on "What will you do?" puts each next step's to-do on its
+  // picked day (and time), as every tool's commit does (useCommitTodo): made once, kept by its id, moved when the day
+  // or time changes, its words following the box. A step with no Strategy to file under lands on its day all the
+  // same (useToolTodo's `own`). A guest's day and time stay in their plan and summary.
+  const placing = useRef(false);
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const placeSteps = async () => {
+    if (guest || placing.current || !todo.canAdd) return;
+    placing.current = true;
+    try {
+      let made = 0;
+      let intoWeek = 0;
+      for (const a of planRef.current.acts || []) {
+        const words = String(a.text || '').trim();
+        const key = placeKey(a);
+        if (!words || !key || a.placed === key) continue;
+        if (a.todoId) {
+          todo.setWhen(a.todoId, { on: a.on, time: a.time || null });
+          const week = a.where === WHERE.day ? null : todo.moveFor(a.todoId, a.on);
+          const where = a.where === WHERE.day ? WHERE.day : week == null ? WHERE.backlog : WHERE.week;
+          onPlan((p) => setAct(p, a.id, { placed: key, where }));
+          continue;
+        }
+        const strategyId = a.strategyId && todo.strategies.some((x) => x.value === a.strategyId) ? a.strategyId : todo.strategies[0]?.value || null;
+        const id = newId();
+        madeHere.current.add(id);
+        // Kept before it is sent, so a quick Finish carries its id.
+        onPlan((p) => setAct(p, a.id, { todoId: id, placed: key, strategyId }));
+        const res = await todo.add({ id, text: words, strategyId, where: TODO_WHERE.week, when: a.on, time: a.time || null, source: TODO_SOURCE, sourceId, quiet: true, own: !strategyId });
+        if (!res) { onPlan((p) => setAct(p, a.id, { todoId: null, placed: null })); continue; }
+        made += 1;
+        if (res.where === WHERE.week && !res.later) intoWeek += 1;
+        onPlan((p) => setAct(p, a.id, { where: res.where === 'day' ? WHERE.day : res.where === WHERE.week ? WHERE.week : WHERE.backlog }));
+      }
+      // One line for them all, as the other tools' commits say it ("Added to this week").
+      if (made) toast.show(made === intoWeek ? 'Added to this week' : 'Added to your to-dos');
+    } finally {
+      placing.current = false;
+    }
+  };
 
   // A guest chooses Only you or You and the coach (Tim, 14 Nov, 09:52).
   const eye = guest ? (
@@ -249,6 +300,7 @@ export default function GetUnstuckTool({
       // The commit question (Stage D, Draft 11): it can't be skipped.
       required: true,
       check: () => requiredMessage('steps', plan),
+      onNext: () => { placeSteps(); },
       render: () => (
         <NextSteps>
           {plan.acts.map((a, j) => {
@@ -266,7 +318,12 @@ export default function GetUnstuckTool({
                 linkLabel={w?.linkLabel}
                 linkRef={(el) => { linkRefs.current[a.id] = el; }}
                 onLink={() => setAdding(a.id)}
-              />
+              >
+                <div className="d6-when-row d6-when-row--two gu-when">
+                  <DatePicker label={WHEN_LABELS.day} value={a.on || ''} min={todayKey()} onChange={(on) => onPlan((p) => setAct(p, a.id, { on }))} />
+                  <TimePick label={WHEN_LABELS.time} optional value={a.time || ''} onChange={(time) => onPlan((p) => setAct(p, a.id, { time }))} />
+                </div>
+              </NextStepRow>
             );
           })}
         </NextSteps>
@@ -285,7 +342,7 @@ export default function GetUnstuckTool({
       render: (tool) => (
         <GuidedSummary
           stacked
-          rows={summaryRows(plan, { guest }).map((r) => ({ ...r, step: STEP_KEYS.indexOf(r.step) }))}
+          rows={summaryRows(plan, { guest, clock: clockText }).map((r) => ({ ...r, step: STEP_KEYS.indexOf(r.step) }))}
           onChange={tool.go}
         />
       ),

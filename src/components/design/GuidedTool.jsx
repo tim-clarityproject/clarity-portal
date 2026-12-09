@@ -689,6 +689,13 @@ export default function GuidedTool({
     </div>
   );
 
+  // B223: answers on a step that has only just appeared take no press (the guard Next and Back have).
+  const guardAnswer = (e) => {
+    if (Date.now() - lastMove.current >= NEXT_GUARD_MS) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   // Back: the step's own place when it names one, the summary an edit came
   // from, the step before, or out of the tool from the first step.
   const goBack = () => {
@@ -764,7 +771,10 @@ export default function GuidedTool({
               {fullscreen && name && <h1 className="ds-sr ds-guide-h1">{name}</h1>}
               {/* Said once for screen readers; the line itself names a percent. */}
               {!step.plain && <span id={positionId} className="ds-sr">{step.noProgress || step.top ? name : positionText}</span>}
-              <div key={step.key} className={`ds-guide-page${motion}`}>
+              {/* B223 (cycle 25, NEXT.md 9 Dec 09:22 call 1): a press on the new step's answers within NEXT_GUARD_MS of a
+                  move is ignored, as Next and Back are, so the second half of a double tap on Next never answers the
+                  next one-tap screen (iOS and Typeform ignore a tap on a screen that has only just appeared). */}
+              <div key={step.key} className={`ds-guide-page${motion}`} onClickCapture={guardAnswer} data-guard-ms={NEXT_GUARD_MS}>
                 {step.bare || step.plain ? (
                   step.render(tool)
                 ) : (
