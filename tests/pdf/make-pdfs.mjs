@@ -723,6 +723,10 @@ const R3 = {
   'Invoice, long timesheet (stress)': invoicePdf({ ...INVOICE_BASE, orgName: `${LONG_NAME} Group 🚀`, timesheet: TIMESHEET_80, extraPages: 3,
     lines: [{ description: `Coaching for ${LONG_NAME} Group, 80 coaching sessions, 1 Sep to 28 Nov 2026 (timesheet on page 2)`, minutes: 7200, rateMinor: 30000, amount: 3600000 }] }),
   'Invoice, draft, no bank details, no timesheet': invoicePdf({ ...INVOICE_BASE, number: null, bank: null, timesheet: null, poNumber: null, supplierNumber: null, theirReference: null }),
+  // B267 (cycle 26): settled with two part refunds, and part paid: the amount panel's lines (stress: a long name too).
+  'Invoice, settled, two refunds': invoicePdf({ ...INVOICE_BASE, orgName: `${LONG_NAME} Group 🚀`, timesheet: null, settled: { status: 'paid', paidMinor: 150000, paidOn: '2026-11-23',
+    refunds: [{ amountMinor: 40000, on: '2026-12-01' }, { amountMinor: 25000, on: '2026-12-08' }] } }),
+  'Invoice, part paid': invoicePdf({ ...INVOICE_BASE, timesheet: null, settled: { status: 'sent', paidMinor: 60000 } }),
   'Quote, set sessions with extras': quotePdf({ number: 42, terms: T065, clauses: clauses065.forStorage(T065), sentDay: '2026-11-25', validUntil: '2026-12-25',
     note: 'Sam, it was great to talk on Thursday.\n\nHere is the coaching we discussed, with the visit day as an option.', coachSignature: { kind: 'drawn', image: signaturePng(220, 64) } }),
   'Quote, retainer, long note': quotePdf({ number: 9999, terms: { ...terms065.blankTerms('retainer'), coaching: 'Monthly coaching retainer', clientName: LONG_NAME, coachName: 'Dr Tim Dutton',
