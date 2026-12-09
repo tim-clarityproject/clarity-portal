@@ -122,7 +122,8 @@ test('the title pattern and the held session\'s length match the database\'s', (
   assert.equal(fathomMinutes(AT, null), 60);
 });
 
-test('Today shows what the portal matched by itself until it is sent; never what Tim chose', () => {
+// NEXT.md 9 Dec 02:22 §3: Tim's own choice shows too, saying "by you", so it can be changed later.
+test('Today shows every match until it is sent, Tim’s own choice included', () => {
   const now = Date.parse('2026-12-09T09:00:00Z');
   const sessions = [{ id: 's1', profile_id: 'dan' }, { id: 's2', profile_id: 'eddy', recap_sent_at: '2026-12-08T18:00:00Z' }];
   const all = [
@@ -133,7 +134,7 @@ test('Today shows what the portal matched by itself until it is sent; never what
     { id: 'e', status: 'attached', matched_by: 'email', lead_id: 'maren', decided_at: '2026-12-08T15:10:00Z' },
     { id: 'f', status: 'attached', session_id: 's1' },
   ];
-  assert.deepEqual(matchedToShow(all, { sessions, now }).map((r) => r.id), ['a', 'e']);
+  assert.deepEqual(matchedToShow(all, { sessions, now }).map((r) => r.id), ['a', 'c', 'e']);
 });
 
 test('the words Tim approved (16:40)', () => {
@@ -143,5 +144,10 @@ test('the words Tim approved (16:40)', () => {
   assert.equal(FATHOM_WORDS.panel, 'Which client was it?');
   assert.equal(FATHOM_WORDS.dismiss, 'It wasn’t a client call');
   assert.equal(`${FATHOM_WORDS.matchedTo('Dan Mayes')} · ${FATHOM_WORDS.change}`, 'Matched to Dan Mayes · Change');
+  // Who and why (9 Dec 02:22 §3).
+  assert.equal(FATHOM_WORDS.matchedTo('Dan Mayes', 'coach'), 'Matched to Dan Mayes by you');
+  assert.equal(FATHOM_WORDS.matchedTo('Dan Mayes', 'calendar'), 'Matched to Dan Mayes by the calendar invite');
+  assert.equal(FATHOM_WORDS.chosen('Dan Mayes'), 'Matched to Dan Mayes by you. Check it, then send it.');
+  assert.equal(FATHOM_WORDS.fromFathom('Dan Mayes', 'coach'), 'From Fathom. Matched to Dan Mayes by you.');
   assert.equal(FATHOM_WORDS.toLead('Maren Holt'), 'Added to Maren Holt’s timeline.');
 });

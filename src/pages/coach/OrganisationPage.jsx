@@ -30,6 +30,7 @@ import { coachZoneOf } from '../../lib/coach/calendar';
 import { orgBillTo, orgClients, orgInvoices, sessionsUsed, sessionsUsedTotal } from '../../lib/coach/orgAccount';
 import { agreementRows } from '../../lib/coach/money';
 import { OrganisationPanel } from './OrganisationsTab';
+import { billingFrom, billingOffer, cityOf, zoneFromCity } from '../../lib/coach/orgFacts';
 
 // An organisation (M11, with version 3.6's account map), the owner's: Who's
 // who (contacts with their roles and when you last spoke or emailed, the
@@ -114,6 +115,18 @@ export default function OrganisationPage() {
   const billTo = orgBillTo({ organisation: org, profile: billingProfile, contacts: rowsOf(state, 'organisation_contacts').filter((c) => c.organisation_id === org.id) });
   // B26: the Billing card (OrgBillingLink, the owner's) already says where invoices go once a billing profile is kept.
   const billingSaysWhere = Boolean(isOwner && billingProfile);
+  // B176: facts the page already has are never "Not added yet": the Buyer offered as billing contact, the zone from the city.
+  const buyer = billingOffer(org, contacts);
+  const takeBuyer = () => save(billingFrom(org, buyer));
+  const zoneFromItsCity = async () => {
+    try {
+      const { loadPlaces, searchPlaces } = await import('../../lib/time/placeSearch');
+      await loadPlaces();
+      const found = zoneFromCity(searchPlaces(cityOf(org), { limit: 8 }));
+      if (!found) { toast.show(`No time zone was found for ${cityOf(org)}. Choose it with Edit.`); return; }
+      await save({ time_zone: found.zone, time_zone_place: found.place, city: org.city || cityOf(org) });
+    } catch { toast.error('That didn’t save. Check your connection and try again.'); }
+  };
   const agreementRef = (id) => agreements.find((a) => a.id === id)?.reference || null;
   const people = mine.length + theirs.length;
   const seats = Number(org.seat_count) || 0;
@@ -238,22 +251,16 @@ export default function OrganisationPage() {
         <Card label="Details" link={{ children: 'Edit', onClick: () => setEditing(true), 'aria-label': `Edit ${org.name}`, 'aria-haspopup': 'dialog' }}>
           <div className="ds-rows-list">
             <PersonRow name="Billing contact" facts={[org.billing_contact || 'Not added yet']} />
+            {/* B176: Who's who's Invoices contact or Buyer is offered as the billing contact in one tap. */}
+            {buyer && <div className="cc-acts" data-part="use-buyer"><TextLink onClick={takeBuyer}>{`Use ${buyer.name}`}</TextLink></div>}
             {!billingSaysWhere && <PersonRow name="Invoices go to" facts={[billTo.email || 'No email yet: add a billing email', billTo.name && billTo.name !== org.name ? billTo.name : null]} />}
             {org.address && <PersonRow name="Address" facts={[org.address.replace(/\s*\n\s*/g, ', ')]} />}
+            {/* B176: City sits with the other facts, and a city with no zone offers its zone in one tap. */}
+            <PersonRow name="City" facts={[cityOf(org) || 'Not added yet']} />
             <PersonRow name="Time zone" facts={org.time_zone ? [shownPlace(org.time_zone_place, org.time_zone), zoneNowWords(org.time_zone, new Date(), coachZoneOf(settings, deviceZone()))] : ['Not chosen yet']} />
+            {!org.time_zone && cityOf(org) && <div className="cc-acts" data-part="zone-from-city"><TextLink onClick={zoneFromItsCity}>{`Use ${possessive(cityOf(org))} time zone`}</TextLink></div>}
             {org.notes && <PersonRow name="Notes" facts={[org.notes]} />}
           </div>
-        </Card>
-
-        {/* Its own agreements (sponsor agreements, signed in the portal like every agreement), each opening its page. */}
-        <Card label="Agreements">
-          {/* B181 (cycle 23): coaching it funds with no agreement yet is named here, so the card never reads as if nothing runs. */}
-          {orgAgreements.length === 0 && <Empty>{unsignedCoachingLine(org.name, fundedRows) || `No agreement with ${org.name} is kept in the portal yet. New agreement makes one for them to sign.`}</Empty>}
-          {orgAgreements.length > 0 && (
-            <div className="ds-rows-list">
-              {orgAgreements.map((a) => <PersonRow key={a.id} name={a.name} facts={a.told ? [a.told, a.plainSub] : [a.sub]} when={a.value} href={a.to} onClick={() => navigate(a.to)} />)}
-            </div>
-          )}
         </Card>
 
         {/* The coaching it funds: each client, the sessions used and the agreement it sits under. */}
@@ -292,8 +299,13 @@ export default function OrganisationPage() {
           {map.whosWho.filter((w) => w.kind === 'contact').length + mine.length + theirs.length + here.length === 0 && <Empty>The people you work with there will appear here.</Empty>}
         </Card>
 
+        {/* B176: one card for its agreements: those signed in the portal first (each opening its page), then the ones
+            typed here and the coaching running for its people, as HubSpot's company record has one Deals list. */}
         <Card label="Agreements and proposals" add={<AddLink label="Add an agreement or proposal" onClick={() => { setDealProblem(null); setDeal({ id: newId(), name: '', kind: 'agreement', status: 'active', value: '', per: 'once', renews: '', detail: '' }); }} />}>
+          {/* B181 (cycle 23): coaching it funds with no agreement yet is named here, so the card never reads as if nothing runs. */}
+          {orgAgreements.length === 0 && unsignedCoachingLine(org.name, fundedRows) && <Empty>{unsignedCoachingLine(org.name, fundedRows)}</Empty>}
           <div className="ds-rows-list">
+          {orgAgreements.map((a) => <PersonRow key={a.id} name={a.name} facts={a.told ? [a.told, a.plainSub] : [a.sub]} when={a.value} href={a.to} onClick={() => navigate(a.to)} />)}
           {map.deals.map((d) => (
             <PersonRow key={d.id} name={d.name} facts={[d.status, d.detail, d.opened]} when={(d.value || d.renews) ? <>{d.value && <b aria-label={d.valueSpoken}>{d.value}</b>}{d.value && d.renews ? ', ' : ''}{d.renews}</> : null} label={`Edit ${d.name}`} className="cc-map-deal" onClick={() => openDeal(d)} />
           ))}
@@ -303,13 +315,16 @@ export default function OrganisationPage() {
             const s = sessionsLeft(e, packs);
             const title = `${e.name || ENGAGEMENT_KINDS.find((k) => k.value === e.kind)?.label} for ${firstName(p.name)}`;
             if (dealNames.has(title.toLowerCase())) return null; // its agreement is already listed above
+            // B176: coaching that sits under one of its signed agreements is that agreement's, listed above, and Coaching
+            // funded names each person under it: it isn't listed again here.
+            if (fundedRows.some((f) => f.profile.id === p.id && f.agreementId && orgAgreements.some((a) => a.id === f.agreementId))) return null;
             return <PersonRow key={p.id} name={title} facts={['Active', s ? `${s.left} of ${s.total} sessions to go` : null]} when={e.ends_on ? `Ends ${dayWords(e.ends_on, todayKey)}` : ''} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />;
           })}
           {theirs.filter((a) => a.engagement_kind).map((a) => (
             <PersonRow key={a.profile_id} name={`${ENGAGEMENT_KINDS.find((k) => k.value === a.engagement_kind)?.label} for ${firstName(a.name)}`} facts={[`${possessive(a.coach_first_name)} client`, a.sessions_total ? `${Math.max(0, a.sessions_total - a.sessions_held)} of ${a.sessions_total} sessions to go` : null]} when={a.ends_on ? `Ends ${dayWords(a.ends_on, todayKey)}` : ''} />
           ))}
           </div>
-          {map.deals.length === 0 && !mine.some((p) => currentEngagement(engagements, { profileId: p.id })) && !theirs.some((a) => a.engagement_kind) && <Empty>{ACCOUNT_WORDS.noDeals}</Empty>}
+          {orgAgreements.length === 0 && map.deals.length === 0 && !mine.some((p) => currentEngagement(engagements, { profileId: p.id })) && !theirs.some((a) => a.engagement_kind) && <Empty>{ACCOUNT_WORDS.noDeals}</Empty>}
         </Card>
 
         {growRows.length > 0 && (
@@ -332,13 +347,6 @@ export default function OrganisationPage() {
             editor={({ value, setValue, label }) => <TextField label={label} inputMode="numeric" value={value ?? ''} onChange={(e) => setValue(e.target.value)} autoFocus />}
             check={(v) => (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 100000 ? null : 'Type a whole number of seats.')}
             onSave={(v) => save({ seat_count: Number(v) })}
-          />
-          <SettingRow
-            label="City"
-            value={org.city || ''}
-            words={org.city || 'Not added yet'}
-            editor={({ value, setValue, label }) => <TextField label={label} value={value ?? ''} maxLength={80} onChange={(e) => setValue(e.target.value)} autoFocus />}
-            onSave={(v) => save({ city: clean(v) || null })}
           />
           <SwitchRow label="Organisation area" note={`Seats unlock the team tools for ${org.name}.`} checked={org.area_enabled === true} onChange={(on) => save({ area_enabled: on })} />
           <Line title="Access code" small={CODE_WORDS[code.state]}>

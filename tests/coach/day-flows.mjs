@@ -468,7 +468,19 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: before the call is written up Priya has 2 of 6 to go, on her page, the board and Today`, before.page === '2' && /2 of 6 to go/.test(before.card) && before.attention === 'Priya has 2 sessions left.', JSON.stringify(before));
 
     await go(page, `/coach/sessions/${EXTRA.priya}`);
-    pass(`${tag}: a call that has ended opens as “It went ahead”, 60 minutes`, (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && /60 minutes/.test(await page.locator('.cc-ses-long [aria-checked=true], .cc-ses-long [aria-pressed=true]').first().innerText().catch(() => '')));
+    pass(`${tag}: a call that has ended opens as “It went ahead”, 60 minutes`, (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && /60 min/.test(await page.locator('.cc-ses-long [aria-checked=true], .cc-ses-long [aria-pressed=true]').first().innerText().catch(() => '')));
+    // B179 (sweep slice 3): "How long was it?" offers the usual lengths and Other, never one part, and 75 minutes is
+    // recorded through Other's 15-minute picker (as the engagement form's), then put back to 60.
+    const lengthTaps = await page.locator('.cc-ses-long [role=radio]').allInnerTexts();
+    pass(`${tag}: “How long was it?” offers several lengths and Other, never a one-part switch (B179)`, lengthTaps.length >= 3 && lengthTaps.some((t) => /45 min/.test(t)) && lengthTaps.some((t) => /Other/.test(t)), JSON.stringify(lengthTaps));
+    await page.locator('.cc-ses-long [role=radio]', { hasText: 'Other' }).click(); await settle(page, 400);
+    await pick(page, 'How long\\?', '1 hour 15 minutes');
+    await settle(page, 1200);
+    // Saved, it is one of the session's own taps, shown chosen (or Other's picker showing it).
+    const seventyFive = await page.evaluate(() => [document.querySelector('.cc-ses-long [aria-checked=true]')?.innerText || '', document.querySelector('.cc-ses-long [role=combobox]')?.innerText || ''].join(' | '));
+    pass(`${tag}: 75 minutes is recorded through Other (B179)`, /75 min|1 hour 15 minutes/.test(seventyFive), seventyFive);
+    await page.locator('.cc-ses-long [role=radio]', { hasText: '60 min' }).click(); await settle(page, 1200);
+    pass(`${tag}: … and put back to 60 with one tap (B179)`, /60 min/.test(await page.locator('.cc-ses-long [aria-checked=true]').first().innerText().catch(() => '')));
     const RECAP = 'Thanks for today, Priya.\n\nWe looked at the theatre list and what you take home from it. You chose the two handovers that matter most.';
     await page.getByLabel('Summary for Priya').fill(RECAP);
     for (const [i, title] of ['Hand the Thursday list to Dr Osei', 'Block 30 minutes after each list', 'Read the handover checklist'].entries()) {
@@ -723,9 +735,17 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: Move them to tomorrow moves what is left, and says how many`, left === 6 && (await toast(page)) === '6 moved to tomorrow' && work.every((r) => r.planned_on === TOMORROW), `${left} left; ${await toast(page)}`);
     await press(page, 'Next');
     pass(`${tag}: it ends with tomorrow at a glance`, (await dialog(page).locator('[role=progressbar]').getAttribute('aria-valuenow')) === '100' && /Tomorrow at a glance/i.test(await dialog(page).innerText()));
+    // B182 (sweep slice 3): the to-dos just moved there are on tomorrow's list, counted, never "Nothing is booked".
+    const glanceText = flat(await dialog(page).innerText());
+    pass(`${tag}: tomorrow at a glance lists the 6 to-dos just moved there (B182)`, !/Nothing is booked for tomorrow/.test(glanceText) && /\b([6-9]|1\d) to-dos have no time yet, ~/.test(glanceText) && (await dialog(page).locator('[aria-label="Tomorrow’s to-dos with no time"] .cc-today-still').count()) >= 6, glanceText.slice(0, 300));
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 800);
     pass(`${tag}: Close the day says “Day closed”, and the day is kept as closed with what was moved`, (await toast(page)) === 'Day closed' && Boolean((await dayRow())?.closed_at) && (await dayRow())?.shutdown?.moved === 6, `${await toast(page)} ${JSON.stringify(await dayRow()).slice(0, 120)}`);
     pass(`${tag}: a closed day offers nothing more`, (await offer(page)) === '');
+    // B182: Today says the day is closed, with Reopen; Reopen puts Close my day back.
+    const closedLine = flat(await page.locator('[data-day-closed]').innerText().catch(() => ''));
+    pass(`${tag}: Today says “Day closed at …” with Reopen (B182)`, /^Day closed at \d{2}:\d{2}\. Reopen$/.test(closedLine), closedLine);
+    await page.locator('[data-day-closed]').getByRole('button', { name: 'Reopen' }).click(); await settle(page, 800);
+    pass(`${tag}: Reopen opens the day again, with Undo, and Close my day is offered again (B182)`, (await toast(page)) === 'Day reopened' && !(await dayRow())?.closed_at && /Close my day/.test(await offer(page)) && (await page.locator('[data-day-closed]').count()) === 0, `${await toast(page)} ${JSON.stringify(await dayRow())?.slice(0, 120)}`);
     await t.done();
 
     // ---- 11. Capacity

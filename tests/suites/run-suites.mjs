@@ -351,6 +351,20 @@ const SUITES = [
   // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
   // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).
   { name: 'c56-codes', file: 'tests/coach/c56-codes.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B185 (cycle 23): the Team performance check walked end to end, its commit filed as one to-do (Done, never a blank
+  // Add to-do), Edit from the results editing the same to-do.
+  // Cycle 23's bugs (sweep slice 3): B175 Add to your contacts with email, phone and organisation, the record opening.
+  { name: 'b175-contacts', file: 'tests/bugs-c23/b175-contacts.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // B176: the organisation page's one agreements card, Use the Buyer as billing contact, City and its time zone.
+  { name: 'b176-org', file: 'tests/bugs-c23/b176-org.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // B180: Clients on a slow line (1.2 s a request): a return visit and Today to Clients, each timed to a drawn name.
+  { name: 'b180-clients-timing', file: 'tests/bugs-c23/b180-clients-timing.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }] },
+  // Cycle 23's run-through as c01 (rule 13): Add to your contacts, an organisation's page, a session's length, Clients.
+  { name: 'walk-c01-c23', file: 'tests/bugs-c23/walk-c01.mjs', runs: [{ tag: '1280-1', env: { WIDTH: '1280', RUN: '1' } }, { tag: '1280-2', env: { WIDTH: '1280', RUN: '2' } }, { tag: '390-1', env: { WIDTH: '390', RUN: '1' } }, { tag: '390-2', env: { WIDTH: '390', RUN: '2' } }] },
+  { name: 'team-check', file: 'tests/phase8/team-check.mjs', runs: [{ tag: '1440', env: { SIZES: '1440' } }, { tag: '400', env: { SIZES: '400' } }] },
+  // Hotfix 3 (147) and its 9 Dec 02:22 §3 addition (cycle 23): Which client was it?, "Matched to Dan by you" with Undo,
+  // and Change from the session page.
+  { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
 ];
 
 if (flag('list')) {

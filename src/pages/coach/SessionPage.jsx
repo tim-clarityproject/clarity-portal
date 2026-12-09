@@ -3,7 +3,7 @@ import { DONT_RECORD, sessionDontRecord } from '../../lib/agreements/signingChoi
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import {
-  AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, Loading, PageOpening, SegmentedControl, TextBox, TextField, TimePick, useAutosave, useIsPhone, useToast,
+  AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, Loading, PageOpening, SegmentedControl, TextBox, TextField, TimePick, useAutosave, useIsPhone, useToast,
 } from '../../components/design';
 import { supabase } from '../../lib/supabase';
 import { HAPPENED_FAILED, HAPPENED_OFFLINE, HAPPENED_OPTIONS, lastCommitments } from '../../lib/coach/summaries';
@@ -19,9 +19,10 @@ import {
   CHANGED_ELSEWHERE, holdSession, keptActions, moveSessionTo, notesOf, removeAction, removeSession, saveAction, saveNotes, saveSession, sendRecap,
 } from '../../lib/coach/sessionActions';
 import { Back, Detail, Eye, Part, TextLink, TICK, useCoachPortal } from './parts';
-import { ClientTimeLine, lengthOptions, putBack, useSay, useSessionOffer, useSessionWho } from './sessionParts';
+import { ClientTimeLine, SessionLength, putBack, useSay, useSessionOffer, useSessionWho } from './sessionParts';
 import { joinLink } from '../../lib/coach/calendar';
 import { MovedInGoogle } from './calSync';
+import { FathomMatchLine } from './FathomWaiting';
 import './sessions.css';
 import { dayOfInstant } from '../../lib/time/index.js';
 
@@ -361,6 +362,7 @@ function SessionBody({ session, who }) {
         <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome, fathom: session.summary_source === 'fathom' })} />
         {/* The call's own calendar item (run 3): moved in Google Calendar, and its Zoom link until it has been written up. */}
         {dontRecord && <p className="cc-ses-flag">{DONT_RECORD}</p>}
+        <FathomMatchLine session={session} name={who.name} sent={sent} />
         <MovedInGoogle item={calItem} />
         {joinHref && joinStillOpen(session, now) && <div className="cc-acts"><a className="ds-link" href={joinHref} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
 
@@ -393,7 +395,7 @@ function SessionBody({ session, who }) {
           <>
             <div className="cc-ses-top">
               {choices.length > 0 && <Dropdown className="cc-ses-what" label="What happened?" placeholder="It hasn’t happened yet" options={choices} value={choice} onChange={choose} />}
-              <InlineChoice className="cc-ses-long" fit label={started ? 'How long was it?' : 'How long is it?'} options={lengthOptions(offer.lengths)} value={String(session.minutes)} onChange={setLength} />
+              <SessionLength className="cc-ses-long" label={started ? 'How long was it?' : 'How long is it?'} lengths={offer.lengths} minutes={session.minutes} started={started} wide={offer.wide} onChange={setLength} />
             </div>
 
             {line && (

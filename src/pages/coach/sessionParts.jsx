@@ -10,6 +10,7 @@ import { engagementLengths, engagementPlace, instantFrom, oneRecapWords, placeLi
 import { addSession } from '../../lib/coach/sessionActions';
 import { removePairs } from '../../lib/coach/todoActions';
 import { possessive } from '../../lib/possessive';
+import { lengthWords, otherLengths, sessionLengthChoices } from '../../lib/coach/engagementForm';
 import { Row, useCoachPortal } from './parts';
 import './sessions.css';
 
@@ -20,6 +21,44 @@ import './sessions.css';
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 export const LENGTHS = SESSION_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 export const lengthOptions = (lengths) => lengths.map((m) => ({ value: String(m), label: `${m} minutes` }));
+
+/**
+ * A session's length (B179): the offered lengths one tap each, then Other, which opens the 15-minute picker (the
+ * engagement form's), so one offered length is never a one-part switch and 45 or 75 minutes can be recorded.
+ */
+export function SessionLength({ label, lengths, minutes, started = false, wide = true, onChange, className = '' }) {
+  const { taps, other, canOther } = sessionLengthChoices(lengths, minutes, { started, wide });
+  const [otherOpen, setOtherOpen] = useState(false);
+  const showOther = other || otherOpen;
+  const value = showOther ? 'other' : String(minutes);
+  return (
+    <div className={className} data-field="session-length">
+      <InlineChoice
+        fit
+        label={label}
+        options={[...taps.map((m) => ({ value: String(m), label: `${m} min` })), ...(canOther ? [{ value: 'other', label: 'Other' }] : [])]}
+        value={value}
+        onChange={(v) => {
+          if (v === 'other') { setOtherOpen(true); return; }
+          setOtherOpen(false);
+          onChange(Number(v));
+        }}
+      />
+      {showOther && (
+        <div className="cc-field">
+          <Dropdown
+            label="How long?"
+            placeholder="Choose a length"
+            options={otherLengths(other ? Number(minutes) : null).filter((m) => !taps.includes(m)).map((m) => ({ value: String(m), label: lengthWords(m) }))}
+            value={other ? String(minutes) : null}
+            // Once saved the length is one of the session's own taps (useSessionOffer keeps it), shown chosen there.
+            onChange={(v) => { setOtherOpen(false); onChange(Number(v)); }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * The lengths and place a session with this engagement is offered (item 61, 118): exactly the engagement's own

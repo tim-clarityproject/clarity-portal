@@ -403,3 +403,19 @@ export const alreadyCoveredLine = (orgName, first) => `${possessive(orgName || '
 const STATUS_WORDS = { draft: 'Draft', sent: 'Sent, waiting to be signed', signed: 'Signed', ended: 'Ended', ended_not_renewed: 'Ended' };
 /** "CLARITY-AG-0012 · Signed". */
 export const agreementChoiceWords = (a) => `${a.reference || 'Agreement'} · ${STATUS_WORDS[a.status] || 'Draft'}`;
+
+/**
+ * B179 (sweep slice 3): the lengths a session's "How long was it?" or "How long is it?" offers as one tap each, with
+ * Other (any 15-minute length, otherLengths) after them, so a session that ran 45 or 75 minutes can be recorded and
+ * one offered length is never a one-part switch. A session that has started offers the usual lengths as well as the
+ * engagement's (Fathom records the real length; Google Calendar edits the end freely); one not yet started offers the
+ * engagement's own. `other`: the saved length isn't one of the taps, so Other is chosen with its picker open.
+ */
+export function sessionLengthChoices(lengths = [], minutes = null, { started = false, wide = true } = {}) {
+  const ok = (n) => Number.isInteger(n) && n >= 5 && n <= 600;
+  // Before 118 a session can only be 30, 60 or 90 minutes (050's check): those three, and no Other.
+  const usual = wide ? LENGTHS : [30, 60, 90];
+  const taps = [...new Set([...(started || !wide ? usual : []), ...lengths].map(Number).filter((n) => ok(n) && (wide || usual.includes(n))))].sort((a, b) => a - b);
+  const m = Number(minutes);
+  return { taps, other: wide && ok(m) && !taps.includes(m), canOther: wide };
+}

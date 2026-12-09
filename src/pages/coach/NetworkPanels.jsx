@@ -17,6 +17,8 @@ import {
   mergedPersonWords, NETWORK_MERGE_WORDS, networkMergePlan, networkMergeValues,
 } from '../../lib/coach/network';
 import { Part, Row, TextLink, useCoachPortal } from './parts';
+import OrganisationPick from './OrganisationPick';
+import { typedOrgNames } from '../../lib/coach/orgTypedNames';
 import { EmailRows } from './crmParts';
 import { useStartStages } from './leadParts';
 import { Problem, useNetworkActions, useNetworkAsk } from './networkParts';
@@ -36,27 +38,43 @@ const rhythmOptions = (list) => [...list.map((m) => ({ value: String(m), label: 
 
 // ---------------------------------------------------------------- Add someone
 export function AddPersonPanel({ open, onClose, onAdded }) {
-  const { userId, coach, todayKey } = useCoachPortal();
+  const { userId, coach, todayKey, organisations = [], leads = [] } = useCoachPortal();
   const { act } = useNetworkActions();
-  const start = { name: '', role: ROLES[0], rhythm: '3' };
+  const toast = useToast();
+  const start = { name: '', email: '', phone: '', org: null, role: ROLES[0], rhythm: '3' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
   useEffect(() => { if (open) { setF(start); setProblem(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
+  const typedNames = useMemo(() => typedOrgNames(leads, organisations), [leads, organisations]);
+  const chosenOrg = f.org?.id ? organisations.find((o) => o.id === f.org.id) || null : null;
   const add = async () => {
     if (busy.current) return;
-    const made = newPerson({ id: newId(), coachId: coach.id, name: f.name, role: f.role, rhythm: f.rhythm === NONE ? null : Number(f.rhythm), today: todayKey });
-    if (made.error) { setProblem(made.error); return; }
+    const orgName = chosenOrg?.name || String(f.org?.newName || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    const made = newPerson({ id: newId(), coachId: coach.id, name: f.name, email: f.email, phone: f.phone, organisation: orgName, role: f.role, rhythm: f.rhythm === NONE ? null : Number(f.rhythm), today: todayKey });
+    if (made.error) { setProblem({ at: made.at || 'name', line: made.error }); return; }
     busy.current = true;
-    const ok = await act({ run: () => saveNetworkPerson(userId, made.person), message: made.toast, undo: () => removeNetworkPerson(userId, made.person.id) });
+    // An organisation typed in place is made as a record when the person is added (as Funded by does).
+    let org = chosenOrg;
+    if (!org && orgName) {
+      org = organisations.find((o) => o.name.toLowerCase() === orgName.toLowerCase()) || { id: newId(), name: orgName, created_by: userId };
+      if (!organisations.some((o) => o.id === org.id)) {
+        try { await saveRow(userId, 'organisations', org); } catch { toast.error('That didn’t save. Check your connection and try again.'); busy.current = false; return; }
+      }
+    }
+    const person = org ? { ...made.person, organisation: org.name, organisation_id: org.id } : made.person;
+    const ok = await act({ run: () => saveNetworkPerson(userId, person), message: made.toast, undo: () => removeNetworkPerson(userId, person.id) });
     busy.current = false;
-    if (ok) { onClose(); onAdded?.(made.person); }
+    if (ok) { onClose(); onAdded?.(person); }
   };
   return (
     <SlidePanel open={open} onClose={onClose} title={ADD_WORDS.title} draftKey="network-person:new" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>{ADD_WORDS.button}</Button></div>}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <div className="cc-field"><TextField label={ADD_WORDS.who} value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} /><Problem line={problem} /></div>
+        <div className="cc-field"><TextField label={ADD_WORDS.who} value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} /><Problem line={problem?.at === 'name' ? problem.line : null} /></div>
+        <div className="cc-field"><TextField label={ADD_WORDS.email} type="email" placeholder="Optional" value={f.email} maxLength={200} autoComplete="off" onChange={(e) => set({ email: e.target.value })} /><Problem line={problem?.at === 'email' ? problem.line : null} /></div>
+        <div className="cc-field"><TextField label={ADD_WORDS.phone} type="tel" placeholder="Optional" value={f.phone} maxLength={40} autoComplete="off" onChange={(e) => set({ phone: e.target.value })} /></div>
+        <div className="cc-field" data-field="organisation"><OrganisationPick label={ADD_WORDS.organisation} organisations={organisations} value={chosenOrg?.id || null} newName={chosenOrg ? '' : f.org?.newName || ''} canAdd typedNames={typedNames} onPick={(pick) => set({ org: pick })} /></div>
         <div className="cc-field"><Dropdown label={ADD_WORDS.role} options={ROLES.map((r) => ({ value: r, label: r }))} value={f.role} onChange={(v) => set({ role: v })} /></div>
         <div className="cc-field"><Dropdown label={ADD_WORDS.rhythm} options={rhythmOptions(ADD_RHYTHMS)} value={f.rhythm} onChange={(v) => set({ rhythm: v })} /></div>
       </form>

@@ -142,12 +142,22 @@ export function someoneNew(recording, coachEmails = []) {
  * the session's summary is unsent (a lead's for 7 days). */
 export function matchedToShow(recordings = [], { sessions = [], now = Date.now() } = {}) {
   return (recordings || []).filter((r) => {
-    if (r.status !== 'attached' || !['session', 'calendar', 'email', 'remembered'].includes(r.matched_by)) return false;
+    // The coach's own choice shows too, saying so ("Matched to Dan by you"), so it can be changed later (NEXT.md 9 Dec 02:22 §3).
+    if (r.status !== 'attached' || !['session', 'calendar', 'email', 'remembered', 'coach'].includes(r.matched_by)) return false;
     if (r.lead_id) return now - ms(r.decided_at) <= 7 * 24 * HOUR;
     const s = (sessions || []).find((x) => x.id === r.session_id);
     return Boolean(s && !s.recap_sent_at && now - ms(r.decided_at) <= 14 * 24 * HOUR);
   });
 }
+
+/** Why a summary went where it did, after "Matched to Dan" (147's matched_by). */
+export const MATCHED_WHY = Object.freeze({
+  coach: 'by you',
+  session: 'by its booked session',
+  calendar: 'by the calendar invite',
+  email: 'by their email',
+  remembered: 'as last time',
+});
 
 export const FATHOM_WORDS = Object.freeze({
   label: 'A summary needs a client',
@@ -176,8 +186,12 @@ export const FATHOM_WORDS = Object.freeze({
   gone: 'That isn’t here any more, so choose another.',
   taken: 'This summary has already been matched or dismissed.',
   matchedLabel: 'Summaries to check',
-  matchedLine: 'The portal matched these Fathom summaries, so check each one, then send it.',
-  matchedTo: (name) => `Matched to ${name}`,
+  matchedLine: 'These Fathom summaries are matched to a client, so check each one, then send it.',
+  // Who and why (NEXT.md 9 Dec 02:22 §3: "Matched to Dan by you"), as Fathom and HubSpot say how a call was linked.
+  matchedTo: (name, by = '') => `Matched to ${name}${MATCHED_WHY[by] ? ` ${MATCHED_WHY[by]}` : ''}`,
+  chosen: (name) => `Matched to ${name} by you. Check it, then send it.`,
+  chosenLead: (name) => `Matched to ${name} by you. It’s on their timeline.`,
+  fromFathom: (name, by) => `From Fathom. Matched to ${name}${MATCHED_WHY[by] ? ` ${MATCHED_WHY[by]}` : ''}.`,
   change: 'Change',
   check: 'Check it',
 });

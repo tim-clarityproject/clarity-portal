@@ -1,3 +1,5 @@
+import { cleanTodo } from '../draft6Tools/commitTodo.js';
+
 // Team performance check (mock-up M10, version 5.6; Tim, 13 Nov): the
 // tool's rules, with no screen in them, so the page, the chart, the table,
 // the PDF and the tests all read one answer.
@@ -731,6 +733,8 @@ export function savedAnswers(check) {
     commit: check.commit?.id && text(check.commit.text).trim()
       ? { id: text(check.commit.id), text: text(check.commit.text).trim(), ...whenPart(check.commit.on, check.commit.time) }
       : null,
+    // B185: the commit's to-do (useCommitTodo), kept so a reopened check edits the same one and never makes a second.
+    ...(cleanTodo(check.todo) ? { todo: cleanTodo(check.todo) } : {}),
   };
 }
 
@@ -749,7 +753,7 @@ export function checkFrom(answers, shared = false) {
   }
   const commit = a.commit && typeof a.commit === 'object' && text(a.commit.id) && typeof a.commit.text === 'string'
     ? { id: text(a.commit.id), text: a.commit.text, ...whenPart(a.commit.on, a.commit.time) } : { id: null, text: '' };
-  return { people, shared: Boolean(shared), last, commit };
+  return { people, shared: Boolean(shared), last, commit, ...(cleanTodo(a.todo) ? { todo: cleanTodo(a.todo) } : {}) };
 }
 
 /**
@@ -768,7 +772,7 @@ export function tidyCheck(value) {
     .filter((p) => !ids.has(p.id) && ids.add(p.id))
     .map((p) => ({ id: p.id, name: clean(words(p.name)), role: clean(words(p.role)), t: level(p.t), a: level(p.a), u: level(p.u), w: words(p.w), ...withSkips(skipsOf(p)) }));
   const commit = c.commit && typeof c.commit === 'object' && words(c.commit.id) ? { id: c.commit.id, text: words(c.commit.text), ...whenPart(c.commit.on, c.commit.time) } : { id: null, text: '' };
-  return { people, shared: c.shared === true, last: checkFrom({ last: c.last }).last, commit };
+  return { people, shared: c.shared === true, last: checkFrom({ last: c.last }).last, commit, ...(cleanTodo(c.todo) ? { todo: cleanTodo(c.todo) } : {}) };
 }
 
 /** True when anyone is on the list (an untouched tool saves nothing). */
@@ -798,3 +802,4 @@ export function newestFinished(records, notId = null) {
   const check = checkFrom(done.r.answers, done.r.shared);
   return { at: done.at, people: check.people, shared: check.shared };
 }
+

@@ -20,7 +20,7 @@ import { clock, dateKey, quote, text } from './shared.js';
 export const TICK_LABEL = 'Add to my to-dos';
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
-export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool' });
+export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool' });
 
 /**
  * The peak review's to-do (B92, NEXT.md 08:35 answer 4): what they'll do next time, else what helped, else the
@@ -55,6 +55,11 @@ export function commitOf(tool, a = {}) {
     // the activity and what they chose to do about it.
     const date = dateKey(a.when?.date);
     return { text: text(a.how).trim() || auditTodoText(a.activity, a.action), date, time: date ? clock(a.when?.time) : '' };
+  }
+  if (tool === 'team') {
+    // The Team performance check (B185): "What will you do first with Owen?" with its day and optional time.
+    const date = dateKey(a.commit?.on);
+    return { text: text(a.commit?.text).trim(), date, time: date ? clock(a.commit?.time) : '' };
   }
   return { text: '', date: '', time: '' };
 }

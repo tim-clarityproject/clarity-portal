@@ -549,7 +549,11 @@ test('one person: last spoke, I spoke to them today, Not now, Stop, contact deta
   assert.equal(net.contactChange(david, { email: 'nope', phone: '' }).error, 'That email doesn’t look right. Check it and try again.');
   assert.equal(net.contactChange(david, { email: david.email, phone: david.phone }), null);
   const added = net.newPerson({ id: 'n1', coachId: 'c1', name: ' Ruth  Adeyemi ', role: 'Referrer', rhythm: 3, today: TODAY });
-  assert.deepEqual([added.person.name, added.person.role, added.person.rhythm_months, added.person.added_on, added.person.keep, added.toast], ['Ruth Adeyemi', 'Referrer', 3, TODAY, false, 'Added. You’ll see them here when it’s time.']);
+  assert.deepEqual([added.person.name, added.person.role, added.person.rhythm_months, added.person.added_on, added.person.keep, added.toast], ['Ruth Adeyemi', 'Referrer', 3, TODAY, false, 'Added']);
+  // B175: email, phone and organisation in the same form.
+  const full = net.newPerson({ id: 'n3', coachId: 'c1', name: 'Ruth Adeyemi', email: ' Ruth@Example.invalid ', phone: '07700 900141', organisation: 'Harbour Rowing', organisationId: 'org1', today: TODAY });
+  assert.deepEqual([full.person.email, full.person.phone, full.person.organisation, full.person.organisation_id], ['ruth@example.invalid', '07700 900141', 'Harbour Rowing', 'org1']);
+  assert.deepEqual(net.newPerson({ id: 'n4', coachId: 'c1', name: 'Ruth', email: 'nope', today: TODAY }), { error: 'That email doesn’t look right. Check it and try again.', at: 'email' });
   // Never spoken counts from the day they were added.
   assert.equal(dueOn(added.person), monthsOn(TODAY, 3));
   assert.equal(net.newPerson({ id: 'n2', coachId: 'c1', name: '', today: TODAY }).error, 'Type their name to carry on.');
