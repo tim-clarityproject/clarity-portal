@@ -2160,8 +2160,9 @@ export function suggestionWords(at, { coachZone, clientZone = null, name = '', m
  * booking hours, 07:00 to 20:00 in the client's own time (time-zones.md rule 8: it starts at 07:00 or later and has
  * ended by 20:00), as Google Calendar's Find a time marks a guest's out-of-hours times; '' inside them, or with no name.
  */
-export function oddHourWords(at, clientZone, { minutes = 0, name = '' } = {}) {
-  const first = firstName(name);
+export function oddHourWords(at, clientZone, { minutes = 0, name = '', you = false } = {}) {
+  // `you`: said to the visitor on their own side (a poll's page, NEXT.md 9 Dec 17:22, sweep slice 3 item 9): ", early for you".
+  const first = you ? 'you' : firstName(name);
   if (!first || !isZone(clientZone) || sociable(at, clientZone, { minutes: Math.max(0, Number(minutes) || 0) })) return '';
   const c = wallClock(at, clientZone);
   return c.hour * 60 + c.minute < 7 * 60 ? `, early for ${first}` : `, late for ${first}`;
@@ -2318,6 +2319,8 @@ export function pollProblem(picked, { adding = false } = {}) {
  * the times offered, and each time held in the calendar (a dashed "hold"
  * item, busy until one is confirmed).
  * @param {{ title, minutes, placeKind, zone, people: { name, email, profile_id?, time_zone? }[], starts: Date[] }} poll `zone`: the anchor, the booker's own
+ *   A person's row keeps only their own zone (a client's saved one), else none, never the coach's (B308): with none
+ *   the poll's page opens in the visitor's own zone (pollStartZone, B188), and the coach's views fall back to theirs.
  */
 export function newPollPlan({ title, minutes = 60, placeKind = 'zoom', zone, people = [], starts = [] }, { coachId, newId, data = {} }) {
   const problem = pollProblem(starts) || (starts.length > POLL_MAX ? 'Up to 5 times in one poll.' : null);
@@ -2325,7 +2328,7 @@ export function newPollPlan({ title, minutes = 60, placeKind = 'zoom', zone, peo
   const pollId = newId();
   const names = joinNames(people.map((p) => firstName(p.name)));
   const save = [[T.polls, { id: pollId, coach_id: coachId, title: cut(clean(title), 200) || 'Poll', minutes, place_kind: placeKind, time_zone: zone, status: 'open', confirmed_option_id: null, confirmed_item_id: null, notes: null }]];
-  people.forEach((p, position) => save.push([T.pollPeople, { id: newId(), poll_id: pollId, coach_id: coachId, name: clean(p.name), email: p.email ? String(p.email).toLowerCase() : null, profile_id: p.profile_id || null, time_zone: zoneOr(p.time_zone, zone), vote_key: newId(), voted_at: null, position }]));
+  people.forEach((p, position) => save.push([T.pollPeople, { id: newId(), poll_id: pollId, coach_id: coachId, name: clean(p.name), email: p.email ? String(p.email).toLowerCase() : null, profile_id: p.profile_id || null, time_zone: isZone(p.time_zone) ? p.time_zone : null, vote_key: newId(), voted_at: null, position }]));
   [...starts].sort((a, b) => a - b).forEach((start, position) => {
     const optionId = newId();
     const times = { starts_at: iso(start), ends_at: iso(ms(start) + minutes * MIN) };
@@ -2371,6 +2374,22 @@ export function confirmPollPlan({ poll, option, people = [], kind = null }, { da
     words: `Confirmed for ${zoneDayWords(option.starts_at, zoneOr(poll.time_zone))}. The other times are free again.`,
   });
 }
+
+/**
+ * Who said they can't make a poll's time (NEXT.md 9 Dec 17:22, sweep slice 3 item 9; Doodle shows who can't before the
+ * poll is closed): the first names of those whose answer for that time is "can't", in the order they were asked.
+ * Someone who hasn't answered isn't counted.
+ */
+export function cantMakeNames({ option, people = [], votes = [] }) {
+  return [...people].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .filter((p) => votes.some((v) => v.option_id === option?.id && v.person_id === p.id && v.can === false))
+    .map((p) => firstName(p.name)).filter(Boolean);
+}
+/** Asked once before such a time is confirmed: "Kwame and Lena can't make this time. Confirm it anyway?" */
+export const confirmAnywayQuestion = (names) => `${joinNames(names)} can’t make this time. Confirm it anyway?`;
+export const CONFIRM_ANYWAY = 'Confirm anyway';
+/** The toast after: what really happened, "Confirmed. Everyone asked gets the calendar invite, including Kwame and Lena." */
+export const confirmedAnywayWords = (names) => `Confirmed. Everyone asked gets the calendar invite, including ${joinNames(names)}.`;
 
 /** Cancel a poll: it is marked cancelled and every held time is released. */
 export function cancelPollPlan({ poll }, { data = {} }) {
@@ -3167,7 +3186,9 @@ export function icsFile({ uid, title, startsAt, endsAt, description = '', locati
 export const icsName = (title) => `${clean(String(title || 'Call').replace(/[\\/:*?"<>|]/g, ' ')) || 'Call'}.ics`;
 
 /** A poll page's time for the person asked, in their own zone: "Thu 19 Nov, 12:00 pm New York time". */
-export const pollOptionWords = (startsAt, zone) => `${zoneDayWords(startsAt, zone)}, ${timeWords(startsAt, zone)}`;
+/** A poll's time as the visitor reads it, in their own zone: "Tue 15 Dec, 3:00 am Chicago time", and with `minutes`, B256's
+ *  words on their own side outside 07:00 to 20:00 their time: "Tue 15 Dec, 3:00 am Chicago time, early for you". */
+export const pollOptionWords = (startsAt, zone, { minutes = null } = {}) => `${zoneDayWords(startsAt, zone)}, ${timeWords(startsAt, zone)}${minutes == null ? '' : oddHourWords(startsAt, zone, { minutes, you: true })}`;
 
 /** The email that offers picked times, opened in the coach's own email app: its subject and body. */
 export function offerNote({ starts, minutes, zone, coachFirstName = '' }) {

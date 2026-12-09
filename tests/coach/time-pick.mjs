@@ -217,6 +217,28 @@ try {
       await page.keyboard.press('Tab');
       t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('14:00') ? r : null; });
       check(`T4 ${at}: "2pm" and Tab saves 14:00`, Boolean(t), JSON.stringify(await coachTodo()));
+      // B306 (cycle 28): "14:3" and Enter reads 14:30, as Google Calendar reads a short typed time, never 14:00.
+      await box.focus();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.type('14:3');
+      await page.keyboard.press('Enter');
+      t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('14:30') ? r : null; });
+      check(`B306 ${at}: "14:3" and Enter saves 14:30, never 14:00`, Boolean(t), JSON.stringify(await coachTodo()));
+      // Words that aren't a time: a mistake line under the box, and nothing taken.
+      await box.focus();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.type('half two');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(500);
+      const bad = await panel.locator('.ds-error').filter({ hasText: 'Type a time like 14:30.' }).count();
+      check(`B306 ${at}: "half two" and Enter says "Type a time like 14:30." under the box and keeps 14:30`, bad === 1 && (await coachTodo())?.at?.startsWith('14:30') && (await box.getAttribute('aria-invalid')) === 'true', `${bad} ${JSON.stringify(await coachTodo())}`);
+      await shot(page, `B306-timepick-mistake-${at}-light`);
+      // Back to 14:00 for the Calendar's check below.
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.type('2pm');
+      await page.keyboard.press('Tab');
+      t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('14:00') ? r : null; });
+      check(`B306 ${at}: then "2pm" and Tab saves 14:00 and the line goes`, Boolean(t) && (await panel.locator('.ds-error').filter({ hasText: 'Type a time like 14:30.' }).count()) === 0, JSON.stringify(await coachTodo()));
       await shot(page, `F5-coach-time-14-00-${at}-light`);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(400);

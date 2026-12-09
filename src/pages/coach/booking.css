@@ -46,6 +46,9 @@
 .ui-root .cc-poll-when small.cc-poll-all, .ui-root .cc-poll-done { color: var(--mint-text); }
 .ui-root .cc-poll-done { font-size: var(--fs-secondary); }
 .ui-root .cc-poll-acts { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+/* Asked once before confirming a time someone can't make (NEXT.md 9 Dec 17:22): the question, then Not now and Confirm anyway. */
+.ui-root .cc-poll-ask { flex: 1 1 100%; display: grid; gap: var(--space-2); }
+.ui-root .cc-poll-ask .cc-poll-acts { align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
 .ui-root .cc-poll-acts .ds-link { min-width: var(--tap-min); min-height: var(--tap-min); display: inline-flex; align-items: center; }
 
 /* ---- the booking pages outside the portal */

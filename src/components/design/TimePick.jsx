@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
 import DisclosureArrow from './DisclosureArrow';
-import { QUARTER_TIMES, clockText, cleanTime, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn } from './clockTimes';
+import { QUARTER_TIMES, UNREADABLE_TIME, clockText, cleanTime, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn, unreadableTime } from './clockTimes';
+import { ErrorMessage } from './Status';
 import './timePick.css';
 
 // The one time picker (doc item 4; BUILD-LIST T4, F1 to F6), Google Calendar's time box: the box shows the time on the
@@ -77,6 +78,7 @@ export default function TimePick({
   const firstOther = grouped ? rows.findIndex((t) => t && !hoursSet.has(t)) : -1;
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState(null); // null: showing the chosen time
+  const [bad, setBad] = useState(false); // B306: words that aren't a time, said under the box, never taken as another time
   const [active, setActive] = useState(-1);
   const [jump, setJump] = useState(0); // asks the list to bring the active row to its top
   const input = useRef(null);
@@ -90,7 +92,9 @@ export default function TimePick({
     setActive(chosen ? rowOf(chosen) : only ? (only.length ? offset : -1) : startIndex('') + offset);
     setJump((n) => n + 1);
   };
-  const close = () => { setOpen(false); setTyped(null); };
+  const close = () => { setOpen(false); setTyped(null); setBad(false); };
+  // B306: unreadable words stay in the box with the mistake line under it; nothing is taken.
+  const refuse = () => { taken.current = false; setOpen(false); setBad(true); };
   const take = (t) => {
     taken.current = true;
     const next = only && t ? takeIn(only, t) : cleanTime(t);
@@ -138,19 +142,21 @@ export default function TimePick({
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
-        aria-describedby={describedBy}
+        aria-describedby={[describedBy, bad ? `${boxId}-bad` : null].filter(Boolean).join(' ') || undefined}
+        aria-invalid={bad || undefined}
         aria-activedescendant={open && active >= 0 ? `${boxId}-o${active}` : undefined}
         placeholder={placeholderWords}
         value={typed ?? clockText(chosen)}
         data-time={chosen || ''}
         onFocus={(e) => { taken.current = false; if (!open) openList(); if (!pickOnly) e.currentTarget.select(); }}
         onClick={() => { if (!open) { taken.current = false; openList(); } }}
-        onBlur={() => { if (!taken.current && (open || typed != null)) take(leaveWith(typed, chosen, { optional })); else close(); }}
+        onBlur={() => { if (!pickOnly && !taken.current && unreadableTime(typed)) refuse(); else if (!taken.current && (open || typed != null)) take(leaveWith(typed, chosen, { optional })); else close(); }}
         onChange={(e) => {
           if (pickOnly) return;
           const words = e.target.value;
           taken.current = false;
           setTyped(words);
+          if (bad) setBad(false);
           if (!open) setOpen(true);
           const t = parseTyped(words);
           if (t) { setActive(rowOf(t)); setJump((n) => n + 1); }
@@ -167,6 +173,8 @@ export default function TimePick({
           } else if (e.key === 'Enter') {
             if (!open && typed == null) return;
             e.preventDefault();
+            // B306: words that can't be read as a time are refused with a line, never taken as the row reached so far.
+            if (!pickOnly && unreadableTime(typed)) { refuse(); return; }
             // A time typed between quarters is kept as typed; otherwise the row the keys or the typing reached.
             const exact = typed != null ? parseTyped(typed) : null;
             if (exact && rowOf(exact) === active) take(exact);
@@ -182,6 +190,7 @@ export default function TimePick({
       />
       {pickOnly && <DisclosureArrow open={open} />}
       </div>
+      {bad && <div id={`${boxId}-bad`}><ErrorMessage>{UNREADABLE_TIME}</ErrorMessage></div>}
       <div ref={list} className="ds-tp-list" id={listId} role="listbox" aria-label={label ? `Times for ${String(label).replace(/\?$/, '').toLowerCase()}` : 'Times'} hidden={!open}>
         {open && rows.map((t, i) => [
           i === firstOther && <div key="other-times" role="presentation" className="ds-tp-group ds-label">{OTHER_TIMES}</div>,

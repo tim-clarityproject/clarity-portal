@@ -413,6 +413,9 @@ const SUITES = [
   { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // B188 (cycle 23, fixl; 154): a poll's own page in the visitor's own zone, the confirmed page with the zone choice.
   { name: 'poll-zone', file: 'tests/coach/poll-zone.mjs', runs: [{ tag: '390+1280', env: { SIZES: '390,1280' } }] },
+  { name: 'c28-polls', file: 'tests/coach/c28-polls.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 28, zone (NEXT.md 9 Dec 17:22, item 12; 171): a device in another zone asks once, client and coach alike.
+  { name: 'zone-ask', file: 'tests/zone-ask/walk.mjs', runs: [{ tag: '1280', env: { SIZES: '1280', ZONE_ASK: '1' } }, { tag: '390', env: { SIZES: '390', ZONE_ASK: '1' } }] },
   // B169 (cycle 23, fixl): the wind down's first screen, the eye beside the question and one unnumbered box.
   { name: 'winddown-first', file: 'tests/winddown/first-screen.mjs', runs: [{ tag: '390+1280', env: { SIZES: '390,1280' } }] },
   // B187 (cycle 23, fixl): the Journal in two tabs, on the app's day.

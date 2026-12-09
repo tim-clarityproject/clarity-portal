@@ -7,7 +7,7 @@ import { wallClock, zoneLabel } from '../../lib/time/index.js';
 import { coachState, rowsOf, saveRow } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  BOOK_PATHS, bookedWhenWords, callPlaceLine, cancelPollPlan, confirmPollPlan, joinNames, POLL_HELD_LINE, pollNote, pollRows, pollTabs, publicLink,
+  BOOK_PATHS, bookedWhenWords, callPlaceLine, cancelPollPlan, cantMakeNames, CONFIRM_ANYWAY, confirmAnywayQuestion, confirmedAnywayWords, confirmPollPlan, joinNames, POLL_HELD_LINE, pollNote, pollRows, pollTabs, publicLink,
 } from '../../lib/coach/calendar';
 import { Back, Part, TextLink } from './parts';
 import { useCalendar } from './calendarParts';
@@ -31,6 +31,8 @@ export default function PollPage() {
   const toast = useToast();
   const [tab, setTab] = useState('me');
   const [zoneFor, setZoneFor] = useState(null);
+  // NEXT.md 9 Dec 17:22 (sweep slice 3 item 9): a time someone said they can't make asks once before it's confirmed.
+  const [askFor, setAskFor] = useState(null);
   const busy = useRef(false);
   const told = useInviteNoticesReady();
   const poll = cal.polls.find((p) => p.id === id) || null;
@@ -50,7 +52,20 @@ export default function PollPage() {
   // Read from the device itself just before it is settled: another tab may have confirmed or cancelled it a moment ago, and a
   // second confirm made from this tab's older copy removed the call the first one made (the break-it tester, 20 Nov).
   const settled = () => { const now = rowsOf(coachState(cal.userId), 'coach_polls').find((p) => p.id === poll.id); return !now || (now.status || 'open') !== 'open'; };
-  const confirm = (option) => once(async () => { if (settled()) { toast.show('This poll has already been settled.'); return; } await cal.run(confirmPollPlan({ poll, option, people }, cal.ctx)); });
+  const cantFor = (option) => cantMakeNames({ option, people, votes });
+  const confirm = (option, anyway = false) => {
+    const cant = cantFor(option);
+    if (cant.length && !anyway) { setAskFor(option.id); return undefined; }
+    return once(async () => {
+      if (settled()) { toast.show('This poll has already been settled.'); return; }
+      const made = confirmPollPlan({ poll, option, people }, cal.ctx);
+      // What really happened: with 106's notices on, everyone asked with an email gets the invite, those who can't included.
+      const cantAll = people.filter((p) => votes.some((v) => v.option_id === option.id && v.person_id === p.id && v.can === false));
+      const invited = told && cant.length && cantAll.every((p) => p.email);
+      setAskFor(null);
+      await cal.run(invited ? { ...made, words: confirmedAnywayWords(cant) } : made);
+    });
+  };
   const cancel = () => once(async () => { if (settled()) { toast.show('This poll has already been settled.'); return; } const ok = await cal.run(cancelPollPlan({ poll }, cal.ctx)); if (ok) navigate('/coach/calendar'); });
   const linkOf = (p) => publicLink(window.location.origin, BOOK_PATHS.poll(p.vote_key));
   const copy = async (p) => { const ok = await copyWords(linkOf(p)); toast.show(ok ? `Link copied. It’s ${possessive(firstName(p.name))} own.` : 'That didn’t copy. Open it in your email instead.'); };
@@ -80,8 +95,14 @@ export default function PollPage() {
             {rows.map((r) => (
               <div key={r.option.id} className="cc-poll-row" role="listitem">
                 <span className="cc-poll-when"><b>{r.when}</b><small className={r.everyone ? 'cc-poll-all' : undefined}>{r.votes}</small></span>
-                {isOpen && <Button variant="outline" aria-label={`Confirm ${r.when}`} onClick={() => confirm(r.option)}>Confirm</Button>}
+                {isOpen && askFor !== r.option.id && <Button variant="outline" aria-label={`Confirm ${r.when}`} onClick={() => confirm(r.option)}>Confirm</Button>}
                 {!isOpen && poll.confirmed_option_id === r.option.id && <span className="cc-poll-done">Confirmed</span>}
+                {isOpen && askFor === r.option.id && (
+                  <div className="cc-poll-ask" data-ask="confirm-anyway">
+                    <p className="cc-note" role="status">{confirmAnywayQuestion(cantFor(r.option))}</p>
+                    <span className="cc-poll-acts"><TextLink onClick={() => setAskFor(null)}>Not now</TextLink><Button variant="primary" data-action="confirm-anyway" aria-label={`${CONFIRM_ANYWAY}, ${r.when}`} onClick={() => confirm(r.option, true)}>{CONFIRM_ANYWAY}</Button></span>
+                  </div>
+                )}
               </div>
             ))}
           </div>
