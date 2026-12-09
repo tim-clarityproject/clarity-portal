@@ -51,3 +51,14 @@ test('before its due day the first reminder says "is due on", with Stripe’s li
   const late = invoiceReminderEmail({ ...base, daysOverdue: 4 });
   assert.equal(late.subject, 'Invoice PRACTICE-0036 was due on Tue 22 Dec');
 });
+
+// Sweep slice 4 (cycle 23, D-3): the stand-in's billing answers Send a reminder now as the route does, passing anyTime on,
+// so the reminder before the due day can be walked on the stand-in (it answered "No reminder is due" before).
+test('the stand-in drafts an owed reminder with anyTime, as the route does', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const route = await readFile(new URL('../../api/_routes/coach-billing.js', import.meta.url), 'utf8');
+  const standIn = await readFile(new URL('../coach/billing-standin.mjs', import.meta.url), 'utf8');
+  const call = /draftOwedReminder\(asked\.id, \{ anyTime: asked\.anyTime === true \}\)/;
+  assert.match(route, call);
+  assert.match(standIn, call);
+});
