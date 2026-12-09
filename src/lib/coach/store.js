@@ -1515,7 +1515,7 @@ async function tableThere(table) {
 // Columns only the database writes (080: Fathom's draft marks, and Did it happen?'s answer through its own function),
 // never sent back from a device's copy, which may be older.
 const SET_BY_DB = {
-  client_profiles: ['user_id', 'account_deleted_at', 'invite_emailed_at'], // 082's mark is the database's alone (its guard refuses any other writer); 123's the server's alone (B54)
+  client_profiles: ['user_id', 'account_deleted_at', 'invite_emailed_at', 'fathom_emails'], // 164's extra emails are client_fathom_email_add's alone; 082's mark is the database's alone (its guard refuses any other writer); 123's the server's alone (B54)
   coach_sessions: ['summary_ready_at', 'summary_source'],
   coach_todos: ['reminded_at'], // 102: when a reminder was told, the reminder run's alone
   coach_session_actions: ['happened', 'happened_at', 'happened_by', 'from_fathom'],

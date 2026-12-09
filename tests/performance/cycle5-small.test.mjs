@@ -51,7 +51,7 @@ test('B54: the server marks the invite only after the email went; no page ever s
   const route = read('api/_routes/coach-send.js');
   const send = route.slice(route.indexOf('async function sendInvite'), route.indexOf('// ---------------------------------------------------------------- a workshop'));
   assert.ok(send.indexOf("rpc('client_invite_emailed'") > send.indexOf('if (!went) return reply'), 'marked after the provider said yes');
-  assert.match(read('src/lib/coach/store.js'), /client_profiles: \['user_id', 'account_deleted_at', 'invite_emailed_at'\]/);
+  assert.match(read('src/lib/coach/store.js'), /client_profiles: \['user_id', 'account_deleted_at', 'invite_emailed_at'(, '[a-z_]+')*\]/);
   // The row is read again after the server has answered, so the page says what is true.
   const actions = read('src/lib/coach/actions.js');
   const invite = actions.slice(actions.indexOf('export async function inviteClient'), actions.indexOf('/** What the coach reads after pressing Send the follow-up'));
