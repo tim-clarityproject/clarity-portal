@@ -55,7 +55,7 @@ async function runInvite(route) {
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const errors = [];
 async function contextFor(email, { width, phone }) {
-  const ctx = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', timezoneId: 'Europe/London' });
+  const ctx = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', timezoneId: 'Europe/London', serviceWorkers: 'block' });
   if (email) {
     const s = await sessionOf(email);
     await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(s) });
@@ -163,6 +163,29 @@ for (const size of SIZES) {
   await until(async () => /recovery-codes/.test(a.url()));
   const otherPage = await codesOn(a);
   check(`N3 ${size} another coach page shows the same codes`, otherPage.join() === firstSet.join(), otherPage.join(' '));
+  // NEXT.md 9 Dec 02:22 §3 (C56's lasting test): a dropped tab and the app's own update reload keep the same set.
+  await a.close();
+  const c = await newPage(ctx);
+  await c.goto(`${APP}/coach`);
+  await until(async () => /recovery-codes/.test(c.url()));
+  const afterDrop = await codesOn(c);
+  check(`N3 ${size} a dropped tab, then a new one: the same codes`, afterDrop.join() === firstSet.join(), afterDrop.join(' '));
+  // The app's update reload (src/lib/appUpdate.js): a newer version.json, then the tab out of sight for a minute, and the
+  // app reloads itself into the new version (no service worker in this context, so it is the plain reload).
+  await c.route('**/version.json*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'c56-next-version' }) }));
+  await c.reload();
+  await codesOn(c);
+  await c.evaluate(() => { window.__c56Before = true; });
+  const reloadedByUpdate = c.waitForEvent('load', { timeout: 90000 }).then(() => true, () => false);
+  await c.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const updated = await reloadedByUpdate;
+  const afterUpdate = await codesOn(c);
+  const fresh = await c.evaluate(() => !window.__c56Before).catch(() => false);
+  check(`N3 ${size} the app's update reload: the same codes`, updated && fresh && afterUpdate.join() === firstSet.join(), `${updated}/${fresh} ${afterUpdate.join(' ')}`);
+  await c.close();
   const db = (await sql(`select (select count(*) from public.coach_recovery_pending p join public.coaches c on c.user_id = p.user_id where c.email = '${email}')::int as waiting, (select count(*) from public.coach_recovery_codes r join public.coaches c on c.user_id = r.user_id where c.email = '${email}')::int as in_force`))?.[0];
   check(`N3 ${size} one set waits; none in force until the tick`, db?.waiting === 1 && db?.in_force === 0, JSON.stringify(db));
 
