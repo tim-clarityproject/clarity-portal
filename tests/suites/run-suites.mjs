@@ -391,6 +391,19 @@ const SUITES = [
     { tag: 'p13-390', env: { WIDTH: '390', PERSONA: 'p13', RUN: '1' } }, { tag: 'p09-1280', env: { WIDTH: '1280', PERSONA: 'p09', RUN: '1' } },
   ] },
   { name: 'alerts-lane-screens', file: 'tests/bugs-c24/lane-screens.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // Cycle 24 (tools): B206 and the six-tool rule (NEXT.md 9 Dec 07:22 answer 3): each form tool walked to its commit, one
+  // to-do in todos from the commit step on the day picked, "Added to this week", linked to the saved item, at 1280 and 390.
+  { name: 'c24-commits', file: 'tests/tools/c24-commits.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): the inside Health Check's next step that lands (NEXT.md 9 Dec 07:22 §5 note C7), at 1280 and 390.
+  { name: 'c24-hc-next', file: 'tests/healthcheck/c24-next-step.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): B208 the feedback script's first slot lower-cased (never a name), B209 the browser's Back one screen
+  // at a time in Give difficult feedback, at 1280 and 390.
+  { name: 'c24-feedback', file: 'tests/tools/c24-feedback.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): B205, peak moments and travel plans' flights in Home's Upcoming, "Today: …" on the day, 1280 and 390.
+  { name: 'c24-upcoming', file: 'tests/home/c24-upcoming.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): B200 the coach's weekly review opens with last week's change and makes it a to-do for Monday; B201
+  // no bare zeros in What got done; the page's clock on this week's Friday, the owner at 1280 and the second coach at 390.
+  { name: 'c24-weekly-review', file: 'tests/coach/c24-weekly-review.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

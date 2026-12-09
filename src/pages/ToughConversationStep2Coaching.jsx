@@ -10,23 +10,10 @@ import { copyText } from '../lib/copyText';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import { TextBox, Button, useToast, Checkbox, DatePicker, TimePick, todayKey } from '../components/design';
-import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText } from '../lib/feedback/model';
+import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText, scriptParts } from '../lib/feedback/model';
 import useCommitTodo from './toolFocus/useCommitTodo';
 import { newId } from '../lib/syncQueue';
 import './toolFocus/draft6.css';
-
-function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
-  let cleaned = (text || '').trim();
-  for (const phrase of phrasesToRemove) {
-    const regex = new RegExp(`^${phrase}\\s*`, 'i');
-    cleaned = cleaned.replace(regex, '');
-  }
-  cleaned = cleaned.trim();
-  if (lowercaseFirst && cleaned.length > 0) {
-    cleaned = cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
-  }
-  return cleaned;
-}
 
 export default function ToughConversationStep2Coaching() {
   const navigate = useNavigate();
@@ -39,7 +26,14 @@ export default function ToughConversationStep2Coaching() {
 
   // Stage D, Draft 11: the questions (3 of 4), then "When and where will you
   // have the conversation?" (4 of 4), the commit question: it can't be skipped.
-  const [screen, setScreen] = useState('questions');
+  // Each screen is its own entry in the browser's history (B209, cycle 24), so the browser's Back from "When and where"
+  // comes back to the questions, never past them: the screen lives in the entry's state.
+  const screen = location.state?.screen === 'when' ? 'when' : 'questions';
+  const toWhen = () => navigate(`${location.pathname}${location.search}`, { state: { ...(location.state || {}), screen: 'when', stepPushed: true } });
+  const toQuestions = () => {
+    if (location.state?.stepPushed) navigate(-1);
+    else navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...(location.state || {}), screen: 'questions' } });
+  };
   const [whenWhere, setWhenWhere] = useState(location.state?.whenWhere || '');
   // The day picked and its time if it has one (B100, cycle 5: "When and where" was one typed box).
   const [whenOn, setWhenOn] = useState(location.state?.whenOn || '');
@@ -93,9 +87,8 @@ export default function ToughConversationStep2Coaching() {
     },
   });
 
-  const displayObservation = cleanPhrase(observation, ['i\'ve noticed', 'i noticed', 'observed']);
-  const displayImpact = cleanPhrase(impact, ['the impact of that is', 'the impact is', 'impact:', 'impacts:'], true);
-  const displayNeed = cleanPhrase(need, ['so, what i need from you is', 'what i need is', 'what i need', 'i need you'], true);
+  // The script's three slots as the model reads them (B208, cycle 24: an ordinary first word lower-cased, never a name).
+  const { observation: displayObservation, impact: displayImpact, need: displayNeed } = scriptParts({ observation, impact, need });
 
   const startEdit = (field) => {
     setEditingField(field);
@@ -242,7 +235,7 @@ export default function ToughConversationStep2Coaching() {
           }}
           nextLabel="Finish"
           need={askedWhen && whenMissing ? WHEN_NEEDED : null}
-          onBack={() => setScreen('questions')}
+          onBack={toQuestions}
           saveError={saveError}
           onSaveDraft={() => { if (!isSaving) save('draft'); }}
           onDiscard={() => setDiscardOpen(true)}
@@ -269,7 +262,7 @@ export default function ToughConversationStep2Coaching() {
         step={3}
         steps={4}
         question="Which questions will you ask?"
-        onNext={() => setScreen('when')}
+        onNext={toWhen}
         onBack={handleBack}
         saveError={saveError}
         onSaveDraft={() => { if (!isSaving) save('draft'); }}

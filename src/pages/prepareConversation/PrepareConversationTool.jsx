@@ -1,41 +1,42 @@
-import { useState } from 'react';
 import {
-  GuestEye, GuidedSummary, GuidedTool, TextBox, ToolTodoPanel, WhoSees, useCoach, useToast,
+  GuestEye, GuidedSummary, GuidedTool, TextBox, WhoSees, useCoach, useToast,
 } from '../../components/design';
 import { useStartChat } from '../../components/coach/startChat';
 import { BoxAndWhen, PairRows } from '../toolFocus/Draft6Parts';
 import { dayKeyWords, todayIn } from '../../lib/time/index.js';
 import {
-  PAIRS_MAX, QUESTIONS, STEP_KEYS, TEXT_MAX, TODO_SOURCE, TOOL_NAME, WHERE,
-  commitMissing, howDue, prepRows, talkLine, todoLine, todoText,
+  PAIRS_MAX, QUESTIONS, STEP_KEYS, TEXT_MAX, TOOL_NAME,
+  commitMissing, howDue, prepRows, talkLine,
 } from '../../lib/prepareConversation/model';
+import useCommitTodo from '../toolFocus/useCommitTodo';
 import './prepareConversation.css';
 
 // Prepare for a difficult conversation (the Friday pack, part 4; Draft 6, word for word): the same screens signed in
 // and for a guest, on the focus-mode GuidedTool as Get unstuck's are. Eleven questions, then the summary with the PDF.
-// Signed in, the summary also offers "Want to talk this through with Maya?" (question rule 36) and puts the
-// conversation into the week as a to-do (rule 31: This week, Backlog or Don't add it); once the day has passed it asks
-// "How did it go?" (Home offers it from the next day).
+// Signed in, the commit step makes the conversation a to-do on its day, "Add to my to-dos" ticked and the Strategy
+// picked, as the Pressure plan's does (B206, cycle 24: the Stage D rule; it was a link on the summary), and the summary
+// offers "Want to talk this through with Maya?" (question rule 36); once the day has passed it asks "How did it go?"
+// (Home offers it from the next day).
 //
 //   plan, onPlan(fn)        the answers (src/lib/prepareConversation/model.js)
 //   guest, coachName        a guest through a coach's link: their eye, no to-do, no chat
 //   guestAfter              for a guest, under the summary: the coach's Reply by email and booking page (C7-T11)
 //   onShare(shared)         who sees it (a guest's eye; signed in with a coach, WhoSees)
 //   sourceId                the saved item's id, for its to-do
-//   onTodoGone(id)          the old to-do, once a new place replaces it or Don't add it takes it away (as Get unstuck's)
 //   pdf                     "Download my PDF" at the summary's foot
 //   draftKey, initialStep, onClose, onFinish, onEdited, actions   as GuidedTool's
 export default function PrepareConversationTool({
-  plan, onPlan, guest = false, coachName = '', onShare, sourceId = null, pdf = null, onTodoGone, guestAfter = null,
+  plan, onPlan, guest = false, coachName = '', onShare, sourceId = null, pdf = null, guestAfter = null,
   draftKey, initialStep, onClose, onFinish, onEdited, actions = null,
 }) {
   const toast = useToast();
   const coach = useCoach();
   const startChat = useStartChat();
-  const [adding, setAdding] = useState(false);
   const today = todayIn();
   const dayWords = (d) => dayKeyWords(d, { year: true, today });
   const set = (patch) => onPlan((p) => ({ ...p, ...patch }));
+  // The commit's to-do (a guest has none: their answers are the coach's to read).
+  const commit = useCommitTodo({ tool: 'prepare', answers: plan, set, decisionId: sourceId });
 
   const eye = guest ? (
     <GuestEye coachName={coachName} shared={plan.shared !== false} onShare={onShare} />
@@ -79,14 +80,14 @@ export default function PrepareConversationTool({
       // The commit question can't be skipped (question rule 34).
       required: true,
       check: () => commitMissing(plan),
+      onNext: guest ? undefined : commit.onNext,
       // The shared box and its day (Draft 6's parts): the box first, then the day, never in the past.
       render: () => (
-        <BoxAndWhen question={QUESTIONS.when} text={plan.whenWhere} onText={(whenWhere) => set({ whenWhere: whenWhere.slice(0, TEXT_MAX) })} date={plan.whenOn} onDate={(whenOn) => set({ whenOn })} />
+        <BoxAndWhen question={QUESTIONS.when} text={plan.whenWhere} onText={(whenWhere) => set({ whenWhere: whenWhere.slice(0, TEXT_MAX) })} date={plan.whenOn} onDate={(whenOn) => set({ whenOn })} after={guest ? null : commit.tick} />
       ),
     },
   ];
   const talk = !guest && startChat ? talkLine(coach?.firstName) : null;
-  const placed = todoLine(plan);
   steps.push({
     key: 'sum',
     name: 'Your plan',
@@ -107,14 +108,6 @@ export default function PrepareConversationTool({
           rows={prepRows(plan, { dayWords }).map((r) => ({ ...r, step: STEP_KEYS.indexOf(r.step) }))}
           onChange={tool.go}
         />
-        {!guest && (
-          <div className="pc-todo">
-            {placed && <p className="pc-todo-line">{placed}</p>}
-            <button type="button" className="ds-more ds-more--bare pc-todo-link" onClick={() => setAdding(true)}>
-              {plan.todo ? 'Edit where it goes' : 'Add it to my week'}
-            </button>
-          </div>
-        )}
         {talk && (
           <p className="pc-talk"><button type="button" className="ds-more ds-more--bare pc-talk-link" onClick={startChat}>{talk}</button></p>
         )}
@@ -129,39 +122,18 @@ export default function PrepareConversationTool({
   });
 
   return (
-    <>
-      <GuidedTool
-        calm
-        name={TOOL_NAME}
-        steps={steps}
-        progress="percent"
-        finishLabel="Save my plan"
-        draftKey={draftKey}
-        initialStep={initialStep}
-        onClose={onClose}
-        onFinish={onFinish}
-        onEdited={onEdited || (() => toast.show('Saved'))}
-      />
-      {!guest && (
-        <ToolTodoPanel
-          open={adding}
-          onClose={() => setAdding(false)}
-          startText={todoText(plan, dayWords)}
-          startWhere={plan.todo?.where || undefined}
-          source={TODO_SOURCE}
-          sourceId={sourceId}
-          item={plan.todo?.id || null}
-          when={plan.whenOn || null}
-          onDone={({ where, id, week, later }) => {
-            // A new place makes a new to-do: the old one goes, so there is only ever one (the functionality tester).
-            const old = plan.todo?.id || null;
-            if (old && old !== id) onTodoGone?.(old);
-            onPlan((p) => ({ ...p, todo: where === WHERE.none || !id ? null : { id, where, ...(later ? { week, later } : {}) } }));
-          }}
-          onUndone={() => onPlan((p) => ({ ...p, todo: null }))}
-        />
-      )}
-    </>
+    <GuidedTool
+      calm
+      name={TOOL_NAME}
+      steps={steps}
+      progress="percent"
+      finishLabel="Save my plan"
+      draftKey={draftKey}
+      initialStep={initialStep}
+      onClose={onClose}
+      onFinish={onFinish}
+      onEdited={onEdited || (() => toast.show('Saved'))}
+    />
   );
 }
 

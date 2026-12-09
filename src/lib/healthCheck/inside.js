@@ -19,6 +19,9 @@
 //     step: { screen, … } | null,     where a draft was left (flow.js stepToJson)
 //     shared_with_coach: boolean,     who can see it (the eye): true is "You and Tim"
 //     from_outside: { at, organisation? } | undefined
+//     next_step: { text, date, todo } | undefined
+//                                     the results' one small next step (Action first rule 2; NEXT.md 9 Dec 07:22
+//                                     §5 note C7): what and the day, and the to-do it made (useCommitTodo's shape)
 //                                     set by the claim of an outside Health Check
 //                                     (a later migration): the version came from an
 //                                     outside Health Check with the same confirmed email;
@@ -186,6 +189,7 @@ export function versionFromRow(row) {
       made: form.made === 'team' ? 'team' : 'version',
       from: typeof form.from === 'string' ? form.from : null,
       fromOutside: isObj(form.from_outside) ? form.from_outside : null,
+      nextStep: tidyNextStep(form.next_step),
       old: false,
       row,
     };
@@ -296,6 +300,38 @@ export function newTeamVersion({ id = flowId(), teamId = flowId(), today = getLo
   };
 }
 
+// ---- the results' next step (NEXT.md 9 Dec 07:22 §5 note C7; Action first rule 2) ----
+// The inside Health Check ends, as every other tool now does, with one small next step that lands: what, a day
+// picked, and "Add it to my week" ticked, making a to-do in that day's sprint week (useCommitTodo, the six form tools'
+// one way). The question is the Monthly review's commit ("What will you do first, and when?").
+export const NEXT_STEP = Object.freeze({
+  label: 'Your next step',
+  question: 'What will you do first, and when?',
+  day: 'Which day?',
+  tick: 'Add it to my week',
+  save: 'Save my next step',
+  textNeeded: 'Type your next step to carry on.',
+  dayNeeded: 'Choose the day to carry on.',
+});
+const NEXT_TEXT_MAX = 300;
+
+/** A version's next step as kept ({ text, date, todo }), or null when there is none. */
+export function tidyNextStep(n) {
+  if (!isObj(n)) return null;
+  const text = typeof n.text === 'string' ? Array.from(n.text).slice(0, NEXT_TEXT_MAX).join('') : '';
+  const date = isDay(n.date) ? n.date : '';
+  const todo = isObj(n.todo) ? n.todo : null;
+  if (!text.trim() && !date && !todo) return null;
+  return { text, date, todo };
+}
+
+/** What stops the next step being saved, in a mistake line's words, or null. */
+export function nextStepProblem(n) {
+  if (!String(n?.text || '').trim()) return NEXT_STEP.textNeeded;
+  if (!isDay(n?.date)) return NEXT_STEP.dayNeeded;
+  return null;
+}
+
 /** What a version keeps in form_data (the shape at the top of this file). */
 export function formFrom(version, step = null) {
   const extra = {};
@@ -314,6 +350,7 @@ export function formFrom(version, step = null) {
     step: step || null,
     shared_with_coach: version.shared !== false,
     ...(version.fromOutside ? { from_outside: version.fromOutside } : {}),
+    ...(tidyNextStep(version.nextStep) ? { next_step: tidyNextStep(version.nextStep) } : {}),
     ...extra,
   };
 }

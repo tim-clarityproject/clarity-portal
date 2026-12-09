@@ -17,8 +17,9 @@ import { COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo }
 //   set         (patch) => the tool's answers changed
 //   decisionId  the plan's own id (the to-do's source_id)
 //   keyName     the device's name for the kept to-do, when one id has several commits (default `${tool}:${decisionId}`)
+//   tickLabel   the tick's words (default "Add to my to-dos"; the inside Health Check's next step says "Add it to my week")
 // Gives { tick, onNext }: `tick` goes under the commit step's answer, `onNext` is that step's onNext.
-export default function useCommitTodo({ tool, answers, set, decisionId, keyName = null }) {
+export default function useCommitTodo({ tool, answers, set, decisionId, keyName = null, tickLabel = TICK_LABEL }) {
   const userId = useContext(AuthContext)?.user?.id || null;
   const todos = useToolTodo();
   const busy = useRef(false); // one to-do per press (item 58)
@@ -35,7 +36,7 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
 
   const tick = todos.canAdd ? (
     <div className="d6-commit-todo">
-      <Checkbox checked={ticked} onChange={(add) => keep({ add })}>{TICK_LABEL}</Checkbox>
+      <Checkbox checked={ticked} onChange={(add) => keep({ add })}>{tickLabel}</Checkbox>
       {ticked && todos.strategies.length > 1 && (
         <Dropdown label={COMMIT_STRATEGY} options={todos.strategies} value={strategyId} onChange={(v) => keep({ strategyId: v })} />
       )}

@@ -115,7 +115,8 @@ try {
   await next();
   const sum = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   check('the summary: the change, what happened, the score and the line', sum.includes('Here’s what you’ll take from it.') && sum.includes('Start the meeting on time.') && sum.includes('7 out of 10') && sum.includes('Above the line') && sum.includes('We ran out of time.') && sum.includes('You skipped this.'), sum.slice(0, 400));
-  check('... offering a pressure plan and this week', await page.getByRole('button', { name: 'Make a pressure plan for next time' }).count() === 1 && await page.getByRole('button', { name: 'Add to this week' }).count() === 1);
+  // B206 (cycle 24): the change became a to-do at its own step, so the summary offers only the pressure plan.
+  check('... offering a pressure plan, and no second way to add the change', await page.getByRole('button', { name: 'Make a pressure plan for next time' }).count() === 1 && await page.getByRole('button', { name: /^(Add to this week|Edit where it goes)$/ }).count() === 0);
   check('... no numbers out of 5 and no numbered questions', !/\/ ?5\b|out of 5/.test(sum) && !/\b[1-9]\. [A-Z]/.test(sum));
   // An edit from the summary comes back to it.
   await page.getByRole('button', { name: /Edit what was meant to happen/ }).click();
@@ -131,40 +132,17 @@ try {
   check('saved as a finished review, its answers kept (v 2)', row?.status === 'final' && row.v === '2' && row.score === '7' && row.line === 'above' && row.meant === 'Agree the budget in under an hour.' && row.change === 'Start the meeting on time.', JSON.stringify(row));
   check('it lands back on the Review hub', new URL(page.url()).pathname === '/personal/review', page.url());
 
-  // The change into the week as a to-do, then moved to the Backlog: still one to-do.
+  // The change became a to-do at its own step (B206, cycle 24: "Add to my to-dos" ticked), linked to the review; it keeps it.
   if (row?.id) {
-    await page.goto(`${APP}/after-action-review?id=${row.id}`, { waitUntil: 'networkidle' });
-    await page.locator('.ds-guide-question').first().waitFor({ timeout: 15000 }).catch(() => {});
-    const addInPanel = async (whereTo) => {
-      // The panel offers This week once the sprint's rows are in.
-      await page.locator('.ds-panel, .ds-sheet, [role="dialog"]').getByRole('radio', { name: whereTo }).first().waitFor({ timeout: 20000 }).catch(() => {});
-      const dialog = page.getByRole('dialog').last();
-      await dialog.waitFor({ timeout: 8000 });
-      const group = dialog.getByRole('radiogroup').first();
-      if (await group.count()) await group.getByRole('radio').first().click();
-      await dialog.getByRole('radio', { name: whereTo }).click();
-      // The panel's Strategies arrive with the sprint's rows: pressed again until it closes.
-      for (let n = 0; n < 4; n += 1) {
-        await dialog.getByRole('button', { name: 'Add to-do' }).click().catch(() => {});
-        await page.waitForTimeout(1500);
-        if (!(await page.locator('.ds-scrim').first().isVisible().catch(() => false))) break;
-        if (n === 3) console.log('  the to-do panel stayed open:', (await page.locator('.ds-panel, .ds-sheet').last().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300));
-      }
-    };
-    await page.getByRole('button', { name: 'Add to this week' }).click();
-    await addInPanel('This week');
-    const first = await sql(`select count(*)::int n, max(text) t from public.todos where user_id = ${me} and source_id = '${row.id}' and deleted_at is null`);
-    check('the change goes into the week as a to-do, with its day', first[0]?.n === 1 && /^Start the meeting on time, by /.test(first[0]?.t || ''), JSON.stringify(first[0]));
-    check('... and says where it is', await page.getByText('It’s in this week’s sprint.').count() > 0);
-    await page.getByRole('button', { name: 'Edit where it goes' }).click();
-    await addInPanel('Backlog');
-    const after = await sql(`select count(*)::int n from public.todos where user_id = ${me} and source_id = '${row.id}' and deleted_at is null`);
-    check('moving it keeps one to-do', after[0]?.n === 1, `${after[0]?.n}`);
-    await page.waitForTimeout(3000); // the toasts' time
-    await page.getByRole('button', { name: 'Save my review' }).click().catch(() => {});
-    await page.waitForTimeout(2000);
-    const kept = (await sql(`select content::jsonb->'todo'->>'where' w from public.journal_entries where id = '${row.id}'`))[0];
-    check('the review keeps where its to-do went', kept?.w === 'backlog', JSON.stringify(kept));
+    const made = await sql(`select count(*)::int n, max(text) t from public.todos where user_id = ${me} and source_id = '${row.id}' and deleted_at is null`);
+    // Only where there is a plan (the Stage D rule): this account has none, so none is made (tests/tools/c24-commits.mjs
+    // walks it with a plan).
+    const strategies = (await sql(`select count(*)::int n from public.plan_strategies where user_id = ${me}`))[0]?.n || 0;
+    if (strategies) {
+      check('the change is one to-do from its own step, linked to the review', made[0]?.n === 1 && /^Start the meeting on time/.test(made[0]?.t || ''), JSON.stringify(made[0]));
+      const kept = (await sql(`select content::jsonb->'todo'->>'id' id from public.journal_entries where id = '${row.id}'`))[0];
+      check('the review keeps its to-do', Boolean(kept?.id), JSON.stringify(kept));
+    } else check('with no plan, the change makes no to-do', made[0]?.n === 0, JSON.stringify(made[0]));
     await exec(`delete from public.todos where user_id = ${me} and source_id = '${row.id}'`);
   }
 

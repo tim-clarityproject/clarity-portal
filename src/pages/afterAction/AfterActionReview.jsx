@@ -11,7 +11,6 @@ import { clearDraft, readDraft, useDraft } from '../../lib/drafts';
 import { isNetworkError } from '../../lib/connection';
 import { newId, saveOrQueue, waitingToSend } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
-import { setTodoDeleted } from '../../lib/performance/api';
 import { addDays, dayKeyWords, todayIn } from '../../lib/time/index.js';
 import { usePeakMoments } from '../../lib/peakMoments/store';
 import { allOccurrences } from '../../lib/peakMoments/model';
@@ -386,7 +385,6 @@ function Flow({ userId, asked, start }) {
         onReview={onPlan}
         choices={choices}
         sourceId={item.id}
-        onTodoGone={(id) => { setTodoDeleted(userId, id, new Date().toISOString()).catch(() => null); }}
         onPressurePlan={pressurePlan}
         draftKey={stepDraftKey(userId, asked)}
         // A finished review opens on its summary; a draft from My reviews on its first question still to answer.

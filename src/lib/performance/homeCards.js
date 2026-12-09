@@ -1,4 +1,5 @@
-import { addDays, clockWords, dayIn, dayKeyWords, dayWords, isZone, wallClock } from '../time/index.js';
+import { addDays, clockWords, dayIn, dayKeyWords, dayWords, instantAt, isZone, wallClock } from '../time/index.js';
+import { allOccurrences } from '../peakMoments/model.js';
 
 // Home's two cards on the right (Polish 1, example-pages-25nov.html "Home"): What needs you (what's
 // waiting on the client: an agreement to sign, an invoice to settle, a review that's due, a
@@ -79,10 +80,23 @@ export function homeNeeds({ agreement = null, invoice = null, checkin = null, de
 }
 
 /**
- * Upcoming: the three soonest coaching sessions and the sprint's own dates in the next four weeks
- * (the week's debrief, the sprint's last day), soonest first.
+ * Upcoming: the three soonest coaching sessions, the person's peak moments and travel plans' flights (B205, cycle 24;
+ * NEXT.md 9 Dec 07:22: Google Calendar's agenda shows every event coming up, and today's on the day) and the sprint's
+ * last day, in the next four weeks, soonest first. On its day a peak moment or a flight reads "Today: …"; a peak moment
+ * that runs over several days reads so on each of them.
+ *   peakMoments   the person's moments (usePeakMoments' tidyMoment rows; repeats come round as they do on their page)
+ *   travelPlans   the person's travel plans (useTravelPlans' tidyPlan rows): each flight that leaves in the window
  */
-export function homeUpcoming({ sessions = [], sprint = null, today, zone, now = new Date() } = {}) {
+export const UPCOMING_PEAKS = 3;
+// A flight's time on its departure city's own clock, in that place's own 12 or 24 hours (time-zones.md; never formatted
+// on its own).
+function flightClock(f) {
+  const zone = isZone(f?.from?.zone) ? f.from.zone : null;
+  const at = zone ? instantAt(f.leaves.slice(0, 10), f.leaves.slice(11, 16), zone) : null;
+  return at ? clockWords(at, zone) : f.leaves.slice(11, 16);
+}
+export const UPCOMING_FLIGHTS = 2;
+export function homeUpcoming({ sessions = [], sprint = null, peakMoments = [], travelPlans = [], today, zone, now = new Date() } = {}) {
   const until = addDays(today, 28);
   const out = sessions.slice(0, 3).map((s) => ({
     key: `session:${s.session_id || s.starts_at}`,
@@ -91,6 +105,38 @@ export function homeUpcoming({ sessions = [], sprint = null, today, zone, now = 
     at: wallClock(s.starts_at, zone).date,
   }));
   void now;
+  // Each peak moment's next time (or the one running today), once each.
+  const seen = new Set();
+  const peaks = (Array.isArray(peakMoments) ? allOccurrences(peakMoments.filter((m) => m && m.startsOn && m.name), today, until) : [])
+    .filter((o) => (seen.has(o.moment.id) ? false : seen.add(o.moment.id)))
+    .slice(0, UPCOMING_PEAKS);
+  for (const o of peaks) {
+    const on = o.on <= today && o.endsOn >= today;
+    out.push({
+      key: `peak:${o.key}`,
+      name: on ? `Today: ${o.moment.name}` : o.moment.name,
+      value: on ? null : (o.endsOn > o.on ? `${dayKeyWords(o.on)} to ${dayKeyWords(o.endsOn)}` : dayKeyWords(o.on)),
+      at: on ? today : o.on,
+    });
+  }
+  // Each flight of a travel plan that leaves in the window ('YYYY-MM-DDTHH:MM' on the departure city's own clock).
+  const flights = (Array.isArray(travelPlans) ? travelPlans : [])
+    .flatMap((p) => [['out', p?.flightOut], ['home', p?.flightHome]].map(([leg, f]) => ({ p, leg, f })))
+    .filter(({ f }) => f?.to?.city && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(f.leaves || '')))
+    .map((x) => ({ ...x, day: x.f.leaves.slice(0, 10), time: flightClock(x.f) }))
+    .filter(({ day }) => day >= today && day <= until)
+    .sort((a, b) => (a.f.leaves < b.f.leaves ? -1 : a.f.leaves > b.f.leaves ? 1 : 0))
+    .slice(0, UPCOMING_FLIGHTS);
+  for (const { p, leg, f, day, time } of flights) {
+    const name = `Flight to ${f.to.city}`;
+    out.push({
+      key: `flight:${p.id}:${leg}`,
+      name: day === today ? `Today: ${name}` : name,
+      // The flight's own time where it leaves, as its plan shows it.
+      value: day === today ? time : `${dayKeyWords(day)}, ${time}`,
+      at: day,
+    });
+  }
   if (sprint?.endsOn && sprint.endsOn >= today && sprint.endsOn <= until) {
     out.push({ key: 'sprint-end', name: `${sprint.name} ends`, value: dayKeyWords(sprint.endsOn), at: sprint.endsOn });
   }

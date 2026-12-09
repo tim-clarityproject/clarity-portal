@@ -5,6 +5,8 @@
 // Saved in decisions as tool_type 'difficult-conversation' (035 added it), signed in or as a guest through a coach's
 // link (guest tool 'prepare-conversation'), so a guest's answers move into their account as they are.
 
+import { cleanTodo } from '../draft6Tools/commitTodo.js';
+
 export const TOOL_NAME = 'Prepare for a difficult conversation';
 export const TOOL_TYPE = 'difficult-conversation';
 export const GUEST_TOOL = 'prepare-conversation';
@@ -71,7 +73,7 @@ export function tidyPrep(kept, makeId = () => Math.random().toString(36).slice(2
   out.whenWhere = str(k.whenWhere ?? k.when_where);
   out.howItWent = str(k.howItWent ?? k.how_it_went);
   const t = k.todo && typeof k.todo === 'object' ? k.todo : null;
-  out.todo = t && typeof t.id === 'string' && [WHERE.week, WHERE.backlog].includes(t.where) ? { id: t.id.slice(0, 60), where: t.where, ...laterWeek(t) } : null;
+  out.todo = keptTodo(t);
   out.shared = k.shared !== false && k.shared_with_coach !== false;
   return out;
 }
@@ -143,6 +145,21 @@ export const todoText = (p, dayWords = (d) => d) => {
 /** A later week of the sprint the to-do went into, because of its day (FK2): { week, later } or nothing. */
 function laterWeek(t) {
   return t.later === true && Number.isInteger(t.week) && t.week >= 1 && t.week <= 52 ? { week: t.week, later: true } : {};
+}
+
+/**
+ * The commit's kept to-do (B206, cycle 24): the commit step's own to-do (useCommitTodo's shape: add, id, words, Strategy,
+ * day, time, week), or an older one made from the summary's link ({ id, where }, read the same way so a reopened
+ * plan edits that same to-do). Anything else is nothing.
+ */
+function keptTodo(t) {
+  if (!t || typeof t !== 'object') return null;
+  const old = [WHERE.week, WHERE.backlog].includes(t.where);
+  const id = typeof t.id === 'string' && t.id ? t.id.slice(0, 60) : null;
+  if (old && !id) return null;
+  if (!old && !(t.add === true || t.add === false)) return null;
+  const c = cleanTodo({ ...t, id });
+  return c ? { ...c, ...(old ? { where: t.where, ...laterWeek(t) } : {}) } : null;
 }
 
 export function todoLine(p) {

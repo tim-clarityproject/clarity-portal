@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Figure, MoreLink, Row, Rows } from '../../components/design';
-import { Button, ChartTips, Chevron, Dropdown, InlineChoice, Sheet, SlidePanel, Stat, TextBox, tipProps, useIsPhone, useToast } from '../../components/design';
+import { Button, ChartTips, Checkbox, Chevron, Dropdown, InlineChoice, Sheet, SlidePanel, Stat, TextBox, tipProps, useIsPhone, useToast } from '../../components/design';
 import keepWords from '../../components/design/keepWords';
 import { deviceZone, isZone, wallClock } from '../../lib/time';
 import { callPlaceWords } from '../../lib/coach/calendar';
@@ -19,6 +19,8 @@ import { TodoQuickAdd } from './todoParts';
 import { Eye, InlineLink, Line, TextLink, useCoachPortal } from './parts';
 import './today.css';
 import { countFigure } from '../../lib/coach/numbers';
+import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
+import { WEEKLY_REVIEW, changeTodo, doneFigures, lastWeekChange, wantsChangeTodo } from '../../lib/coach/weeklyReview';
 import { COACH_TODAY, monthNote } from '../../content/pageLines/coach';
 
 // Today's panels (Phase 6a run 2, step 3; M11): Plan my day, the over-full
@@ -804,9 +806,13 @@ const DONE_FIRST = 5;
 /**
  * The weekly review: energy, the week's hours, what got done, next week's
  * shape and "What would you change?". What is typed is kept for the visit.
+ * B200 (cycle 24): it opens with last week's answer, and the change becomes a to-do for next Monday ("Add it as a
+ * to-do for Monday", ticked); B201: What got done shows no bare zeros (src/lib/coach/weeklyReview.js).
  */
 export function ReviewPanel({ open, onClose }) {
-  const { userId, coach, todos, sessions, todayKey } = useCoachPortal();
+  const { userId, coach, todos, sessions, todayKey, weeks } = useCoachPortal();
+  const [addTick, setAddTick] = useState(null); // the coach's own choice this visit; null: ticked once something is typed
+  const lastSaid = lastWeekChange(weeks, todayKey);
   const rows = useDayRows();
   const save = useSaver();
   const rate = useEnergy();
@@ -823,7 +829,7 @@ export function ReviewPanel({ open, onClose }) {
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!open) return;
-    setStep(0); setAllDone(false); setAskEnergy(reviewAsksEnergy(rows.week));
+    setStep(0); setAllDone(false); setAskEnergy(reviewAsksEnergy(rows.week)); setAddTick(null);
     setChange(readDraft() ?? (typeof rows.week?.review?.change === 'string' ? rows.week.review.change : ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -833,8 +839,15 @@ export function ReviewPanel({ open, onClose }) {
   const finish = async () => {
     if (busy.current) return;
     busy.current = true;
-    const made = rows.weekRow({ review: { ...(rows.week?.review || {}), change: cut(change.trim(), 2000) }, reviewed_at: new Date().toISOString() });
-    const ok = await save(() => saveRow(userId, 'coach_weeks', made), 'Review saved', rows.undoWeek(made));
+    // The change as a to-do for next Monday (B200), made once: the week keeps its id, so finishing again edits it.
+    const keptId = rows.week?.review?.change_todo_id || null;
+    const todo = changeTodo({ change, add: wantsChangeTodo(addTick, change), blank: { ...blankTodo(coach.id), position: lastPosition(todos) }, todayKey, todos, keptId });
+    const review = { ...(rows.week?.review || {}), change: cut(change.trim(), 2000), ...(todo ? { change_todo_id: todo.row.id } : {}) };
+    const made = rows.weekRow({ review, reviewed_at: new Date().toISOString() });
+    const ok = await save(async () => {
+      if (todo) await saveRow(userId, 'coach_todos', todo.row);
+      return saveRow(userId, 'coach_weeks', made);
+    }, todo?.made ? WEEKLY_REVIEW.saved : 'Review saved', rows.undoWeek(made));
     busy.current = false;
     if (!ok) return;
     try { window.sessionStorage.removeItem(draftKey); } catch { /* nothing kept */ }
@@ -855,10 +868,14 @@ export function ReviewPanel({ open, onClose }) {
       title: 'What got done',
       body: (
         <>
-          <Figures label="What got done">
-            <Stat label="To-dos done" value={countFigure(week.todosDone.length)} />
-            <Stat label="Summaries sent" value={countFigure(week.recapsSent)} />
-          </Figures>
+          {/* No bare zeros (B201): a figure of 0 doesn't show; the line only when every one is 0. */}
+          {doneFigures(week.todosDone.length, week.recapsSent).empty
+            ? <p className="cc-today-nudge">{doneFigures(week.todosDone.length, week.recapsSent).empty}</p>
+            : (
+              <Figures label="What got done">
+                {doneFigures(week.todosDone.length, week.recapsSent).list.map((f) => <Stat key={f.label} label={f.label} value={countFigure(f.n)} />)}
+              </Figures>
+            )}
           {week.todosDone.length > 0 && (
             <div className="cc-today-list cc-today-list--after" role="list" aria-label="To-dos done this week">
               {doneShown.map((t) => <StillRow key={t.id} title={t.title} facts={[doneWords(t, todayKey)]} />)}
@@ -879,8 +896,18 @@ export function ReviewPanel({ open, onClose }) {
     },
     {
       title: 'What would you change?',
-      body: <div className="cc-field"><TextBox ariaLabel="What would you change?" placeholder="e.g. Keep Wednesday mornings for writing" value={change} maxLength={2000} onChange={type} /></div>,
+      body: (
+        <>
+          <div className="cc-field"><TextBox ariaLabel="What would you change?" placeholder="e.g. Keep Wednesday mornings for writing" value={change} maxLength={2000} onChange={type} /></div>
+          <Checkbox checked={wantsChangeTodo(addTick, change)} onChange={setAddTick}>{WEEKLY_REVIEW.tick}</Checkbox>
+        </>
+      ),
     },
   ].filter(Boolean);
+  // Next Friday's review opens with last week's answer (B200), above the first step's own question.
+  if (lastSaid && steps[0]) {
+    const first = steps[0];
+    steps[0] = { ...first, body: <><p className="cc-today-nudge cc-review-last">{`${WEEKLY_REVIEW.lastWeek}: “${lastSaid}”`}</p>{first.body}</> };
+  }
   return <StepPanel open={open} onClose={onClose} title="Weekly review" time="~3 minutes" titleAside={<Eye sentence={ONLY_YOU} />} steps={steps} step={step} setStep={setStep} last="Finish the review" onFinish={finish} />;
 }

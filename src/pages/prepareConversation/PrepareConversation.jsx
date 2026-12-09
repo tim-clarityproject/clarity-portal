@@ -11,7 +11,6 @@ import { clearDraft, readDraft, useDraft } from '../../lib/drafts';
 import { isNetworkError } from '../../lib/connection';
 import { newId, saveOrQueue, waitingToSend } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
-import { setTodoDeleted } from '../../lib/performance/api';
 import {
   TOOL_NAME,
   TOOL_TYPE,
@@ -355,7 +354,6 @@ function Flow({ userId, user, asked, start }) {
         onPlan={onPlan}
         onShare={share}
         sourceId={item.id}
-        onTodoGone={(id) => { setTodoDeleted(userId, id, new Date().toISOString()).catch(() => null); }}
         pdf={(
           <PdfDownload
             variant="text"

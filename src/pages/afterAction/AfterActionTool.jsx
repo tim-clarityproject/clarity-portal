@@ -1,39 +1,40 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
-  Dropdown, ExplainInfo, GuidedSummary, GuidedTool, InlineChoice, TextBox, ToolTodoPanel, WhoSees, useCoach, useToast,
+  Dropdown, ExplainInfo, GuidedSummary, GuidedTool, InlineChoice, TextBox, WhoSees, useCoach, useToast,
 } from '../../components/design';
 import { useStartChat } from '../../components/coach/startChat';
 import { BoxAndWhen } from '../toolFocus/Draft6Parts';
 import { dayKeyWords, todayIn } from '../../lib/time/index.js';
 import {
-  LINE_EXPLAIN, LINE_HELP_KEY, LINE_OPTIONS, OWN, NAME_MAX, QUESTIONS, SCORE_OPTIONS, TEXT_MAX, TODO_SOURCE, TOOL_NAME, WHERE,
-  commitMissing, higherQuestion, lowerQuestion, placeOf, reviewRows, subjectValue, talkLine, todoLine, todoText,
+  LINE_EXPLAIN, LINE_HELP_KEY, LINE_OPTIONS, OWN, NAME_MAX, QUESTIONS, SCORE_OPTIONS, TEXT_MAX, TOOL_NAME,
+  commitMissing, higherQuestion, lowerQuestion, placeOf, reviewRows, subjectValue, talkLine,
 } from '../../lib/afterAction/model';
+import useCommitTodo from '../toolFocus/useCommitTodo';
 import './afterAction.css';
 
 // The After-action review (the Friday pack, part 5; Draft 6, word for word) on the focus-mode GuidedTool, as Prepare
 // for a difficult conversation's screens are: what you're looking back on (a drop-down of your peak moments and plans
 // from the last 30 days, or a box), the classic three questions, the scaling (out of 10 in answer boxes, then "Why not a
 // 6?" and "What would have made it an 8?" from their own number), the line (the five positions, one tap), what you'll
-// keep doing, and what you'll change and when (the commit, which can't be skipped), then the summary.
+// keep doing, and what you'll change and when (the commit, which can't be skipped), then the summary. The change becomes a
+// to-do at its own step, "Add to my to-dos" ticked and the Strategy picked, as the Pressure plan's (B206, cycle 24).
 //
 //   review, onReview(fn)    the answers (src/lib/afterAction/model.js)
 //   choices                 the drop-down's choices (lookBackChoices)
 //   sourceId                the saved review's id, for its to-do
-//   onTodoGone(id)          the old to-do, once a new place replaces it or Don't add it takes it away
 //   onPressurePlan()        "Make a pressure plan for next time": saves the review and opens the Pressure plan
 //   draftKey, initialStep, onClose, onFinish, onEdited, actions   as GuidedTool's
 export default function AfterActionTool({
-  review, onReview, choices = [], sourceId = null, onTodoGone, onPressurePlan,
+  review, onReview, choices = [], sourceId = null, onPressurePlan,
   draftKey, initialStep, onClose, onFinish, onEdited, actions = null,
 }) {
   const toast = useToast();
   const coach = useCoach();
   const startChat = useStartChat();
-  const [adding, setAdding] = useState(false);
   const today = todayIn();
   const dayWords = (d) => dayKeyWords(d, { year: true, today });
   const set = (patch) => onReview((r) => ({ ...r, ...patch }));
+  const commit = useCommitTodo({ tool: 'aar', answers: review, set, decisionId: sourceId });
   // Nobody else reads an After-action review: it has always been the person's own (journal_entries).
   const eye = <WhoSees audience="me" />;
   // Each screen's steady place and its share of the line, whether or not the two follow-ups are asked.
@@ -85,7 +86,6 @@ export default function AfterActionTool({
   const latest = useRef(review);
   useLayoutEffect(() => { latest.current = review; });
   const asks = () => ({ lower: Boolean(lowerQuestion(latest.current.score)), higher: Boolean(higherQuestion(latest.current.score)) });
-  const placed = todoLine(review);
 
   const steps = [
     {
@@ -157,6 +157,7 @@ export default function AfterActionTool({
       // The commit question can't be skipped (question rule 34).
       required: true,
       check: () => commitMissing(review),
+      onNext: commit.onNext,
       render: () => (
         <BoxAndWhen
           question={QUESTIONS.change}
@@ -165,6 +166,7 @@ export default function AfterActionTool({
           date={review.changeOn}
           onDate={(changeOn) => set({ changeOn })}
           dayLabel="By when?"
+          after={commit.tick}
         />
       ),
     },
@@ -185,17 +187,12 @@ export default function AfterActionTool({
           rows={reviewRows(review, { dayWords }).map((r) => ({ ...r, step: at(r.step) })).filter((r) => r.step >= 0)}
           onChange={tool.go}
         />
-        {/* Draft 6's two offers for the change: on the summary, so the commit's mistake line sits straight under its
-            box and day (the UI tester). */}
-        <div className="aar-offers">
-          {placed && <p className="aar-todo-line">{placed}</p>}
-          <button type="button" className="ds-more ds-more--bare aar-link" onClick={() => setAdding(true)}>
-            {review.todo ? 'Edit where it goes' : 'Add to this week'}
-          </button>
-          {onPressurePlan && (
+        {/* Draft 6's other offer for the change (its to-do is made at the change's own step, B206). */}
+        {onPressurePlan && (
+          <div className="aar-offers">
             <button type="button" className="ds-more ds-more--bare aar-link" onClick={onPressurePlan}>Make a pressure plan for next time</button>
-          )}
-        </div>
+          </div>
+        )}
         {talk && (
           <p className="aar-talk"><button type="button" className="ds-more ds-more--bare aar-link" onClick={startChat}>{talk}</button></p>
         )}
@@ -206,37 +203,18 @@ export default function AfterActionTool({
   });
 
   return (
-    <>
-      <GuidedTool
-        calm
-        name={TOOL_NAME}
-        steps={steps}
-        progress="percent"
-        finishLabel="Save my review"
-        draftKey={draftKey}
-        initialStep={initialStep}
-        onClose={onClose}
-        onFinish={onFinish}
-        onEdited={onEdited || (() => toast.show('Saved'))}
-      />
-      <ToolTodoPanel
-        open={adding}
-        onClose={() => setAdding(false)}
-        startText={todoText(review, dayWords)}
-        startWhere={review.todo?.where || undefined}
-        source={TODO_SOURCE}
-        sourceId={sourceId}
-        item={review.todo?.id || null}
-        when={review.changeOn || null}
-        onDone={({ where, id, week, later }) => {
-          // A new place makes a new to-do: the old one goes, so there is only ever one.
-          const old = review.todo?.id || null;
-          if (old && old !== id) onTodoGone?.(old);
-          onReview((r) => ({ ...r, todo: where === WHERE.none || !id ? null : { id, where, ...(later ? { week, later } : {}) } }));
-        }}
-        onUndone={() => onReview((r) => ({ ...r, todo: null }))}
-      />
-    </>
+    <GuidedTool
+      calm
+      name={TOOL_NAME}
+      steps={steps}
+      progress="percent"
+      finishLabel="Save my review"
+      draftKey={draftKey}
+      initialStep={initialStep}
+      onClose={onClose}
+      onFinish={onFinish}
+      onEdited={onEdited || (() => toast.show('Saved'))}
+    />
   );
 }
 

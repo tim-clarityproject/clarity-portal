@@ -84,11 +84,29 @@ function cleanPhrase(text, phrases, lowerFirst = false) {
   let out = String(text || '').trim();
   for (const p of phrases) out = out.replace(new RegExp(`^${p}\\s*`, 'i'), '');
   out = out.trim().replace(/[.\s]+$/, '');
-  return lowerFirst && out ? out.charAt(0).toLowerCase() + out.slice(1) : out;
+  return lowerFirst ? midSentence(out) : out;
+}
+
+// The words a person may start an answer with that read lower case once the script puts them mid-sentence (B208,
+// cycle 24): ordinary words only. Anything else capitalised (a name, "Jonah", "Harbour Rowing"; "I"; an acronym, "CEO")
+// keeps its capital, so a name is never lower-cased.
+const ORDINARY = new Set(`a an the this that these those it its there here some any all both each every no none
+several many most more less few one two three four five six seven eight nine ten eleven twelve twice once first second
+last next half our my your their we you they everyone everybody someone somebody nobody people
+when whenever since after before during while until recently lately yesterday today often sometimes always never
+in on at for from with without by about over under across between again also too just only even still not
+clients client customers customer team colleagues staff deadlines meetings work reports report emails`.split(/\s+/));
+
+/** A typed answer as the script reads it mid-sentence: an ordinary first word lower-cased, a name or "I" never. */
+export function midSentence(text) {
+  const out = String(text || '');
+  const m = /^([A-Z][a-z]*)(?=$|[\s,;:.!?'’-])/.exec(out);
+  if (!m || !ORDINARY.has(m[1].toLowerCase()) || m[1] === 'I') return out;
+  return m[1].toLowerCase() + out.slice(m[1].length);
 }
 export const scriptParts = (f) => ({
-  observation: cleanPhrase(f?.observation, ['i[’\']ve noticed', 'i noticed', 'observed']),
-  impact: cleanPhrase(f?.impact, ['the impact of that is', 'the impact is', 'impact:'], true),
+  observation: cleanPhrase(f?.observation, ['i[’\']ve noticed', 'i noticed', 'observed'], true),
+  impact: cleanPhrase(f?.impact, ['the impact of that is', 'the impact is', 'impact:', 'impacts:'], true),
   need: cleanPhrase(f?.need, ['so, what i need from you is', 'what i need is', 'what i need', 'i need you'], true),
 });
 

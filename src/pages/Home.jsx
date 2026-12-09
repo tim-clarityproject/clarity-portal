@@ -502,7 +502,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     zone,
     now,
   });
-  const upcoming = homeUpcoming({ sessions: coming, sprint: running ? { name: view.name, endsOn: view.dates?.end } : null, today, zone, now });
+  // Peak moments and travel plans' flights too, "Today: …" on the day (B205, cycle 24).
+  const upcoming = homeUpcoming({ sessions: coming, sprint: running ? { name: view.name, endsOn: view.dates?.end } : null, peakMoments: peak.moments, travelPlans: travel.plans, today, zone, now });
 
   // Quick Add for Today (rule 10): the name first; the Strategy and the week once something is typed.
   const [quickNeeds, setQuickNeeds] = useState(false);
