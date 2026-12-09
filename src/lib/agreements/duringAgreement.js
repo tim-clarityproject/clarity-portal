@@ -40,7 +40,11 @@ export function newestVersion(versions, agreementId) {
 /** The version in force: the newest signed one, else the newest. */
 export function versionInForce(versions, agreementId) {
   const mine = (versions || []).filter((v) => v.agreement_id === agreementId).sort((a, b) => (b.version || 0) - (a.version || 0));
-  return mine.find((v) => v.status === 'signed' || v.client_signed_at || v.sponsor_signed_at) || mine[0] || null;
+  // B278 (cycle 27): the newest signed version, else the newest that went out (sent, withdrawn), never a bare draft
+  // while one has gone: a draft is a change still being written, and reading it as the agreement hid Withdraw and
+  // Send a reminder now. A draft is read only while nothing has gone yet.
+  return mine.find((v) => v.status === 'signed' || v.client_signed_at || v.sponsor_signed_at)
+    || mine.find((v) => v.status && v.status !== 'draft') || mine[0] || null;
 }
 export const isSigned = (v) => Boolean(v && (v.status === 'signed' || v.client_signed_at || v.sponsor_signed_at));
 export const signedDay = (v) => dayOfStamp(v?.client_signed_at || v?.sponsor_signed_at);

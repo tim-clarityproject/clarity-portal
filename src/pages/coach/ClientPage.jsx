@@ -24,7 +24,7 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { coach061ReadyNow, coachReadyNow, ensureClientSessions, keyOf, newId, removeRow, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '../../lib/coach/actions';
 import {
-  birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, shownEngagementName, fieldFromTyped, fieldValue, fieldWords, firstName,
+  birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, sessionsLineWords, shownEngagementName, fieldFromTyped, fieldValue, fieldWords, firstName,
   gettingStarted, isEmail, minutesClocked, minutesWords, possessive, quickContacts, runningEntry, sessionsLeft,
   timeCredit, hoursLeftLine, hoursLeftParts, viewAskState,
 } from '../../lib/coach/model';
@@ -712,7 +712,7 @@ export default function ClientPage() {
                     <>
                       <Detail label="Kind" edit>{engCell('Kind', ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label)}</Detail>
                       {engagement.name && <Detail label="Name" edit>{engCell('Name', shownEngagementName(engagement.name))}</Detail>}
-                      {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', `${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`)}</Detail>}
+                      {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', sessionsLineWords({ total: sessions.total, minutes: engagement.default_minutes, everyWeeks: engagement.every_weeks }))}</Detail>}
                       {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
                       <Detail label="Booked as" edit>{engCell('Booked as', bookedAsWords(engagement))}</Detail>
                       {credit && engagement.kind !== 'hours' && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}

@@ -139,7 +139,7 @@ test('another currency: the £ line, the warning on what lands, and Match my £ 
   assert.equal(f.fx_rate, 1.25);
   assert.equal(f.fx_at, '2026-11-25T12:00:00.000Z');
   assert.equal(b.versionFields(m, {}).currency, undefined, 'no rate yet: the version keeps its own currency until today’s rate is here');
-  assert.deepEqual(b.sendProblems(m, {}), ['Today’s rate isn’t available. Type the rate on the currency question to carry on.']);
+  assert.deepEqual(b.sendProblems(m, {}), ['Today’s rate isn’t available. Type today’s rate under the price to carry on.']);
 });
 
 test('B148: a missing rate never blocks: the last saved rate with its day, or a typed one, and where it came from is kept', () => {

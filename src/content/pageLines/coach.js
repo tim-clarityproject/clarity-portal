@@ -295,6 +295,9 @@ export const MONEY_LINES = Object.freeze({
 
 // ---------------------------------------------------------------------------------------------------------------
 // C1, the agreement builder, packages and standard terms (Polish 1, Stage C; M28 v6 "build" and "packages").
+/** New agreement opened with nobody chosen (B290, cycle 27): the page line over "Who is it for?". */
+export const NEW_AGREEMENT_WHO = 'Find the client or organisation it’s for, and the agreement carries on from there.';
+
 export const BUILDER_LINES = Object.freeze({
   packages: 'Set up once, then start any agreement from one and adjust it for the person.',
   terms: 'Every clause is here in order, and what you change becomes the wording for new agreements, while signed ones keep theirs.',

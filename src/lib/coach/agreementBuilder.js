@@ -280,6 +280,20 @@ export function untouchedDraft({ agreements = [], versions = [], profileId = nul
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
 }
 
+/**
+ * What the builder does as it opens on an agreement with no draft (B278, cycle 27): 'next' drafts the next version, only
+ * when the coach asked for a change (Make a change, a change request's reply: `asked`); 'page' sends an address opened
+ * with nothing to edit (a reload after the send, an old link) to the agreement's own page; null waits or edits the
+ * draft there is. A send never leads to 'next': the visit that sent had a draft (`hadDraft`), so it makes nothing more.
+ */
+export function builderOpening({ asked = false, hadDraft = false, agreement = null, draft = null, versions = [], whole = true }) {
+  if (hadDraft || draft || !agreement) return null;
+  const mine = (versions || []).filter((v) => !v.agreement_id || v.agreement_id === agreement.id);
+  if (!mine.length || mine.some((v) => v.status === 'draft')) return null;
+  if (asked) return 'next';
+  return whole ? 'page' : null;
+}
+
 /** The next version's draft (a change made as a new version, M28's newVersion): the newest version's terms and edits. */
 export function nextVersionDraft({ agreement, versions = [], versionId, coachId }) {
   const mine = versions.filter((v) => v.agreement_id === agreement.id).sort((a, b) => b.version - a.version);
@@ -477,11 +491,11 @@ const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${St
  * newest kept rate is used with its day (`source` 'saved', `stale` once it's more than RATE_STALE_DAYS old), unless the
  * coach typed one (terms.fxTyped, units per £1; `source` 'typed'), which wins; with neither, `source` null.
  */
-export function rateOf(answer, c, { typed = null, today = null } = {}) {
+export function rateOf(answer, c, { typed = null, typedOn = null, today = null } = {}) {
   if (c === 'GBP') return { rate: 1, unitsPerGbp: 1, day: answer?.day || null, source: 'today', stale: false };
-  // A rate the coach typed wins: they typed it because today's wasn't there.
+  // A rate the coach typed wins: they typed it because today's wasn't there. Its day is the day it was typed (B279).
   const own = Number(typed);
-  if (own > 0) return { rate: perUnit(own), unitsPerGbp: own, day: null, source: 'typed', stale: false };
+  if (own > 0) return { rate: perUnit(own), unitsPerGbp: own, day: typedOn || null, source: 'typed', stale: false };
   const units = Number(answer?.rates?.[c]);
   if (units > 0) {
     const day = answer?.days?.[c] || answer?.day || null;
@@ -506,7 +520,25 @@ export function rateNotice(r, c, { today = null } = {}) {
   return '';
 }
 /** Where a version's rate came from, kept in its terms (B148): { kind: 'today' | 'saved' | 'typed', day }. */
-export const rateSource = (r) => (r?.source === 'typed' ? { kind: 'typed', day: null } : r?.stale ? { kind: 'saved', day: r.day || null } : { kind: 'today', day: r?.day || null });
+export const rateSource = (r) => (r?.source === 'typed' ? { kind: 'typed', day: r.day || null } : r?.stale ? { kind: 'saved', day: r.day || null } : { kind: 'today', day: r?.day || null });
+/** The typed rate's options for rateOf, from the terms (B279): the figure and the day it was typed. */
+export const typedRate = (t) => ({ typed: t?.fxTyped ?? null, typedOn: t?.fxTypedOn ?? null });
+/**
+ * Where the rate came from, as the check says it under the money row (B279, NEXT.md 9 Dec 16:22): "Typed by you, Wed 9
+ * Dec"; a kept rate that isn't today's "Last saved rate, of Mon 7 Dec"; today's says nothing.
+ */
+export function rateSourceWords(r, { today = null } = {}) {
+  if (!r || !r.source || r.source === 'today') return '';
+  const day = r.day ? dayKeyWords(r.day, { today: today || localToday() }) : '';
+  if (r.source === 'typed') return day ? `Typed by you, ${day}` : 'Typed by you';
+  if (r.source === 'saved' && r.stale) return day ? `Last saved rate, of ${day}` : 'Last saved rate';
+  return '';
+}
+/** "C$1.75 to £1": a rate in units of the currency per pound. */
+export function rateWords(units, c) {
+  const sym = (CURRENCY_SYMBOL[c] || `${c} `).trim();
+  return `${sym}${Number(units).toLocaleString('en-GB', { maximumFractionDigits: 4 })} to £1`;
+}
 
 /**
  * The builder's lines under its parts (M28's T): sessions, end date, hourly, in all, first payment, up front, the
@@ -656,7 +688,7 @@ export function readerView(t, { standards = {}, overrides = {}, choice = null } 
 /** What still stops sending, as calm lines (terms.checkTerms plus the version's rate). */
 export function sendProblems(t, { rate = null } = {}) {
   const out = [];
-  if ((t.currency || 'GBP') !== 'GBP' && !(rate?.unitsPerGbp > 0)) out.push('Today’s rate isn’t available. Type the rate on the currency question to carry on.');
+  if ((t.currency || 'GBP') !== 'GBP' && !(rate?.unitsPerGbp > 0)) out.push('Today’s rate isn’t available. Type today’s rate under the price to carry on.');
   return out;
 }
 
