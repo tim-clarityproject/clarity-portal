@@ -20,7 +20,7 @@ import { clock, dateKey, quote, text } from './shared.js';
 export const TICK_LABEL = 'Add to my to-dos';
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
-export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool', prepare: 'other_tool', aar: 'other_tool' });
+export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool', prepare: 'other_tool', aar: 'other_tool', healthcheck: 'other_tool' });
 
 /**
  * The peak review's to-do (B92, NEXT.md 08:35 answer 4): what they'll do next time, else what helped, else the
@@ -80,6 +80,10 @@ export function commitOf(tool, a = {}) {
     // taken off, as the summary's to-do always did.
     const change = oneLineText(a.change).replace(/[.!…]+$/u, '').trim();
     return { text: cutText(change, 300), date: dateKey(a.changeOn), time: '' };
+  }
+  if (tool === 'healthcheck') {
+    // The inside Health Check's next step (NEXT.md 9 Dec 07:22 §5 note C7): "What will you do first, and when?".
+    return { text: cutText(oneLineText(a.text).replace(/[.!…]+$/u, '').trim(), 300), date: dateKey(a.date), time: '' };
   }
   return { text: '', date: '', time: '' };
 }

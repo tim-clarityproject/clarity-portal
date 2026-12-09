@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { COMMIT_SOURCE, commitOf, cleanTodo } from '../../src/lib/draft6Tools/commitTodo.js';
 import { emptyPrep, prepForm, tidyPrep } from '../../src/lib/prepareConversation/model.js';
 import { emptyReview, reviewContent, tidyReview } from '../../src/lib/afterAction/model.js';
+import { NEXT_STEP, formFrom, nextStepProblem, tidyNextStep, versionFromRow } from '../../src/lib/healthCheck/inside.js';
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 
@@ -68,4 +69,32 @@ test('the six form tools: each commit step makes its to-do with the one shared h
 
 test('the browser walk of all six tools is in the runner', () => {
   assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-commits', file: 'tests\/tools\/c24-commits\.mjs'/);
+});
+
+// ---------------------------------------------------------------- the inside Health Check's next step (§5 note C7)
+test('C7: the inside Health Check\'s next step: its words, what stops it, and what a version keeps', () => {
+  assert.equal(NEXT_STEP.question, 'What will you do first, and when?');
+  assert.equal(NEXT_STEP.tick, 'Add it to my week');
+  assert.equal(nextStepProblem({ text: ' ', date: '2026-12-12' }), 'Type your next step to carry on.');
+  assert.equal(nextStepProblem({ text: 'Book an hour with Priya', date: '' }), 'Choose the day to carry on.');
+  assert.equal(nextStepProblem({ text: 'Book an hour with Priya', date: '2026-12-12' }), null);
+  assert.equal(tidyNextStep(null), null);
+  assert.equal(tidyNextStep({ text: '', date: 'soon' }), null);
+  assert.deepEqual(tidyNextStep({ text: 'x', date: '2026-12-12', todo: { id: 't' } }), { text: 'x', date: '2026-12-12', todo: { id: 't' } });
+  assert.deepEqual(commitOf('healthcheck', { text: 'Book an hour with Priya.', date: '2026-12-12' }), { text: 'Book an hour with Priya', date: '2026-12-12', time: '' });
+  assert.equal(COMMIT_SOURCE.healthcheck, 'other_tool');
+  // Kept in form_data.next_step and read back; a version with none keeps none.
+  const row = { id: 'v1', created_at: '2026-12-09T10:00:00', form_data: { shape: 2, team: { id: 't1', name: 'Leadership team' }, date: '2026-12-09', made: 'team', data: {}, next_step: { text: 'Book it', date: '2026-12-12', todo: { add: true, id: 'td' } } } };
+  const v = versionFromRow(row);
+  assert.deepEqual(v.nextStep, { text: 'Book it', date: '2026-12-12', todo: { add: true, id: 'td' } });
+  assert.deepEqual(formFrom(v).next_step, v.nextStep);
+  assert.equal('next_step' in formFrom({ ...v, nextStep: null }), false);
+});
+
+test('C7: the results page draws the next step with the shared commit hook, after the results and before Versions', () => {
+  const src = read('src/pages/healthCheckInside/HealthCheckInside.jsx');
+  assert.match(src, /useCommitTodo\(\{ tool: 'healthcheck'[^}]*tickLabel: NEXT_STEP\.tick/);
+  const results = src.indexOf('<HealthCheckResults\n        draft={item.draft}');
+  assert.ok(results > 0 && results < src.indexOf('<NextStepCard') && src.indexOf('<NextStepCard') < src.indexOf('<CardHeadRow label="Versions" />'));
+  assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-hc-next', file: 'tests\/healthcheck\/c24-next-step\.mjs'/);
 });

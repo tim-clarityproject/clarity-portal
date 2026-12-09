@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { PageOpening,
-  AddButton, Button, CalmCard, Card, LoadError, Loading, OfferRow, OneOffTip, PdfPanel, PlayButton, ResultsSection,
+  AddButton, Button, CalmCard, Card, DatePicker, ErrorMessage, LoadError, TextBox, todayKey, Loading, OfferRow, OneOffTip, PdfPanel, PlayButton, ResultsSection,
   TitleIcons, VersionList, VersionRow, WhoSees, useCoachName, useOffer, useToast,
 } from '../../components/design';
 import { HEALTH_CHECK_GUIDE_OFFER } from '../../lib/offers';
@@ -20,11 +20,12 @@ import { dataFromDraft, draftFromData } from '../alignment/alignmentFlow';
 import { at, stepFromJson, stepToJson } from '../../health-check/flow';
 import { useStepHistory } from '../../health-check/stepHistory';
 import {
-  BASE, TOOL_NAME, TOOL_TYPE, claimedTip, compareVersions, copiedLine, hasAnswers, isWhole, nameTaken, newTeamVersion, newVersionFrom,
+  BASE, NEXT_STEP, TOOL_NAME, TOOL_TYPE, claimedTip, nextStepProblem, tidyNextStep, compareVersions, copiedLine, hasAnswers, isWhole, nameTaken, newTeamVersion, newVersionFrom,
   rowFrom, shortHeadline, teamOf, teamsFrom, versionLabel, versionName, versionWhen,
 } from '../../lib/healthCheck/inside';
 import { BackLink, CardHeadRow, EXAMPLE_META, ExampleReport, GuidePanel, HealthCheckCompare, HealthCheckResults, HealthCheckTool } from '../healthCheck';
 import TextField from '../../components/design/TextField';
+import useCommitTodo from '../toolFocus/useCommitTodo';
 // M7b version 52.2's shared parts (the results' cards, the questions' look), then the inside's own.
 import '../../health-check/outside.css';
 import './inside.css';
@@ -825,6 +826,21 @@ function Version({ store, start, team }) {
         onEdit={openEdit}
         onEditProject={(pid) => openEdit({ project: pid })}
       />
+      {/* The one small next step that lands (NEXT.md 9 Dec 07:22 §5 note C7; Action first rule 2): after Questions to
+          start with, as the page's own next steps follow them (rule 29ar), before Versions. */}
+      <NextStepCard
+        key={item.id}
+        versionId={item.id}
+        step={item.nextStep}
+        onStep={(patch) => {
+          const now = itemRef.current;
+          const next = { ...now, nextStep: { ...(tidyNextStep(now.nextStep) || { text: '', date: '', todo: null }), ...patch } };
+          itemRef.current = next;
+          setItem(next);
+          return next;
+        }}
+        onSave={(next) => save(next, 'completed').catch((error) => { if (!error?.superseded) toast.error(friendlyError(error, SAVE_ERROR)); })}
+      />
       {/* Versions, after Questions to start with (M7), as 52.2's Keep your results card. */}
       <Card className="hc-card hc-in-versions">
         <CardHeadRow label="Versions" />
@@ -850,6 +866,58 @@ function Version({ store, start, team }) {
       <PdfPanel open={panel === 'pdf'} onClose={() => setPanel(null)} getDocument={pdfDocument} />
       <GuidePanel open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => {}} />
     </Frame>
+  );
+}
+
+// ------------------------------------------------------------ the next step
+
+/**
+ * The results' one small next step (NEXT.md 9 Dec 07:22 §5 note C7): "What will you do first, and when?", a box and a
+ * picked day, "Add it to my week" ticked (useCommitTodo: the to-do in that day's sprint week, "Added to this week",
+ * linked to the version and made once; a second Save edits the same to-do), kept on the version (form_data.next_step).
+ *   step            the version's kept next step, or null
+ *   onStep(patch)   the next step changed; returns the version as it now is
+ *   onSave(version) saves the version
+ */
+function NextStepCard({ versionId, step, onStep, onSave }) {
+  const toast = useToast();
+  const kept = tidyNextStep(step) || { text: '', date: '', todo: null };
+  const [problem, setProblem] = useState(null);
+  const latest = useRef(null);
+  const set = (patch) => { latest.current = onStep(patch); };
+  const commit = useCommitTodo({ tool: 'healthcheck', answers: kept, set, decisionId: versionId, tickLabel: NEXT_STEP.tick });
+  const press = async () => {
+    const wrong = nextStepProblem(kept);
+    setProblem(wrong);
+    if (wrong) return;
+    const before = kept.todo?.id || null;
+    latest.current = null;
+    await commit.onNext();
+    const made = latest.current?.nextStep?.todo?.id;
+    // The new to-do's own toast says "Added to this week"; anything else says Saved.
+    if (!made || made === before) toast.show('Saved');
+    await onSave(latest.current || onStep({}));
+  };
+  return (
+    <Card className="hc-card hc-in-next">
+      <CardHeadRow label={NEXT_STEP.label} />
+      <div className="hc-in-next-body">
+        <TextBox
+          id="hc-in-next"
+          lines="many"
+          label={NEXT_STEP.question}
+          maxLength={300}
+          value={kept.text}
+          onChange={(text) => { set({ text }); if (problem) setProblem(null); }}
+        />
+        {/* A mistake is one line straight under the box or choice it's about. */}
+        {problem === NEXT_STEP.textNeeded && <ErrorMessage>{problem}</ErrorMessage>}
+        <DatePicker label={NEXT_STEP.day} value={kept.date} min={todayKey()} onChange={(date) => { set({ date }); if (problem) setProblem(null); }} />
+        {problem === NEXT_STEP.dayNeeded && <ErrorMessage>{problem}</ErrorMessage>}
+        {commit.tick}
+        <div><Button variant="outline" onClick={press}>{NEXT_STEP.save}</Button></div>
+      </div>
+    </Card>
   );
 }
 

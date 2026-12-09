@@ -94,3 +94,10 @@
 .ui-root .hc-in--cards .hc-in-delete {
   margin-top: var(--space-px12);
 }
+
+/* The results' next step (NEXT.md 9 Dec 07:22 §5 note C7): the box, the day, the tick and the outlined Save, in a column. */
+.ui-root .hc-in-next-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

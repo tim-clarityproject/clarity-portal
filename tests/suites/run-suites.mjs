@@ -383,6 +383,8 @@ const SUITES = [
   // Cycle 24 (tools): B206 and the six-tool rule (NEXT.md 9 Dec 07:22 answer 3): each form tool walked to its commit, one
   // to-do in todos from the commit step on the day picked, "Added to this week", linked to the saved item, at 1280 and 390.
   { name: 'c24-commits', file: 'tests/tools/c24-commits.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): the inside Health Check's next step that lands (NEXT.md 9 Dec 07:22 §5 note C7), at 1280 and 390.
+  { name: 'c24-hc-next', file: 'tests/healthcheck/c24-next-step.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {
