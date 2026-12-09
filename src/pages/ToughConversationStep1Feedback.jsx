@@ -8,20 +8,7 @@ import { useDraft } from '../lib/drafts';
 import FormTool, { FormField } from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import { TextBox, useToast } from '../components/design';
-import { feedbackTitle } from '../lib/feedback/model';
-
-function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
-  let cleaned = (text || '').trim();
-  for (const phrase of phrasesToRemove) {
-    const regex = new RegExp(`^${phrase}\\s*`, 'i');
-    cleaned = cleaned.replace(regex, '');
-  }
-  cleaned = cleaned.trim();
-  if (lowercaseFirst && cleaned.length > 0) {
-    cleaned = cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
-  }
-  return cleaned;
-}
+import { feedbackTitle, scriptParts } from '../lib/feedback/model';
 
 export default function ToughConversationStep1Feedback() {
   const navigate = useNavigate();
@@ -32,7 +19,14 @@ export default function ToughConversationStep1Feedback() {
   // Stage D, Draft 11: "What would success look like for you?" comes first,
   // on its own screen (1 of 4), then the script (2 of 4); "When and where
   // will you have the conversation?" ends the tool on step 2's page.
-  const [screen, setScreen] = useState(location.state?.screen === 'script' ? 'script' : 'success');
+  // Each screen is its own entry in the browser's history (B209, cycle 24; as the outside Health Check's stepHistory),
+  // so the browser's Back steps back one screen, never skipping one: the screen lives in the entry's state.
+  const screen = location.state?.screen === 'script' ? 'script' : 'success';
+  const toScript = () => navigate(`${location.pathname}${location.search}`, { state: { ...(location.state || {}), screen: 'script', stepPushed: true } });
+  const toSuccess = () => {
+    if (location.state?.stepPushed) navigate(-1);
+    else navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...(location.state || {}), screen: 'success' } });
+  };
   const [success, setSuccess] = useState(location.state?.success || '');
   const whenWhere = location.state?.whenWhere || '';
   const whenOn = location.state?.whenOn || '';
@@ -69,9 +63,8 @@ export default function ToughConversationStep1Feedback() {
     },
   });
 
-  const displayObservation = cleanPhrase(observation, ['i\'ve noticed', 'i noticed', 'observed']);
-  const displayImpact = cleanPhrase(impact, ['the impact of that is', 'the impact is', 'impact:', 'impacts:'], true);
-  const displayNeed = cleanPhrase(need, ['so, what i need from you is', 'what i need is', 'what i need', 'i need you'], true);
+  // The script's three slots as the model reads them (B208, cycle 24: an ordinary first word lower-cased, never a name).
+  const { observation: displayObservation, impact: displayImpact, need: displayNeed } = scriptParts({ observation, impact, need });
 
   // Named from the answers, as the other tools are (B134, cycle 6: no naming panel); a name it already has stays.
   const suggestedName = currentTitle || feedbackTitle({ observation });
@@ -145,9 +138,10 @@ export default function ToughConversationStep1Feedback() {
 
   const goContinue = () => {
     clearDraft();
-    navigate('/give-difficult-feedback/questions', {
-      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, todo, problemTitle: currentTitle },
-    });
+    const words = { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, todo, problemTitle: currentTitle };
+    // This screen's entry keeps the words, so the browser's Back from the questions comes back to them (B209).
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...(location.state || {}), ...words, screen: 'script' } });
+    navigate('/give-difficult-feedback/questions', { state: words });
   };
 
   if (screen === 'success') {
@@ -158,7 +152,7 @@ export default function ToughConversationStep1Feedback() {
           step={1}
           steps={4}
           question="What would success look like for you?"
-          onNext={() => setScreen('script')}
+          onNext={toScript}
           saveError={saveError}
           onSaveDraft={() => { if (!isSaving) handleSaveDraft(); }}
           onDiscard={() => setDiscardOpen(true)}
@@ -185,7 +179,7 @@ export default function ToughConversationStep1Feedback() {
         steps={4}
         question="What do you need to say?"
         onNext={() => { if (!isSaving) goContinue(); }}
-        onBack={() => setScreen('success')}
+        onBack={toSuccess}
         saveError={saveError}
         onSaveDraft={() => { if (!isSaving) handleSaveDraft(); }}
         onDiscard={() => setDiscardOpen(true)}

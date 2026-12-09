@@ -98,3 +98,34 @@ test('C7: the results page draws the next step with the shared commit hook, afte
   assert.ok(results > 0 && results < src.indexOf('<NextStepCard') && src.indexOf('<NextStepCard') < src.indexOf('<CardHeadRow label="Versions" />'));
   assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-hc-next', file: 'tests\/healthcheck\/c24-next-step\.mjs'/);
 });
+
+// ---------------------------------------------------------------- B208 and B209 (Give difficult feedback)
+test('B208: the script lower-cases an ordinary first word in every slot, never a name, "I" or an acronym', async () => {
+  const { midSentence, scriptText, scriptParts } = await import('../../src/lib/feedback/model.js');
+  assert.equal(scriptText({ observation: 'Two filings went in late.', impact: 'The client noticed', need: 'Jonah to own it' }),
+    'I’ve noticed two filings went in late. The impact of that is the client noticed. So, what I need from you is Jonah to own it.');
+  assert.equal(scriptParts({ observation: 'I’ve noticed The team missed it' }).observation, 'the team missed it');
+  for (const kept of ['Jonah missed two deadlines', 'I saw it late', 'CEO asked twice', 'Harbour Rowing called', 'McKenzie said so', 'Priya’s report was late']) {
+    assert.equal(midSentence(kept), kept, kept);
+  }
+  for (const [typed, read] of [['Our reports were late', 'our reports were late'], ['Several clients called', 'several clients called'], ['Last week, two went late', 'last week, two went late'], ['When the deadline passed', 'when the deadline passed']]) {
+    assert.equal(midSentence(typed), read);
+  }
+  assert.equal(midSentence(''), '');
+});
+
+test('B209: each of Give difficult feedback\'s four screens is its own history entry, the pages reading the one script', () => {
+  const one = read('src/pages/ToughConversationStep1Feedback.jsx');
+  const two = read('src/pages/ToughConversationStep2Coaching.jsx');
+  for (const src of [one, two]) {
+    assert.doesNotMatch(src, /setScreen\(/, 'no screen kept only in React state');
+    assert.match(src, /const screen = location\.state\?\.screen ===/);
+    assert.match(src, /stepPushed: true/);
+    assert.match(src, /navigate\(-1\)/);
+    assert.match(src, /scriptParts\(\{ observation, impact, need \}\)/, 'the script on screen is the model\'s (B208)');
+    assert.doesNotMatch(src, /function cleanPhrase/);
+  }
+  // Continue keeps the words on the script's own entry before moving on, so the browser's Back finds them.
+  assert.match(one, /replace: true, state: \{ \.\.\.\(location\.state \|\| \{\}\), \.\.\.words, screen: 'script' \}/);
+  assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-feedback', file: 'tests\/tools\/c24-feedback\.mjs'/);
+});
