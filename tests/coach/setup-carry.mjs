@@ -103,7 +103,10 @@ async function zone(page, place) {
   await box.press('Enter');
 }
 async function pickCurrency(page, code) {
-  await panel(page).getByRole('combobox', { name: 'Currency' }).click();
+  // M30 (cycle 8): the currency shows as "US$ · Edit"; Edit opens the list.
+  const edit = panel(page).locator('[data-action="edit-currency"]').first();
+  if (await edit.count()) await edit.click();
+  if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) await panel(page).getByRole('combobox', { name: 'Currency' }).click();
   await page.getByRole('option', { name: code, exact: true }).click();
 }
 
@@ -201,7 +204,7 @@ try {
     check('X B29 a client funded by the club starts on Billed to the organisation', (await billed.getAttribute('aria-checked')) === 'true');
     check('X B29 the other ways are still there to pick', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).count()) === 1);
     // B30: the price starts in the payer's own currency (a club made in place from a Dubai client is in Dubai: B31).
-    const curShown = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
+    const curShown = await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '');
     check('X B30 the price starts in UAE dirhams, the club’s own', /AED/.test(curShown), curShown);
     // Ongoing coaching is priced by the month (131; NEXT.md 8 Dec 08:35 answer 2): AED 1,800 a month.
     check('X ongoing billed to the club asks a Monthly price, never the price of a session', (await panel(page).getByRole('textbox', { name: 'Price of a session' }).count()) === 0);
@@ -312,7 +315,7 @@ try {
     await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '45 min' }).click(); // item 61: every kind asks its length (hers is 45 minutes)
     check('Y paying herself, nothing is picked for how she’s invoiced', (await panel(page).locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').count()) === 0);
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
-    check('Y B30 her price starts in pounds (London)', /GBP/.test(await panel(page).locator('[data-field="currency"]').innerText().catch(() => '')));
+    check('Y B30 her price starts in pounds (London)', /GBP/.test(await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
     // Ongoing, invoiced monthly: a Monthly price (131), £600 a month.
     await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('600');
     const foot = panel(page).locator('.cc-setup-foot');
@@ -404,7 +407,7 @@ try {
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
     await panel(page).getByRole('radio', { name: '60 min' }).click();
     check('Z B29 funded by the club, it starts on Billed to the organisation', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' }).getAttribute('aria-checked')) === 'true');
-    const cur = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
+    const cur = await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '');
     check('Z B30 a club in Iowa starts on US dollars', /USD/.test(cur), cur);
     await shot(page, 'z-step5-billed-to-the-club-in-usd-1280');
     // No price agreed yet: Done saves the engagement as it is, with no way of invoicing (cycle 6: Skip for now went).

@@ -237,7 +237,7 @@ test('the set-up offers Make their agreement and starts an organisation\'s clien
   assert.match(panels, /variant="outline" data-action="done"/);
   assert.match(panels, /\/coach\/agreements\/new\?for=client:\$\{saved\.id\}&engagement=\$\{made\.row\.id\}/);
   const parts = readFileSync(new URL('../../src/pages/coach/engagementParts.jsx', import.meta.url), 'utf8');
-  assert.match(parts, /v === 'org' && !draft\.invoicing && fundable\(draft\.kind\) \? \{ invoicing: 'organisation' \}/);
+  assert.match(parts, /v === 'org' && !draft\.invoicing && fundable\(draft\.kind\) \? \{ invoicing: 'organisation'(, invoicingFromOrg: true)? \}/);
   assert.match(parts, /time_zone: profile\.time_zone, time_zone_place: profile\.time_zone_place/);
   const start2 = readFileSync(new URL('../../src/pages/coach/agreements/AgreementStart.jsx', import.meta.url), 'utf8');
   assert.match(start2, /openingQuestion\(t, questionKeys/);

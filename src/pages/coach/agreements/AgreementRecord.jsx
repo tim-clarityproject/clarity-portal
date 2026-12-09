@@ -93,9 +93,9 @@ export default function AgreementRecord({ open, onClose, profile, engagement, cu
         <ZoneSearch label="Time zone" zone={zone.zone} place={zone.place} readerZone={reader} onChange={({ zone: z, place }) => { setZone({ zone: z, place }); setProblem(null); }} />
       </div>
       {draft && draft.kind !== 'pro_bono' && (
-        <FundingFields draft={draft} set={set} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={first} question={`Who pays for ${possessive(first)} coaching?`} />
+        <FundingFields draft={draft} set={set} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={first} profileId={profile?.id || null} question={`Who pays for ${possessive(first)} coaching?`} />
       )}
-      {draft && <InvoicingFields draft={draft} set={set} problem={problem} />}
+      {draft && <InvoicingFields draft={draft} set={set} problem={problem} who={first} />}
       {draft && asks(draft.kind, 'price') && (
         <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c })} /></div>
       )}

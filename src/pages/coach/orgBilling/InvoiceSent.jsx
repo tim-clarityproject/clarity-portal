@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Chevron, DatePicker, ErrorMessage, InlineChoice, Loading, PageHeader, TextField, useToast } from '../../../components/design';
@@ -21,6 +21,8 @@ import { shownZone } from '../../../lib/time/shownZone';
 import { savePdf } from '../../../components/design/pdfSave';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { useMoneyBack } from './MoneyBack';
+import { InvoicePanels } from '../financeParts';
+import { chaseActions } from '../../../lib/billing/invoiceChase';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
 
@@ -72,6 +74,8 @@ export default function InvoiceSent() {
   const [settling, setSettling] = useState(null); // { day, way, landed } while the check is open
   const [settleProblem, setSettleProblem] = useState(null);
   const [asking, setAsking] = useState(null); // { day, way } from the press until the server's row arrives
+  const [remindOpen, setRemindOpen] = useState(false); // Send a reminder's panel (B144)
+  const remindPanel = useMemo(() => ({ kind: 'overdue', id }), [id]);
   // A pending mark's moment: the page reads the server's copy again just after it, to show it settled for good.
   const dueAt = inv?.settling?.dueAt || null;
   useEffect(() => {
@@ -99,6 +103,7 @@ export default function InvoiceSent() {
     : sentRows({ invoice: shown, profile, orgName: org?.name || '', today: p.todayKey, payments: rowsOf(p.state, 'payments'), method: way });
   const settled = shown.status === 'paid';
   const voided = inv.status === 'void' || Boolean(inv.voided_at);
+  const { remind: canRemind, sendAgain: canSendAgain } = chaseActions(inv, { settled, voided, imported });
   const currency = inv.currency || 'GBP';
   const notes = p.creditNotes || [];
   const noteZone = shownZone();
@@ -194,7 +199,11 @@ export default function InvoiceSent() {
   // What can be done with it, as Stripe's invoice page offers (cycle 6): nothing while a Mark as settled waits for its
   // Undo (the toast has Undo); Refund (and Lower what's owed and Void, while they apply) and Download the PDF otherwise.
   const actions = waiting ? [] : [
-    !settled && !voided && !imported && <Row key="again" name="Send it again" sub="With the same PDF" value={<Chevron direction="right" />} onClick={sendAgain} />,
+    // B144 (15:22 §3.7): every sent invoice can be chased, as Stripe's Send reminder: the reminder panel (its drafted
+    // reminders, Pause reminders, Send a reminder now with Stripe's link). Send it again only where it works: an
+    // organisation's invoice whose one PDF is kept, to its invoices email.
+    canRemind && <Row key="remind" name="Send a reminder" sub="With the payment link" value={<Chevron direction="right" />} onClick={() => setRemindOpen(true)} data-action="send-reminder" />,
+    canSendAgain && <Row key="again" name="Send it again" sub="With the same PDF" value={<Chevron direction="right" />} onClick={sendAgain} />,
     imported && /^https:\/\//.test(inv.hosted_url || '') && <Row key="stripe" name="Open Stripe’s page" value={<Chevron direction="right" />} href={inv.hosted_url} />,
     profile?.supplier_portal && !inv.portal_uploaded_at && profile.portal_url && <Row key="portal" name="Open their supplier portal" value={<Chevron direction="right" />} href={profile.portal_url} />,
     profile?.supplier_portal && !inv.portal_uploaded_at && <Row key="uploaded" name="Mark as uploaded to their portal" value={<Chevron direction="right" />} onClick={markUploaded} />,
@@ -252,6 +261,7 @@ export default function InvoiceSent() {
           )}
         </div>
       </div>
+      {remindOpen && <InvoicePanels panel={remindPanel} onClose={() => setRemindOpen(false)} />}
     </div>
   );
 }

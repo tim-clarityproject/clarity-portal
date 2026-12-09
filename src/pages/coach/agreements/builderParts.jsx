@@ -77,7 +77,7 @@ export function useAgreementDraft(agreementId) {
   tracker.current.first(draft);
   const [elsewhere, setElsewhere] = useState(0);
 
-  const rate = rateOf(rates, draft?.terms?.currency || 'GBP');
+  const rate = rateOf(rates, draft?.terms?.currency || 'GBP', { typed: draft?.terms?.fxTyped });
   const packageGbpMinor = pkg && (pkg.currency || 'GBP') === 'GBP' ? (party.funded || draft?.terms?.funder === 'org' ? pkg.org_price_minor : pkg.personal_price_minor) ?? null : null;
 
   // F3: while it is open, the draft's saves go "only if unchanged" since the version this page last saw in the database
@@ -140,7 +140,7 @@ export function useAgreementDraft(agreementId) {
   const save = useCallback((terms, { overrides, personalNote, agreementChange, fields: more = null, now = false } = {}) => {
     if (!draft) return Promise.resolve('failed');
     const base = pending.current?.version || draft;
-    const fields = versionFields(terms, { standards, overrides: overrides ?? base.overrides ?? {}, rate: rateOf(rates, terms.currency || 'GBP') });
+    const fields = versionFields(terms, { standards, overrides: overrides ?? base.overrides ?? {}, rate: rateOf(rates, terms.currency || 'GBP', { typed: terms.fxTyped }) });
     const version = { ...base, ...fields, ...(personalNote !== undefined ? { personal_note: personalNote } : {}), ...(more || {}) };
     const agr = agreementChange || terms.kind !== agreement?.agreement_kind ? { ...(pending.current?.agreement || agreement), agreement_kind: terms.kind, ...(agreementChange || {}) } : pending.current?.agreement || null;
     pending.current = { version, agreement: agr };

@@ -100,7 +100,7 @@ try {
       check(`P ${width} by phone, her mobile is there already`, (await dlg.locator('[data-field="place-detail"] input').inputValue()).replace(/\s/g, '') === P.mobile);
       await dlg.locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly', exact: true }).click();
       await dlg.getByRole('textbox', { name: 'Price of a session' }).fill('300');
-      check(`P ${width} a Phoenix client's price starts in US dollars`, /USD/.test(await dlg.locator('[data-field="currency"]').first().innerText().catch(() => '')));
+      check(`P ${width} a Phoenix client's price starts in US dollars`, /USD/.test(await dlg.locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
       await shot(page, `P-${width}-coaching`);
       await dlg.locator('[data-action="done"]').click();
       const e = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${row.id}`))?.[0]);

@@ -148,8 +148,12 @@ async function price({ page, s, rec, scope, state }) {
   await box.fill(String(figure)); rec.step(unit === 'package' ? 'typed the package price' : unit === 'month' ? 'typed the monthly price' : 'typed the price of a session');
   // Cycle 4, B30: the currency starts at the payer's own (a club in Iowa, US dollars), so it is picked only when the
   // scenario's differs from what's shown.
-  const shown = (await scope.locator('[data-field="currency"]').first().innerText().catch(() => '')).trim();
+  const shown = (await scope.locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')).trim();
   if (!shown.includes(f.money.currency)) {
+    // M30 (cycle 8; NEXT.md 8 Dec 19:24): the currency shows as "US$ · Edit" beside the price, and Edit shows the list's
+    // box: one tap more than the drop-down before it, counted as it is.
+    const edit = scope.locator('[data-action="edit-currency"]').first();
+    if (await edit.count()) { await edit.click(); rec.step('opened the currency'); }
     const got = await pickFrom(page, scope.locator('[data-field="currency"]'), 'Currency', f.money.currency, rec);
     if (!got.picked) rec.workaround('currency-not-offered', `${f.money.currency}: ${(got.options || []).join(', ')}`);
   }

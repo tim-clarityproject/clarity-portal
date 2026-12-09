@@ -3,7 +3,7 @@ import { Button, Checkbox, DatePicker, InlineChoice, SlidePanel, useToast } from
 import { Row, Rows } from '../../components/design/Blocks';
 import { ask } from '../../lib/agreements/askClient';
 import { moneyText } from '../../lib/agreements/currency';
-import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, SESSION_WAYS, stripePaidWords } from '../../lib/coach/engagementInvoice';
+import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, paidSameMonths, paidSameMonthsWords, SESSION_WAYS, stripePaidWords } from '../../lib/coach/engagementInvoice';
 import { orgBillTo } from '../../lib/coach/orgBillTo';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadCoach, noteRows, rowsOf, saveRow } from '../../lib/coach/store';
@@ -194,7 +194,10 @@ function EarlierOffer({ engagement, profile }) {
   const busy = useRef(false);
   if (!offer) return null;
   const chosen = offer.sessions.filter((x) => ticked.has(x.id));
-  const paid = stripePaidWords(offer.paid, payer, p.todayKey);
+  // B149: the payer's settled invoices from the same months, portal or Stripe, beside the list; Stripe's own line when
+  // there are none of those to show.
+  const same = paidSameMonths({ engagement, offer, invoices: p.invoices, engagements });
+  const paid = same ? paidSameMonthsWords(same, payer, p.todayKey) : stripePaidWords(offer.paid, payer, p.todayKey);
   const n = offer.sessions.length;
   const many = (k) => (k === 1 ? '1 session' : `${k} sessions`);
   const answer = async () => {
@@ -207,8 +210,16 @@ function EarlierOffer({ engagement, profile }) {
   return (
     <div className="cc-eng-earlier" data-part="earlier-offer">
       <p className="cc-small-label">Held before invoicing started</p>
-      <p className="cc-note">{`${n === 1 ? '1 session was' : `${n} sessions were`} held before ${dayKeyWords(String(engagement.invoiced_from).slice(0, 10), { year: true, today: p.todayKey })} with no invoice. Tick any you still want to invoice.`}</p>
+      <p className="cc-note">{`${n === 1 ? '1 session was' : `${n} sessions were`} held before ${dayKeyWords(String(engagement.invoiced_from).slice(0, 10), { year: true, today: p.todayKey })} with no invoice linked to them. Tick any you still want to invoice.`}</p>
       {paid && <p className="cc-note" data-line="stripe-paid">{paid}</p>}
+      {same && (
+        <ul className="cc-eng-earlier-paid" data-part="paid-same-months" aria-label="Settled invoices from the same months">
+          {same.invoices.slice(0, 12).map((i) => (
+            <li key={i.id}>{[i.number, dayKeyWords(i.day, { year: true, today: p.todayKey }), moneyText(i.minor, i.currency), i.fromStripe ? 'From Stripe' : null].filter(Boolean).join(' · ')}</li>
+          ))}
+          {same.invoices.length > 12 && <li>{`And ${same.invoices.length - 12} more.`}</li>}
+        </ul>
+      )}
       <div className="cc-eng-earlier-ticks">
         {offer.sessions.map((x) => (
           <Checkbox key={x.id} checked={ticked.has(x.id)} onChange={(on) => setTicked((was) => { const next = new Set(was); if (on) next.add(x.id); else next.delete(x.id); return next; })}>

@@ -69,7 +69,11 @@ async function pageAs(email, { width = 1280, height = 900, phone = false } = {})
 const settle = (page, ms = 700) => page.waitForLoadState('networkidle').catch(() => {}).then(() => page.waitForTimeout(ms));
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 const panel = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
-const pick = async (page, label, option) => { await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click(); };
+const pick = async (page, label, option) => {
+  // M30 (cycle 8): the currency shows beside the price as "US$ · Edit"; Edit opens the list.
+  if (label === 'Currency') { const edit = panel(page).locator('[data-action="edit-currency"]').first(); if (await edit.count()) await edit.click(); }
+  if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click();
+};
 const client = async (email) => (await rest(`client_profiles?select=*&email=eq.${encodeURIComponent(email)}`))?.[0] || null;
 
 async function openSetUp(page, name) {
@@ -111,7 +115,7 @@ try {
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
     const kindText = await panel(page).innerText();
     check('A Per session asks only its length, price and start', /Usual length/.test(kindText) && /Price of a session/.test(kindText) && !/How many sessions|How often/.test(kindText), kindText.slice(0, 300));
-    check('A a New York client’s price starts in US dollars (B30)', /USD/.test(await panel(page).locator('[data-field="currency"]').first().innerText().catch(() => '')));
+    check('A a New York client’s price starts in US dollars (B30)', /USD/.test(await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
     await shot(page, '2-setup-step2-coaching-1280-light');
     const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
     check('A a client who pays for themselves is offered monthly or per session (no package: Per session has no count; no organisation)', ways.join('|') === 'Monthly|Per session', ways.join('|'));

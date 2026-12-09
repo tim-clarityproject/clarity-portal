@@ -39,10 +39,10 @@ import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../..
 import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
 import { daysForChoice, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
-import { stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
+import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
-import { currentReminders, daysOverdue, reminderDue, settleBy } from '../../src/lib/billing/money.js';
+import { currentReminders, daysOverdue, nextReminderStage, reminderDue, settleBy } from '../../src/lib/billing/money.js';
 import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
@@ -199,6 +199,8 @@ export function askedFor(body, now = new Date()) {
   if (!UUID.test(String(b[idKey] || ''))) return null;
   const out = { kind: b.kind, id: String(b[idKey]).toLowerCase() };
   if (owedBy) out.owedBy = true;
+  // B144: Send a reminder on any sent invoice, as Stripe's: the first reminder not yet drafted when none is due yet.
+  if (owedBy && b.anyTime === true) out.anyTime = true;
   if (b.kind === 'send_reminder' && b.again === true) out.again = true;
   // Phase 6b run 3 (Group D): the coach's edited reminder words, and a purchase order added on Send.
   if (b.kind === 'send_reminder' && typeof b.text === 'string' && b.text.trim()) out.text = b.text.replace(/\r\n?/g, '\n').trim().slice(0, 4000);
@@ -1361,7 +1363,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         poNumber: o.poNumber || null, supplierNumber: o.profile.supplier_number, theirReference: o.profile.their_reference,
         coachName: me?.full_name || me?.display_first_name || '',
         lines: o.lines,
-        currency: o.currency, bank: bank || o.profile.bank_details || null,
+        currency: o.currency, bank: bank || bankFor(o.profile.bank_details, o.currency) || null,
         timesheet: o.profile.timesheet ? o.rows.map((r) => ({ day: r.day, what: r.what, who: r.who || '', minutes: r.minutes })) : null,
       }, await this._evidenceBytes(o.evidence));
     },
@@ -1384,10 +1386,16 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const { data: again } = await server.from('org_billing_profiles').select('stripe_customer_id').eq('id', o.profile.id).maybeSingle();
         customerId = again?.stripe_customer_id || customerId;
       }
-      let bank = o.profile.bank_details || null;
-      if (!bank?.accountNumber && o.currency === 'GBP' && stripe.fundingInstructions) {
-        bank = await stripe.fundingInstructions(customerId).catch(() => null);
-        if (bank) await server.from('org_billing_profiles').update({ bank_details: bank }).eq('id', o.profile.id);
+      // SP-17: the details in the invoice's own currency (pounds, US dollars or euros), each kept once on the profile.
+      const cur = String(o.currency || 'GBP').toUpperCase();
+      let bank = bankFor(o.profile.bank_details, cur);
+      if (!bank && FUNDING_TRANSFER[cur] && stripe.fundingInstructions) {
+        bank = await stripe.fundingInstructions(customerId, cur).catch(() => null);
+        if (bank) {
+          const kept = withBank(o.profile.bank_details, cur, bank);
+          await server.from('org_billing_profiles').update({ bank_details: kept }).eq('id', o.profile.id);
+          o.profile.bank_details = kept;
+        }
       }
       return { customerId, bank };
     },
@@ -1399,10 +1407,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { data: org } = await server.from('organisations').select('id, name').eq('id', organisationId).maybeSingle();
       const { data: profile } = await server.from('org_billing_profiles').select('*').eq('coach_id', coach.id).eq('organisation_id', organisationId).maybeSingle();
       if (!org || !profile) throw calm(409, 'Set up their billing first.');
-      if ((profile.currency || 'GBP') !== 'GBP') throw calm(409, 'Bank transfer details are for invoices in pounds.');
-      const { bank } = await this._orgCustomer({ org, profile, currency: 'GBP' });
+      const cur = String(profile.currency || 'GBP').toUpperCase();
+      if (!FUNDING_TRANSFER[cur]) throw calm(409, 'Bank transfer details are for invoices in pounds, US dollars or euros.');
+      const { bank } = await this._orgCustomer({ org, profile, currency: cur });
       if (!bank) throw calm(502, 'Stripe didn’t give the bank details yet. Try again in a moment.');
-      return { bankDetails: { accountName: bank.accountName, sortCode: bank.sortCode, accountNumber: bank.accountNumber } };
+      return { bankDetails: { currency: cur, kind: bank.kind || 'sort_code', accountName: bank.accountName || '', sortCode: bank.sortCode || '', accountNumber: bank.accountNumber || '',
+        routingNumber: bank.routingNumber || '', swiftCode: bank.swiftCode || '', bankName: bank.bankName || '', iban: bank.iban || '', bic: bank.bic || '' } };
     },
 
     /**
@@ -1437,7 +1447,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       try {
         ({ customerId, bank } = await this._orgCustomer(o));
         inv = await stripe.draftInvoice({ customer: customerId, currency: o.currency, daysUntilDue: termsDays, lines: o.lines.map((l) => ({ description: l.description, amount: l.amount })),
-          poNumber: o.poNumber || null, metadata: { organisation_id: o.org.id, kind: 'org_hours' }, methods: ['card', 'customer_balance'] }, `org_hours:${row.id}`);
+          poNumber: o.poNumber || null, metadata: { organisation_id: o.org.id, kind: 'org_hours' }, methods: ['card', 'customer_balance'], euTransfer: Boolean(bank) }, `org_hours:${row.id}`);
         const kept = await server.from('invoices').update({ stripe_invoice_id: inv.id, stripe_customer_id: customerId }).eq('id', row.id);
         if (kept.error) { await stripe.void(inv.id).catch(() => {}); throw kept.error; }
       } catch (e) {
@@ -1566,7 +1576,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * coach pressed Send, so a pause (which only stops the nightly drafting) doesn't stop it. Sends nothing.
      * @returns {Promise<{ reminderId?: string, settled?: boolean, none?: boolean }>}
      */
-    async draftOwedReminder(invoiceId) {
+    async draftOwedReminder(invoiceId, { anyTime = false } = {}) {
       const inv = await mine('invoices', invoiceId);
       if (inv.status !== 'sent') return { settled: true };
       const read = async () => (await server.from('invoice_reminders').select('id, stage, sent_at, sending_at').eq('invoice_id', inv.id)).data || [];
@@ -1576,8 +1586,11 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const waiting = done.filter((r) => !r.sent_at && !r.sending_at).sort((a, b) => b.stage - a.stage)[0];
       if (waiting) return { reminderId: waiting.id };
       if (done.some((r) => !r.sent_at && r.sending_at)) return { none: true }; // one may have gone: Send again, after a check
-      const stage = reminderDue({ dueKey: inv.due_on, now: now(), zone: inv.payer_zone, drafted: all.map((d) => d.stage) });
-      if (!stage) return { none: true };
+      // B144 (15:22 §3.7): pressed before any reminder is due, as Stripe's Send reminder, the next one not yet drafted
+      // goes (the first says "is due on" before the due day); the nightly round then carries on from the next stage.
+      const stage = reminderDue({ dueKey: inv.due_on, now: now(), zone: inv.payer_zone, drafted: all.map((d) => d.stage) })
+        || (anyTime ? nextReminderStage(all.map((d) => d.stage)) : null);
+      if (!stage) return { none: true, allSent: anyTime };
       const { data } = await server.from('invoice_reminders').insert({ invoice_id: inv.id, coach_id: coach.id, stage }).select('id');
       if (data?.[0]?.id) { await retireEarlier(inv.id, stage); return { reminderId: data[0].id }; }
       // Another tab or the nightly round drafted it a moment ago (one per stage: 061's unique key).
@@ -1658,6 +1671,8 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
     toOrganisation: invoice.settles_to === 'organisation',
     // The days overdue on the day it goes, on the payer's own clock (Stage D, F3).
     daysOverdue: invoice.due_on ? daysOverdue(invoice.due_on, at || new Date(), invoice.payer_zone) : null,
+    // Sent before its due day (B144's Send a reminder): "is due on", never "was due".
+    beforeDue: Boolean(invoice.due_on) && invoice.due_on > dayIn(isZone(invoice.payer_zone) ? invoice.payer_zone : 'Europe/London', at || new Date()),
   });
   // The coach's own words after Edit (Group D): they replace the drafted lines; the greeting, the button and the name stay.
   if (typeof reminder.text === 'string' && reminder.text.trim()) {
@@ -1727,9 +1742,9 @@ export default async function handler(req, res, env = process.env) {
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });
     let reminderId = asked.id;
     if (asked.owedBy) {
-      const owed = await b.draftOwedReminder(asked.id);
+      const owed = await b.draftOwedReminder(asked.id, { anyTime: asked.anyTime === true });
       if (owed.settled) return reply(res, 200, { ok: true, sent: false, settled: true });
-      if (!owed.reminderId) return reply(res, 409, { ok: false, message: 'No reminder is due on this invoice yet.' });
+      if (!owed.reminderId) return reply(res, 409, { ok: false, message: owed.allSent ? 'All three reminders have gone, so copy its link and send it yourself.' : 'No reminder is due on this invoice yet.' });
       reminderId = owed.reminderId;
     }
     const r = await b.reminderToSend(reminderId, { again: asked.again === true });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Chevron, SlidePanel, useToast } from '../../components/design';
 import { closeGapWays } from '../../lib/finance/closeGap.js';
@@ -61,23 +61,25 @@ export function CloseGapPanel({ open, onClose }) {
       <SlidePanel open={!invoicePanel} onClose={onClose} title="Close the gap"
         footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
         {warning ? <p className="cc-note fin-gap-line">{`${warning.words}.`}</p> : <p className="cc-note fin-gap-line">Your cash stays above your level for the next 3 months.</p>}
-        {ways && ways.count === 0 && <p className="cc-quiet">Nothing is owed, ending soon, waiting on a follow-up or due in those months, so raising what comes in is the way to close it.</p>}
-        {ways && section('Money owed to chase', ways.owed.map((w) => (
-          <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
-            value={<TextLink aria-label={`Send a reminder: ${w.title}, ${w.value}`} onClick={() => setInvoicePanel({ kind: 'overdue', id: w.id })}>Send a reminder</TextLink>} />
-        )))}
-        {ways && section('Renewals to start', ways.renewals.map((w) => (
-          <FigRow key={w.key} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
-            value={<TextLink aria-label={`Start the renewal: ${w.title}`} onClick={() => go(w.to)}>Start the renewal</TextLink>} />
-        )))}
-        {ways && section('Leads to follow up', ways.leads.map((w) => (
-          <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
-            value={<TextLink aria-label={`Follow up: ${w.title}`} onClick={() => go(`/coach/leads/${w.id}`)}>Follow up</TextLink>} />
-        )))}
-        {ways && section('One-off costs in those months', ways.oneOffs.map((w) => (
-          <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
-            value={<TextLink aria-label={`Move to a later month: ${w.title}`} onClick={() => later(w)}>Move to a later month</TextLink>} />
-        )))}
+        {ways && ways.count === 0 && <p className="cc-quiet">{warning?.nothingIn ? 'Nothing is ending soon, waiting on a follow-up, owed or due in those months, so a new agreement is the way to close it.' : 'Nothing is owed, ending soon, waiting on a follow-up or due in those months, so raising what comes in is the way to close it.'}</p>}
+        {ways && ways.order.map((part) => <Fragment key={part}>{{
+          owed: section('Money owed to chase', ways.owed.map((w) => (
+            <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
+              value={<TextLink aria-label={`Send a reminder: ${w.title}, ${w.value}`} onClick={() => setInvoicePanel({ kind: 'overdue', id: w.id })}>Send a reminder</TextLink>} />
+          ))),
+          renewals: section('Renewals to start', ways.renewals.map((w) => (
+            <FigRow key={w.key} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
+              value={<TextLink aria-label={`Start the renewal: ${w.title}`} onClick={() => go(w.to)}>Start the renewal</TextLink>} />
+          ))),
+          leads: section('Leads to follow up', ways.leads.map((w) => (
+            <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
+              value={<TextLink aria-label={`Follow up: ${w.title}`} onClick={() => go(`/coach/leads/${w.id}`)}>Follow up</TextLink>} />
+          ))),
+          oneOffs: section('One-off costs in those months', ways.oneOffs.map((w) => (
+            <FigRow key={w.id} title={w.title} facts={[w.value, ...w.facts]} className="fin-gap-row"
+              value={<TextLink aria-label={`Move to a later month: ${w.title}`} onClick={() => later(w)}>Move to a later month</TextLink>} />
+          ))),
+        }[part]}</Fragment>)}
       </SlidePanel>
       {invoicePanel && <InvoicePanels panel={invoicePanel} onClose={() => setInvoicePanel(null)} />}
     </>

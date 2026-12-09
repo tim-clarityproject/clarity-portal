@@ -153,7 +153,8 @@ try {
       await page.getByRole('radiogroup', { name: 'How long?' }).getByRole('radio', { name: '90 minutes' }).click();
       await page.locator('.cc-book-time').first().click();
       const price90 = await words(page.locator('[data-line="booking-price"]'));
-      check(`C ${size} for 90 minutes it says the same price, as the invoice will`, price90 === '£175 for 90 minutes, invoiced after the session.', price90);
+      // Cycle 8 (NEXT.md 8 Dec 19:24 §4 h4): a 90-minute session is pro rata, as the invoice drafts it.
+      check(`C ${size} for 90 minutes it says the pro rata price, as the invoice will`, price90 === '£262.50 for 90 minutes, invoiced after the session.', price90);
       if (!phone) {
         await page.getByRole('radiogroup', { name: 'How long?' }).getByRole('radio', { name: '60 minutes' }).click();
         await page.locator('.cc-book-time').first().click();

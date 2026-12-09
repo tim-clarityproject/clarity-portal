@@ -4,11 +4,11 @@ import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, Te
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
 import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
-import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
+import { CURRENCY, CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
 import { engagementToSave, theyCallLine, WHO_CALLS } from '../../lib/coach/day';
 import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -31,8 +31,9 @@ const MONEY_CURRENCIES = CURRENCY_LIST.map((c) => ({ value: c, label: c }));
 
 // The money-with-currency pattern (an amount in its currency's minor units, beside the currency picked): a session's
 // price here, and a lead's value (cycle 4, B32), named by `label`.
-export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price', currencyShown = true }) {
+export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price', currencyShown = true, currencyPick = false }) {
   const [typing, setTyping] = useState(null);
+  const [editCurrency, setEditCurrency] = useState(false);
   const shown = typing ?? (value != null && Number.isFinite(value) ? moneyText(Number(value), currency) : '');
   return (
     <div className="cc-two cc-price" data-field={field}>
@@ -52,12 +53,78 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
         }}
       />
       {/* A second amount in the same engagement (a deposit, 131) is in its price's currency: no second picker. */}
-      {currencyShown && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
+      {currencyShown && !currencyPick && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
+      {/* M30 (NEXT.md 8 Dec 19:24 §4 h4): on an engagement the currency is a visible pick beside the price, "US$ · Edit",
+          so a coach can't miss which currency it is; Edit opens the list. */}
+      {currencyShown && currencyPick && (
+        <div data-field="currency" data-currency={currency} className="cc-currency-pick">
+          {editCurrency
+            ? <Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={(c) => { onCurrency(c); setEditCurrency(false); }} />
+            : (
+              <>
+                <span className="cc-field-label">Currency</span>
+                <p className="cc-currency-line">
+                  <span data-line="currency-shown">{currencySymbol(currency)}</span>
+                  <span aria-hidden="true"> · </span>
+                  <TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink>
+                </p>
+              </>
+            )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A currency's symbol as the price shows it ("US$", "£", "CHF"), and its name ("US dollars"). */
+const currencySymbol = (c) => (CURRENCY[c]?.symbol || c || '').trim();
+const currencyWords = (c) => CURRENCY[c]?.name || c;
+
+/**
+ * The other lengths' prices (19:24 §4 h4): each length offered besides the usual one, pro rata unless a price is set
+ * for it ("90 minutes · £262.50, pro rata · Edit"); Edit types that length's own price, and "Use pro rata" goes back.
+ */
+function LengthPrices({ draft, set }) {
+  const [open, setOpen] = useState(null);
+  const rows = lengthPriceRows(draft);
+  if (!rows.length) return null;
+  const c = draft.currency || 'GBP';
+  const put = (m, minor) => {
+    const next = { ...(draft.lengthPrices || {}) };
+    if (minor == null) delete next[String(m)]; else next[String(m)] = minor;
+    set({ lengthPrices: next });
+  };
+  return (
+    <div className="cc-field cc-length-prices" data-field="length-prices">
+      <span className="cc-field-label">Other lengths</span>
+      {rows.map((r) => (
+        <div key={r.minutes} className="cc-length-price" data-length={r.minutes}>
+          {open === r.minutes
+            ? (
+              <>
+                <PriceField label={`Price of a ${r.minutes}-minute session`} field={`price-${r.minutes}`} value={r.set ? r.minor : null} currency={c} optional={false} currencyShown={false}
+                  onChange={(v) => put(r.minutes, Number.isInteger(v) && v > 0 ? v : null)} />
+                <div className="cc-acts">
+                  <TextLink onClick={() => setOpen(null)}>Done</TextLink>
+                  {r.set && <TextLink onClick={() => { put(r.minutes, null); setOpen(null); }}>Use pro rata</TextLink>}
+                </div>
+              </>
+            )
+            : (
+              <p className="cc-currency-line" data-line="length-price">
+                <span>{`${r.minutes} minutes · ${moneyText(r.minor, c)}${r.set ? '' : ', pro rata'}`}</span>
+                <span aria-hidden="true"> · </span>
+                <TextLink aria-label={`Edit the price of a ${r.minutes}-minute session`} onClick={() => setOpen(r.minutes)}>Edit</TextLink>
+              </p>
+            )}
+        </div>
+      ))}
     </div>
   );
 }
 
 export const NO_ORG = { name: '', contact: '', email: '' };
+const COVERED = 'covered';
 const problemLine = (problem, key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
 
 /** The kind of engagement and only its own fields (follow-up 16). `before`: the engagement being edited, or null. */
@@ -116,7 +183,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
           {at('place')}
         </div>
       )}
-      {need('price') && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
+      {need('price') && <div className="cc-field"><PriceField currencyPick value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
       {(need('starts') || need('ends')) && (
         <div className="cc-field cc-two">
           {need('starts') && <div data-field="starts"><DatePicker label="Starts" value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
@@ -140,10 +207,22 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
  * Who funds it: the client, or an organisation picked from a search or made in place (with its billing contact), and
  * that organisation's own agreement where there is one. `who`: the client's first name, or null.
  */
-export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = null, question = 'Who funds it?' }) {
-  const { state, organisations, isOwner, coaches } = useCoachPortal();
+export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = null, question = 'Who funds it?', profileId = null }) {
+  const { state, organisations, isOwner, coaches, agreementVersions } = useCoachPortal();
   const orgs = organisations || [];
-  const agreements = fundingAgreements(rowsOf(state, 'agreements'), draft.orgId);
+  // B155: the organisation's running agreement that already covers this client is offered and linked (never billed
+  // per session on top of it); "Covered by CLARITY-AG-0022" says so.
+  const covering = draft.funder === 'org' && draft.orgId ? coveringAgreement({ profileId, orgId: draft.orgId, agreements: rowsOf(state, 'agreements'), versions: agreementVersions || [] }) : null;
+  const agreements = [...(covering && covering.kind !== 'sponsor' ? [covering] : []), ...fundingAgreements(rowsOf(state, 'agreements'), draft.orgId)];
+  const coveringId = covering?.id || null;
+  useEffect(() => {
+    if ((draft.covering?.id || null) === coveringId) return;
+    if (!coveringId) { set({ covering: null }); return; }
+    // Linked unless another agreement was picked; the organisation's own "Billed to the organisation" start goes, as its
+    // agreement bills them.
+    set({ covering: { id: coveringId, reference: covering.reference || null }, ...(draft.agreementId ? {} : { agreementId: coveringId }), ...((draft.invoicingFromOrg && draft.invoicing === 'organisation') || draft.invoicingDefault ? { invoicing: null, invoicingFromOrg: false, invoicingDefault: false } : {}) });
+  /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [coveringId]);
   // Cycle 6 (C5-4): an associate can't make an organisation, so with no match they ask the owner, and the engagement
   // keeps the name asked (funded_by) until the owner adds it (orgAsks.js; 126 links it then).
   const owner = isOwner ? null : ownerFirst(coaches) || 'the owner';
@@ -164,7 +243,7 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
         value={draft.funder === 'org' && draft.split ? 'both' : draft.funder}
         onChange={(v) => set(keepPriceUnit(draft, v === 'both'
           ? { funder: 'org', split: draft.split || 50, ...(draft.invoicing === 'organisation' ? { invoicing: null } : {}) }
-          : { funder: v, split: null, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation' } : {}) }))}
+          : { funder: v, split: null, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation', invoicingFromOrg: true } : {}) }))}
       />
       {draft.funder === 'org' && (
         <>
@@ -182,6 +261,7 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
               <div data-field="billing-email"><TextField label="Billing email" type="email" value={newOrg.email} autoComplete="off" placeholder="Optional" onChange={(e) => setNewOrg({ ...newOrg, email: e.target.value })} /></div>
             </div>
           )}
+          {covering && draft.agreementId === covering.id && <p className="cc-note" data-line="covered-by">{coveredByLine(covering)}</p>}
           {draft.orgId && (agreements.length
             ? <div className="cc-field" data-field="funding-agreement"><InlineChoice label="Under which agreement?" options={[...agreements.map((a) => ({ value: a.id, label: agreementChoiceWords(a) })), { value: '', label: 'None yet' }]} value={draft.agreementId || ''} onChange={(v) => set({ agreementId: v || null })} /></div>
             : <p className="cc-note">{`${orgs.find((o) => o.id === draft.orgId)?.name || 'This organisation'} has no agreement in the portal yet. Make one from its page, then link it here.`}</p>)}
@@ -204,11 +284,15 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
  * How they're invoiced (follow-up 17, item 3): a package up front, monthly, per session, or billed to the organisation,
  * with the price of a session (asked here unless the kind asks it already). Nothing to choose for pro bono.
  */
-export function InvoicingFields({ draft, set, problem }) {
+export function InvoicingFields({ draft, set, problem, who = null }) {
   const funded = fundable(draft.kind) && draft.funder === 'org';
-  const { todayKey } = useCoachPortal();
-  const options = invoicingOptions(draft.kind, funded ? 'org' : 'self', { split: funded && Boolean(draft.split) });
-  if (!options.length) return <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
+  const { todayKey, organisations } = useCoachPortal();
+  const orgName = (organisations || []).find((o) => o.id === draft.orgId)?.name || '';
+  const ways = invoicingOptions(draft.kind, funded ? 'org' : 'self', { split: funded && Boolean(draft.split) });
+  if (!ways.length) return <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
+  // B155: covered by the organisation's running agreement, that is the first answer, and chosen until another is.
+  const covered = Boolean(funded && draft.covering && draft.agreementId === draft.covering.id);
+  const options = covered ? [{ value: COVERED, label: `Covered by ${draft.covering.reference || 'its agreement'}` }, ...ways] : ways;
   const ownPrice = asks(draft.kind, 'price');
   // 131 (Claude, 8 Dec 08:35 answer 2): the price in its own unit: a fixed period's package price, ongoing coaching's
   // monthly price, else a session's.
@@ -219,11 +303,15 @@ export function InvoicingFields({ draft, set, problem }) {
   return (
     <>
       <div className="cc-field" data-field="invoicing">
-        <InlineChoice label="How are they invoiced?" options={options} value={options.some((o) => o.value === draft.invoicing) ? draft.invoicing : null} onChange={(v) => set(keepPriceUnit(draft, { invoicing: v }))} />
+        <InlineChoice label="How are they invoiced?" options={options} value={options.some((o) => o.value === draft.invoicing) ? draft.invoicing : covered ? COVERED : null} onChange={(v) => set(keepPriceUnit(draft, { invoicing: v === COVERED ? null : v, invoicingDefault: false, invoicingFromOrg: false }))} />
         {line && <p className="cc-note">{line}</p>}
+        {/* B155: picking a way of invoicing for a client the organisation's agreement already covers says so before saving. */}
+        {draft.covering && draft.agreementId === draft.covering.id && draft.invoicing && (
+          <p className="cc-note" data-line="already-covered">{alreadyCoveredLine(orgName, who)}</p>
+        )}
         {problemLine(problem, 'invoicing')}
       </div>
-      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField label={PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
+      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField currencyPick label={PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
       {['up_front', 'instalments', 'deposit'].includes(draft.invoicing) && unit === 'session' && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
       {/* 114: what each way asks, every answer picked (how many instalments, the deposit and the rest's day, sessions a month). */}
       {draft.invoicing === 'instalments' && (
@@ -258,6 +346,8 @@ export function InvoicingFields({ draft, set, problem }) {
           {problemLine(problem, 'month-count')}
         </div>
       )}
+      {draft.invoicing && priceSummary(draft) && <p className="cc-note" data-line="price-summary">{priceSummary(draft)}</p>}
+      {draft.invoicing && <LengthPrices draft={draft} set={set} />}
       {draft.invoicing && <p className="cc-note">Every invoice is drafted for you to check, and nothing is sent until you press Send.</p>}
     </>
   );
@@ -380,8 +470,8 @@ export function EngagementPanel({ draft, setDraft, profile = null, group = null 
   return (
     <SlidePanel draftKey={`engagement:${before?.id || `new:${profile?.id || group?.id || 'none'}`}`} open onClose={() => setDraft(null)} title={before ? 'Edit engagement' : 'Add engagement'} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>{before ? 'Save my edit' : 'Add engagement'}</Button></div>}>
       <KindFields draft={draft} set={set} problem={problem} before={before} />
-      {fundable(draft.kind) && <FundingFields draft={draft} set={set} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={who} />}
-      {profile && <InvoicingFields draft={draft} set={set} problem={problem} />}
+      {fundable(draft.kind) && <FundingFields draft={draft} set={set} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={who} profileId={profile?.id || null} />}
+      {profile && <InvoicingFields draft={draft} set={set} problem={problem} who={who} />}
       <div className="cc-field" data-field="engagement-name"><TextField label="Name" value={draft.name} maxLength={120} placeholder="Optional, e.g. 6-month coaching" onChange={(e) => set({ name: e.target.value })} /></div>
       <p className="cc-note">This is the record the portal counts sessions and time against. The signed agreement is in the Agreement fold.</p>
     </SlidePanel>

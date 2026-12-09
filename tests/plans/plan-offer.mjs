@@ -240,6 +240,10 @@ try {
     check('10 Your plan: the Executive card says Switch to Executive', exec10?.words.includes('Switch to Executive'), JSON.stringify(exec10));
     check('10 Your plan: Switch to Executive is outlined, not the black button', exec10?.outline === true, JSON.stringify(exec10));
     check('10 Your plan: the Pro card is theirs', pro10?.words.includes('Your plan'), JSON.stringify(pro10));
+    {
+      const say = await page.locator('main, .ui-root').first().innerText().catch(() => '');
+      check('10 Your plan: the switch line, and no 14-day refund promise', say.includes('You’ll pay the difference for the rest of this month today.') && !/full refund within 14 days/.test(say), say.slice(0, 600));
+    }
     check('10 Your plan: no black button on the page', (await page.locator('.cl-plans .ds-btn--primary, .cl-plans [data-variant="primary"]').count()) === 0);
     await page.goto(`${APP}/interpersonal`);
     await page.waitForTimeout(1200);
@@ -250,6 +254,8 @@ try {
     check('10 the Executive pop-up: Switch to Executive', /Switch to Executive/.test(offer), offer);
     check('10 the pop-up: no "To switch plans or cancel" line', !/To switch plans or cancel/.test(offer), offer);
     check('10 the pop-up: no "Or start Pro"', !/Or start Pro/.test(offer), offer);
+    // B165 (15:22 §3.4): a switch never restarts the 14 days, so the pop-up and Your plan say what Stripe takes today.
+    check('10 the pop-up: "You’ll pay the difference for the rest of this month today." and no 14 days', offer.includes('You’ll pay the difference for the rest of this month today.') && !/14 days/.test(offer), offer);
     await page.keyboard.press('Escape');
     await page.goto(`${APP}/my-account/plan?switched=1`);
     await page.waitForSelector('.cl-paid-wait', { timeout: 15000 }).catch(() => {});

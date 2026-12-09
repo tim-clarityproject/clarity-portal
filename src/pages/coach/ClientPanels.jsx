@@ -340,9 +340,9 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
         )}
         {k === 'coaching' && eng && (
           <>
-            <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setOrgTyped} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />
+            <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setOrgTyped} problem={problem} who={first} profileId={saved?.id || null} question={`Who pays for ${possessiveOf(first)} coaching?`} />
             <KindFields draft={eng} set={setE} problem={problem} phone={saved?.mobile || ''} />
-            <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={(c) => setE('invoicing' in c && !c.invoicingDefault ? { ...c, invoicingPicked: true } : c)} problem={problem} />
+            <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={(c) => setE('invoicing' in c && !c.invoicingDefault ? { ...c, invoicingPicked: true } : c)} problem={problem} who={first} />
             {waitWords && <p className="cc-note" data-note="agreement-waits">{waitWords.line}</p>}
           </>
         )}

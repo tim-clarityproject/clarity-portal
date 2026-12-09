@@ -261,3 +261,27 @@ test('106 records itself, keeps the server’s columns from a device, and the ro
   const reminders = readFileSync(new URL('../../api/_routes/coach-reminders.js', import.meta.url), 'utf8');
   assert.match(reminders, /inviteNotices\(/);
 });
+
+test('B146: a coach with no "Email clients see" still sends the .ics, the no-reply address its organiser, and the calendar links', async () => {
+  const tables = { workshops: [{ ...WS }], coaches: [{ ...COACH, email: null }], workshop_attendees: [
+    { id: 'a1', workshop_id: 'w1', name: 'Marisol Ortega', email: 'marisol@example.invalid', status: 'registered', time_zone: 'America/Chicago', survey_key: 'k1' },
+    { id: 'a2', workshop_id: 'w1', name: 'Ola Berg', email: 'ola@example.invalid', status: 'waiting', time_zone: null, survey_key: 'k2' },
+  ] };
+  const sent = [];
+  const send = async (_env, m) => { sent.push(m); return 'sent'; };
+  const server = fakeServer(tables, [
+    { id: 'n1', coach_id: 'c1', what: 'registered', workshop_id: 'w1', attendee_id: 'a1', created_at: NOW.toISOString() },
+    { id: 'n2', coach_id: 'c1', what: 'waiting', workshop_id: 'w1', attendee_id: 'a2', created_at: NOW.toISOString() },
+  ]);
+  await inviteNotices({ server, send, now: () => NOW, env: { COACH_EMAIL_FROM: 'The Clarity Project <no-reply@example.invalid>' } }).run();
+  const marisol = sent.find((m) => m.to === 'marisol@example.invalid');
+  assert.equal(marisol.files.length, 1);
+  const ics = Buffer.from(marisol.files[0].content, 'base64').toString('utf8');
+  assert.match(ics, /ORGANIZER[^\n]*mailto:no-reply@example\.invalid/i);
+  assert.match(textOf(marisol.doc), /Google Calendar/);
+  assert.match(textOf(marisol.doc), /Outlook/);
+  // The waiting list still has no invite and no calendar links.
+  const ola = sent.find((m) => m.to === 'ola@example.invalid');
+  assert.equal(ola.files.length, 0);
+  assert.doesNotMatch(textOf(ola.doc), /Google Calendar/);
+});

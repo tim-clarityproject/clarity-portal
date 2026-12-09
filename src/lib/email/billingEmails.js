@@ -67,8 +67,9 @@ export function organisationLine(coachee, poNumber = null) {
  * @param {boolean} [o.toOrganisation] to an organisation's finance contact (its own words: "Pay the invoice")
  * @param {number} [o.daysOverdue]    how many days overdue it is on the day it's drafted or sent: the 7-day and 14-day
  *   texts state it truly ("now 9 days past its due date"), the stage still choosing which reminder it is (Stage D, F3)
+ * @param {boolean} [o.beforeDue]    the first reminder sent before the due day (Send a reminder, B144): "is due on"
  */
-export function invoiceReminderEmail({ stage, firstName, number, amountWords, dueDayWords, settleByWords = null, coachFirst, settleLink, coachee = null, poNumber = null, toOrganisation = false, daysOverdue = null }) {
+export function invoiceReminderEmail({ stage, firstName, number, amountWords, dueDayWords, settleByWords = null, coachFirst, settleLink, coachee = null, poNumber = null, toOrganisation = false, daysOverdue = null, beforeDue = false }) {
   if (!REMINDER_STAGES.includes(stage)) throw new Error('A reminder goes at 3, 7 or 14 days overdue.');
   const inv = oneLine(number);
   const amount = oneLine(amountWords);
@@ -86,7 +87,20 @@ export function invoiceReminderEmail({ stage, firstName, number, amountWords, du
   const late = Number.isInteger(daysOverdue) && daysOverdue >= stage ? daysOverdue : stage;
   // Only after the due day does it say "was due on"; on the day itself it's "is now due".
   const dueToday = daysOverdue === 0;
-  const words = {
+  // B144 (NEXT.md 8 Dec 15:22 §3.7): Send a reminder works on every sent invoice, as Stripe's does; one sent before its
+  // due day says when it's due, never "was due".
+  const early = beforeDue === true && stage === 3;
+  const words = early ? {
+    subject: `A reminder about invoice ${inv}, due on ${oneLine(dueDayWords)}`,
+    blocks: [
+      { type: 'text', text: 'I hope the coaching is going well.' },
+      { type: 'text', text: `Invoice ${inv} for ${amount} is due on ${oneLine(dueDayWords)}.` },
+      org,
+      { type: 'text', text: `You can ${settle} it here in a couple of minutes.` },
+      button,
+      { type: 'text', text: 'If it’s already on its way, thank you, and you can ignore this.' },
+    ],
+  } : {
     3: {
       // B95: it was due already, so the subject says when, as the body does ("is now due" read as due today). On the due
       // day itself (a reminder sent early, daysOverdue 0) it keeps the approved "is now due" (NEXT.md 8 Dec 08:35, answer 6).

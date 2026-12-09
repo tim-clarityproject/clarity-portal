@@ -20,6 +20,23 @@ export const PAID_BY = Object.freeze(['business', 'me']);
 export const PAID_BY_WORDS = Object.freeze({ business: 'Business', me: 'Me (paid by the business)' });
 /** Who an outgoing is for: 'business' or 'me'. */
 export const paidByOf = (o) => (o?.paid_by === 'me' || o?.paid_by === 'business' ? o.paid_by : (o?.group_name === 'Your pay' ? 'me' : 'business'));
+/**
+ * The group a new one-off cost starts in (NEXT.md 8 Dec 19:24 §4 h7): the group of the last one-off cost added, so a run
+ * of conference tickets doesn't need the group picked each time; on the very first one it starts unpicked (''), never
+ * a group guessed for him ("Training and supervision"). A group no longer in the list isn't offered back.
+ * @param {object[]} outgoings the coach's outgoings rows
+ * @param {string[]} [groups] the groups offered
+ * @returns {string} the group, or '' for unpicked
+ */
+export function lastOneOffGroup(outgoings = [], groups = null) {
+  // A row with no created_at yet was just added on this device, so it's the newest.
+  const stamp = (o) => String(o.created_at || o.updated_at || '9999');
+  const last = (outgoings || []).filter((o) => o?.every === 'once' && o.group_name)
+    .sort((a, b) => (stamp(a) < stamp(b) ? 1 : stamp(a) > stamp(b) ? -1 : 0))[0];
+  if (!last) return '';
+  return !groups || groups.includes(last.group_name) ? last.group_name : '';
+}
+
 const PER_MONTH = { month: 1, quarter: 3, year: 12 };
 const pad = (n) => String(n).padStart(2, '0');
 

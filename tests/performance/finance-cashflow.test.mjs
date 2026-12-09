@@ -115,11 +115,15 @@ test('a yearly cost goes out in the month it’s paid; the list shows its monthl
 
 test('low cash: the Needs you line, Today’s short note, and none when cash stays above the level', () => {
   const outgoings = [{ name: 'Salary', group_name: 'Your pay', amount_minor: 300000, every: 'month', starts_on: '2026-01-28' }];
-  // Nothing expected in: an empty forecast says what's missing and never warns (10:45 item 1).
-  const cf = f.cashFlow({ today: TODAY, months: 6, settings: { ...base, keep_above_minor: 200000 }, outgoings });
+  // No balance: an empty forecast says what's missing and never warns (10:45 item 1).
+  const cf = f.cashFlow({ today: TODAY, months: 6, settings: { ...base, bank_balance_minor: null, bank_checked_at: null, keep_above_minor: 200000 }, outgoings });
   assert.equal(cf.needsYou, null);
   assert.equal(cf.known, false);
   assert.ok(cf.rows.every((r) => !r.belowWords));
+  // A balance and nothing expected in still warns, naming it (15:22 §2).
+  const outOnly = f.cashFlow({ today: TODAY, months: 6, settings: { ...base, bank_balance_minor: 500000, keep_above_minor: 200000 }, outgoings });
+  assert.equal(outOnly.known, true);
+  assert.match(outOnly.needsYou, /Nothing signed is expected in yet\.$/);
   const calm = f.cashFlow({ today: TODAY, months: 3, settings: { ...base, bank_balance_minor: 5000000, keep_above_minor: 200000 }, outgoings });
   assert.equal(calm.needsYou, null);
   assert.equal(calm.todayShort, null);
@@ -128,4 +132,22 @@ test('low cash: the Needs you line, Today’s short note, and none when cash sta
     repeating: [{ name: 'Seats', amount_minor: 100000, per: 'month' }] });
   assert.equal(dip.needsYou, 'Cash drops £1,800 below your £3,600 in February.');
   assert.equal(dip.todayShort, 'Cash drops £1,800 below your £3,600 in February');
+});
+
+test('a new one-off cost starts in the last group used; the very first starts unpicked (NEXT.md 8 Dec 19:24 §4 h7)', async () => {
+  const { lastOneOffGroup, OUTGOING_GROUPS } = await import('../../src/lib/finance/outgoings.js');
+  assert.equal(lastOneOffGroup([]), '');
+  assert.notEqual(lastOneOffGroup([]), 'Training and supervision');
+  // Only recurring outgoings so far: still unpicked.
+  assert.equal(lastOneOffGroup([{ every: 'month', group_name: 'Software', created_at: '2026-11-01T09:00:00' }]), '');
+  const rows = [
+    { every: 'once', group_name: 'Travel', created_at: '2026-11-02T09:00:00' },
+    { every: 'once', group_name: 'Marketing', created_at: '2026-12-01T09:00:00' },
+    { every: 'month', group_name: 'Software', created_at: '2026-12-05T09:00:00' },
+  ];
+  assert.equal(lastOneOffGroup(rows, [...OUTGOING_GROUPS]), 'Marketing');
+  // One just added on the device (no created_at yet) is the newest.
+  assert.equal(lastOneOffGroup([...rows, { every: 'once', group_name: 'Tax' }]), 'Tax');
+  // A group since removed isn't offered back.
+  assert.equal(lastOneOffGroup(rows, ['Travel', 'Software']), '');
 });

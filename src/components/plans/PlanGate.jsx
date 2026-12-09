@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button, MoreLink, Popup } from '../design';
 import { AuthContext } from '../../context/AuthContext';
 import { HUBS, TOOLS } from '../../lib/navigation';
-import { GATING_ON, PLAN_WORDS, canSwitchUp, included, isLocked, planName } from '../../lib/levels';
+import { GATING_ON, PLAN_WORDS, canSwitchUp, included, isLocked, planName, switchNote } from '../../lib/levels';
 import { levelsFor, lockedAt, toolForPath } from '../../lib/plans/toolLevels';
 import { askPlan, usePortalLevel } from '../../lib/plans/planClient';
 import { planOffer, tagWords } from '../../lib/plans/offer';
@@ -192,7 +192,8 @@ export function PlanOffer({ toolKey, lv, recommended, userId, onClose }) {
             <MoreLink href="/my-account/plan" onClick={(e) => { e.preventDefault(); onClose(); navigate('/my-account/plan'); }}>{PLAN_WORDS.compare}</MoreLink>
             <MoreLink bare onClick={onClose}>{PLAN_WORDS.notNow}</MoreLink>
           </div>
-          <p className="cl-hint cl-offer-note">{PLAN_WORDS.lockedNote}</p>
+          {/* B165: a switch never restarts the 14 days, so it says what Stripe takes today instead. */}
+          <p className="cl-hint cl-offer-note">{offer.switching ? switchNote(lv?.own?.interval) : PLAN_WORDS.lockedNote}</p>
           {has === true && (
             <div className="cl-offer-entries">
               <p className="cl-say">{PLAN_WORDS.canDownload}</p>

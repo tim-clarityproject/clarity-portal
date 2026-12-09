@@ -10,7 +10,7 @@ import { GO_HOME, PAID_SLOW, PAID_WAITING, openToolWords, paidLine } from '../..
 import { TOOLS } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { askPlan, loadFirstPaid, usePortalLevel } from '../../lib/plans/planClient';
-import { GATING_ON, PLANS, PLAN_WORDS, PLAN_REFUND_DAYS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords, refundUntilLine, renewLine } from '../../lib/levels';
+import { GATING_ON, PLANS, PLAN_WORDS, PLAN_REFUND_DAYS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords, refundUntilLine, renewLine, switchNote } from '../../lib/levels';
 import { useAgreements } from '../coaching/agreementData';
 import { currentAgreement } from '../../lib/coaching/agreementRules';
 import '../coaching/coaching.css';
@@ -252,7 +252,9 @@ export default function Plan() {
             </div></div>
           </>
         )}
-        <p className="cl-say">{PLAN_WORDS.refund}</p>
+        {/* The 14-day line is for a first plan only (B165; agreements rule 32): a paying Pro member is told what a switch
+            to Executive takes today, and someone already paying isn't promised a second 14 days. */}
+        {canSwitchUp(lv) ? <p className="cl-say cl-plan-switch-note">{switchNote(own?.interval)}</p> : !stillOn && <p className="cl-say">{PLAN_WORDS.refund}</p>}
         {/* Manage my plan is said once (follow-up 12; Tim, 4 Dec): inside the sentence as its link. After a card didn't go
             through it's the page's one main button instead, and the lines above it don't name it (the UI tester). */}
         {stillOn && own?.status !== 'past_due' && (
