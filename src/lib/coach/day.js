@@ -699,7 +699,8 @@ export function workingDay(settings, dayKey) {
   const d = fromDayKey(dayKey);
   if (!d) return null;
   const own = settings?.working_hours && Object.keys(settings.working_hours).length ? settings.working_hours : DEFAULT_HOURS;
-  const spans = daySpans(own[WEEK_KEYS[d.getDay()]]);
+  // B194: a date's own hours, when the coach added them, come before the week's (hoursSpansOn).
+  const spans = hoursSpansOn(own, dayKey, WEEK_KEYS[d.getDay()]);
   if (!spans.length) return null;
   // from and to are the day's first span (where the calendar opens and its handles sit); minutes counts every span.
   return { from: spans[0].from, to: spans[0].to, minutes: spans.reduce((n, s) => n + clockMinutes(s.to) - clockMinutes(s.from), 0), spans };
@@ -720,6 +721,22 @@ export function daySpans(h) {
   for (const s of all) if (!out.length || clockMinutes(s.from) >= clockMinutes(out[out.length - 1].to)) out.push({ from: s.from.slice(0, 5), to: s.to.slice(0, 5) });
   return out;
 }
+
+/**
+ * B194 (cycle 24; NEXT.md 9 Dec 07:22, Calendly's "Date-specific hours"): a week's hours may carry `dates`, one day's
+ * own spans that replace the week's on that day: { "2026-12-17": [{ from: "12:00", to: "16:00" }] }, and [] for
+ * "Unavailable all day". The same shape in the working day, clients' booking hours and Open for calls every week, so
+ * the over-full day, booking and Open for calls all read it (and 158's _cal_free_times on the database). null when the
+ * day has no hours of its own.
+ */
+export function datedSpans(hours, dayKey) {
+  const dates = hours?.dates;
+  if (!dates || typeof dates !== 'object' || !Array.isArray(dates[dayKey])) return null;
+  const [first, ...more] = dates[dayKey];
+  return first ? daySpans({ from: first.from, to: first.to, more }) : [];
+}
+/** A day's spans from a week's hours: its date's own (datedSpans) when there are some, else its weekday's. */
+export const hoursSpansOn = (hours, dayKey, weekKey) => datedSpans(hours, dayKey) ?? daySpans(hours?.[weekKey]);
 
 /** The sessions on a day that are still to happen or went ahead (a moved, cancelled or missed one takes no time). */
 // `zone`: the day read on that zone's clock; else the shown zone (the coach's own in the coach portal: the Friday pack,

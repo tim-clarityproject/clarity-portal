@@ -35,3 +35,26 @@ export async function toolEmailOnStandIn({ base, token, sub, body, origin }) {
   const out = await toolLinkSend({ asCaller, userId: sub, linkId, origin: standInOrigin(origin), env: {}, send });
   return out.body;
 }
+
+/**
+ * Offer times by email on the LOCAL STAND-IN (B202, cycle 24): the server's own offerTimesSend (api/_routes/coach-send.js)
+ * as the signed-in coach, the email written to STANDIN_SENT with each time's link, never sent.
+ */
+export async function offerEmailOnStandIn({ base, token, sub, email = null, body, origin }) {
+  const linkId = String(body?.linkId || '');
+  if (body?.kind !== 'offer_times' || !/^[0-9a-f-]{36}$/.test(linkId)) return { sent: false, message: 'That didn’t work. Try again in a moment.' };
+  const { offerTimesSend } = await import('../../api/_routes/coach-send.js');
+  const asCaller = createClient(base, token, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
+  const send = async (_env, m) => {
+    const { subject, text } = renderEmail(m.doc);
+    const blocks = (m.doc?.blocks || []).filter(Boolean);
+    writeFileSync(SENT_FILE, JSON.stringify([...readSent(), {
+      kind: 'offer_times', to: m.to, subject, fromName: m.fromName || null, replyTo: m.replyTo || null,
+      words: blocks.map((x) => x.text || x.label || '').filter(Boolean), links: blocks.filter((x) => x.type === 'link').map((x) => ({ label: x.label, href: x.href })),
+      text, at: new Date().toISOString(),
+    }], null, 1));
+    return 'sent';
+  };
+  const out = await offerTimesSend({ asCaller, userId: sub, userEmail: email, linkId, origin: standInOrigin(origin), env: {}, send });
+  return out.body;
+}

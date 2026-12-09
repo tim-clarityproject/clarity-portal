@@ -35,11 +35,24 @@ const HOME_ZONE = 'Europe/London';
  */
 export function inviteNotices({ server, env = {}, send = sendAs, now = () => new Date(), origin = 'https://portal.theclarityproject.co.uk' }) {
   const one = async (q) => { const { data } = await q.maybeSingle(); return data || null; };
-  const coachOf = (id) => one(server.from('coaches').select('id, full_name, display_first_name, email').eq('id', id));
+  const coachOf = (id) => one(server.from('coaches').select('id, user_id, full_name, display_first_name, email').eq('id', id));
   const fromOf = (coach) => coach.full_name || coach.display_first_name || 'The Clarity Project';
+  // B218 (cycle 24; NEXT.md 9 Dec 07:22): replies go to the coach: "Email clients see", else their own sign-in email
+  // (read once a run with the server's key), never the no-reply address.
+  const signIn = new Map();
+  async function replyToOf(coach) {
+    if (coach.email) return coach.email;
+    if (!coach.user_id) return null;
+    if (!signIn.has(coach.user_id)) {
+      let email = null;
+      try { const { data } = await server.auth.admin.getUserById(coach.user_id); email = data?.user?.email || null; } catch { email = null; }
+      signIn.set(coach.user_id, email);
+    }
+    return signIn.get(coach.user_id);
+  }
 
   async function mail(coach, to, doc, files = []) {
-    const outcome = await send(env, { to, doc, fromName: fromOf(coach), replyTo: coach.email || null, files });
+    const outcome = await send(env, { to, doc, fromName: fromOf(coach), replyTo: await replyToOf(coach), files });
     return outcome === 'sent';
   }
 

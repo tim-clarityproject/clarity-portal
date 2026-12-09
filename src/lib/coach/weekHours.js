@@ -6,7 +6,7 @@
 // Saved as before, { mon: { from, to }, … }, with a split day's further spans in `more` (day.js's daySpans; 096 makes
 // the database's free times read them). A day off is saved as null, so a week with every day off is still a week the
 // coach set (an empty object means "not set": the working day's 09:00 to 17:00, or for clients' hours the working day).
-import { daySpans } from './day.js';
+import { datedSpans, daySpans } from './day.js';
 import { clockWords, instantAt, zoneLabel } from '../time/index.js';
 
 export const WEEK = Object.freeze([['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']]);
@@ -25,15 +25,49 @@ export const WEEK_WORDS = Object.freeze({
   overlaps: 'Choose a time after the one before.',
   quarters: 'Choose a time from the list: hours go in 15-minute steps.',
   copied: 'Monday’s hours are copied to Tuesday to Friday. Save to keep them.',
+  // B194 (NEXT.md 9 Dec 07:22, Calendly's date-specific hours).
+  addDate: 'Add date-specific hours', dates: 'Date-specific hours', unavailable: 'Unavailable all day', whichDate: 'Which date?',
+  dateTaken: 'That date has its own hours already. Edit them below.',
 });
 
-/** The editor's copy of a week: every day, on or off, with its spans (09:00 to 17:00 when a day off is switched on). */
+/**
+ * The editor's copy of a week: every day, on or off, with its spans (09:00 to 17:00 when a day off is switched on), and
+ * B194's dates: { '2026-12-17': { off: false, spans: [...] } }, "Unavailable all day" as off.
+ */
 export function weekDraft(hours) {
-  return Object.fromEntries(WEEK.map(([key]) => {
+  const week = Object.fromEntries(WEEK.map(([key]) => {
     const spans = daySpans(hours?.[key]);
     return [key, { on: spans.length > 0, spans: spans.length ? spans : [{ from: '09:00', to: '17:00' }] }];
   }));
+  const dates = {};
+  for (const day of Object.keys(hours?.dates || {}).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()) {
+    const spans = datedSpans(hours, day) || [];
+    dates[day] = { off: spans.length === 0, spans: spans.length ? spans : [{ from: '09:00', to: '17:00' }] };
+  }
+  return { ...week, dates };
 }
+
+const WEEK_OF_DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+/**
+ * "Add date-specific hours" (B194): the date picked, starting from that weekday's own hours (as Calendly does), or
+ * 09:00 to 17:00 on a day off. A date already listed keeps its hours (`taken`).
+ */
+export function addDate(draft, day) {
+  if (draft.dates?.[day]) return { draft, taken: true };
+  const week = draft[WEEK_OF_DAY[new Date(`${day}T12:00:00Z`).getUTCDay()]];
+  const spans = week?.on ? week.spans.map((x) => ({ ...x })) : [{ from: '09:00', to: '17:00' }];
+  return { draft: { ...draft, dates: { ...(draft.dates || {}), [day]: { off: false, spans } } }, taken: false };
+}
+export const removeDate = (draft, day) => ({ ...draft, dates: Object.fromEntries(Object.entries(draft.dates || {}).filter(([d]) => d !== day)) });
+const putDate = (draft, day, fn) => ({ ...draft, dates: { ...draft.dates, [day]: fn(draft.dates[day]) } });
+export const setDateOff = (draft, day, off) => putDate(draft, day, (d) => ({ ...d, off }));
+export const setDateSpan = (draft, day, i, edge, value) => putDate(draft, day, (d) => ({ ...d, spans: d.spans.map((x, n) => (n === i ? { ...x, [edge]: value } : x)) }));
+export const addDateSpan = (draft, day) => {
+  const last = mins(draft.dates[day].spans[draft.dates[day].spans.length - 1]?.to) ?? 17 * 60;
+  const from = Math.min(last + 60, 22 * 60);
+  return putDate(draft, day, (d) => ({ off: false, spans: [...d.spans, { from: hhmm(from), to: hhmm(Math.min(from + 120, 23 * 60 + 45)) }] }));
+};
+export const removeDateSpan = (draft, day, i) => putDate(draft, day, (d) => ({ ...d, spans: d.spans.filter((_, n) => n !== i) }));
 
 /** Monday's hours (on or off, every span) on Tuesday to Friday. */
 export const copyMonday = (draft) => ({ ...draft, ...Object.fromEntries(WEEKDAYS.map((k) => [k, { on: draft.mon.on, spans: draft.mon.spans.map((s) => ({ ...s })) }])) });
@@ -52,8 +86,8 @@ export const setOn = (draft, key, on) => ({ ...draft, [key]: { ...draft[key], on
 /** The calm line under each span that can't be kept: { 'mon:0': 'Choose an end after the start.' }; {} when all is well. */
 export function weekProblems(draft) {
   const out = {};
-  for (const [key] of WEEK) {
-    const day = draft[key];
+  const rows = [...WEEK.map(([key]) => [key, draft[key]]), ...Object.entries(draft.dates || {}).map(([d, v]) => [`date:${d}`, { on: !v.off, spans: v.spans }])];
+  for (const [key, day] of rows) {
     if (!day?.on) continue;
     day.spans.forEach((s, i) => {
       // T4: the one time picker keeps a time typed between quarters; working hours stay on the quarter hour (096).
@@ -65,14 +99,17 @@ export function weekProblems(draft) {
   return out;
 }
 
-/** What Save keeps: { mon: { from, to, more? } | null, … }. */
+/** What Save keeps: { mon: { from, to, more? } | null, …, dates? } (B194: a date's spans, [] for Unavailable all day). */
 export function weekToSave(draft) {
-  return Object.fromEntries(WEEK.map(([key]) => {
+  const week = Object.fromEntries(WEEK.map(([key]) => {
     const day = draft[key];
     if (!day?.on || !day.spans.length) return [key, null];
     const [first, ...more] = day.spans;
     return [key, { from: first.from, to: first.to, ...(more.length ? { more: more.map((s) => ({ from: s.from, to: s.to })) } : {}) }];
   }));
+  const days = Object.keys(draft.dates || {}).sort();
+  if (!days.length) return week;
+  return { ...week, dates: Object.fromEntries(days.map((d) => [d, draft.dates[d].off ? [] : draft.dates[d].spans.map((x) => ({ from: x.from, to: x.to }))])) };
 }
 
 const SHORT_DAYS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };

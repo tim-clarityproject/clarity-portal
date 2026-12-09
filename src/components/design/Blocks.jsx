@@ -591,6 +591,29 @@ export function MonthGrid({ month, today, selected, onSelect, hasItems, availabl
 }
 
 /**
+ * A date picker in a box (C15 and B194, cycle 24): the compact bar (the month, previous and next) over MonthGrid's
+ * `picker` form, opening on the chosen day's month (else `start`'s, else today's). `allowed(key)` greys the days that
+ * can't be picked; `onSelect(key)` only for an allowed day. The agreement changes' "Another date" and Working hours'
+ * "Add date-specific hours" use it, as the builder's start date does (Stripe's resume-on-a-date, Calendly's date picker).
+ */
+export function MonthPicker({ selected = null, today, start = null, allowed = null, onSelect, label = 'Pick a day' }) {
+  const [month, setMonth] = useState(String(selected || start || today).slice(0, 7));
+  const shift = (n) => {
+    const [y, m] = month.split('-').map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + n, 1));
+    setMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  };
+  const first = `${month}-01`;
+  return (
+    <div className="ds-datepick" role="group" aria-label={label}>
+      <CalendarBar compact title={monthTitle(first)} onPrev={() => shift(-1)} onNext={() => shift(1)} />
+      <MonthGrid picker month={first} today={today} selected={selected} available={allowed || undefined}
+        onSelect={(k) => { if (!allowed || allowed(k)) onSelect?.(k); }} label={monthTitle(first)} />
+    </div>
+  );
+}
+
+/**
  * The calendar's bar: the month as a 20px heading, previous, next and Today,
  * Month and Week as one joined switch (`view`, `onView`), and any filter in
  * one drop-down (`filter`, a node).

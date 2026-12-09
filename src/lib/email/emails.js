@@ -25,7 +25,7 @@
 // never did), worked out in the reader's own zone.
 import { EMAIL_SIGN_OFF, oneLine } from './template.js';
 import { shownCallName } from '../callNames.js';
-import { sessionWhenWords, timeWords, relativeDayWords, dayWords } from '../time/index.js';
+import { clockWords, sessionWhenWords, timeWords, relativeDayWords, dayWords, zoneLabel } from '../time/index.js';
 
 import { possessive } from '../possessive.js';
 
@@ -707,9 +707,14 @@ const lengthWords = (minutes) => (minutes % 60 === 0 ? `${minutes / 60} ${minute
  * "Thu 10 Dec at 4:30 am New York time, for 3 hours": the day and start on the reader's own clock, with the length (every
  * clock time in an email carries its place's name, emails.md rule 7, as the session emails' "for 60 minutes").
  */
+// B218 (cycle 24; NEXT.md 9 Dec 07:22): a workshop's time is its start and end, as Google Calendar and Eventbrite say
+// it, in the reader's zone: "Thu 24 Dec, 14:00 to 16:30 UK time" ("8:00 am to 10:30 am Chicago time"), never "for 150
+// minutes". An end on another day there names its day too. No end kept: the start alone ("Thu 24 Dec at 14:00 UK time").
 export const workshopSpanWords = (at, endsAt, zone) => {
   const minutes = endsAt ? Math.round((new Date(endsAt).getTime() - new Date(at).getTime()) / 60000) : 0;
-  return `${dayWords(at, zone)} at ${timeWords(at, zone)}${minutes > 0 ? `, for ${lengthWords(minutes)}` : ''}`;
+  if (!(minutes > 0)) return `${dayWords(at, zone)} at ${timeWords(at, zone)}`;
+  const sameDay = dayWords(at, zone, { year: true }) === dayWords(endsAt, zone, { year: true });
+  return `${dayWords(at, zone)}, ${clockWords(at, zone)} to ${sameDay ? '' : `${dayWords(endsAt, zone)}, `}${clockWords(endsAt, zone)} ${zoneLabel(zone)}`;
 };
 
 /**

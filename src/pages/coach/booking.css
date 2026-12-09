@@ -128,3 +128,9 @@
 /* Cycle 6: Book a call's six kinds are answer boxes, each wide enough for its words ("Three-way meeting"): two a row in
    the laptop's panel, one a line on a phone (blocks.css), never a word cut inside its box. */
 .ui-root .cc-book-kinds .ds-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--choice-min-kind)), 1fr)); }
+
+/* B202 (cycle 24): Offer times by email's bar: who it's for (picked from clients and leads), its zone line and one
+   mistake line (B203) each on their own full line. */
+.ui-root .cc-offerbar .cc-offer-who { flex: 1 1 var(--book-pick-field); }
+.ui-root .cc-offerbar .cc-offer-zone, .ui-root .cc-offerbar .ds-error { flex: 1 1 100%; margin: 0; }
+.ui-root .cc-offerbar .cc-cal-found { position: relative; }

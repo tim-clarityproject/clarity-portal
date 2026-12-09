@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { shownInvoiceNumber } from '../../../lib/billing/money';
-import { Checkbox, InlineChoice, TextField, ToolFrame, useNeedsServer, useToast } from '../../../components/design';
+import { Checkbox, InlineChoice, MonthPicker, TextField, ToolFrame, useNeedsServer, useToast } from '../../../components/design';
 import { REFUND_REASONS, reasonWords } from '../../../lib/billing/refundTell';
 import { Card, Row, Rows } from '../../../components/design/Blocks';
 import { AGREEMENT_LINES, insideLine, insideSay, insideToast } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
-import { endEarlyProblem, extendOptions, pauseMove, pausePeople, pauseProblem, pauseUndo, sessionsInPause } from '../../../lib/agreements/endDate';
+import {
+  endEarlyPlan, extendDayAllowed, extendOptions, pauseCancelLine, pauseFromAllowed, pauseMove, pausePeople, pauseProblem, pauseStage, pauseToAllowed, pauseUndo, sessionsInPause,
+} from '../../../lib/agreements/endDate';
 import { ownSessions, refund14, sessionRanges, windowEnds } from '../../../lib/agreements/coolingOff';
 import { usedCount } from '../../../lib/agreements/sessionOutcome';
 import {
   earlyEnd, endEarlyOptions, endEarlySentence, hoursState, whoOf, paidOn, pauseFromOptions, pauseToOptions, penceFrom, perSessionMinor, settledInvoices, refundCheckLine,
 } from '../../../lib/agreements/duringAgreement';
-import { dayIn, dayKeyWords } from '../../../lib/time/index.js';
+import { addDays, dayIn, dayKeyWords } from '../../../lib/time/index.js';
 import { futureSessionsPlan } from '../../../lib/coach/calendar';
 import { kindOf } from '../../../lib/agreements/terms';
 import { useCalendar } from '../calendarParts';
@@ -73,6 +75,37 @@ function Pick({ question, options, value, onChange, onNext }) {
   );
 }
 
+/** "Another date" (C15, NEXT.md 9 Dec 07:22 item 4): the short list stays as quick picks, and this opens the month picker. */
+export const ANOTHER_DATE = 'Another date';
+const OTHER = '__another';
+
+/**
+ * A day question: the quick picks move straight on (rule 21), and "Another date" opens the one date picker under them
+ * (MonthGrid picker, Stripe's resume-on-a-date), any day `allowed` takes; the day picked there waits for Next.
+ */
+function DayPick({ question, options, value, onChange, onNext, allowed, today, start = null }) {
+  const quick = options.some((o) => o.value === value);
+  const [other, setOther] = useState(Boolean(value) && !quick);
+  const choices = [...options, { value: OTHER, label: ANOTHER_DATE }];
+  return (
+    <>
+      <InlineChoice
+        ariaLabel={question}
+        options={choices}
+        value={other ? OTHER : value}
+        onChange={(x) => {
+          if (x === OTHER) { setOther(true); if (quick) onChange(null); return; }
+          setOther(false); onChange(x);
+        }}
+        onChoose={(x) => { if (x !== OTHER) setTimeout(onNext, ONE_TAP_MS); }}
+        semantics="radio"
+      />
+      {other && <MonthPicker selected={quick ? null : value} today={today} start={start || options[0]?.value} allowed={allowed} onSelect={onChange} label={question} />}
+    </>
+  );
+}
+const dayNeeded = (v) => () => (v ? null : 'Pick a day to carry on.');
+
 // ---------------------------------------------------------------- each change: its questions, its check and its button
 
 function useExtend({ a, name, end, today, done }) {
@@ -81,23 +114,24 @@ function useExtend({ a, name, end, today, done }) {
   const [to, setTo] = useState(options[0]?.value);
   const [problem, setProblem] = useState(null);
   const run = useAsk(done);
-  const label = options.find((o) => o.value === to)?.label || '';
+  const label = to ? dayKeyWords(to, { year: true, today }) : '';
   const first = whoOf(a, name);
   return {
     name: 'Extend the end date',
     problem,
     steps: [{
       key: 'to', question: 'When should it end now?', hint: end ? `It ends on ${dayKeyWords(end, { year: true, today })} now.` : null,
-      body: (next) => <Pick question="When should it end now?" options={options} value={to} onChange={(x) => { setTo(x); setProblem(null); }} onNext={next} />,
+      body: (next) => <DayPick question="When should it end now?" options={options} value={to} onChange={(x) => { setTo(x); setProblem(null); }} onNext={next} allowed={extendDayAllowed(end)} today={today} start={end ? addDays(end, 1) : null} />,
+      need: dayNeeded(to),
       check: `It ends on ${label} instead${end ? ` of ${dayKeyWords(end, { year: true, today })}` : ''}.`,
     }],
     say: `This only gives ${first} more time, so it applies straight away and ${first} gets an email. The price doesn’t change.`,
     finish: `Extend to ${label}`,
-    go: () => run(() => ask('agreements', 'extend', { agreementId: a.id, endsOn: to }), (ans) => {
+    go: () => (!to ? setProblem('Pick a day to carry on.') : run(() => ask('agreements', 'extend', { agreementId: a.id, endsOn: to }), (ans) => {
       // B93 (cycle 5): the new end is on the page at once, as the server wrote it, never waiting for the next read.
       noteRows(userId, [['agreements', { ...a, ends_on: ans?.endsOn || to }]]);
       return `Extended to ${label}. ${mailedWords(ans, first)}`;
-    }, setProblem),
+    }, setProblem)),
   };
 }
 
@@ -107,7 +141,13 @@ function usePause({ a, t, name, end, today, done }) {
   const [from, setFrom] = useState(froms[0]?.value);
   const tos = pauseToOptions(from, today);
   const [to, setTo] = useState(tos[0]?.value);
-  useEffect(() => { if (!pauseToOptions(from).some((o) => o.value === to)) setTo(pauseToOptions(from)[0]?.value); }, [from, to]);
+  // A new From brings the Until list's first Friday, unless the Until picked from the month (Another date) still fits it.
+  const toPicked = useRef(false);
+  useEffect(() => {
+    if (!from) return;
+    const fits = toPicked.current ? pauseToAllowed(from)(to) : pauseToOptions(from).some((o) => o.value === to);
+    if (!fits) { toPicked.current = false; setTo(pauseToOptions(from)[0]?.value); }
+  }, [from, to]);
   const [problem, setProblem] = useState(null);
   const run = useAsk(done);
   const moved = end ? pauseMove(end, from, to, today) : { ok: Boolean(to > from), line: '' };
@@ -123,8 +163,8 @@ function usePause({ a, t, name, end, today, done }) {
     facts: inside.length ? [insideLine(inside.map((s) => words(dayIn(zone, new Date(s.starts_at)))))] : null,
     problem,
     steps: [
-      { key: 'from', question: 'Pause from when?', body: (next) => <Pick question="Pause from when?" options={froms} value={from} onChange={(x) => { setFrom(x); setProblem(null); }} onNext={next} />, check: `Coaching pauses from ${words(from)}.` },
-      { key: 'to', question: 'Until when?', body: (next) => <Pick question="Until when?" options={tos} value={to} onChange={(x) => { setTo(x); setProblem(null); }} onNext={next} />, check: `It starts again after ${words(to)}.` },
+      { key: 'from', question: 'Pause from when?', need: dayNeeded(from), body: (next) => <DayPick question="Pause from when?" options={froms} value={from} onChange={(x) => { setFrom(x); setProblem(null); }} onNext={next} allowed={pauseFromAllowed(today, end)} today={today} start={today} />, check: `Coaching pauses from ${words(from)}.` },
+      { key: 'to', question: 'Until when?', need: dayNeeded(to), body: (next) => <DayPick key={from} question="Until when?" options={tos} value={to} onChange={(x) => { toPicked.current = !tos.some((o) => o.value === x); setTo(x); setProblem(null); }} onNext={next} allowed={pauseToAllowed(from)} today={today} start={from} />, check: `It starts again after ${words(to)}.` },
     ],
     say: [moved.line, t?.kind === 'retainer' ? 'Its monthly invoices pause too.' : '', inside.length ? insideSay(first) : ''].filter(Boolean).join(' '),
     finish: 'Pause coaching',
@@ -145,28 +185,46 @@ function usePause({ a, t, name, end, today, done }) {
 }
 
 function useEndEarly({ a, t, name, end, today, done }) {
+  const p = useCoachPortal();
   const paused = a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null;
-  const options = endEarlyOptions(today, end, paused?.to);
+  // C15 (NEXT.md 9 Dec 07:22 item 4): while a pause waits, ending early cancels it in the same step, so the days offered
+  // run from today against the end it had before the pause (endEarlyPlan), and the question says so.
+  const waits = !earlyEnd(a) && pauseStage(paused, today) === 'coming';
+  const signedEnd = t?.endsOn || null;
+  const plan = (on) => endEarlyPlan({ on, today, end, earlyEnd: earlyEnd(a), paused, signedEnd });
+  const before = waits ? (pauseUndo({ how: 'cancel', paused, today, end, signedEnd }).end || end) : end;
+  const options = endEarlyOptions(today, before, waits ? null : paused?.to);
   const first = whoOf(a, name);
   const [who, setWho] = useState('client');
   const [on, setOn] = useState(options[0]?.value);
   const [problem, setProblem] = useState(null);
   const run = useAsk(done);
-  const label = options.find((o) => o.value === on)?.label || '';
+  const label = on ? dayKeyWords(on, { year: true, today }) : '';
+  const words = (d) => (d ? dayKeyWords(d, { year: true, today }) : '');
+  const waitLine = waits ? pauseCancelLine(first, paused, today) : null;
   const whoOptions = [{ value: 'client', label: `${first} asked` }, { value: 'coach', label: 'You’re ending it' }];
   return {
     name: 'End early',
     problem,
     steps: [
       { key: 'who', question: 'Who’s ending it?', body: (next) => <Pick question="Who’s ending it?" options={whoOptions} value={who} onChange={setWho} onNext={next} />, check: who === 'client' ? `${first} asked to end it.` : 'You’re ending it.' },
-      { key: 'on', question: 'What’s the last day?', body: (next) => <Pick question="What’s the last day?" options={options} value={on} onChange={(x) => { setOn(x); setProblem(null); }} onNext={next} />, check: `The last day is ${label}.` },
+      {
+        key: 'on', question: 'What’s the last day?', hint: waitLine, need: dayNeeded(on),
+        body: (next) => <DayPick question="What’s the last day?" options={options} value={on} onChange={(x) => { setOn(x); setProblem(null); }} onNext={next} allowed={(k) => plan(k).ok} today={today} start={today} />,
+        check: `The last day is ${label}.`,
+      },
     ],
+    facts: waits ? [`Coaching no longer pauses from ${words(paused.from)}.`] : null,
     say: `${endEarlySentence(t)} ${first} gets an email.`,
-    finish: `End on ${label}`,
+    finish: on ? `End on ${label}` : 'End early',
     go: () => {
-      const stop = endEarlyProblem({ on, today, end, earlyEnd: earlyEnd(a), paused });
-      if (stop) { setProblem(stop); return; }
-      run(() => ask('agreements', 'end_early', { agreementId: a.id, endsOn: on, by: who }), (ans) => `It ends on ${label}. ${mailedWords(ans, first)}`, setProblem);
+      const stop = plan(on);
+      if (!stop.ok) { setProblem(stop.line); return; }
+      run(() => ask('agreements', 'end_early', { agreementId: a.id, endsOn: on, by: who }), (ans) => {
+        // The pause is gone at once on this page too, as the server cleared it (one step: C15).
+        if (stop.cancelsPause) noteRows(p.userId, [['agreements', { ...a, ending_on: on, ending_by: who, paused_from: null, paused_to: null, ...(stop.end ? { ends_on: stop.end } : {}) }]]);
+        return `${stop.cancelsPause ? 'The pause is cancelled. ' : ''}It ends on ${label}. ${mailedWords(ans, first)}`;
+      }, setProblem);
     },
   };
 }

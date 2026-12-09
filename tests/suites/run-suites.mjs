@@ -96,6 +96,12 @@ const SUITES = [
   // Cycle 23 (wrong): B198 a bank payment settles its invoice, B199 Plan my day's carried to-do on today, B207 the feedback
   // commit's to-do, B216 Send a reminder now on every sent invoice, B220 the owner's waiting row (155), at 1280 and 390.
   { name: 'c23-wrong', file: 'tests/coach/c23-wrong.mjs', sent: true },
+  // C15 (cycle 24): Extend, Pause and End early take Another date (the month picker); End early while a pause waits cancels it in one step.
+  { name: 'c24-agreement-dates', file: 'tests/coach/c24-agreement-dates.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B194 and B193 (cycle 24): date-specific hours in Working hours, read by My coaching's booking for a client abroad; a time list never drops its neighbour.
+  { name: 'c24-date-hours', file: 'tests/coach/c24-date-hours.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B202 and B203 (cycle 24): Offer times by email on the Calendar, to a lead in New York, each time a link that books it and releases the others.
+  { name: 'c24-offer-times', file: 'tests/coach/c24-offer-times.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

@@ -157,7 +157,7 @@ try {
     const conf = toDana[0] || {};
     check(`W1 ${tag} named as the coach, replying to him`, conf.fromName === COACH_NAME && conf.replyTo === 'alex@example.invalid', `${conf.fromName} ${conf.replyTo}`);
     check(`W1 ${tag} subject`, conf.subject === `You’re registered for Leading under pressure ${size}`, conf.subject);
-    check(`W1 ${tag} her own clock`, /It’s on \w{3} \d+ \w{3} at 4:30 am New York time, for 3 hours\./.test(conf.text || ''), conf.text);
+    check(`W1 ${tag} her own clock`, /It’s on \w{3} \d+ \w{3}, 4:30 am to 7:30 am New York time\./.test(conf.text || ''), conf.text);
     check(`W1 ${tag} Join on Zoom, Add to calendar and Cancel my place`, /Join on Zoom/.test(conf.text) && /Add to Google Calendar/.test(conf.text) && /Add to Outlook/.test(conf.text) && /Cancel my place/.test(conf.text), conf.text);
     const ics1 = icsOf(conf);
     check(`W1 ${tag} an .ics invite at the right instant`, /METHOD:REQUEST/.test(ics1) && ics1.includes(`DTSTART:${stampOf(starts)}`) && ics1.includes(`UID:ws-${workshopId}@theclarityportal`), ics1.slice(0, 400));
@@ -187,7 +187,7 @@ try {
     await notices();
     const movedMail = mailsTo(mark2, danaEmail);
     check(`W2 ${tag} ONE "moved" email to Dana`, movedMail.length === 1 && /has moved to/.test(movedMail[0]?.subject || ''), JSON.stringify(movedMail.map((m) => m.subject)));
-    check(`W2 ${tag} the new times and the old, on her clock`, /now on \w{3} \d+ \w{3} at 9:00 am New York time, for 3 hours\./.test(movedMail[0]?.text || '') && /It was \w{3} \d+ \w{3} at 4:30 am New York time\./.test(movedMail[0]?.text || ''), movedMail[0]?.text);
+    check(`W2 ${tag} the new times and the old, on her clock`, /now on \w{3} \d+ \w{3}, 9:00 am to 12:00 pm New York time\./.test(movedMail[0]?.text || '') && /It was \w{3} \d+ \w{3} at 4:30 am New York time\./.test(movedMail[0]?.text || ''), movedMail[0]?.text);
     const ics2 = icsOf(movedMail[0]);
     check(`W2 ${tag} the same invite, moved`, ics2.includes(`UID:ws-${workshopId}@theclarityportal`) && ics2.includes(`DTSTART:${stampOf(newStart)}`), ics2.slice(0, 400));
 
@@ -197,7 +197,7 @@ try {
     check(`W3 ${tag} Kai registers`, reg.data === 'registered', reg.error?.message || reg.data);
     const mark3 = sentNow().length;
     await notices();
-    check(`W3 ${tag} Kai's confirmation reads UK time`, /at 14:00 UK time, for 3 hours/.test(mailsTo(mark3, kaiEmail)[0]?.text || ''), mailsTo(mark3, kaiEmail)[0]?.text);
+    check(`W3 ${tag} Kai's confirmation reads UK time`, /, 14:00 to 17:00 UK time/.test(mailsTo(mark3, kaiEmail)[0]?.text || ''), mailsTo(mark3, kaiEmail)[0]?.text);
     const cancelUrl = /https:\/\/portal\.theclarityproject\.co\.uk(\/workshop\/place\/[0-9a-f-]{36})/.exec(conf.text || '')?.[1];
     check(`W3 ${tag} the email's link is her own place`, cancelUrl === `/workshop/place/${row.survey_key}`, cancelUrl);
     {

@@ -131,15 +131,22 @@ export default function Calendar({ side = null }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const startHours = () => { setHours(workingHours(cal.settings)); if (!grid) go({ view: isPhone ? 'day' : 'week' }); };
   const doneHours = async () => {
-    const next = hoursToSave(hours);
+    const next = hoursToSave(hours, cal.settings);
     setHours(null);
-    if (JSON.stringify(next.working_hours) !== JSON.stringify(hoursToSave(workingHours(cal.settings)).working_hours)) await cal.saveSettings(next, HOURS_SAVED);
+    if (JSON.stringify(next.working_hours) !== JSON.stringify(hoursToSave(workingHours(cal.settings), cal.settings).working_hours)) await cal.saveSettings(next, HOURS_SAVED);
   };
   // The Schedule lists from its first day, so it is headed "From today" (tidy follow-up 3, run 6's 20).
   const title = view === 'schedule' ? scheduleTitle(day, cal.todayKey) : view === 'month' ? monthTitle(day) : range.title;
 
   // The page's one main action (the example; Tim's walk, item 25): Add a session. Booking a call is its one step.
-  const book = <Button variant="primary" onClick={() => to(CAL_HOOKS.book)}>{CALENDAR_ADD}</Button>;
+  // B202 (NEXT.md 9 Dec 07:22): Offer times by email sits beside it, as Google Calendar's "Offer times" beside Create,
+  // no longer inside Calendar settings' fold.
+  const book = (
+    <div className="cc-acts cc-cal-opening-acts">
+      <Button variant="primary" onClick={() => to(CAL_HOOKS.book)}>{CALENDAR_ADD}</Button>
+      <Button variant="outline" onClick={() => to(CAL_HOOKS.offer)}>{OFFER_TIMES}</Button>
+    </div>
+  );
   const stepLabel = view === 'month' ? 'month' : view === 'day' ? 'day' : view === 'schedule' ? 'days' : 'week';
 
   return (
@@ -191,7 +198,7 @@ export default function Calendar({ side = null }) {
 
         {!hours && (
           // Under the calendar (Tim's walk, item 26): the view's own switches, then one quiet "Calendar settings" link that
-          // opens the rest in place (Add to calendar, Working hours, open times, Offer times by email, My calendars).
+          // opens the rest in place (Add to calendar, Working hours, open times, My calendars; Offer times by email is beside Add a session: B202).
           <div className="cc-cal-foot">
             <div className="cc-acts cc-cal-foot-views">
               {view !== 'month' && view !== 'day' && <TextLink aria-pressed={weekends} onClick={() => setWeekends(!weekends)}>{weekends ? 'Hide weekends' : 'Show weekends'}</TextLink>}
@@ -206,7 +213,6 @@ export default function Calendar({ side = null }) {
                 {!pick && <TextLink onClick={panels.add}>Add to calendar</TextLink>}
                 <TextLink onClick={startHours}>Working hours</TextLink>
                 <TextLink onClick={() => navigate(CAL_HOOKS.open)}>Set my open times</TextLink>
-                {!pick && <TextLink onClick={() => to(CAL_HOOKS.offer)}>{OFFER_TIMES}</TextLink>}
                 <TextLink onClick={() => setCalsOpen(true)}>My calendars</TextLink>
               </div>
             )}
