@@ -449,6 +449,21 @@ test('B199: a carried-over to-do given a time in Plan my day is saved on today w
   assert.equal(moved.todos[0].planned_on, '2026-11-18', 'unticked still goes to tomorrow');
 });
 
+test('B199 (cycle 25): a carried-over to-do kept for today with no time given keeps its old time; cleared, it has none', () => {
+  const todos = [todo('chase', { planned_on: '2026-11-16', planned_time: '16:00', minutes: 15 }), todo('call', { planned_on: '2026-11-13', planned_time: '09:30' })];
+  const kept = planChanges({ todos, todayKey: TODAY });
+  const by = Object.fromEntries(kept.todos.map((t) => [t.id, t]));
+  assert.deepEqual([by.chase.planned_on, by.chase.planned_time], [TODAY, '16:00'], 'Todoist keeps the time when the day moves');
+  assert.deepEqual([by.call.planned_on, by.call.planned_time], [TODAY, '09:30']);
+  assert.deepEqual(kept.changed.map((t) => [t.id, t.planned_time]), [['chase', '16:00'], ['call', '09:30']], 'the saved rows carry the time');
+  const ticked = planChanges({ todos, keep: { chase: true }, todayKey: TODAY });
+  assert.equal(ticked.todos[0].planned_time, '16:00', 'ticked to keep, the same');
+  const cleared = planChanges({ todos, times: { chase: null }, todayKey: TODAY });
+  assert.equal(cleared.todos[0].planned_time, null, '"No time" clears it');
+  const given = planChanges({ todos, times: { chase: '11:45' }, todayKey: TODAY });
+  assert.equal(given.todos[0].planned_time, '11:45', 'a time given wins');
+});
+
 test('the gaps between calls: quarter hours inside the working day, clear of calls and of what is already placed', () => {
   const settings = { working_hours: { tue: { from: '09:00', to: '12:00' } } };
   const sessions = [{ starts_at: at(17, 10), minutes: 60 }, { starts_at: at(17, 11, 30), minutes: 30, outcome: 'moved' }];
