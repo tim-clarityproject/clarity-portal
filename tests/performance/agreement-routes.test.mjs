@@ -271,7 +271,9 @@ test('cancel within 14 days is never for a funded agreement, and not after day 1
   await assert.rejects(w.api.cancel14({ agreementId: U(30) }), /14 days to change their mind have passed/, 'signed 10 Nov, today 25 Nov: day 15');
 });
 
-test('a sponsor’s link is kept only as a fingerprint; off the live site it comes back to open by hand', async () => {
+// B304 (180; Tim, NEXT.md 9 Dec 20:22, answer 3): the link itself is kept too, as one-click links keep theirs, so a
+// reminder and Copy link hand out the same one (tests/performance/c30-agree.test.mjs).
+test('a sponsor’s link is kept with its fingerprint (180); off the live site it comes back to open by hand', async () => {
   const w = world({ env: { VERCEL_ENV: 'preview' } });
   w.db.tables.agreements.push({ id: U(70), coach_id: COACH.id, kind: 'sponsor', organisation_id: U(71), status: 'draft', current_version: 1 });
   const st = { ...blankTerms('team'), orgName: 'Northfield Logistics', team: { ...blankTerms('team').team, people: [{ name: 'Jo Bell' }] } };
@@ -281,7 +283,8 @@ test('a sponsor’s link is kept only as a fingerprint; off the live site it com
   const token = /\/sign\/([0-9a-f]{64})$/.exec(out.link)[1];
   const [link] = w.db.tables.sponsor_sign_links;
   assert.equal(link.token_hash, createHash('sha256').update(token).digest('hex'));
-  assert.ok(!JSON.stringify(w.db.tables).includes(token), 'the token itself is never kept');
+  assert.equal(link.token, token, 'kept as one-click links keep theirs (180)');
+  assert.ok(!JSON.stringify(w.db.tables.agreement_versions).includes(token) && !JSON.stringify(w.db.tables.agreements).includes(token), 'nowhere else');
   assert.equal(out.emailed, false);
   assert.match(w.mails[0].doc.blocks.find((b) => b?.type === 'text' && /agreement for the coaching/.test(b.text)).text, /for Jo Bell\. It takes ~5 minutes/);
 });

@@ -61,7 +61,9 @@ begin
     insert into public.complaint_sends (who, sent_at) values (pg_temp.c88_h('old.c088'), now() - interval '2 days');
     got := (select count(*)::text from jsonb_object_keys(public.run_cleanups()));
     f := f || pg_temp.c88_eq('f the nightly job clears it, with six clean-ups', concat_ws(':', got,
-        (select count(*) from public.complaint_sends where who = pg_temp.c88_h('old.c088'))), '6:0');
+        (select count(*) from public.complaint_sends where who = pg_temp.c88_h('old.c088'))),
+      -- 182 adds a seventh (the organisation invoices), so a database with 182 has seven.
+      case when exists (select 1 from public.migration_log where number = 182) then '7:0' else '6:0' end);
     f := f || pg_temp.c88_eq('d and the old rows are gone', (select count(*)::text from public.complaint_sends where sent_at < now() - interval '1 day'), '0');
 
     raise exception 'undo' using errcode = 'P0088';

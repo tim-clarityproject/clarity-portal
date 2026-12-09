@@ -106,7 +106,9 @@ export async function agreementsNightly({ server, now = () => new Date(), fetche
     }
     for (const v of waiting || []) {
       const a = agOf.get(v.agreement_id);
-      if (!a || a.kind !== 'coaching' || a.status !== 'sent' || a.current_version !== v.version || !v.sent_at) continue;
+      // B304 (cycle 30): an organisation's agreement waiting for its sponsor is reminded too (its page says so), sent
+      // with the sponsor's own link (coach-agreements.js _sponsorSigner).
+      if (!a || !['coaching', 'sponsor'].includes(a.kind) || a.status !== 'sent' || a.current_version !== v.version || !v.sent_at) continue;
       if (v.expires_on && v.expires_on < today) {
         const r = await server.from('agreements').update({ status: 'expired' }).eq('id', a.id).eq('status', 'sent').select('id');
         if (r.data?.length) out.expired += 1;

@@ -98,17 +98,28 @@ export function agreementNow(agreement, terms) {
 export const whoOf = (agreement, name) => (agreement?.profile_id ? String(name || '').trim().split(/\s+/)[0] || '' : String(name || '').trim());
 export const agreementTitle = (name, { whole = false } = {}) => (name ? `${whole ? String(name).trim() : firstWord(name)}’s agreement` : 'The agreement');
 
+/** The people a team agreement covers (its terms' people with a client record), by client id. */
+export const teamPeopleOf = (terms) => (terms?.team?.people || []).filter((q) => q && q.profileId);
+
 /**
  * The agreement's own coaching sessions: the client's, from the day it starts (on the coach's clock), oldest first,
  * never a group's. Sessions before the start belong to an earlier agreement.
+ * B362 (cycle 30): an organisation's team agreement (no client of its own) holds its people's coaching sessions, each
+ * person's only until the day they left it (C27-ELENA's exclusions, `left`), as its page said none were booked.
  */
-export function agreementSessions({ agreement, terms, sessions = [], zone = 'Europe/London' }) {
-  if (!agreement?.profile_id) return [];
+export function agreementSessions({ agreement, terms, sessions = [], zone = 'Europe/London', left = [] }) {
+  const team = agreement && !agreement.profile_id ? new Set(teamPeopleOf(terms).map((q) => q.profileId)) : null;
+  if (!agreement?.profile_id && !team?.size) return [];
   const from = terms?.startsOn || null;
   const to = earlyEnd(agreement) || currentEnd(agreement, terms);
+  const leftOn = (profileId) => (team ? exclusionFor((left || []).filter((x) => x.agreementId === agreement.id), agreement.id, profileId)?.on || null : null);
   return (sessions || [])
-    .filter((s) => s.profile_id === agreement.profile_id && (s.kind || 'coaching') === 'coaching')
-    .filter((s) => { const d = dayIn(zone, new Date(s.starts_at)); return (!from || d >= from) && (!to || d <= addDays(to, 0)); })
+    .filter((s) => (team ? team.has(s.profile_id) : s.profile_id === agreement.profile_id) && (s.kind || 'coaching') === 'coaching')
+    .filter((s) => {
+      const d = dayIn(zone, new Date(s.starts_at));
+      const gone = leftOn(s.profile_id);
+      return (!from || d >= from) && (!to || d <= addDays(to, 0)) && (!gone || d < gone);
+    })
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 

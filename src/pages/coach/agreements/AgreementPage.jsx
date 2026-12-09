@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Chevron, Loading, useToast } from '../../../components/design';
 import { Card, Empty, Figure, PageOpening, Row } from '../../../components/design/Blocks';
-import { CopyLink } from '../LinksToSend';
+import { CopyLink, CopySignerLink } from '../LinksToSend';
 import { calendarLink } from '../../../components/agreements/SessionCheckRow';
 import { AGREEMENT_LINES, agreementLine, insideNote } from '../../../content/pageLines/coach';
 import { forCoach, hoursPoints, mainPoints, teamPoints } from '../../../lib/agreements/clauses';
@@ -14,7 +14,7 @@ import { hoursWords } from '../../../lib/agreements/currency';
 import { outcomeLabel, rowAction, usedLine } from '../../../lib/agreements/sessionOutcome';
 import { kindOf } from '../../../lib/agreements/terms';
 import {
-  agreementNow, agreementSessions, agreementTitle, earlyEnd, endEarlyLine, endEarlyOptions, firstSignedVersion, hoursState, isSigned, pauseFromOptions, sessionsIn, settledInvoices, signedDay, statusLine,
+  agreementNow, agreementSessions, agreementTitle, teamPeopleOf, earlyEnd, endEarlyLine, endEarlyOptions, firstSignedVersion, hoursState, isSigned, pauseFromOptions, sessionsIn, settledInvoices, signedDay, statusLine,
   versionInForce,
 } from '../../../lib/agreements/duringAgreement';
 import { coachZoneOf } from '../../../lib/coach/calendar';
@@ -56,7 +56,10 @@ export default function AgreementPage() {
   const a = p.agreements.find((x) => x.id === id) || null;
   const v = a ? versionInForce(p.agreementVersions, a.id) : null;
   const t = useMemo(() => v?.terms || {}, [v]);
-  const sessions = useMemo(() => (a ? agreementSessions({ agreement: a, terms: t, sessions: p.sessions, zone }) : []), [a, t, p.sessions, zone]);
+  // B362 (cycle 30): a team agreement's sessions are its people's, each until the day they left it.
+  const engagementRows = rowsOf(p.state, 'engagements');
+  // A team agreement not yet signed holds none: its people's sessions belong to the one in force.
+  const sessions = useMemo(() => (a && (a.profile_id || isSigned(v)) ? agreementSessions({ agreement: a, terms: t, sessions: p.sessions, zone, left: exclusionsOf(engagementRows) }) : []), [a, v, t, p.sessions, zone, engagementRows]);
   // Cycle 4, B38 (DocuSign shows an envelope's history on the envelope): while a version waits to be signed (the first
   // one, or a change), its Sent, Opened, reminder and run-out day show here, as the Sent page reads them, with a row
   // to the Sent page.
@@ -102,6 +105,8 @@ export default function AgreementPage() {
   const canCancel14 = live && offered({ terms: t, signedDay: signDay, today, cancelled: a.status === 'cancelled' });
   const canRefund = settledInvoices(p.invoices, a.id, p.creditNotes).length > 0;
   const total = sessionsIn(t);
+  // B362: on a team agreement each session names its person ("Ines Okafor · Held"); a client's own needs no name.
+  const teamPersonOf = (s) => (client ? '' : teamPeopleOf(t).find((q) => q.profileId === s.profile_id)?.name || p.clients.find((c) => c.id === s.profile_id)?.name || '');
   // Stage D item 16 (Tim, 27 Nov): the coaching sessions still booked inside its pause, each opening the calendar's own
   // pop-up to move it (its day and times) or cancel it (Delete), as the calendar does: nothing moves by itself, and the
   // client hears only about those the coach changes (the calendar's own session emails).
@@ -125,7 +130,9 @@ export default function AgreementPage() {
   };
   const outToSign = a.status === 'sent' && v?.status === 'sent' && !signed;
   // B302: offered while it waits to be signed, whatever has gone (the one reminder rule resends the newest; the server picks).
-  const remindNext = outToSign && client?.email && a.kind === 'coaching' ? (nextSignReminder(rowsOf(p.state, 'agreement_reminders'), v.id) || 'sign_7') : null;
+  // B304 (cycle 30): an organisation's agreement too, to its sponsor with the link they were sent (180), as DocuSign
+  // resends to any signer.
+  const remindNext = outToSign && ((client?.email && a.kind === 'coaching') || (!client && a.kind === 'sponsor')) ? (nextSignReminder(rowsOf(p.state, 'agreement_reminders'), v.id) || 'sign_7') : null;
   const actions = [
     // Once an early end is set, Extend is hidden and "Cancel the early end" takes its place (Tim, Stage E, item 16).
     live && end && k !== 'hours' && k !== 'oneoff' && !earlyEnd(a) && { key: 'extend', title: 'Extend the end date', line: 'Move it on, with no change to the price' },
@@ -138,8 +145,7 @@ export default function AgreementPage() {
     // end, and never once it is ending early (the Stage D break-it tester: the early end would still stop it).
     live && t.pausing !== false && k !== 'hours' && k !== 'oneoff' && end && !a.paused_from && !earlyEnd(a) && pauseFromOptions(today, end).length > 0 && { key: 'pause', title: 'Pause coaching', line: k === 'retainer' ? 'Dates and invoices move on by the pause' : 'Dates move on by the pause' },
     // B174 (cycle 25; DocuSign's Resend and Void): while it waits to be signed, a reminder now (the next of the two the
-    // nightly round would draft) and Withdraw, each with one check. A client's agreement only: an organisation's goes
-    // to its sponsor.
+    // nightly round would draft) and Withdraw, each with one check. An organisation's goes to its sponsor (B304).
     // The reminder log (174; Stripe's activity log): every time a signing reminder for this version went.
     remindNext && { key: 'remind', title: 'Send a reminder now', line: reminderLog(rowsOf(p.state, 'agreement_reminders').filter((r) => r.version_id === v.id && r.kind !== 'first_payment'), p.todayKey) || `An email to ${first} with the link to sign` },
     outToSign && { key: 'withdraw', title: 'Withdraw this agreement', line: `${first || 'They'} can’t sign it any more` },
@@ -191,6 +197,12 @@ export default function AgreementPage() {
               label={k === 'hours' && v.status === 'signed' ? `Copy the link to ${first ? `${possessive(first)}` : 'their'} hours` : `Copy the link to ${first ? `${possessive(first)}` : 'their'} agreement`} />
           </div>
         )}
+        {/* B304 (180): an organisation's agreement waiting for its sponsor: the link they were emailed, never a new one. */}
+        {!client && a.kind === 'sponsor' && outToSign && (
+          <div className="cc-acts ap-copy">
+            <CopySignerLink agreementId={a.id} zone={zone} label={`Copy the link to ${possessive(name)} agreement`} />
+          </div>
+        )}
         <div className="ds-cols ds-cols--needs-first">
           <div>
             <Card label="Main points" data-year="">
@@ -214,9 +226,9 @@ export default function AgreementPage() {
                       <Row
                         key={s.id}
                         name={words(dayIn(zone, new Date(s.starts_at)))}
-                        sub={inside.some((x) => x.id === s.id) ? 'Coming up, inside the pause' : outcomeLabel(s, p.now)}
+                        sub={[teamPersonOf(s), inside.some((x) => x.id === s.id) ? 'Coming up, inside the pause' : outcomeLabel(s, p.now)].filter(Boolean).join(' · ')}
                         value={rowAction(s, p.now) || undefined}
-                        label={`Open the coaching session on ${words(dayIn(zone, new Date(s.starts_at)))}`}
+                        label={`Open the coaching session on ${words(dayIn(zone, new Date(s.starts_at)))}${teamPersonOf(s) ? ` with ${teamPersonOf(s)}` : ''}`}
                         onClick={() => navigate(calendarLink(s.id))}
                       />
                     ))}
