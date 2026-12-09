@@ -384,6 +384,9 @@ const SUITES = [
   { name: 'c25-lead-todos', file: 'tests/agree/c25-lead-todos.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // B227, B228, B230, B232, B243, B245: the smaller items, on the real screens.
   { name: 'c25-agree-small', file: 'tests/agree/c25-agree-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 27 (agree; NEXT.md 9 Dec 16:22): B290 New agreement asks who, B279 today's rate typed on the check, B278 no stray
+  // Version 2 after a send (Withdraw and Send a reminder now offered), B293, B295 and B294 (each price labelled on a phone).
+  { name: 'c27-agree', file: 'tests/agree/c27-agree.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
   // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).
