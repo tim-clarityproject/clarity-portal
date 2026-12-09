@@ -188,7 +188,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   // B44 (cycle 8): Who is it with? offers clients, never a record that only carries an open lead's quote.
   const who = bookWhoChoices({ clients: portal?.pickClients || data.clients, groups: data.groups });
   const name = client?.name || group?.name || d.name;
-  const whenOptions = offered.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined, note: outside ? OUTSIDE_HOURS : undefined }; });
+  const whenOptions = offered.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined, note: outside ? OUTSIDE_HOURS : undefined }; });
   return (
     <SlidePanel draftKey="book-call:new"
       open={open}
@@ -264,7 +264,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           {d.own && <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null, ownDay: null })}>Show suggested times</TextLink></div>}
         </div>
       )}
-      {first && <p className="cc-book-read cc-book-both-clocks" aria-live="polite">{bookWhenWords(starts[0] || first, coachZone, zone)}</p>}
+      {first && <p className="cc-book-read cc-book-both-clocks" aria-live="polite">{bookWhenWords(starts[0] || first, coachZone, zone, { minutes, name: several ? '' : name })}</p>}
 
       {d.who && (
         <div className="cc-field">
@@ -281,7 +281,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         <div key={i} className="cc-book-clash">
           <p className="cc-problem">{clash.words} <TextLink aria-expanded={d.fixing === i} onClick={() => set({ fixing: d.fixing === i ? null : i })}>{CLASH_ACTION}</TextLink></p>
           {d.fixing === i && (fixTimes.length > 0
-            ? <InlineChoice ariaLabel="Another time for that call" form="rows" tick options={fixTimes.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => set({ moved: { ...d.moved, [i]: v }, fixing: null })} />
+            ? <InlineChoice ariaLabel="Another time for that call" form="rows" tick options={fixTimes.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => set({ moved: { ...d.moved, [i]: v }, fixing: null })} />
             : <p className="cc-quiet">No free time is near that one. Book fewer calls, then add it on its own.</p>)}
         </div>
       ))}
@@ -289,7 +289,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
       {problem && d.instead.length > 0 && (
         <div className="cc-field">
-          <InlineChoice label="The next free times" form="rows" tick options={d.instead.map((v) => { const w = suggestionWords(new Date(v), { coachZone, clientZone: several ? null : zone, name }); return { value: v, label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => { const at = new Date(v); set({ at: v, ownDay: wallClock(at, coachZone).date, ownMonth: monthOf(wallClock(at, coachZone).date), moved: {}, fixing: null, instead: [] }); }} />
+          <InlineChoice label="The next free times" form="rows" tick options={d.instead.map((v) => { const w = suggestionWords(new Date(v), { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: v, label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => { const at = new Date(v); set({ at: v, ownDay: wallClock(at, coachZone).date, ownMonth: monthOf(wallClock(at, coachZone).date), moved: {}, fixing: null, instead: [] }); }} />
         </div>
       )}
     </SlidePanel>

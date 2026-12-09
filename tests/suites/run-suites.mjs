@@ -436,6 +436,16 @@ const SUITES = [
   // Cycle 24 (tools): B200 the coach's weekly review opens with last week's change and makes it a to-do for Monday; B201
   // no bare zeros in What got done; the page's clock on this week's Friday, the owner at 1280 and the second coach at 390.
   { name: 'c24-weekly-review', file: 'tests/coach/c24-weekly-review.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26, close: B259 the guided close names what still runs and offers Tim's two choices (after the last session, or
+  // today with the sessions cancelled through 095's notices and the agreement ended), and a planned close on its day.
+  { name: 'b259-close', file: 'tests/coach/b259-close.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B264: Carry on the draft agreement reopens at the check; the offer's line says Edit.
+  // B255 Book a call's picker, B256 early or late for the client, B265 the visitor's own time alone, B257 Email Alex past
+  // the cut-off (165), B124 the per-session price on the confirm step and none when an organisation funds it.
+  { name: 'c26-booking', file: 'tests/coach/c26-booking.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // C25-POLL-ZONE (165): a poll visitor's zone is saved with their answer and remembered in the browser.
+  { name: 'poll-zone-saved', file: 'tests/coach/poll-zone-saved.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  { name: 'b264-carry-on', file: 'tests/agree/b264-carry-on.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

@@ -5,7 +5,7 @@
 --
 -- WHAT IT CHECKS (invented people only)
 --   a  a client with a coach is told the coach's "Email clients see"
---   b  with no address set, nothing (null), never the coach's sign-in email
+--   b  with no address set, nothing (null), never the coach's sign-in email (since 165, B257: the sign-in email)
 --   c  a stranger with no coach is told nothing
 --   d  a past client is told nothing
 --   e  my_coach_email is granted to signed-in people only, and 142 records itself
@@ -35,7 +35,10 @@ begin
   update public.coaches set email = '  ' where id = p.coach_id;
   perform set_config('request.jwt.claims', json_build_object('sub', p.user_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   v := public.my_coach_email();
-  if v is not null then f := f || format('b no address set gives null, got %s', v); end if;
+  -- Since 165 (B257) the coach's sign-in email stands in for an empty "Email clients see"; before it, nothing.
+  if exists (select 1 from public.migration_log where number = 165) then
+    if v is null then f := f || 'b after 165, no address set gives the coach''s sign-in email'::text; end if;
+  elsif v is not null then f := f || format('b no address set gives null, got %s', v); end if;
 
   -- c
   perform set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);

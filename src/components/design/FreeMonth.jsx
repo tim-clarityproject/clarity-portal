@@ -7,7 +7,8 @@ import { monthsBetween, stepMonth } from './freeMonths';
 
 // Picking a day to book (cycle 6, NEXT.md 8 Dec 08:35 answer 3: "never make people hunt or retry"), one part for the
 // coach's Book a call, My coaching, the one-click booking link and the public booking pages:
-//   - the month as the one grid (MonthGrid), days with no free time greyed and not pickable (Calendly);
+//   - the month as the one grid (MonthGrid picker: the chosen day filled, today a ring; B255, cycle 26), days with no
+//     free time greyed and not pickable (Calendly);
 //   - previous and next month at the right, as before;
 //   - the month's name is itself a button that shows every month in reach as answer boxes, so any month is one tap
 //     away (Google Calendar's mini calendar), a month with no free day greyed too.
@@ -48,7 +49,7 @@ export default function FreeMonth({ month, onMonth, firstMonth, lastMonth, today
           })}
         </div>
       ) : (
-        <MonthGrid month={month} today={today} selected={selected} available={available} onSelect={(k) => { if (available(k)) onSelect(k); }} label={label || title} />
+        <MonthGrid picker month={month} today={today} selected={selected} available={available} onSelect={(k) => { if (available(k)) onSelect(k); }} label={label || title} />
       )}
     </div>
   );

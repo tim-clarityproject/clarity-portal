@@ -370,7 +370,8 @@ async function run() {
     pass(`${tag}: times are in the visitor's own zone, 12-hour for the US, with the city's name`, /^\d{1,2}:\d{2} (am|pm)$/.test((await firstTime.textContent()).trim()) && /New York time/.test(await a.page.locator('.cc-book-times').getAttribute('aria-label')));
     await firstTime.click(); await settle(a.page, 400);
     await carryOn(a.page);
-    pass(`${tag}: both clocks show once a time is chosen`, /am New York time · \d{2}:\d{2} UK time/.test(await a.page.locator('.cc-book-when').textContent()));
+    // B265 (cycle 26; NEXT.md 9 Dec 11:22 answer 4): the visitor's page shows only the visitor's time, as Calendly does.
+    pass(`${tag}: the chosen time shows in the visitor's own time alone`, /am New York time$/.test((await a.page.locator('.cc-book-when').textContent()).trim()) && !/UK time/.test(await a.page.locator('.cc-book-when').textContent()));
     await a.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(a.page, 300);
     pass(`${tag}: the button is never greyed out: it asks for a name`, (await a.page.locator('.cc-book-form .cc-problem').first().textContent()) === 'Type your name to carry on.');
     await a.page.getByLabel('What’s your name?').fill('Grace Liu');

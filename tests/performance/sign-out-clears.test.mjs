@@ -39,6 +39,7 @@ const NOT_PERSONAL = {
   'clarity-queue-tab': 'this tab’s id for the queue (sessionStorage)',
   'clarity-hidden-help': 'hidden help with nobody signed in (a signed-in person’s is in the account)',
   'clarity-offers': 'offers with nobody signed in (a signed-in person’s are in the account)',
+  'clarity-poll-zone': 'the zone this browser chose on a poll’s public page, nobody signed in (C25-POLL-ZONE; pollZone.js)',
   'clarity-extras-040': 'only that the database has 040’s columns',
   'clarity-columns-': 'only that the database has 069’s, 070’s or 071’s columns (performance/columnReady.js)',
   'clarity-coach-crm-seen': 'only that 052’s tables have answered',
