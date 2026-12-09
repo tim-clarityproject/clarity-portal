@@ -492,6 +492,10 @@ const SUITES = [
   // Cycle 27 (guest): B296 a guest's Get unstuck step filed on claim on the day and time they picked (166) and "Your next
   // step is on Friday's list."; B297 the grey day-and-time line on the guest's end page and Life balance's Your review;
   // B298 Life balance's optional Time beside When?. Daniela (p03) and Tomasz (p15) as guests, Rafael (p11) and Grace (p05).
+  // Cycle 29 (guest; NEXT.md 9 Dec 17:55, 175): tools open straight in from a coach's standing link. From Today the link
+  // is in the clipboard within 30 seconds (timed), a fresh browser opens the first question in one step, Save records a
+  // one-time return link that reopens the work once. Owner and associate (c01, c02), guests p01 and p15.
+  { name: 'straight-in', file: 'tests/guests/straight-in.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '640+390', env: { SIZES: '640,390' } }] },
   { name: 'c27-guest', file: 'tests/guest/c27-guest.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 24 (tools): B205, peak moments and travel plans' flights in Home's Upcoming, "Today: …" on the day, 1280 and 390.
   { name: 'c24-upcoming', file: 'tests/home/c24-upcoming.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

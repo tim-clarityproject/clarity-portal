@@ -25,6 +25,7 @@ import { MovedInGoogle } from './calSync';
 import { FathomMatchLine } from './FathomWaiting';
 import './sessions.css';
 import { dayOfInstant } from '../../lib/time/index.js';
+import { ToolsLink } from './ToolsLink';
 
 // After a call: the recap (Phase 6a run 2, step 5; M11's session screen).
 // What happened and how long, then, for a session that went ahead, the
@@ -359,7 +360,8 @@ function SessionBody({ session, who }) {
     <div className={`cc-page cc-ses${bar ? ' cc-ses-page--bar' : ''}`}>
       <div className="cc-col">
         <Back to={who.name} onClick={() => navigate(who.to)} />
-        <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome, fathom: session.summary_source === 'fathom' })} />
+        <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome, fathom: session.summary_source === 'fathom' })}
+          action={<ToolsLink />} />
         {/* The call's own calendar item (run 3): moved in Google Calendar, and its Zoom link until it has been written up. */}
         {dontRecord && <p className="cc-ses-flag">{DONT_RECORD}</p>}
         <FathomMatchLine session={session} name={who.name} sent={sent} />

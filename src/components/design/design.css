@@ -3669,6 +3669,21 @@
   text-align: right;
 }
 
+/* Straight in from a standing link (NEXT.md 9 Dec 17:55): the calm "Step 3 of 8" where Saved would be, so Tim can say
+   where they are on a shared screen, and the first question's one line, "Only you see this until you save it.". */
+.ui-root .ds-guide-count {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.ui-root .ds-guide-only-you {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  font-size: var(--fs-body);
+  color: var(--text-2);
+}
+
 /* The tool's own top on a step (M7b's results: the crosshair alone). */
 .ui-root .ds-guide-top {
   display: flex;
@@ -11922,3 +11937,6 @@
   font-size: var(--fs-note);
   color: var(--text-2);
 }
+
+/* Straight in (NEXT.md 9 Dec 17:55): the save form's button 24px under the email box (text to a button). */
+.ui-root .ds-guest-save-go { margin-top: var(--space-4); }

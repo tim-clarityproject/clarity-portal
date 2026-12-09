@@ -19,3 +19,20 @@ export async function claimStepsFiled() {
     return null;
   }
 }
+
+/**
+ * Work saved from a coach's standing tool link (175's tool_link_claim) moves into the account with the same confirmed
+ * email, once per sign-in per tab. Resolves how many moved (0 when none, or before 175 has run).
+ */
+export async function claimToolLinkSaves(userId, storage = globalThis.sessionStorage) {
+  const key = `clarity-tool-link-claim:${userId}`;
+  try { if (!userId || storage?.getItem(key)) return 0; } catch { /* ask anyway */ }
+  try {
+    const { data, error } = await supabase.rpc('tool_link_claim');
+    if (error) return 0;
+    try { storage?.setItem(key, '1'); } catch { /* nothing to remember */ }
+    return Number.isInteger(data) ? data : 0;
+  } catch {
+    return 0;
+  }
+}

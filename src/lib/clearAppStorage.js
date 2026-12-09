@@ -71,6 +71,9 @@ export function isAppOwnedKey(key) {
   // The mark that this tab has asked for a guest's or an outside Health
   // Check's work (claimRules.js): the next sign-in here asks again.
   if (key.startsWith('clarity-guest-claim:')) return true;
+  // The same for work saved from a standing tool link (175; claim.js), and a straight-in tool's own copies on this
+  // browser (straightIn.js; NEXT.md 9 Dec 17:55): typed answers, never left for the next person to sign in here.
+  if (key.startsWith('clarity-tool-link-claim:') || key.startsWith('clarity-straight-in:') || key.startsWith('clarity-straight-in-tab:')) return true;
   // Journal, plan-edit and other drafts: clarity-<thing>-draft-<id>.
   if (key.startsWith('clarity-') && key.includes('-draft-')) return true;
   // Older per-tool saves, <toolType>-autosave / -progress, still on some devices.

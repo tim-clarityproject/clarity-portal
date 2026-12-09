@@ -80,6 +80,7 @@ const WorkshopPage = part(() => import('./WorkshopPage'));
 const OrganisationPage = part(() => import('./OrganisationPage'));
 const Settings = part(() => import('./Settings'));
 const Todos = part(() => import('./Todos'));
+const Tools = part(() => import('./Tools'));
 const TodoListPage = part(() => import('./TodoListPage'));
 const SessionPage = part(() => import('./SessionPage'));
 const ClosePage = part(() => import('./ClosePage'));
@@ -801,6 +802,7 @@ function CoachPortal() {
         <Route path="workshops/:id" element={<WorkshopPage />} />
         <Route path="organisations/:id" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach/clients"><OrganisationPage /></OwnerOnly>} />
         <Route path="todos" element={<Todos />} />
+        <Route path="tools" element={<Tools />} />
         <Route path="todos/lists/:id" element={<TodoListPage />} />
         <Route path="sessions/:id" element={<SessionPage />} />
         <Route path="clients/:id/close" element={<ClosePage />} />

@@ -52,7 +52,7 @@
 // the app already has (SUPABASE_URL or VITE_SUPABASE_URL).
 
 import { createHash } from 'node:crypto';
-import { COPY_TOOLS, copyContent, guestCodeEmail, maySend, oneAddress, planCopyEmail } from '../_guestEmails.js';
+import { COPY_TOOLS, copyContent, guestCodeEmail, maySend, oneAddress, planCopyEmail, returnLinkEmail } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
 
 const VISIT = /^[0-9a-f]{64}$/;
@@ -105,6 +105,7 @@ export default async function handler(req, res) {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   if (body.kind === 'email') return linkEmail(res, body.token);
   if (body.kind === 'hc-email') return healthCheckEmail(res, body.token);
+  if (body.kind === 'return' || body.kind === 'return-used') return sendReturn(req, res, body);
   const { visit } = body;
   if (typeof visit !== 'string' || !VISIT.test(visit)) return reply(res, 400, { ok: false, sent: false, error: 'invalid' });
 
@@ -216,4 +217,35 @@ async function linkEmail(res, token) {
   } catch {
     return reply(res, 200, { ok: false });
   }
+}
+
+// The one-time link back to work saved from a coach's standing tool link (175; NEXT.md 9 Dec 17:55). The browser has
+// already saved (tool_link_save) or asked for a new link (tool_link_send_new), which queues the email in the database;
+// this takes it, once, and sends it from the live site only (a stand-in or preview leaves it recorded and unsent):
+//   POST /api/guest-copy  { kind: 'return', view }        the browser's key for its saved work
+//   POST /api/guest-copy  { kind: 'return-used', token }  a used one-time link asking for a new one
+// The address is the one saved with the work, never one typed here.
+async function sendReturn(req, res, body) {
+  const secret = body.kind === 'return' ? body.view : body.token;
+  if (typeof secret !== 'string' || !VISIT.test(secret)) return reply(res, 400, { ok: false, sent: false, error: 'invalid' });
+  if (!maySend(process.env)) return reply(res, 200, { ok: true, sent: false });
+  const { url, key, resend, from } = config();
+  if (!url || !key || !resend || !from) return reply(res, 200, { ok: false, sent: false });
+  let taken;
+  try {
+    taken = body.kind === 'return'
+      ? await rpc('tool_link_outbox_take', { p_view: secret })
+      : await rpc('tool_link_outbox_take_used', { p_token: secret });
+  } catch (e) {
+    if (e.status === 404) return reply(res, 200, { ok: false, sent: false });
+    return reply(res, 502, { ok: false, sent: false });
+  }
+  const to = oneAddress(taken?.email);
+  if (!taken || taken.ok !== true || !to || !/^\/t\/back\/[0-9a-f]{64}$/.test(`${taken.link_path || ''}`)) return reply(res, 200, { ok: false, sent: false });
+  try {
+    await sendWithResend({ to, ...returnLinkEmail({ link: `${portalOrigin(req.headers)}${taken.link_path}`, toolLabel: taken.tool_label, coachName: taken.coach_name }) });
+  } catch {
+    return reply(res, 502, { ok: false, sent: false });
+  }
+  return reply(res, 200, { ok: true, sent: true });
 }

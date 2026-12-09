@@ -241,6 +241,29 @@ export function guestPlanCopyEmail({ origin, toolName = 'Get unstuck', coachName
 }
 
 /**
+ * The one-time link back to work saved from a coach's standing tool link (175; NEXT.md 9 Dec 17:55): "Email me a link
+ * to come back to this". The link opens the saved work once, in any browser, with no password.
+ * @param {object} o
+ * @param {string} o.link       the whole return address (the portal's own origin and /t/back/<token>)
+ * @param {string} o.toolName
+ * @param {string} [o.coachName]
+ */
+export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = '' }) {
+  const tool = oneLine(toolName) || 'Get unstuck';
+  const coach = oneLine(coachName).slice(0, 60);
+  return {
+    brand: 'portal',
+    subject: `Your ${tool} link`,
+    blocks: [
+      { type: 'heading', text: 'Here’s your link.' },
+      { type: 'text', text: `It opens your saved ${tool} once, with no password.` },
+      { type: 'button', label: `Open my ${tool}`, href: link },
+    ],
+    footer: { lines: [`You’re getting this because you saved ${tool} from a link from ${coach || 'your coach'}.`, EMAIL_SIGN_OFF] },
+  };
+}
+
+/**
  * The 6-digit code that shows a guest their earlier answers when they open
  * their link again after choosing Only you (migration 046, 035's
  * guest_email_code_issue; Phase 8a follow-up, step 3). It goes only to the

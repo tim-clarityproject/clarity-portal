@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useGuideBack } from './guideBack';
+import { ONLY_YOU_LINE, StraightInContext, stepCountWords } from './straightIn';
 import { toastReaches } from './toastAbove';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
@@ -334,6 +335,7 @@ export default function GuidedTool({
   onBack,
   browserBack = false,
 }) {
+  const straightIn = useContext(StraightInContext);
   const scope = useThemeScope();
   const fullscreen = layout === 'fullscreen';
   const saved = draftKey ? readJson(STEP_PREFIX + draftKey, null) : null;
@@ -787,7 +789,9 @@ export default function GuidedTool({
                   onClose={() => closeRef.current()}
                   aside={(
                     <span className="ds-guide-where">
-                      {!step.plain && <SaveStatus state={saveState} />}
+                      {/* Straight in from a standing link (17:55): a calm "Step 3 of 8" for screen sharing, never Saved. */}
+                      {!step.plain && straightIn && !last && <span className="ds-guide-count">{stepCountWords(position + 1, countOf)}</span>}
+                      {!step.plain && !straightIn && <SaveStatus state={saveState} />}
                       {/* A plain step's own corner (Sleep wind down's "4:54 left"; NEXT-BREATHE-TOOLS.md point 7). */}
                       {step.plain && step.where}
                     </span>
@@ -812,6 +816,7 @@ export default function GuidedTool({
                 ) : (
                   <>
                     <StepHead step={step} headingRef={headingRef} positionId={positionId} />
+                    {straightIn && position === 0 && <p className="ds-guide-only-you">{ONLY_YOU_LINE}</p>}
                     <div className="ds-guide-body">{step.render(tool)}</div>
                     {/* Never a greyed-out button: a calm line says what is needed (M9). */}
                     {problem && (
