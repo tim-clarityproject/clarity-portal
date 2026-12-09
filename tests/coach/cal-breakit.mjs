@@ -821,7 +821,7 @@ PARTS['b-odd'] = async (role) => {
         ['My calendars', '/coach/calendar?view=schedule', async () => { await openCalSettings(page, 'My calendars'); await page.locator('.cc-cal-foot').getByRole('button', { name: 'My calendars' }).click(); await settle(page, 600); }],
       ]) {
         await t.go(path, 900); await big(); await open();
-        const d = await page.evaluate(() => { const el = [...document.querySelectorAll('.ds-modal--shown .ds-dialog')].pop(); if (!el) return null; const r = el.getBoundingClientRect(); const cut = [...el.querySelectorAll('button, a, input, [role=combobox]')].filter((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && (b.right > r.right + 1 || b.left < r.left - 1); }).length; return { wide: el.scrollWidth - el.clientWidth, off: Math.round(Math.max(0, r.right - window.innerWidth, -r.left)), cut }; });
+        const d = await page.evaluate(() => { const el = [...document.querySelectorAll('.ds-modal--shown .ds-dialog')].pop(); if (!el) return null; const r = el.getBoundingClientRect(); const cutEls = [...el.querySelectorAll('button, a, input, [role=combobox]')].filter((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && (b.right > r.right + 1 || b.left < r.left - 1); }); return { wide: el.scrollWidth - el.clientWidth, off: Math.round(Math.max(0, r.right - window.innerWidth, -r.left)), cut: cutEls.length, which: cutEls.map((x) => (x.innerText || x.getAttribute('aria-label') || x.name || x.className).slice(0, 30)).slice(0, 4) }; });
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/big-${size}-panel-${name.replace(/[^a-z]+/gi, '-')}.png` }).catch(() => {});
         pass(`${tag}: ${name}’s panel fits, with nothing to scroll sideways or cut off`, Boolean(d) && d.wide <= 1 && d.off <= 1 && d.cut === 0, JSON.stringify(d));
         await closePanel(page);
@@ -836,7 +836,7 @@ PARTS['b-odd'] = async (role) => {
         await g.open(path);
         await g.page.addStyleTag({ content: 'html{font-size:32px !important}' }); await settle(g.page, 500);
         if (await g.page.locator('.cc-book-time').count()) { await g.page.locator('.cc-book-time').first().click(); await settle(g.page, 400); }
-        const f = await g.page.evaluate(() => ({ wide: document.documentElement.scrollWidth - window.innerWidth, cut: [...document.querySelectorAll('.cc-public button, .cc-public a, .cc-public input')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1); }).length }));
+        const f = await g.page.evaluate(() => ({ wide: document.documentElement.scrollWidth - window.innerWidth, ...(() => { const els = [...document.querySelectorAll('.cc-public button, .cc-public a, .cc-public input')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1); }); return { cut: els.length, which: els.map((x) => (x.innerText || x.getAttribute('aria-label') || x.name || x.className).slice(0, 30)).slice(0, 4) }; })() }));
         if (SHOTS) await g.page.screenshot({ path: `${SHOTS}/big-public-${size}-${name.replace(/[^a-z]+/gi, '-')}.png`, fullPage: true }).catch(() => {});
         pass(`odd, twice the text size, ${size}px: ${name} has no sideways scroll and nothing off the side`, f.wide <= 1 && f.cut === 0, JSON.stringify(f));
       }

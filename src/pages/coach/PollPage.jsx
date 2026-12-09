@@ -71,7 +71,9 @@ export default function PollPage() {
             {poll.status === 'confirmed' && confirmed && <> <TextLink onClick={() => navigate(`/coach/calendar?view=day&day=${wallClock(confirmed.starts_at, cal.coachZone).date}`)}>Open that day</TextLink></>}
           </p>
         )}
-        {tabs.length > 1 && <div className="cc-seg cc-poll-tabs"><InlineChoice ariaLabel="Whose times" semantics="pressed" form="pills" options={tabs.map((t) => ({ value: t.value, label: t.label }))} value={shown.value} onChange={setTab} /></div>}
+        {/* C22-L1: measured (`fit`), never forced into pills, so at twice the text size on a phone the switch becomes rows
+            rather than running off the side. */}
+        {tabs.length > 1 && <div className="cc-seg cc-poll-tabs"><InlineChoice ariaLabel="Whose times" semantics="pressed" fit options={tabs.map((t) => ({ value: t.value, label: t.label }))} value={shown.value} onChange={setTab} /></div>}
         <Part title="Times offered">
           <p className="cc-note">They’re in {zoneLabel(shown.zone)}.</p>
           <div className="cc-poll-rows" role="list">

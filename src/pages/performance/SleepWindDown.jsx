@@ -7,8 +7,6 @@ import {
   Button,
   EndScreen,
   GuidedTool,
-  IconTextRow,
-  InfoWords,
   RowList,
   WhoSees,
   useOrbStyle,
@@ -156,18 +154,16 @@ export default function SleepWindDown() {
       name: 'Tomorrow',
       question: 'What’s on your mind for tomorrow?',
       nudges: ['Write a few quick lines, then let them go.', 'They’ll wait for you in tomorrow’s daily plan.'],
+      // B169: the eye beside the question (rule 29d) and "Why write it down" at the end of the last nudge, never a row
+      // of their own above the box. One short line (Tim, 16 Nov, 23:31: a pop-up holds one line).
+      eye: <WhoSees audience="me" />,
+      nudgeInfo: { label: 'Why write it down', text: 'People who write tomorrow’s to-do list fall asleep faster.' },
       skippable: true,
       render: () => (
-        <div className="day-narrow">
-          <IconTextRow className="ds-wind-who">
-            <WhoSees audience="me" />
-            {/* One short line (Tim, 16 Nov, 23:31: a pop-up holds one line). */}
-            <InfoWords text="People who write tomorrow’s to-do list fall asleep faster.">
-              Why write it down
-            </InfoWords>
-          </IconTextRow>
+        <div className="day-narrow ds-wind-thoughts">
+          {/* B169: a lone box carries no "1" and fills the column; numbers come once there are two thoughts. */}
           <RowList
-            numbered
+            numbered={thoughts.length > 1}
             rows={thoughts}
             onChange={change}
             max={Infinity}

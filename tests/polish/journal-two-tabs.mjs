@@ -12,6 +12,7 @@
 import { chromium } from 'playwright';
 import { refuseHostedLoad } from '../hosted-guard.mjs';
 import { ANON_KEY } from '../scale/local-keys.mjs';
+import { getAppDay } from '../../src/lib/time/appDay.js';
 
 refuseHostedLoad('The Journal two-tab check');
 const args = process.argv.slice(2);
@@ -29,7 +30,9 @@ const until = async (fn, ms = 8000) => { const t0 = Date.now(); while (Date.now(
 const session = await (await fetch(`${API}/__session?email=${encodeURIComponent(CLIENT)}`)).json();
 const me = session?.user?.id;
 const rest = (path, init = {}) => fetch(`${API}/rest/v1/${path}`, { ...init, headers: { apikey: ANON_KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
-const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+// The Journal files by the app's day (04:00 to 03:59 London time, time-zones.md rule 13), never the calendar date, so
+// this check reads and clears the same row the page writes at any hour (B187).
+const today = getAppDay();
 const clean = () => rest(`daily_journals?user_id=eq.${me}&journal_date=eq.${today}`, { method: 'DELETE' });
 const saved = async () => ((await (await rest(`daily_journals?user_id=eq.${me}&journal_date=eq.${today}&select=body_text,updated_at`)).json())[0] || null);
 

@@ -17,6 +17,7 @@ import { shownCallName } from '../../lib/callNames.js';
 import './coach.css';
 import './booking.css';
 import ZoneSearch from '../../components/design/ZoneSearch';
+import { pollStartZone } from '../../lib/coach/pollZone';
 
 // The booking pages outside the portal (Phase 6a run 3; M11's two booking
 // page screens), for people with no account:
@@ -343,7 +344,7 @@ export function PollVote() {
     loadPollPage(key).then((p) => {
       if (!live) return;
       setPage(p);
-      if (p.data) { setZone(p.data.time_zone || deviceZone()); setCan(Object.fromEntries((p.data.options || []).map((o) => [o.id, o.can === true]))); }
+      if (p.data) { setZone(pollStartZone(p.data, deviceZone())); setCan(Object.fromEntries((p.data.options || []).map((o) => [o.id, o.can === true]))); }
     }).catch(() => { if (live) setPage({ there: true, data: null, down: true }); });
     return () => { live = false; };
   }, [key]);
@@ -356,10 +357,13 @@ export function PollVote() {
   const meta = [p.coach_first_name ? `With ${p.coach_first_name}` : null, callPlaceLine(p.minutes, p.place_kind)].filter(Boolean);
   const head = <PageOpening label={meta.join(', ')} title={p.title} />;
   if (p.status === 'confirmed' && p.confirmed) {
+    // On the column's left edge (sign-in rule 49): since B188 it holds the zone choice, a form, not a short message.
     return (
-      <Frame message>
+      <Frame>
         {head}
         <p className="cc-book-done" role="status">It’s confirmed for {bookedWhenWords(p.confirmed.starts_at, zone)}.</p>
+        {/* B188: the confirmed time in the visitor's own zone, with the choice to change it, as the open poll has. */}
+        <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => setZone(z)} /></div>
         <div className="cc-acts cc-book-after"><AddToCalendar uid={`${key}-poll`} title={p.title} startsAt={p.confirmed.starts_at} endsAt={p.confirmed.ends_at} location={p.place_kind === 'zoom' ? 'Zoom' : ''} /></div>
       </Frame>
     );
