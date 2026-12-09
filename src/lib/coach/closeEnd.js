@@ -6,7 +6,7 @@
 //     by the coach portal on that day once the last session has passed: `closeDue`);
 //   "End today: cancel 3 sessions and end the agreement": each session cancelled as the calendar's own Cancel does (the
 //     server tells the client, 095's session notices, live site only), the agreement ended today, and the move now.
-// Pure: tests/performance/close-end.test.mjs.
+// Pure: tests/performance/c26-close.test.mjs.
 import { agreementNow, isSigned, versionInForce } from '../agreements/duringAgreement.js';
 import { dayOfInstant } from '../time/index.js';
 import { countWords } from './numbers.js';

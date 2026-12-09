@@ -436,6 +436,8 @@ const SUITES = [
   // Cycle 26, close: B259 the guided close names what still runs and offers Tim's two choices (after the last session, or
   // today with the sessions cancelled through 095's notices and the agreement ended), and a planned close on its day.
   { name: 'b259-close', file: 'tests/coach/b259-close.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B264: Carry on the draft agreement reopens at the check; the offer's line says Edit.
+  { name: 'b264-carry-on', file: 'tests/agree/b264-carry-on.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

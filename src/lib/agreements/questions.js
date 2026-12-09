@@ -148,7 +148,7 @@ export function questionWords(key, t, ctx = {}) {
     case 'invoices': return { question: `Where do ${org}’s invoices go?` };
     case 'people': return { question: 'Who’s in the programme?', hint: 'Each person also signs their own coaching agreement, with no money rows, once the sponsor has signed.' };
     case 'pname': return { question: 'What’s the package called?' };
-    case 'offer': return { question: 'What are you offering?', hint: 'Your package fills in the answers that follow. You can change any of them.' };
+    case 'offer': return { question: 'What are you offering?', hint: 'Your package fills in the answers that follow. You can edit any of them.' };
     case 'work': return k === 'hours' ? { question: 'What’s being built?' } : { question: 'What is the work?' };
     case 'start': return { question: 'When would you like to start?', hint: 'Any day.' };
     case 'on': return { question: 'When is it?', hint: 'Any day.' };

@@ -90,12 +90,14 @@ function useMakeDraft({ renew, d }) {
  * questions and leaves the builder only from the first, Forward steps on again, and a reload keeps the place. `back()`
  * is the tool's own Back: one step back in history when the step before was this builder's, else the question before.
  */
-function useStep(keys) {
+function useStep(keys, { atCheck = false } = {}) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const asked = params.get('q');
-  const key = keys.includes(asked) ? asked : keys[0];
+  // B264 (cycle 26): a draft that has reached the check reopens there ("Does this read right?"), as DocuSign reopens a
+  // draft at its review; a new one still starts at the first question.
+  const key = keys.includes(asked) ? asked : atCheck && keys.includes('check') ? 'check' : keys[0];
   const fromCheck = params.get('from') === 'check';
   // An agreement made from the engagement opens at the few things its records can't say (?ask=often,len,fee), each
   // leading to the next, then to the check (fromEngagement.js's openingQuestion). Any other Change from the check
@@ -113,6 +115,16 @@ function useStep(keys) {
     if (depth > 0) navigate(-1);
     else go(prev, { ...opts, replace: true });
   }, [depth, navigate, go]);
+  // The opening question is written into the address at once (B264), so Back to the first entry later still opens the
+  // first question, not the check a reached draft opens at.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    if (!asked) go(key, { replace: true });
+  // Only as the builder opens.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return { key, fromCheck, go, back, ask: ask.includes(key) ? ask : [] };
 }
 
@@ -231,13 +243,17 @@ function AgreementQuestions({ d }) {
   ctxRef.current = ctx;
   const keysOf = (t) => questionKeys(t, { forOrg });
   const keys = keysOf(terms);
-  const { key, fromCheck, go, back, ask } = useStep(keys);
+  const { key, fromCheck, go, back, ask } = useStep(keys, { atCheck: Boolean(terms.seenCheck) });
   // The records' unanswered questions, in turn: the one after this, or none (then the check).
   const askAfter = ask.length ? ask[ask.indexOf(key) + 1] || null : undefined;
   const index = keys.indexOf(key);
   const last = key === 'check';
   // A figure typed for another question isn't carried to this one.
   useEffect(() => { setEntry(null); setProblem(null); }, [key]);
+  // B264: once the check has been shown, Carry on the draft agreement opens there (kept with the draft's terms, as
+  // `answered` is, so every device reopens at the same place).
+  // A draft made from the engagement opens on its few questions as Edits from the check (fromCheck), so it counts too.
+  useEffect(() => { if ((last || fromCheck) && !termsRef.current.seenCheck) save({ ...termsRef.current, seenCheck: true }, { quiet: true }); }, [last, fromCheck, save]);
 
   const next = useCallback(() => {
     // What can't be kept stops here, said under the box (rule 28; F2, P1): a figure that isn't one, nothing, or more than

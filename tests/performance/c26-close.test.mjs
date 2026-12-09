@@ -1,3 +1,4 @@
+// Cycle 26, close: B259, B264, B256, B265, B257, B255 and C25-POLL-ZONE, each held here.
 // B259 (cycle 26, close; NEXT.md 9 Dec 11:22 answer 1): the guided close names the running agreement and every booked
 // session first, and offers "End after their last session (Fri 18 Dec)" or "End today: cancel 3 sessions and end the
 // agreement". Never a silent close.
@@ -76,4 +77,15 @@ test('the close page names what runs on before its button, and cancels through t
   assert.match(page, /removeSession\(userId, s\)/, 'the calendar’s own removal, so 095 tells the client');
   assert.match(page, /ask\('agreements', 'end_early'/, 'End early’s own server ask');
   assert.match(read('src/pages/coach/CoachApp.jsx'), /<DueCloses \/>/);
+});
+
+// B264 (cycle 26, close; NEXT.md 9 Dec 11:22 answer 9).
+test('B264: the offer says "You can edit any of them", and a draft that reached the check reopens there', () => {
+  const src = read('src/lib/agreements/questions.js');
+  assert.match(src, /You can edit any of them\./);
+  assert.doesNotMatch(src, /You can change any of them/);
+  const builder = read('src/pages/coach/agreements/Builder.jsx');
+  assert.match(builder, /atCheck && keys\.includes\('check'\) \? 'check' : keys\[0\]/);
+  assert.match(builder, /seenCheck: true/);
+  assert.match(builder, /if \(!asked\) go\(key, \{ replace: true \}\)/, 'the opening question is written into the address');
 });
