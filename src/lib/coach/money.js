@@ -5,6 +5,7 @@ import { agreementTotal } from '../agreements/settling.js';
 import { canChoose, sixUpFront } from '../agreements/upfront.js';
 import { currentEnd, earlyEnd, isSigned, sessionsIn } from '../agreements/duringAgreement.js';
 import { quoteNumber } from '../agreements/quote.js';
+import { isPerSession } from '../agreements/terms.js';
 import { NOT_YET } from '../agreements/status.js';
 import { owedMinor, shownInvoiceNumber } from '../billing/money.js';
 import { pressChoice, stageOwedOf } from '../reminders/again.js';
@@ -197,7 +198,7 @@ export function sentFacts(version, today = null) {
   const chosen = isSigned(version) && choice === 'upfront' && canChoose(t)
     ? (t.kind === 'retainer' ? money(sixUpFront(Number(t.retainer?.feeMinor) || 0), 'for 6 months, up front') : money(agreementTotal(t, 'upfront', t.extrasChosen), 'in all, up front'))
     : null;
-  const priced = chosen || (t.kind === 'retainer' && money(t.retainer?.feeMinor, '/month'))
+  const priced = chosen || (t.kind === 'retainer' && money(t.retainer?.feeMinor, isPerSession(t) ? '/session' : '/month')) // B142: a per-session agreement is priced a session
     || (t.kind === 'team' && money(t.team?.totalMinor, 'in all'))
     || (t.kind === 'oneoff' && money(t.oneoff?.totalMinor, 'in all'))
     || (t.kind === 'hours' && money(t.hours?.blockMinor, `block at ${moneyText(Number(t.hours?.rateMinor) || 0, c)}/hour`))

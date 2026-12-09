@@ -248,3 +248,22 @@ test('B304: the nightly round drafts an organisation\'s signing reminders too (i
   assert.equal(p.sent[0].to, 'margaret.hale@example.com');
   assert.ok(JSON.stringify(p.sent[0].doc).includes(`/sign/${TOKEN}`));
 });
+
+// ---------------------------------------------------------------- B141, B142 (sweep-slice2-cycle7.md)
+test('B141: a per-session agreement from an engagement with no price never takes a monthly package\'s fee; with one, its own', async () => {
+  const { withCarriedShape } = await import('../../src/lib/agreements/fromEngagement.js');
+  const pkg = { kind: 'retainer', currency: 'CAD', coaching: 'Leadership Sounding Board', retainer: { feeMinor: 194000, invoice: 'monthly', sessions: 'Up to 2 a month, 60 minutes each' } };
+  const none = withCarriedShape({ ...pkg, carried: { perSession: true, minutes: 60, currency: 'CAD' } });
+  assert.equal(none.retainer.feeMinor, null, 'the box starts empty');
+  assert.equal(none.retainer.perSession, true);
+  const own = withCarriedShape({ ...pkg, carried: { perSession: true, minutes: 60, currency: 'CAD', price: { minor: 78000, currency: 'CAD', per: 'session' } } });
+  assert.equal(own.retainer.feeMinor, 78000);
+});
+
+test('B142: the Sent page prices a per-session agreement a session, never a month', async () => {
+  const { sentFacts } = await import('../../src/lib/coach/money.js');
+  const per = sentFacts({ terms: { kind: 'retainer', currency: 'CAD', retainer: { perSession: true, feeMinor: 78000, invoice: 'delivered' } }, fx_rate: 1.74 }, '2026-12-09');
+  assert.equal(per.unit, '/session');
+  const month = sentFacts({ terms: { kind: 'retainer', currency: 'GBP', retainer: { feeMinor: 75000, invoice: 'monthly' } } }, '2026-12-09');
+  assert.equal(month.unit, '/month');
+});

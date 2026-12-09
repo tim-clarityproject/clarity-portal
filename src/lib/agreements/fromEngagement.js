@@ -242,7 +242,10 @@ export function withCarriedShape(t) {
     // Named for what it is, never a monthly retainer package's name (the run-through: "Leadership Sounding Board" read
     // as a retainer); a name the coach typed is kept.
     const coaching = !t.coaching || /Sounding Board|retainer/i.test(t.coaching) ? PER_SESSION_NAME : t.coaching;
-    return withCarriedPrice({ ...t, coaching, retainer, offerUpfront: false, fullTerm: false, endsOn: null });
+    // B141 (cycle 30): a session's price is the engagement's, never a monthly package's fee (it filled C$1,940 a
+    // session from the Sounding Board's £1,940 a month): with no price of its own in this currency, the box starts empty.
+    const own = c.price && c.price.currency === (t.currency || 'GBP');
+    return withCarriedPrice({ ...t, coaching, retainer: own ? retainer : { ...retainer, feeMinor: null }, offerUpfront: false, fullTerm: false, endsOn: null });
   }
   if (k === 'hours' && (c.hours || c.price || c.proBono)) {
     // A block of hours (152): the hours bought, the work it's for, and its rate and block from the engagement's price.
