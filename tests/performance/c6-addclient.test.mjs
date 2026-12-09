@@ -35,7 +35,8 @@ test('2: the set-up has no "Skip for now"; Done and Make their agreement are its
   const src = read('src/pages/coach/ClientPanels.jsx');
   const panel = src.slice(src.indexOf('export function AddClientPanel'), src.indexOf('// ---------------------------------------------------------------- Add team'));
   assert.ok(!/>Skip for now</.test(panel) && !/data-action="skip"/.test(panel), 'no Skip for now');
-  assert.equal((panel.match(/data-action="done"/g) || []).length, 2, 'Done (beside Make their agreement, or alone for pro bono)');
+  // B221 (cycle 24): a third Done, the one black button while Funded by waits for the owner.
+  assert.equal((panel.match(/data-action="done"/g) || []).length, 3, 'Done (beside Make their agreement, alone, or the waiting set-up\'s own)');
   assert.equal((panel.match(/data-action="make-agreement"/g) || []).length, 1);
   // Done drops a way of invoicing only when the coach never picked one nor typed a price (B29's start); otherwise it
   // says what's missing, so nothing picked is dropped quietly.

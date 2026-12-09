@@ -5,7 +5,7 @@
 // 10 minutes before a call, which comes in quiet hours too. The rules live here so the frame, Settings and the tests read
 // them the same way.
 import { notificationOn } from './model.js';
-import { wallClock } from '../time/index.js';
+import { shownZone, wallClock } from '../time/index.js';
 
 /**
  * Which switch a notification answers to, from the kind the database wrote (`_coach_notify`, 099's coach_event_note):
@@ -41,7 +41,7 @@ const minutesOf = (t) => {
 };
 
 /**
- * Whether `now` is inside the coach's quiet hours, on the coach's own clock (`zone`). "21:00 to 07:00" runs past
+ * Whether `now` is inside the coach's quiet hours, on the coach's own clock (`zone`, else the shown zone). "21:00 to 07:00" runs past
  * midnight; From is inside, To isn't. No quiet hours (either time empty, or both the same) is never quiet.
  * @param {{ quiet_from?: string|null, quiet_to?: string|null }} settings
  */
@@ -49,7 +49,7 @@ export function inQuietHours(settings, now = new Date(), zone = null) {
   const from = minutesOf(settings?.quiet_from);
   const to = minutesOf(settings?.quiet_to);
   if (from == null || to == null || from === to) return false;
-  const t = minutesOf(zone ? wallClock(now, zone).time : `${new Date(now).getHours()}:${String(new Date(now).getMinutes()).padStart(2, '0')}`);
+  const t = minutesOf(wallClock(now, zone || shownZone()).time);
   if (t == null) return false;
   return from < to ? t >= from && t < to : t >= from || t < to;
 }

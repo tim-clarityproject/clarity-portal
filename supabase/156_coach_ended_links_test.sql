@@ -60,10 +60,10 @@ begin
   j := public.link_renew(tok_old);
   if j ->> 'status' is distinct from 'made' then f := f || format('b a run-out link renews, got %s', j::text); end if;
   -- c
+  select token into tok_open from public.one_click_links where profile_id = v_q and ended_at is null and expires_at > now() order by created_at desc limit 1;
   perform set_config('role', 'anon', true);
   j := public.link_open(tok_mail);
   if j ->> 'state' is distinct from 'ended' or j ->> 'ended_by' is distinct from 'email' then f := f || format('c ended by an email change, got %s', j::text); end if;
-  select token into tok_open from public.one_click_links where profile_id = v_q and ended_at is null and expires_at > now() order by created_at desc limit 1;
   j := public.link_open(tok_open);
   if j ->> 'state' is distinct from 'open' or j ? 'ended_by' and j ->> 'ended_by' is not null then f := f || format('c an open link has no ended_by, got %s', left(j::text, 200)); end if;
   perform set_config('role', 'none', true);

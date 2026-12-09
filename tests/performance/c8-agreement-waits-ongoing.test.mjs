@@ -78,7 +78,8 @@ test('the owner’s Needs you row says an agreement waits on the organisation', 
 
 test('the set-up, the client’s page and the builder: never an agreement made out to the client while it waits', () => {
   const panels = read('src/pages/coach/ClientPanels.jsx');
-  assert.match(panels, /waitWords \? waitWords\.button : 'Make their agreement'/);
+  // B221 (cycle 24): while it waits the one black button is Done, which notes the wait (agreement: true).
+  assert.match(panels, /data-action="done" data-waiting="yes" onClick=\{\(\) => finishSetUp\(\{ agreement: true \}\)\}>Done</);
   assert.match(panels, /getting_started: withWait\(saved, made\.row\.id\)/);
   const page = read('src/pages/coach/ClientPage.jsx');
   assert.match(page, /wait\?\.state !== 'wait'/, 'no New agreement while it waits');
