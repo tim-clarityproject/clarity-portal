@@ -724,7 +724,13 @@ for (const width of PAGES.length ? WIDTHS : []) {
           revealsChecked += reveals.checked;
           pass(`${tag}: what opens in place keeps your place and shows (${reveals.checked} pressed)`, reveals.problems.length === 0, reveals.problems.slice(0, 5).join('; '));
         }
-        if (act === 'menu') await page.keyboard.press('Escape');
+        if (act === 'menu') {
+          await page.keyboard.press('Escape');
+          // The phone menu adds a history entry while it is open (panelHistory.js), and Escape takes it away again with
+          // history.back(): wait for that step back to land, or the next page.goto is aborted by it (ERR_ABORTED).
+          await page.waitForFunction(() => !Number(window.history.state?.dsPanelDepth), null, { timeout: 5000 }).catch(() => null);
+          await sleep(300);
+        }
         insideRows = null;
         if (kind) await page.evaluate(() => { for (const x of Object.keys(localStorage)) if (x.startsWith('ds-guide:performance-') || x.startsWith('ds-guide:get-unstuck-') || x.startsWith('ds-guide:team-check-') || x.startsWith('ds-guide:emotional-wash-') || x.startsWith('clarity-cache:') || x.startsWith('clarity-draft:')) localStorage.removeItem(x); });
         emptyReads = false;
