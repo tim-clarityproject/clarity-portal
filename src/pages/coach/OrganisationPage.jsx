@@ -273,7 +273,8 @@ export default function OrganisationPage() {
           <div className="ds-rows-list">
             {fundedRows.map(({ profile: p, engagement: e, agreementId, left }) => (
               // C27-ELENA: a person who left the team agreement says so, with the day and how they're billed now.
-              <PersonRow key={p.id} name={p.name} facts={[e ? sessionsUsed(e, packs)?.words : null, agreementId ? `Under ${agreementRef(agreementId) || 'its agreement'}` : left ? leftLine(left, left.reference, { today: todayKey }) : 'No agreement linked']} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
+              <PersonRow key={p.id} name={p.name} facts={[e ? sessionsUsed(e, packs)?.words : null, agreementId ? `Under ${agreementRef(agreementId) || 'its agreement'}` : left ? leftLine(left, left.reference, { today: todayKey }) : 'No agreement linked']}
+                keep={left && !agreementId ? [leftLine(left, left.reference, { today: todayKey })] : []} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
             ))}
           </div>
         </Card>

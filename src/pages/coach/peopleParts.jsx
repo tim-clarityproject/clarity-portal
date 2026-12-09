@@ -53,7 +53,7 @@ export function ListBar({ search, layouts, layout, onLayout, children, phone, cl
  * One person (or group, lead, organisation…) in a list: the shared Row with `facts` as its grey line and `when` on the
  * right. `href` makes it a real link (a new tab with a modifier key); a plain click calls `onClick` instead.
  */
-export function PersonRow({ name, facts = [], when, href, onClick, strong = true, label, className = '' }) {
+export function PersonRow({ name, facts = [], when, href, onClick, strong = true, label, className = '', keep = [] }) {
   const isPhone = useIsPhone();
   const shown = facts.filter(Boolean);
   const parts = isPhone && when ? [when, ...shown] : shown;
@@ -63,7 +63,8 @@ export function PersonRow({ name, facts = [], when, href, onClick, strong = true
   useGreyLineNow(lineRef);
   const sub = parts.length > 0 ? (
     <span ref={lineRef} className="cc-li-facts" data-grey-line>
-      {parts.map((f, i) => <span key={typeof f === 'string' ? `${f}-${i}` : i} data-drop={isPhone && when && i === 0 ? undefined : String(i)}>{f}</span>)}
+      {/* `keep`: facts never left out on a phone, the line wrapping instead (C27-ELENA's "Left CLARITY-AG-0022 on …"). */}
+      {parts.map((f, i) => <span key={typeof f === 'string' ? `${f}-${i}` : i} data-drop={isPhone && when && i === 0 ? undefined : String(i)} data-keep={keep.includes(f) ? '' : undefined}>{f}</span>)}
     </span>
   ) : null;
   const go = onClick ? (e) => {

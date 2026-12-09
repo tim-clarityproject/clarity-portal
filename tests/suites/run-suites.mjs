@@ -118,6 +118,9 @@ const SUITES = [
   // Cycle 28 (money): B131's toast on Harbour Rowing's page, B305 New invoice from the record, the invoice PDF's Pay online
   // switched by state (B266/B267 bug a and b), and B311's Paid by in the export; c01 and c04, both sizes, each on a fresh stand-in.
   { name: 'c28-money', file: 'tests/coach/c28-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1' } }] },
+  // Cycle 29 (money; NEXT.md 9 Dec 18:22): C27-ELENA's exclusion (176), New invoice's new organisation, ready line and
+  // suggested currency, the part-settled row on a phone, an old Your pay outgoing, and Payment added with Undo (B334).
+  { name: 'c29-money', file: 'tests/coach/c29-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
   { name: 'c25-kinds', file: 'tests/coach/c25-kinds.mjs', sql: ['tests/scenarios/seed-scenarios.sql'] },

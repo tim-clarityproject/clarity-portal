@@ -601,6 +601,19 @@ export function InvoicePanels({ panel, onClose }) {
     });
     setProblem(null);
   };
+  // Invoicing 0014, 0037 and 0048 (cycle 29): the records that say a currency (billing profiles, engagements, agreements)
+  // can arrive after the person is picked (a first visit draws its first screen first, coach rule 49), so until a
+  // currency is picked by hand it follows them as they come, never staying on pounds by default.
+  const profilesNow = rowsOf(state, 'org_billing_profiles');
+  const engagementsNow = rowsOf(state, 'engagements');
+  useEffect(() => {
+    if (panel?.kind !== 'new' || !form?.who || form.who.newName || form.currencyPicked) return;
+    const known = { engagements: engagementsNow, agreements, agreementVersions, orgBillingProfiles: profilesNow, coachId: coach?.id };
+    const c = currencyChoice(form.who, { ...known, clients: portal.clients, organisations: portal.organisations });
+    if (c.currency !== form.currency || c.line !== (form.currencyWhy || null)) setForm((f) => (f && !f.currencyPicked && f.who === form.who ? { ...f, currency: c.currency, currencyWhy: c.line } : f));
+  // Only when what's known changes, or who it's for.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel?.kind, form?.who, form?.currencyPicked, profilesNow, engagementsNow, agreements, agreementVersions, portal.clients, portal.organisations]);
   const sendNew = async (send) => {
     if (!form.who || form.who.kind === 'name') { setProblem({ at: 'who', words: 'Choose who it’s for to carry on.' }); return; }
     if (!form.what.trim()) { setProblem({ at: 'what', words: 'Type what it’s for to carry on.' }); return; }
