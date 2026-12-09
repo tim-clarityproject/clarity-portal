@@ -1,0 +1,178 @@
+{
+  "note": "Made by tests/scenarios/generate.mjs. The rows themselves are built on demand from sets.mjs (seeded), so only this summary is kept in git.",
+  "sets": {
+    "addClient": {
+      "title": "Add client (the whole client: add, engagement, agreement and invoicing, a session booked, moved and cancelled, an invoice, a to-do)",
+      "seed": 1107,
+      "dimensions": {
+        "payer": 5,
+        "orgShape": 5,
+        "engagement": 9,
+        "invoicing": 9,
+        "length": 6,
+        "frequency": 4,
+        "mode": 3,
+        "place": 11,
+        "dates": 2,
+        "currency": 6,
+        "lifecycle": 9,
+        "contact": 7
+      },
+      "values": 76,
+      "rules": [
+        "pro bono is not invoiced",
+        "only pro bono is not invoiced",
+        "billed to the organisation needs one paying",
+        "split invoices only for a split",
+        "a split is billed in split invoices"
+      ],
+      "fast": {
+        "rows": 116,
+        "pairs": 2583,
+        "pairsCovered": 2583,
+        "valuesCovered": 76,
+        "ok": true
+      },
+      "full": {
+        "rows": 1000,
+        "pairs": 2583,
+        "pairsCovered": 2583,
+        "valuesCovered": 76,
+        "ok": true
+      }
+    },
+    "booking": {
+      "title": "Booking: book, move and cancel a session",
+      "seed": 2207,
+      "dimensions": {
+        "who": 3,
+        "where": 6,
+        "kind": 5,
+        "length": 5,
+        "mode": 3,
+        "notice": 4,
+        "clash": 3,
+        "holiday": 3,
+        "clocks": 3,
+        "move": 2
+      },
+      "values": 37,
+      "rules": [
+        "a group session is booked by the coach",
+        "a three-way is booked by the coach"
+      ],
+      "fast": {
+        "rows": 35,
+        "pairs": 605,
+        "pairsCovered": 605,
+        "valuesCovered": 37,
+        "ok": true
+      },
+      "full": {
+        "rows": 240,
+        "pairs": 605,
+        "pairsCovered": 605,
+        "valuesCovered": 37,
+        "ok": true
+      }
+    },
+    "invoicing": {
+      "title": "Invoicing: every billing pattern, part payments, refunds, voids, currencies",
+      "seed": 3307,
+      "dimensions": {
+        "pattern": 9,
+        "payer": 4,
+        "currency": 6,
+        "paid": 3,
+        "correction": 5,
+        "due": 3,
+        "lines": 2
+      },
+      "values": 32,
+      "rules": [
+        "billed to the organisation needs one paying",
+        "split invoices only for a split",
+        "a split is billed in split invoices",
+        "a refund needs a payment",
+        "a void is of an unpaid invoice"
+      ],
+      "fast": {
+        "rows": 55,
+        "pairs": 406,
+        "pairsCovered": 406,
+        "valuesCovered": 32,
+        "ok": true
+      },
+      "full": {
+        "rows": 240,
+        "pairs": 406,
+        "pairsCovered": 406,
+        "valuesCovered": 32,
+        "ok": true
+      }
+    },
+    "todos": {
+      "title": "To-dos: dates, times, repeats, priorities, clients, overdue",
+      "seed": 4407,
+      "dimensions": {
+        "date": 5,
+        "time": 3,
+        "repeat": 5,
+        "priority": 4,
+        "about": 3,
+        "overdue": 2,
+        "from": 3
+      },
+      "values": 25,
+      "rules": [
+        "a time needs a date",
+        "a repeat needs a date",
+        "only a past date is overdue",
+        "added from the calendar has a date",
+        "added from a client page is about that client"
+      ],
+      "fast": {
+        "rows": 27,
+        "pairs": 251,
+        "pairsCovered": 251,
+        "valuesCovered": 25,
+        "ok": true
+      },
+      "full": {
+        "rows": 220,
+        "pairs": 251,
+        "pairsCovered": 251,
+        "valuesCovered": 25,
+        "ok": true
+      }
+    },
+    "timeZones": {
+      "title": "Time zones: every zone, travel and the clocks changing",
+      "seed": 5507,
+      "dimensions": {
+        "place": 10,
+        "typed": 4,
+        "when": 4,
+        "coach": 2,
+        "traveller": 2,
+        "surface": 4
+      },
+      "values": 26,
+      "rules": [],
+      "fast": {
+        "rows": 41,
+        "pairs": 260,
+        "pairsCovered": 260,
+        "valuesCovered": 26,
+        "ok": true
+      },
+      "full": {
+        "rows": 220,
+        "pairs": 260,
+        "pairsCovered": 260,
+        "valuesCovered": 26,
+        "ok": true
+      }
+    }
+  }
+}
