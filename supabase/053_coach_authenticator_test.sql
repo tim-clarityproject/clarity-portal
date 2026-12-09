@@ -168,11 +168,13 @@ begin
     f := f || pg_temp.t_eq('3e all different', (select count(distinct c)::text from unnest(codes) c), '10');
     f := f || pg_temp.t_eq('3f each in the code''s shape', (select count(*)::text from unnest(codes) c where c ~ '^[abcdefghjkmnpqrstuvwxyz023456789]{4}-[abcdefghjkmnpqrstuvwxyz023456789]{4}$'), '10');
     perform pg_temp.t_admin();
-    f := f || pg_temp.t_eq('3g kept only as bcrypt hashes', (select concat_ws('/', count(*), count(*) filter (where code_hash like '$2a$10$%'),
-      count(*) filter (where code_hash = any (codes) or code_hash = any (array(select replace(c, '-', '') from unnest(codes) c)))) from public.coach_recovery_codes where user_id = maya_u), '10/10/0');
+    -- Since 151 a set shown waits (coach_recovery_pending, readable by nobody signed in) until it is ticked; 4g checks
+    -- the hashes once it is.
+    f := f || pg_temp.t_eq('3g waiting, not yet in force (151)', (select concat_ws('/', (select count(*) from public.coach_recovery_codes where user_id = maya_u),
+      (select count(*) from public.coach_recovery_pending where user_id = maya_u))), '0/1');
     perform pg_temp.t_coach_as(maya_u, 'aal2');
     f := f || pg_temp.t_eq('3h the hash can''t be read', pg_temp.t_n('select count(code_hash) from public.coach_recovery_codes'), 'error 42501');
-    f := f || pg_temp.t_eq('3i the coach reads their own codes'' state', pg_temp.t_n('select count(*) from public.coach_recovery_codes where used_at is null'), '10');
+    f := f || pg_temp.t_eq('3i the coach reads their own codes'' state (none in force until ticked, 151)', pg_temp.t_n('select count(*) from public.coach_recovery_codes where used_at is null'), '0');
 
     -- ------------------------------------------------------------ 4. turned on, and saved
     perform pg_temp.t_coach_as(maya_u, 'aal1');
@@ -185,6 +187,11 @@ begin
     f := f || pg_temp.t_eq('4e on since, 10 of 10, saved', concat_ws('/', (j ->> 'turned_on_at') is not null, j ->> 'codes_left', j ->> 'codes_total', j ->> 'codes_saved'), 't/10/10/true');
     perform pg_temp.t_coach_as(nina_u, 'aal2');
     f := f || pg_temp.t_eq('4f Nina has nothing to tick', public.coach_recovery_codes_saved() ->> 'status', 'none');
+    perform pg_temp.t_admin();
+    f := f || pg_temp.t_eq('4g ticked, kept only as bcrypt hashes', (select concat_ws('/', count(*), count(*) filter (where code_hash like '$2a$10$%'),
+      count(*) filter (where code_hash = any (codes) or code_hash = any (array(select replace(c, '-', '') from unnest(codes) c)))) from public.coach_recovery_codes where user_id = maya_u), '10/10/0');
+    perform pg_temp.t_coach_as(maya_u, 'aal2');
+    f := f || pg_temp.t_eq('4h the coach reads their own codes'' state', pg_temp.t_n('select count(*) from public.coach_recovery_codes where used_at is null'), '10');
 
     -- ------------------------------------------------------------ 5. a code is used once
     perform pg_temp.t_admin();
@@ -243,14 +250,16 @@ begin
     perform pg_temp.t_coach_as(maya_u, 'aal2');
     j := public.coach_recovery_codes_make();
     more := array(select jsonb_array_elements_text(j -> 'codes'));
-    f := f || pg_temp.t_eq('8a a new set needs ticking again', public.coach_auth_state() ->> 'codes_saved', 'false');
-    f := f || pg_temp.t_eq('8b an old code stops working', public.coach_recovery_code_use(codes[5]) ->> 'status', 'no_match');
+    -- Since 151 the old codes stay in force (and saved) until the new set is ticked; then they stop.
+    f := f || pg_temp.t_eq('8a the old set stays saved while the new one waits (151)', public.coach_auth_state() ->> 'codes_saved', 'true');
+    perform public.coach_recovery_codes_saved((j ->> 'set_id')::uuid);
+    f := f || pg_temp.t_eq('8b once the new set is ticked, an old code stops working', public.coach_recovery_code_use(codes[5]) ->> 'status', 'no_match');
     f := f || pg_temp.t_eq('8c 10 of 10 again', concat_ws('/', public.coach_auth_state() ->> 'codes_left', public.coach_auth_state() ->> 'codes_total'), '10/10');
-    perform public.coach_recovery_codes_saved();
 
     -- ------------------------------------------------------------ 9. the reset
     perform pg_temp.t_coach_as(nina_u, 'aal2');
     perform public.coach_recovery_codes_make();
+    perform public.coach_recovery_codes_saved();  -- in force (151)
     perform pg_temp.t_admin();
     if auth_rows then
       execute 'insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at) values ($1, $2, $3, ''totp'', ''verified'', now(), now())'

@@ -12,9 +12,9 @@ import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
-import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
+import { addCoach, resendCoachInvite, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
-import { clean, countsSessions, coverState, dayWords, firstName, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
+import { clean, countsSessions, coverState, dayWords, firstName, invitePending, inviteStateWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { isCurrency, moneyText, toMinor } from '../../lib/agreements/currency';
 import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
@@ -22,12 +22,15 @@ import { settingsSectionsFor } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
 import { SIGN_IN_LINES } from '../../content/pageLines/signin';
 import { SETTINGS_LINE, settingsSectionLine } from '../../content/pageLines/coach';
-import { Back, Line, MenuItem, PopMenu, SettingRow, TextLink, useCoachPortal } from './parts';
+import { Back, InlineLink, Line, MenuItem, PopMenu, SettingRow, TextLink, useCoachPortal } from './parts';
 import { supabase } from '../../lib/supabase';
 import { needsConnection, isOffline } from '../../lib/friendlyError';
 import { COACH_AUTH_WORDS, resetWords } from '../../lib/signIn/coachAuth';
 import { resetCoachAuthenticator } from '../../lib/signIn/coachAuthData';
 import './coachAuth.css';
+
+/** FC14 (C54, cycle 8; Claude's words, for Tim's approval): the first name an invite greets, taken from the full name. */
+const calledLine = (first) => `Emails will greet them as ${first}.`;
 import { useHiddenHelp } from './help';
 import { AssociateSection, usePayData } from './AssociatePay';
 import BookingSettings from './BookingSettings';
@@ -724,7 +727,7 @@ function Coaches({ setAdd }) {
   const toast = useToast();
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(location.state?.open === 'coach');
-  const [form, setForm] = useState({ firstName: '', fullName: '', email: '', role: 'coach', ...NO_DETAILS });
+  const [form, setForm] = useState({ firstName: '', fullName: '', firstEdited: false, email: '', role: 'coach', ...NO_DETAILS });
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const others = coaches.filter((c) => c.coach_id !== coach.id);
@@ -737,6 +740,34 @@ function Coaches({ setAdd }) {
     supabase.rpc('partner_hc_counts').then(({ data, error }) => { if (live && !error && data && typeof data === 'object') setPartnerCounts(data); });
     return () => { live = false; };
   }, [hasPartner, coaches]);
+  // B140 (C54's bugs, cycle 8): each invited coach's state, as Google Workspace shows Pending and Active (151). Before
+  // 151 nothing is said, as before.
+  const [inviteStates, setInviteStates] = useState({});
+  const [inviteTurn, setInviteTurn] = useState(0);
+  const [resending, setResending] = useState(null);
+  useEffect(() => {
+    if (others.length === 0) return undefined;
+    let live = true;
+    supabase.rpc('coach_invite_states').then(({ data, error }) => {
+      if (live && !error && Array.isArray(data)) setInviteStates(Object.fromEntries(data.map((r) => [r.coach_id, r])));
+    });
+    return () => { live = false; };
+  }, [others.length, coaches, inviteTurn]);
+  const inviteDay = (at) => dayOfInstant(parseDbTimestamp(at));
+  const resendInvite = async (c) => {
+    if (resending) return;
+    if (isOffline()) { toast.show(needsConnection('Sending the invite')); return; }
+    setResending(c.coach_id);
+    try {
+      const answer = await resendCoachInvite(c.coach_id);
+      toast.show(answer.sent ? `The invite is on its way to ${answer.email} again.` : 'Nothing is sent from a preview.');
+      setInviteTurn((n) => n + 1);
+    } catch (error) {
+      toast.show(error.message);
+    } finally {
+      setResending(null);
+    }
+  };
   // Each partner's partner agreement (092): their details, and whether the current version is signed. Null before 092.
   const [agreements, setAgreements] = useState(null);
   const [agreementTurn, setAgreementTurn] = useState(0);
@@ -802,11 +833,11 @@ function Coaches({ setAdd }) {
       const sent = n ? (Number(n.sent) > 0 ? `${n.sent} sent, ${Number(n.finished) > 0 ? `${n.finished} finished` : 'none finished yet'}` : 'none sent yet') : null;
       // "Signed 4 Dec 2026, 10:12" or "Not signed yet" (092), once the agreements are known.
       const signedLine = agreements ? partnerSignedLine(agreements.partners?.[c.coach_id], shownZone()) : null;
-      return [c.active ? 'Health Check partner' : 'Switched off', sent, signedLine].filter(Boolean).join(', ');
+      return [c.active ? 'Health Check partner' : 'Switched off', inviteStateWords(inviteStates[c.coach_id], inviteDay, todayIn(shownZone())), sent, signedLine].filter(Boolean).join(', ');
     }
     // No bare "0 clients" (Stage E UI tester, item 17): "no clients yet" until there's one.
     const count = c.clients == null ? null : Number(c.clients) > 0 ? `${c.clients} ${Number(c.clients) === 1 ? 'client' : 'clients'}` : 'no clients yet';
-    const words = [c.active ? 'Associate' : 'Switched off', count].filter(Boolean).join(', ');
+    const words = [c.active ? 'Associate' : 'Switched off', inviteStateWords(inviteStates[c.coach_id], inviteDay, todayIn(shownZone())), count].filter(Boolean).join(', ');
     return c.hourly_rate == null ? words : <>{words}, {money(c)}</>;
   };
   const chosen = others.find((c) => c.coach_id === open) || null;
@@ -814,7 +845,7 @@ function Coaches({ setAdd }) {
   const run = (work, message) => saved(async () => { await work(); reloadCoaches(); }, { message }).catch(() => {});
   const add = async () => {
     if (busy) return;
-    if (!clean(form.firstName)) { setProblem('Type their first name to carry on.'); return; }
+    if (!clean(form.firstName)) { setProblem('Type their full name to carry on.'); return; }
     if (!isEmail(clean(form.email).toLowerCase())) { setProblem('Type their email to carry on.'); return; }
     setBusy(true);
     try {
@@ -825,7 +856,7 @@ function Coaches({ setAdd }) {
         if (made?.id) await savePartnerDetails(made.id, form).catch(() => {});
       }
       toast.show(answer.sent ? `The invite is on its way to ${clean(form.email).toLowerCase()}.` : 'Added. Nothing is sent from a preview.');
-      setAdding(false); setForm({ firstName: '', fullName: '', email: '', role: 'coach', ...NO_DETAILS }); setProblem(null);
+      setAdding(false); setForm({ firstName: '', fullName: '', firstEdited: false, email: '', role: 'coach', ...NO_DETAILS }); setProblem(null);
       reloadCoaches();
     } catch (error) {
       setProblem(error.message);
@@ -842,6 +873,10 @@ function Coaches({ setAdd }) {
           {/* A partner's "Signed 4 Dec 2026, 10:12" is a signing record, so it keeps its year (Tim, 3 Dec; data-year). */}
           <span className="cc-setrow-value" data-year={c.role === 'partner' ? '' : undefined}>{facts(c)}</span>
           <span className="cc-setrow-acts">
+            {/* B140: Send the invite again while they haven't set up (Google Workspace's Resend invite). */}
+            {c.active && invitePending(inviteStates[c.coach_id]) ? (
+              <TextLink aria-label={`Send the invite again to ${c.full_name || c.first_name}`} aria-busy={resending === c.coach_id || undefined} onClick={() => resendInvite(c)}>Send the invite again</TextLink>
+            ) : null}
             <TextLink aria-label={`Edit ${c.full_name || c.first_name}`} onClick={() => setOpen(c.coach_id)}>{c.profile_waiting ? `Approve ${possessive(c.first_name)} profile` : 'Edit'}</TextLink>
             {/* The More menu: Reset authenticator (Phase 6a run 5), for a switched-on associate only. */}
             {c.active && c.role !== 'owner' ? (
@@ -921,8 +956,15 @@ function Coaches({ setAdd }) {
       </SlidePanel>
 
       <SlidePanel draftKey="coach:new" open={adding} onClose={() => setAdding(false)} title={form.role === 'partner' ? 'Add a Health Check partner' : 'Add a coach'} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={add}>Send the invite</Button></div>}>
-        <div className="cc-field"><TextField label="First name" value={form.firstName} maxLength={60} autoComplete="off" onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setProblem(null); }} /></div>
-        <div className="cc-field"><TextField label="Full name" value={form.fullName} maxLength={120} autoComplete="off" onChange={(e) => { setForm({ ...form, fullName: e.target.value }); setProblem(null); }} /></div>
+        {/* FC14 (C54, cycle 8; Google Workspace's one name): one Full name box; the first name (what emails greet them
+            by, B80) is its first word, said under it and edited in place for a name like "Ana Lúcia". */}
+        <div className="cc-field"><TextField label="Full name" value={form.fullName} maxLength={120} autoComplete="off" onChange={(e) => {
+          const fullName = e.target.value;
+          setForm({ ...form, fullName, ...(form.firstEdited ? {} : { firstName: firstName(fullName) }) }); setProblem(null);
+        }} /></div>
+        {form.firstEdited
+          ? <div className="cc-field"><TextField label="First name" value={form.firstName} maxLength={60} autoComplete="off" autoFocus onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setProblem(null); }} /></div>
+          : clean(form.firstName) && <p className="cc-note">{calledLine(clean(form.firstName))} <InlineLink aria-label="Edit their first name" onClick={() => setForm({ ...form, firstEdited: true })}>Edit</InlineLink></p>}
         <div className="cc-field"><TextField label="Email" type="email" value={form.email} autoComplete="off" onChange={(e) => { setForm({ ...form, email: e.target.value }); setProblem(null); }} /></div>
         {/* An associate coach, or a Health Check partner (075): sends outside Health Checks to their own contacts. */}
         <div className="cc-field"><InlineChoice label="What will they do?" options={ADD_ROLES} value={form.role} onChange={(v) => setForm({ ...form, role: v })} /></div>

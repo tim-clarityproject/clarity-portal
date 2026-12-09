@@ -463,12 +463,13 @@ if (PARTS.includes('flows')) {
     pass(`${tag}: Turn it on leads to Save your recovery codes`, path(page) === '/coach/sign-in/recovery-codes', path(page));
     await page.waitForSelector('.si-rc li', { timeout: 15000 }).catch(() => null);
     pass(`${tag}: “On since” is recorded`, Boolean(world.turnedOnAt));
-    // Typing the coach portal's address doesn't skip the codes: a new set is made (the old one was never saved).
+    // Typing the coach portal's address doesn't skip the codes, and (151, C56) the same set comes back: never a new one.
+    const firstShown = await page.locator('.si-rc li').allInnerTexts();
     await page.goto(`${APP}/coach`);
     await page.waitForURL(/\/coach\/sign-in\/recovery-codes$/, { timeout: 20000 }).catch(() => null);
     await page.waitForSelector('.si-rc li', { timeout: 15000 }).catch(() => null);
     pass(`${tag}: typing /coach before the box is ticked returns to the codes`, path(page) === '/coach/sign-in/recovery-codes', path(page));
-    pass(`${tag}: and, with no codes in memory, a new set replaces the unsaved one`, world.madeSets === 2, `${world.madeSets} sets made`);
+    pass(`${tag}: and, with no codes in memory, the SAME set comes back from the server (151)`, world.madeSets === 1 && (await page.locator('.si-rc li').allInnerTexts()).join() === firstShown.join(), `${world.madeSets} sets made`);
     // Download: a plain text file named in words.
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), page.getByRole('button', { name: 'Download' }).click()]);
     pass(`${tag}: Download gives a plain text file named in words`, /^The Clarity Portal recovery codes, \d{1,2} [A-Z][a-z]{2} \d{4}\.txt$/.test(download?.suggestedFilename() || ''), download?.suggestedFilename());
@@ -483,7 +484,7 @@ if (PARTS.includes('flows')) {
     await page.getByRole('textbox', { name: 'Code', exact: true }).fill(world.goodCode); /* goes in by itself on the sixth digit (polish 1, rule 23) */
     await page.waitForURL(/\/coach\/sign-in\/recovery-codes$/, { timeout: 20000 }).catch(() => null);
     await page.waitForSelector('.si-rc li', { timeout: 15000 }).catch(() => null);
-    pass(`${tag}: set up again, the same codes show (none made again) and one authenticator is left`, world.madeSets === 2 && world.factors.filter((f) => f.status === 'verified').length === 1, `${world.madeSets} sets, ${world.factors.length} factors`);
+    pass(`${tag}: set up again, the same codes show (none made again) and one authenticator is left`, world.madeSets === 1 && world.factors.filter((f) => f.status === 'verified').length === 1, `${world.madeSets} sets, ${world.factors.length} factors`);
     // The tick, then in.
     await page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
     pass(`${tag}: ticked, Open the coach portal can be pressed`, await page.getByRole('button', { name: 'Open the coach portal' }).isEnabled());

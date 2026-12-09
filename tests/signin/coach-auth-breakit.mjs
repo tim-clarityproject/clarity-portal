@@ -33,7 +33,7 @@
 //                full-width letters, 200 characters, or nothing
 //   sixletters   a 6-digit code typed with letters
 //   file         the downloaded codes file read back
-//   newcodes     Make new codes twice quickly in two tabs: one set wins
+//   newcodes     Make new codes twice quickly in two tabs: one set, the same in both (151)
 //   secrets      the key and the codes after leaving their screens: the address, storage,
 //                console, title, history, live regions
 //   sw           the service worker's cache never holds an answer from Supabase or /api/
@@ -388,21 +388,21 @@ if (PARTS.includes('back')) {
   const afterAgain = await codesOnPage(d.page);
   const on = world.factors.filter((f) => f.status === 'verified');
   pass(`${tag}: set up again: one authenticator on, the newest; the same codes`, on.length === 1 && afterAgain.join() === first.join() && world.madeSets === 1, `${on.length} on, ${world.madeSets} sets`);
-  // Typing /coach (a full load, nothing held): the codes are still owed, so a new set replaces the unsaved one.
+  // Typing /coach (a full load, nothing held): the codes are still owed, and (151, C56) the server gives the SAME set back.
   await d.page.goto(`${APP}/coach`);
   pass(`${tag}: /coach still asks for the codes to be ticked`, (await waitPath(d.page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes', path(d.page));
   const fresh = await codesOnPage(d.page);
-  pass(`${tag}: a full load holds nothing, so a new set replaces the unsaved one`, fresh.length === 10 && fresh.join() !== first.join() && world.madeSets === 2, `${world.madeSets} sets`);
+  pass(`${tag}: a full load holds nothing, and the same set comes back from the server (151)`, fresh.length === 10 && fresh.join() === first.join() && world.madeSets === 1, `${world.madeSets} sets`);
   await d.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
   await press(d.page, 'Open the coach portal');
   pass(`${tag}: ticked, into the coach portal`, (await waitPath(d.page, /^\/coach$/)) === '/coach' && world.codesSaved, path(d.page));
   // Back from the coach portal: the saved codes must never be replaced.
   await d.page.goBack().catch(() => null);
   await sleep(2500);
-  pass(`${tag}: Back from the coach portal makes no new codes and shows none`, world.madeSets === 2 && world.codesSaved && (await d.page.locator('.si-rc li').count()) === 0, `${path(d.page)}, ${world.madeSets} sets`);
+  pass(`${tag}: Back from the coach portal makes no new codes and shows none`, world.madeSets === 1 && world.codesSaved && (await d.page.locator('.si-rc li').count()) === 0, `${path(d.page)}, ${world.madeSets} sets`);
   await d.page.goto(`${APP}/coach/sign-in/recovery-codes`);
   await sleep(2500);
-  pass(`${tag}: nor does the codes address typed once they are saved: the saved codes still work`, world.madeSets === 2 && world.codesSaved && (await d.page.locator('.si-rc li').count()) === 0, `${path(d.page)}, ${world.madeSets} sets`);
+  pass(`${tag}: nor does the codes address typed once they are saved: the saved codes still work`, world.madeSets === 1 && world.codesSaved && (await d.page.locator('.si-rc li').count()) === 0, `${path(d.page)}, ${world.madeSets} sets`);
   pass(`${tag}: no page errors`, d.errors.length === 0, d.errors.slice(0, 2).join(' | '));
   await d.ctx.close();
 }
@@ -426,13 +426,13 @@ if (PARTS.includes('backnew')) {
   // 1. Follow-up 13 (Tim, 4 Dec): no Back on this page after Make new codes, only Done, black once ticked. Unticked,
   // Done can't go (it waits for the tick) and nothing is saved.
   pass(`${tag}: no Back link after Make new codes`, (await d.page.getByRole('link', { name: 'Back' }).count()) === 0);
-  pass(`${tag}: Done waits for the tick`, await d.page.getByRole('button', { name: 'Done' }).isDisabled().catch(() => false) && !world.codesSaved);
+  pass(`${tag}: Done waits for the tick`, await d.page.getByRole('button', { name: 'Done' }).isDisabled().catch(() => false) && Boolean(world.pending));
   const shownBefore = await coachSeen();
   // 2. The browser's back, then forward.
   await d.page.goBack().catch(() => null);
   await sleep(1500);
   await waitPath(d.page, /recovery-codes$/);
-  pass(`${tag}: the browser's back returns to the same codes, never Sign-in security`, (await same()) && world.madeSets === 1 && !world.codesSaved, `${path(d.page)}, ${world.madeSets} sets`);
+  pass(`${tag}: the browser's back returns to the same codes, never Sign-in security`, (await same()) && world.madeSets === 1 && Boolean(world.pending), `${path(d.page)}, ${world.madeSets} sets`);
   await d.page.goForward().catch(() => null);
   await sleep(1000);
   pass(`${tag}: forward again: still the same codes`, (await waitPath(d.page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes' && world.madeSets === 1, path(d.page));
@@ -441,7 +441,7 @@ if (PARTS.includes('backnew')) {
     await d.page.evaluate((u) => { window.history.pushState({}, '', u); window.dispatchEvent(new PopStateEvent('popstate')); }, to);
     await sleep(1500);
     await waitPath(d.page, /recovery-codes$/);
-    pass(`${tag}: moving to ${to} inside the tab comes back to the same codes`, (await same()) && world.madeSets === 1 && !world.codesSaved, `${path(d.page)}, ${world.madeSets} sets`);
+    pass(`${tag}: moving to ${to} inside the tab comes back to the same codes`, (await same()) && world.madeSets === 1 && Boolean(world.pending), `${path(d.page)}, ${world.madeSets} sets`);
   }
   pass(`${tag}: nothing of the coach portal showed meanwhile`, (await coachSeen()) === shownBefore, `${await coachSeen()} vs ${shownBefore}`);
   // 4. The one button reads Done after the guard sent the coach here too (the held set knows): never "Open the coach
@@ -450,7 +450,7 @@ if (PARTS.includes('backnew')) {
   // 5. Ticked, Done saves this very set and returns to Sign-in security.
   await d.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
   await d.page.getByRole('button', { name: 'Done' }).click();
-  pass(`${tag}: ticked, Done saves the set and returns to Sign-in security`, (await waitPath(d.page, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved && world.madeSets === 1, `${path(d.page)}, saved ${world.codesSaved}`);
+  pass(`${tag}: ticked, Done saves the set and returns to Sign-in security`, (await waitPath(d.page, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved && !world.pending && world.madeSets === 1, `${path(d.page)}, saved ${world.codesSaved}`);
   await d.page.getByText('Your new recovery codes are in force.').waitFor({ timeout: 10000 }).catch(() => null);
   pass(`${tag}: "Your new recovery codes are in force."`, await d.page.getByText('Your new recovery codes are in force.').isVisible().catch(() => false));
   // 6. Once saved, the browser's back never makes or shows codes again.
@@ -848,30 +848,23 @@ if (PARTS.includes('newcodes')) {
   await Promise.all([waitPath(d.page, /recovery-codes$/), waitPath(t2.page, /recovery-codes$/)]);
   const a = await codesOnPage(d.page);
   const b = await codesOnPage(t2.page);
-  pass(`${tag}: two sets made, one after the other`, world.madeSets === 2 && a.length === 10 && b.length === 10 && a.join() !== b.join(), `${world.madeSets} sets`);
-  // Which tab's set is in force: the one made last. Read from the database,
-  // not by using a code: since run 7 a recovery code ends the coach's other
-  // sign-ins (055; sign-in rule 24), which would sign both tabs out.
-  const firstTab = world.inForce(a[0]) ? 'b' : 'a'; // the tab whose codes don't work
-  pass(`${tag}: exactly one tab's set is in force`, world.inForce(a[0]) !== world.inForce(b[0]));
-  const stalePage = firstTab === 'a' ? d.page : t2.page;
-  const livePage = firstTab === 'a' ? t2.page : d.page;
-  const staleCodes = firstTab === 'a' ? a : b;
-  pass(`${tag}: one set wins: the other tab's codes don't work`, world.left() === 10 && staleCodes.every((c) => !world.inForce(c)), `${world.left()} left`);
-  await stalePage.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-  await press(stalePage, 'Done'); // the one button (follow-up 13)
-  const said = await waitMessage(stalePage);
-  pass(`${tag}: the replaced set's tick is refused, saying so: "${flat(CODES_REPLACED)}"`, said === flat(CODES_REPLACED) && !world.codesSaved && path(stalePage) === '/coach/sign-in/recovery-codes', `"${said}"`);
-  await livePage.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-  await press(livePage, 'Done');
-  pass(`${tag}: the set in force is ticked, and Sign-in security says so`, (await waitPath(livePage, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved, path(livePage));
-  // A replaced code, tried on another device.
+  // 151 (C56): the set is made once and read back, so both tabs show ONE set (before 151 the first tab's set was
+  // silently replaced, and a coach who saved it was locked out on a new device).
+  pass(`${tag}: one set made, the same in both tabs (151)`, world.madeSets === 1 && a.length === 10 && a.join() === b.join(), `${world.madeSets} sets`);
+  pass(`${tag}: the old codes still work until it is saved`, world.left() === 9 && Boolean(world.pending) && !world.inForce(a[0]), `${world.left()} left`);
+  await d.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
+  await press(d.page, 'Done'); // the one button (follow-up 13)
+  pass(`${tag}: the first tab's tick puts the set in force`, (await waitPath(d.page, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved && !world.pending && world.inForce(a[0]), path(d.page));
+  await t2.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
+  await press(t2.page, 'Done');
+  pass(`${tag}: the second tab's tick (the same set) is fine too`, (await waitPath(t2.page, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved, path(t2.page));
+  // A code from the set shown in the first tab, tried on another device: it works.
   const other = await device(world, { width: 400, mode: 'light' });
   await signIn(other.page, world);
   await waitPath(other.page, /\/code$/);
   await other.page.goto(`${APP}/coach/sign-in/help`);
-  await spendRecovery(other.page, staleCodes[1]);
-  pass(`${tag}: a code from the replaced set is refused like a wrong one`, (await waitMessage(other.page)) === flat(RECOVERY_DIDNT_WORK));
+  await spendRecovery(other.page, a[1]);
+  pass(`${tag}: a code from the first tab's set works on another device`, (await waitPath(other.page, /\/in$/)) === '/coach/sign-in/in', path(other.page));
   await d.ctx.close(); await other.ctx.close();
 }
 

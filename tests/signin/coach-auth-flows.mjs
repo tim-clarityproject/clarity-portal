@@ -173,7 +173,8 @@ if (PARTS.includes('first')) {
     const codes = await codesOnPage(page);
     const shape = /^[abcdefghjkmnpqrstuvwxyz023456789]{4}-[abcdefghjkmnpqrstuvwxyz023456789]{4}$/;
     pass(`${tag}: 10 codes, all different, in the code's shape, none of M26's`, codes.length === 10 && new Set(codes).size === 10 && codes.every((c) => shape.test(c)) && !codes.some((c) => M26_CODES.includes(c.replace('-', ''))), `${codes.length} codes`);
-    pass(`${tag}: the world keeps only hashes of them`, world.codeRows.length === 10 && world.codeRows.every((r) => r.plain === null && r.hash.length === 32));
+    // 151 (C56): the set waits on the server (readable by nobody signed in) until it is ticked; hashed in force then.
+    pass(`${tag}: the set waits, none in force until ticked (151)`, world.codeRows.length === 0 && world.pending?.plains.length === 10);
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), page.getByRole('button', { name: 'Download' }).click()]);
     const name = download?.suggestedFilename() || '';
     pass(`${tag}: Download names the file in words ("The Clarity Portal recovery codes, 21 Nov 2026.txt")`, /^The Clarity Portal recovery codes, \d{1,2} [A-Z][a-z]{2} \d{4}\.txt$/.test(name), name);
@@ -186,11 +187,12 @@ if (PARTS.includes('first')) {
     await page.goto(`${APP}/coach`);
     pass(`${tag}: typing /coach before the tick returns to the codes`, (await waitPath(page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes', path(page));
     const again = await codesOnPage(page);
-    pass(`${tag}: with none in memory, a new set replaces the unsaved one`, world.madeSets === 2 && again.length === 10 && !again.some((c) => codes.includes(c)), `${world.madeSets} sets`);
+    pass(`${tag}: with none in memory, the SAME set comes back from the server (151, C56)`, world.madeSets === 1 && again.join() === codes.join(), `${world.madeSets} sets`);
     await page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
     pass(`${tag}: ticked, it can be pressed`, await open.isEnabled());
     await press(page, 'Open the coach portal');
     pass(`${tag}: Open the coach portal lands in the coach portal`, (await waitPath(page, /^\/coach$/)) === '/coach' && world.codesSaved, path(page));
+    pass(`${tag}: the world keeps only hashes of them, the set shown`, world.codeRows.length === 10 && world.codeRows.every((r) => r.plain === null && r.hash.length === 32) && !world.pending);
     await page.reload();
     await sleep(1500);
     pass(`${tag}: a reload stays in the coach portal, asked nothing`, path(page) === '/coach' && verifies(world) === 2, `${path(page)}, ${verifies(world)} codes given`);
@@ -560,14 +562,15 @@ if (PARTS.includes('newcodes')) {
   pass(`${tag}: with the current code, a new set`, (await waitPath(page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes', path(page));
   const fresh = await codesOnPage(page);
   pass(`${tag}: 10 new codes, none of the old ones`, fresh.length === 10 && world.madeSets === 1 && !fresh.some((c) => M26_CODES.includes(c.replace('-', ''))));
-  // Follow-up 13 (Tim, 4 Dec): no Back here, only Done, which waits for "I've saved them somewhere safe." (the earlier
-  // codes stopped working already, so it never leaves before they're saved).
-  pass(`${tag}: no Back link after Make new codes; Done waits for the tick`, (await page.getByRole('link', { name: 'Back' }).count()) === 0 && await page.getByRole('button', { name: 'Done' }).isDisabled().catch(() => false) && !world.codesSaved);
-  // The browser's back to Sign-in security: the guard sends the coach straight back to the same codes, none made.
+  // Follow-up 13 (Tim, 4 Dec): no Back here, only Done, which waits for "I've saved them somewhere safe."; since 151 the
+  // old codes keep working until Done, so Keep my old codes sits under it.
+  pass(`${tag}: no Back link after Make new codes; Done waits for the tick; Keep my old codes under it`, (await page.getByRole('link', { name: 'Back' }).count()) === 0 && await page.getByRole('button', { name: 'Done' }).isDisabled().catch(() => false) && await page.getByRole('button', { name: 'Keep my old codes' }).isVisible().catch(() => false) && Boolean(world.pending) && world.codesSaved);
+  // The browser's back to Sign-in security: the guard sends the coach straight back to the same codes (151: read back
+  // from the server), none made; the old codes still in force meanwhile.
   await page.goBack();
   await sleep(1500);
   const again = (await waitPath(page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes' ? await codesOnPage(page) : [];
-  pass(`${tag}: the browser's back comes straight back to the same codes, none made again`, again.join() === fresh.join() && world.madeSets === 1 && !world.codesSaved, `${path(page)}, ${world.madeSets} sets`);
+  pass(`${tag}: the browser's back comes straight back to the same codes, none made again`, again.join() === fresh.join() && world.madeSets === 1 && Boolean(world.pending), `${path(page)}, ${world.madeSets} sets`);
   // Ticked, Done saves them and returns to Sign-in security.
   await page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -684,7 +687,7 @@ if (PARTS.includes('reset')) {
   await giveCode(laptop.page, key, 'Turn it on');
   pass(`${t6}: Turn it on leads to new codes (the old ones went with the reset)`, (await waitPath(laptop.page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes', path(laptop.page));
   const fresh = await codesOnPage(laptop.page);
-  pass(`${t6}: 10 new codes`, fresh.length === 10 && world.codeRows.length === 10 && !fresh.some((c) => M26_CODES.includes(c.replace('-', ''))));
+  pass(`${t6}: 10 new codes`, fresh.length === 10 && world.pending?.plains.length === 10 && !fresh.some((c) => M26_CODES.includes(c.replace('-', ''))));
   await laptop.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
   await press(laptop.page, 'Open the coach portal');
   pass(`${t6}: and into the coach portal`, (await waitPath(laptop.page, /^\/coach$/)) === '/coach', path(laptop.page));

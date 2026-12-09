@@ -33,7 +33,7 @@ export async function signInStop(supabase, user, { coach = false } = {}) {
   if (coach) {
     const auth = await loadCoachAuth(supabase, user);
     if (auth.isCoach === true) {
-      const stop = coachAuthStop({ isCoach: true, hasFactor: Boolean(auth.factor), level: auth.level, ready: auth.ready, codesSaved: auth.codesSaved, sessionOk: auth.sessionOk });
+      const stop = coachAuthStop({ isCoach: true, hasFactor: Boolean(auth.factor), level: auth.level, ready: auth.ready, codesSaved: auth.codesSaved, codesPending: auth.codesPending, sessionOk: auth.sessionOk });
       if (stop) return stop;
       return needsBeforeYouStart(user) ? 'before' : null;
     }

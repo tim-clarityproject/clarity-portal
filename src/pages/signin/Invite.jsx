@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { friendlyError, needsConnection, isOffline } from '../../lib/friendlyError';
-import { SIGN_IN_PATHS } from '../../lib/signIn/addresses';
+import { rememberNext, SIGN_IN_PATHS } from '../../lib/signIn/addresses';
 import { continueWithGoogle, takeOffStrangers } from '../../lib/signIn/flow';
 import { stillSignedInAs } from '../../lib/signIn/linkRules';
 import { useLinkSession } from '../../lib/signIn/linkSession';
 import { isLeaked, LEAKED, refusedAsLeaked, refusedAsLong, refusedAsShort, TOO_LONG, TOO_SHORT, tooLong, tooShort } from '../../lib/signIn/password';
 import { invitedNotSetUp, termsRecord, TICK_THE_BOX } from '../../lib/signIn/terms';
-import { DIDNT_SAVE, GOOGLE_DIDNT_WORK, inviteIsFor } from '../../lib/signIn/words';
+import { DIDNT_SAVE, GOOGLE_DIDNT_WORK, inviteIsFor, inviteLine } from '../../lib/signIn/words';
 import { ContinueWithGoogle, EmailField, Line, MainButton, Message, OrLine, PasswordField, SignInPage, TermsRow, Wait } from '../../components/signin/SignInParts';
 import useEnter from '../../components/signin/useEnter';
 import LinkNotWorking from './LinkNotWorking';
@@ -32,7 +32,8 @@ export default function Invite() {
   const [over, setOver] = useState(false);
   const mine = status === 'ready' && Boolean(user) && !over && ((fromLink && kind === 'invite') || invitedNotSetUp(user));
   const leaving = useRef(false);
-  const [names, setNames] = useState({ first: '', coach: '' });
+  // `role`: an invited coach's or partner's coaches row (B138, B139), null for a client; `owner`: the owner's first name.
+  const [names, setNames] = useState({ first: '', coach: '', role: null, owner: '' });
   const [password, setPassword] = useState('');
   const [ticked, setTicked] = useState(false);
   const location = useLocation();
@@ -57,16 +58,28 @@ export default function Invite() {
     (async () => {
       let first = (user.user_metadata?.first_name || '').trim();
       let coach = '';
+      let role = null;
+      let owner = '';
       try {
         if (!first) {
           const { data } = await supabase.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
           first = (data?.first_name || '').trim();
         }
-        const { data: coaches } = await supabase.rpc('my_coach');
-        const row = Array.isArray(coaches) ? coaches[0] : coaches;
-        coach = (row?.display_first_name || row?.first_name || '').trim();
+        // An invited coach or Health Check partner (B138): their own coaches row, read before the code (049's own row),
+        // and the owner's first name from 053's state, which needs no code either.
+        const { data: mine } = await supabase.from('coaches').select('role, active').eq('user_id', user.id).limit(1);
+        const own = Array.isArray(mine) ? mine[0] : null;
+        if (own?.active) {
+          role = own.role || 'coach';
+          const { data: state } = await supabase.rpc('coach_auth_state');
+          owner = (state?.owner_first_name || '').trim();
+        } else {
+          const { data: coaches } = await supabase.rpc('my_coach');
+          const row = Array.isArray(coaches) ? coaches[0] : coaches;
+          coach = (row?.display_first_name || row?.first_name || '').trim();
+        }
       } catch { /* the page reads well without them */ }
-      if (live) setNames({ first, coach });
+      if (live) setNames({ first, coach, role, owner });
     })();
     return () => { live = false; };
   }, [mine, user]);
@@ -117,6 +130,9 @@ export default function Invite() {
         await supabase.from('profiles').update({ terms_accepted: true }).eq('id', user.id);
       } catch { /* filled in on the next sign-in */ }
       leaving.current = true;
+      // B139: an invited coach or partner goes straight on to the coach portal's own stops (Set up your authenticator),
+      // never the client's Home (Google Workspace takes a new user straight into the product).
+      if (names.role) rememberNext('/coach');
       return enter(data?.user || user);
     } finally {
       busy.current = false;
@@ -136,7 +152,8 @@ export default function Invite() {
       busy.current = false;
       return setOver(true);
     }
-    // Google is joined to the invited account, so no second account is made.
+    // Google is joined to the invited account, so no second account is made. A coach comes back to the coach portal (B139).
+    if (names.role) rememberNext('/coach');
     const { error } = await continueWithGoogle(supabase, { from: SIGN_IN_PATHS.invite, ticked: true, joinTo: user.email }).catch((err) => ({ error: err }));
     if (error) {
       busy.current = false;
@@ -155,7 +172,7 @@ export default function Invite() {
 
   return (
     <SignInPage title={names.first ? `Welcome, ${names.first}` : 'Welcome'} onSubmit={submit}>
-      <Line>{names.coach ? `${names.coach} has set up your account.` : 'Your coach has set up your account.'}</Line>
+      <Line>{inviteLine({ role: names.role, ownerFirst: names.owner, coachFirst: names.coach })}</Line>
       <EmailField value={user?.email || ''} readOnly />
       <PasswordField autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       {at('password')}

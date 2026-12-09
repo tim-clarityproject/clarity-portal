@@ -13,7 +13,7 @@ import { useCoachRole } from '../../lib/coach/role';
 // Sign-in security (Phase 6a run 5; M26 seq 7, "My Account,
 // sign-in security"): coaches only. Authenticator app, "On since …", and
 // Set up on a new phone; Recovery codes, "9 of 10 left", and Make new
-// codes, with "Making new codes stops the old ones working." Both need a
+// codes, with "Your old codes work until you save new ones." (151). Both need a
 // current 6-digit code first (the prompt), asked for here in place; 053
 // refuses either without it too.
 // The current-code step both links open in place (aria-controls, so what opens is found: rule 29aq).
@@ -77,7 +77,7 @@ function SecurityPage() {
       if (isOffline()) return setMessage(needsConnection(COACH_AUTH_WORDS.offline.security));
       const made = await makeRecoveryCodes(supabase);
       if (made.status === 'made') {
-        holdCodes(user.id, made.codes, made.madeAt, made.setId, 'security');
+        holdCodes(user.id, made.codes, made.madeAt, made.setId, 'security', made.keepsOld);
         return navigate(COACH_AUTH_PATHS.codes, { state: { from: 'security' } });
       }
       if (made.status === 'signed_out') return goToStop(supabase, navigate, 'signedOut');
@@ -111,6 +111,7 @@ function SecurityPage() {
           {asking === 'newPhone' ? null : <Line>{W.makeNewNote}</Line>}
           {said === 'newPhone' ? <Note>{W.newPhoneSaved}</Note> : null}
           {said === 'codes' ? <Note>{W.codesSaved}</Note> : null}
+          {said === 'kept' ? <Note>{W.codesKept}</Note> : null}
           {asking ? (
             <>
               <Line id={STEP_ID}>{keepSixDigit(W.currentCodeLine)}</Line>

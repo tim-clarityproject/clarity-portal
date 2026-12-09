@@ -110,12 +110,13 @@ begin
     j := public.coach_recovery_codes_make();
     codes := array(select jsonb_array_elements_text(j -> 'codes'));
     f := f || pg_temp.s_eq('1e ten codes, all different', concat_ws('/', j ->> 'status', cardinality(codes), (select count(distinct c) from unnest(codes) c)), 'made/10/10');
+    f := f || pg_temp.s_eq('1g not saved until ticked', public.coach_auth_state() ->> 'codes_saved', 'false');
+    f := f || pg_temp.s_eq('1h the tick', public.coach_recovery_codes_saved() ->> 'status', 'saved');
+    -- Since 151 the set is hashed into force at the tick (it waits, readable by nobody signed in, until then).
     perform pg_temp.s_admin();
     f := f || pg_temp.s_eq('1f kept as bcrypt hashes only', (select concat_ws('/', count(*), count(*) filter (where code_hash like '$2a$10$%'),
       count(*) filter (where code_hash = any (codes) or code_hash = any (array(select replace(c, '-', '') from unnest(codes) c)))) from public.coach_recovery_codes where user_id = maya_u), '10/10/0');
     perform pg_temp.s_as(maya_u, 'aal2', now(), null, now());
-    f := f || pg_temp.s_eq('1g not saved until ticked', public.coach_auth_state() ->> 'codes_saved', 'false');
-    f := f || pg_temp.s_eq('1h the tick', public.coach_recovery_codes_saved() ->> 'status', 'saved');
     j := public.coach_auth_state();
     f := f || pg_temp.s_eq('1i on since, 10 of 10, saved', concat_ws('/', (j ->> 'turned_on_at') is not null, j ->> 'codes_left', j ->> 'codes_total', j ->> 'codes_saved'), 't/10/10/true');
 
@@ -148,7 +149,8 @@ begin
     fresh := array(select jsonb_array_elements_text(j -> 'codes'));
     f := f || pg_temp.s_eq('3c a new set of 10, none the same as before', concat_ws('/', j ->> 'status', cardinality(fresh), (select count(*) from unnest(fresh) c where c = any (codes))), 'made/10/0');
     j := public.coach_auth_state();
-    f := f || pg_temp.s_eq('3d 10 of 10 left, unsaved until ticked', concat_ws('/', j ->> 'codes_left', j ->> 'codes_total', j ->> 'codes_saved'), '10/10/false');
+    -- Since 151 the old codes stay in force (9 left, saved) and a set waits until the new one is ticked.
+    f := f || pg_temp.s_eq('3d the old codes still count until the new set is ticked (151)', concat_ws('/', j ->> 'codes_left', j ->> 'codes_total', j ->> 'codes_saved', j ->> 'codes_pending'), '9/10/true/true');
     perform public.coach_recovery_codes_saved();
     perform pg_temp.s_as(maya_u, 'aal1', now(), null, now());
     f := f || pg_temp.s_eq('3e an old code stops working', public.coach_recovery_code_use(codes[2]) ->> 'status', 'no_match');

@@ -12,7 +12,7 @@ import {
   NO_WRONG_TRIES, plainKey, readTries, RECOVERY_DIDNT_WORK, SAVE_DIDNT_GO, SET_UP_DIDNT_START, SIGN_IN_DIDNT_GO,
   showRecoveryCode, TYPE_RECOVERY_CODE, usedCodeLine, waitSecondsLeft, waitWords,
 } from '../../lib/signIn/coachAuth';
-import { askServerRecovered, endOtherSignIns, loadCoachAuth, makeRecoveryCodes, markCodesSaved, noteAuthenticatorOn, spendRecoveryCode } from '../../lib/signIn/coachAuthData';
+import { askServerRecovered, cancelRecoveryCodes, endOtherSignIns, loadCoachAuth, makeRecoveryCodes, markCodesSaved, noteAuthenticatorOn, spendRecoveryCode } from '../../lib/signIn/coachAuthData';
 import { Alt, CodeField, Field, keepSixDigit, Line, MainButton, Message, QrCode, SignInPage, TextLink, TickRow, Wait } from '../../components/signin/SignInParts';
 import { useToast } from '../../components/design';
 import useEnter from '../../components/signin/useEnter';
@@ -32,13 +32,13 @@ import { goToStop } from '../../lib/signIn/flow';
 // device and never in the history's state, so Back from set-up shows the
 // same set again while the tab is open.
 
-let held = null; // { userId, codes, madeAt, setId, from }
+let held = null; // { userId, codes, madeAt, setId, from, keepsOld }
 /**
  * The plain codes for this account, held in memory only (with the set's id, so the tick names it, and `from`:
  * 'security' when they were made in Sign-in security, so the page still knows it after the guard sends it back).
  */
-export function holdCodes(userId, codes, madeAt, setId = null, from = null) {
-  held = { userId, codes, madeAt: madeAt || new Date().toISOString(), setId, from };
+export function holdCodes(userId, codes, madeAt, setId = null, from = null, keepsOld = from === 'security') {
+  held = { userId, codes, madeAt: madeAt || new Date().toISOString(), setId, from, keepsOld };
 }
 const heldFor = (userId) => (held && held.userId === userId ? held : null);
 const letGo = () => { held = null; };
@@ -252,6 +252,9 @@ export function CoachSetUp() {
         </li>
         <li>{W.stepScan}</li>
       </ol>
+      {/* FC20 (C54, cycle 8): on a phone the QR code would have to be scanned by the phone showing it, so its own
+          authenticator address opens the app straight away, above the code (shown under 600px only: signin.css). */}
+      {factor?.uri ? <Alt><a className="si-link si-otp-open" href={factor.uri}>{W.openInApp}</a></Alt> : null}
       <QrCode value={factor?.uri || ''} label={W.qrLabel} />
       <div className="si-keyrow">
         <span>{W.cantScan}</span>
@@ -272,13 +275,16 @@ export function CoachSetUp() {
 // ---------------------------------------------------------------- Save your recovery codes
 
 /**
- * /coach/sign-in/recovery-codes. 10 codes in two columns, the copy icon
- * and Download, then the tick box and "Open the coach portal" ("Back to Sign-in security" after Make new codes there), which
- * stays unavailable until the box is ticked (the prompt says so: the one
- * exception to "never greyed out"). Arriving with no codes in memory (a
- * reload, or the address typed) while the codes are owed makes a new set:
- * the old, unsaved set is replaced. Once a set is saved, arriving with none
- * in memory makes nothing and passes them on. Back returns to set-up. `from: 'security'`: made in My Account.
+ * /coach/sign-in/recovery-codes. 10 codes in two columns, Download and Copy, then the tick box and the one button,
+ * Done (B159: one shape however the page was reached), which stays unavailable until the box is ticked (the prompt's
+ * one exception to "never greyed out").
+ *
+ * C56 (cycle 8, migration 151): the set is made once on the server and read back. Every arrival asks for it
+ * (`makeRecoveryCodes`), and the server answers the set already waiting: a second tab, a reload (the app's own quiet
+ * update reload included) or another page shows the SAME codes, so the set a coach downloaded first is the set that
+ * works. Until Done, the codes in force keep working. A first set-up's Back returns to set-up (sign-in rule 24); after
+ * Make new codes, "Keep my old codes" deletes the waiting set and the old codes carry on. Once nothing waits and a set
+ * is saved, arriving makes nothing and passes the coach on.
  */
 export function CoachCodes() {
   const { user, out } = useSignedIn();
@@ -289,10 +295,9 @@ export function CoachCodes() {
   const W = COACH_AUTH_WORDS.codes;
   const codesRef = useRef(null); // the codes' list, selected for the coach when Copy can't copy
   const userId = user?.id || null;
-  // Made in Sign-in security: said by the move there, or by the held set once the guard has sent the coach back here
-  // (Stage E, item 15: the browser's Back or a typed address while these codes are owed).
-  const fromSecurity = location.state?.from === 'security' || (userId ? heldFor(userId)?.from === 'security' : false);
   const [set, setSet] = useState(() => (userId ? heldFor(userId) : null));
+  // Made in Sign-in security: said by the move there, by the held set, or by the server (old codes in force).
+  const fromSecurity = location.state?.from === 'security' || (userId ? heldFor(userId)?.from === 'security' : false) || set?.keepsOld === true;
   const [ticked, setTicked] = useState(false);
   const [message, setMessage] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -300,35 +305,38 @@ export function CoachCodes() {
   const busy = useRef(false);
   const mounted = useMounted();
   const coach = useIsCoach(userId);
-  const attempt = useAgainWhenOnline(() => asked.current === null && !heldFor(userId));
+  const attempt = useAgainWhenOnline(() => asked.current === null);
 
   useEffect(() => {
     if (!userId || coach === undefined || coach === false) return;
-    const kept = heldFor(userId);
-    if (kept) { setSet(kept); return; }
     if (asked.current === userId) return;
     asked.current = userId;
     (async () => {
-      if (isOffline()) { setProblem(needsConnection(COACH_AUTH_WORDS.offline.codes)); asked.current = null; return; }
-      // Codes already saved, and none held here (Back from the coach portal,
-      // or the address typed): nothing is owed, so nothing is made. Making a
-      // set here would stop the saved codes working (the break-it tester,
-      // 21 Nov). New codes come only from Sign-in security, which holds them first.
+      if (isOffline()) {
+        // The held set (this tab's own) still shows; nothing new can be asked for.
+        if (!heldFor(userId)) setProblem(needsConnection(COACH_AUTH_WORDS.offline.codes));
+        asked.current = null;
+        return;
+      }
       const now = await loadCoachAuth(supabase, user);
       if (!mounted.current) return;
       // A sign-in from before the owner's reset is told so on Coach sign in,
       // never passed on in (the break-it tester, 22 Nov: it landed on Home).
       if (now.ready && now.sessionOk === false) { goToStop(supabase, navigate, 'signedOut'); return; }
-      if (now.ready && now.codesSaved && now.codesTotal > 0) {
+      // Saved, and nothing waiting (Back from the coach portal, or the address typed): nothing is owed, so nothing is
+      // made, and the page passes them on.
+      if (now.ready && now.codesSaved && now.codesTotal > 0 && !now.codesPending) {
+        letGo();
         if (fromSecurity) navigate(COACH_AUTH_PATHS.security, { replace: true });
         else goIn(user);
         return;
       }
+      // The waiting set, made once: the same codes in every tab and after a reload (151).
       const made = await makeRecoveryCodes(supabase);
-      if (made.status === 'made') holdCodes(userId, made.codes, made.madeAt, made.setId);
+      if (made.status === 'made') holdCodes(userId, made.codes, made.madeAt, made.setId, made.keepsOld ? 'security' : heldFor(userId)?.from || null, made.keepsOld);
       if (!mounted.current) return;
       if (made.status === 'made') {
-        setSet(heldFor(userId));
+        setSet({ ...heldFor(userId) });
       } else if (made.status === 'needs_code') {
         navigate(COACH_AUTH_PATHS.code, { replace: true });
       } else if (made.status === 'signed_out') {
@@ -376,13 +384,35 @@ export function CoachCodes() {
     try {
       const saved = await markCodesSaved(supabase, set.setId);
       if (saved.status === 'offline') return setMessage(needsConnection(COACH_AUTH_WORDS.offline.codes));
-      // Newer codes were made in another tab: these don't work, so they aren't the ones to keep.
+      // That set was kept out or replaced in another tab: these codes don't work, so they aren't the ones to keep.
       if (saved.status === 'replaced') { letGo(); return setMessage(CODES_REPLACED); }
       if (saved.status === 'signed_out') { letGo(); return goToStop(supabase, navigate, 'signedOut'); }
+      if (saved.status === 'needs_code') return navigate(COACH_AUTH_PATHS.code, { replace: true });
       if (saved.status !== 'saved' && saved.status !== 'not_yet') return setMessage(SAVE_DIDNT_GO);
       letGo();
       if (fromSecurity) return navigate(COACH_AUTH_PATHS.security, { replace: true, state: { said: 'codes' } });
       return goIn(user);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  // Keep my old codes (after Make new codes only): the waiting set goes, the old codes carry on (151).
+  const keepOld = async () => {
+    if (!set || busy.current) return undefined;
+    setMessage(null);
+    if (isOffline()) return setMessage(needsConnection(COACH_AUTH_WORDS.offline.codes));
+    busy.current = true;
+    try {
+      const kept = await cancelRecoveryCodes(supabase, set.setId);
+      if (kept.status === 'offline') return setMessage(needsConnection(COACH_AUTH_WORDS.offline.codes));
+      if (kept.status === 'signed_out') { letGo(); return goToStop(supabase, navigate, 'signedOut'); }
+      if (kept.status === 'needs_code') return navigate(COACH_AUTH_PATHS.code, { replace: true });
+      if (kept.status === 'replaced') { letGo(); return setMessage(CODES_REPLACED); }
+      // 'none': saved or kept in another tab; the security page says where the codes stand.
+      if (!['kept', 'none'].includes(kept.status)) return setMessage(SAVE_DIDNT_GO);
+      letGo();
+      return navigate(COACH_AUTH_PATHS.security, { replace: true, state: { said: kept.status === 'kept' ? 'kept' : undefined } });
     } finally {
       busy.current = false;
     }
@@ -395,10 +425,12 @@ export function CoachCodes() {
     toast.show(ok ? COACH_AUTH_WORDS.copied : COPY_CODES_DIDNT_GO);
   };
 
+  // One shape however the page was reached (B159): a first set-up has "Open the coach portal" with Back to set-up under
+  // it (sign-in rule 24); after Make new codes (said by the server's `keepsOld`, so a second tab or a reload knows it
+  // too) the one button is Done (follow-up 13) with Keep my old codes under it (151).
+  const afterMakeNew = fromSecurity || set?.keepsOld === true;
   return (
-    // Back returns to set-up during a first set-up (sign-in rule 24). After Make new codes in Sign-in security there is
-    // no Back: the one button, Done, goes back there once the codes are saved (follow-up 13; the same action once).
-    <SignInPage title={W.title} onSubmit={open} back={fromSecurity ? null : { to: COACH_AUTH_PATHS.setUp, state: { mode: 'again' }, children: W.back }}>
+    <SignInPage title={W.title} onSubmit={open} back={afterMakeNew ? null : { to: COACH_AUTH_PATHS.setUp, state: { mode: 'again' }, children: W.back }}>
       {W.lines.map((line) => <Line key={line}>{keepSixDigit(line)}</Line>)}
       {set ? (
         <>
@@ -411,10 +443,11 @@ export function CoachCodes() {
             <TextLink onClick={copyCodes} aria-label={W.copyCodes}>{W.copy}</TextLink>
           </div>
         </>
-      ) : (problem ? <Message lines={problem} /> : <Wait>{' '}</Wait>)}
+      ) : (problem ? <Message lines={problem} /> : <Wait>{' '}</Wait>)}
       <TickRow centred checked={ticked} onChange={setTicked} label={W.tickLabel}>{W.tick}</TickRow>
       <Message lines={message} />
-      <MainButton disabled={!ticked} aria-disabled={!ticked}>{fromSecurity ? W.buttonSecurity : W.button}</MainButton>
+      <MainButton disabled={!ticked} aria-disabled={!ticked}>{afterMakeNew ? W.buttonSecurity : W.button}</MainButton>
+      {set?.keepsOld ? <Alt><TextLink onClick={keepOld}>{W.keepOld}</TextLink></Alt> : null}
     </SignInPage>
   );
 }

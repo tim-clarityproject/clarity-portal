@@ -107,6 +107,28 @@ export async function addCoach({ firstName, fullName, email, role = 'coach' }) {
 }
 
 /**
+ * B140 (C54's bugs, cycle 8; Google Workspace's Resend invite): the owner sends an invited coach's invite again, through
+ * the same server route (live site only). { sent, email } or throws with the words to show.
+ */
+export async function resendCoachInvite(coachId) {
+  const { data: session } = await supabase.auth.getSession();
+  const token = session?.session?.access_token;
+  let res;
+  try {
+    res = await apiFetch('/api/coach-invite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ kind: 'resend', coachId }),
+    });
+  } catch {
+    throw new Error('Sending the invite needs a connection, so try again when you’re back online.');
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) throw new Error(body?.message || 'That didn’t work. Try again in a moment.');
+  return body;
+}
+
+/**
  * The coaching hours a week a coach aims for (Today's Capacity). Each coach
  * sets their own through the database's checked function (050); before
  * that only the owner's own row can be changed (026).

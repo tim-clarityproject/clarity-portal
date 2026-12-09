@@ -182,6 +182,8 @@ export async function loadCoachAuth(supabase, user, opts = {}) {
     codesLeft: state?.codes_left ?? 0,
     codesTotal: state?.codes_total ?? 0,
     codesSaved: state?.codes_saved === true,
+    // 151: a set shown but not yet saved waits on the server, the same set in every tab and after a reload.
+    codesPending: state?.codes_pending === true,
     turnedOnAt: state?.turned_on_at || null,
     ownerFirstName: state?.owner_first_name || null,
     waitSeconds: state?.wait_seconds || 0,
@@ -198,7 +200,7 @@ export async function loadCoachAuth(supabase, user, opts = {}) {
  */
 export async function coachSignInStop(supabase, user, opts = {}) {
   const auth = await loadCoachAuth(supabase, user, opts);
-  return coachAuthStop({ isCoach: auth.isCoach, hasFactor: Boolean(auth.factor), level: auth.level, ready: auth.ready, codesSaved: auth.codesSaved, sessionOk: auth.sessionOk });
+  return coachAuthStop({ isCoach: auth.isCoach, hasFactor: Boolean(auth.factor), level: auth.level, ready: auth.ready, codesSaved: auth.codesSaved, codesPending: auth.codesPending, sessionOk: auth.sessionOk });
 }
 
 // ---------------------------------------------------------------- 053's changes
@@ -218,24 +220,36 @@ export async function noteAuthenticatorOn(supabase, factorId, opts = {}) {
 }
 
 /**
- * A new set of 10 (needs this sign-in to have given its 6-digit code).
- * The plain codes come back once: keep them in the page's memory only,
- * never on the device and never in a log.
- * { status: 'made', codes, madeAt, setId } | needs_code | signed_out | not_yet | offline | error
+ * The set of 10 waiting to be saved (needs this sign-in to have given its 6-digit code). Since 151 it is made once
+ * and read back: asked again (another tab, a reload, another page) the SAME set comes back, and the codes in force
+ * keep working until it is saved (C56: every ask used to make a new set, so the set a coach downloaded first stopped
+ * working). Keep the codes in the page's memory only, never on the device and never in a log. `keepsOld`: there are
+ * codes in force that this set will replace once saved (Make new codes), so Keep my old codes is offered.
+ * { status: 'made', codes, madeAt, setId, keepsOld } | needs_code | signed_out | not_yet | offline | error
  */
 export async function makeRecoveryCodes(supabase, opts = {}) {
   const got = await call(supabase, 'coach_recovery_codes_make', undefined, opts.storage ?? globalThis.localStorage);
   return answer(got, (d) => (d.status === 'made' && Array.isArray(d.codes) && d.codes.length === RECOVERY_CODE_COUNT
-    ? { status: 'made', codes: d.codes, madeAt: d.made_at || null, ...(d.set_id ? { setId: d.set_id } : {}) }
+    ? { status: 'made', codes: d.codes, madeAt: d.made_at || null, keepsOld: d.keeps_old === true, ...(d.set_id ? { setId: d.set_id } : {}) }
     : { status: d.status === 'needs_code' ? 'needs_code' : 'error' }));
 }
 
 /**
- * The tick "I've saved them somewhere safe.", for the set the page shows
- * (`setId`, from makeRecoveryCodes). { status: 'saved' | 'replaced' | 'none'
- * | ... }: 'replaced' when new codes were made since (another tab), so the
- * codes on this page don't work and nothing is marked saved (the break-it
- * tester, 21 Nov).
+ * Keep my old codes (151): the set waiting is deleted and the codes in force keep working.
+ * { status: 'kept' | 'none' (nothing waits: saved or kept in another tab) | 'nothing_to_keep' (a first set-up)
+ *   | 'replaced' | needs_code | signed_out | not_yet | offline | error }
+ */
+export async function cancelRecoveryCodes(supabase, setId = null, opts = {}) {
+  const got = await call(supabase, 'coach_recovery_codes_cancel', setId ? { p_set: setId } : undefined, opts.storage ?? globalThis.localStorage);
+  return answer(got, (d) => ({ status: ['kept', 'none', 'nothing_to_keep', 'replaced', 'needs_code'].includes(d.status) ? d.status : 'error' }));
+}
+
+/**
+ * The tick "I've saved them somewhere safe." and Done, for the set the page shows
+ * (`setId`, from makeRecoveryCodes). Since 151 this is what puts the waiting set
+ * in force (the old codes stop working only now). { status: 'saved' | 'replaced'
+ * | 'none' | ... }: 'replaced' when that set was kept out or replaced in another
+ * tab, so the codes on this page don't work and nothing is marked saved.
  */
 export async function markCodesSaved(supabase, setId = null, opts = {}) {
   if (setId && typeof setId === 'object') return markCodesSaved(supabase, null, setId);

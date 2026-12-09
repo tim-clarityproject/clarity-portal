@@ -3,6 +3,7 @@ import { deviceKey, readJson } from '../deviceStore';
 import { todayIn } from '../time/index.js';
 import { LOW_PRIORITY_HEADER } from '../connection';
 import { sendCoachAuthEarly } from '../signIn/coachAuthData';
+import { levelOfStored } from '../signIn/coachAuth';
 
 // The coach portal's opening reads, sent as the app starts (main.jsx), before the coach portal's own code has
 // arrived (coach first screen run, 24 Nov 2026). On a slowed phone that code, the sign-in check and the coach's role
@@ -56,6 +57,8 @@ function stored() {
     return null;
   }
 }
+// B157 (cycle 8): the level of the sign-in kept on the device (`levelOfStored`, src/lib/signIn/coachAuth.js).
+const storedLevel = () => { try { return levelOfStored(window.localStorage.getItem('clarity-portal-auth')); } catch { return null; } };
 const recently = (key) => {
   try { const at = Number(window.localStorage.getItem(key)); return Number.isFinite(at) && at > 0 && Date.now() - at < NOT_YET_MS && Date.now() >= at; } catch { return false; }
 };
@@ -109,6 +112,8 @@ export function startCoachOpening(pathname = window.location.pathname, search = 
     if (!kind) return 1;
     const mark = window.localStorage.getItem(`clarity-cache:${userId}:coach-copy`);
     if (mark === 'whole' || (mark !== 'screen' && window.localStorage.getItem(`clarity-cache:${userId}:coach`))) return 1;
+    // B157: never before this sign-in has given its code (the code page would be asked first, and the refusal logged).
+    if (storedLevel() !== 'aal2') return 1;
     if (kind === 'finances') return startFinanceOpening(userId, roleAnswer);
     if (recently(SCREEN_NOT_YET_KEY)) return 1;
     const nowMs = Date.now();

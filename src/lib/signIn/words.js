@@ -10,6 +10,18 @@ export const askCoachAgain = (coach) => `Ask ${String(coach || '').trim() || 'yo
 
 // Tim's words of 13 Nov.
 export const CLOCK_LOOKS_WRONG = 'Your device’s clock looks wrong, which can sign you out. Set it to update automatically, then sign in again.';
+/**
+ * The line under "Welcome, Inès" on the invite page (B138, C54, cycle 8; Claude's words for a coach and a partner, for
+ * Tim's approval): an invited coach or Health Check partner is told the owner added them, never "Your coach has set up
+ * your account." (which speaks to a client). `role`: the coaches row's role, or null for a client.
+ */
+export function inviteLine({ role = null, ownerFirst = '', coachFirst = '' } = {}) {
+  const owner = String(ownerFirst || '').trim();
+  if (role === 'partner') return owner ? `${owner} has added you as a Health Check partner.` : 'You’ve been added as a Health Check partner.';
+  if (role === 'coach' || role === 'owner') return owner ? `${owner} has added you as a coach.` : 'You’ve been added as a coach.';
+  const coach = String(coachFirst || '').trim();
+  return coach ? `${coach} has set up your account.` : 'Your coach has set up your account.';
+}
 export const inviteIsFor = (email) => `This invite is for ${email}. Continue with that Google account, or set a password.`;
 
 // Not drawn in M26 (Claude's wording, in the same pattern).
