@@ -127,9 +127,14 @@ async function clients() {
     await page.locator('.cc-plist .cc-pick-row').nth(1).locator('.cc-pick').click().catch(() => {});
     await page.waitForTimeout(300);
     const card = await page.locator('.cc-plist-card').first().boundingBox();
-    const ticks = await page.locator('.cc-plist .cc-pick i').evaluateAll((els) => els.slice(0, 4).map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
+    const ticks = await page.locator('.cc-plist .cc-pick-row').evaluateAll((rows) => rows.slice(0, 4).map((row) => {
+      const r = row.querySelector('.cc-pick i').getBoundingClientRect();
+      const text = row.querySelector('.ds-li, .cc-pick ~ *')?.getBoundingClientRect();
+      return { left: r.left, right: r.right, text: text ? text.left : null };
+    }));
     check(`${SIZE}: choosing has begun`, (await page.locator('.cc-picking').count()) === 1);
     check(`${SIZE}: every round tick sits inside the card (B258)`, card && ticks.length > 0 && ticks.every((t) => t.left >= card.x + 2 && t.right <= card.x + card.width), JSON.stringify({ card, ticks }));
+    check(`${SIZE}: while choosing, each tick keeps clear of the name (at least 8px)`, ticks.every((t) => t.text == null || t.text - t.right >= 8), JSON.stringify(ticks));
     await shot(page, 'b258-choosing');
   } finally { await ctx.close(); }
 }

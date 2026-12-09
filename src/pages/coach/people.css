@@ -29,9 +29,12 @@
 .ui-root .ds-card > .cc-plist:last-child > :last-child .ds-li { padding-bottom: 0; }
 .ui-root .cc-plist .cc-pick-row--on { border-radius: 0; }
 /* B258 (cycle 26): inside a card the round tick sits inside the card's own padding, its circle centred in it, never
-   across the card's edge (Gmail's tick sits inside the row). The tablet and phone layouts below keep their own column. */
+   across the card's edge (Gmail's tick sits inside the row); once choosing, in a column of its own. The tablet and phone layouts below keep their own column. */
 @media (min-width: 1024px) {
   .ui-root .cc-plist .cc-pick { left: calc(-1 * (var(--card-pad) + var(--tap-min)) / 2); }
+  /* Once choosing has begun the rows make room for the tick, as Gmail's do, so it never crowds the name. */
+  .ui-root .cc-plist.cc-picking .cc-pick-row { display: grid; grid-template-columns: var(--tap-min) minmax(0, 1fr); align-items: center; }
+  .ui-root .cc-plist.cc-picking .cc-pick { position: static; margin: 0; }
 }
 
 /* The quiet links at a list's foot (Past clients, Add a team, Export): words with the chevron where they open more. */
