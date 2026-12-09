@@ -3,7 +3,8 @@
 // only for the coach's own clients and leads (the owner: anyone's). The words are in guestLinkWords.js.
 import { supabase } from '../supabase';
 import { friendlyError, isOffline } from '../friendlyError';
-import { guestLinkUrl } from './guestLinkWords.js';
+import { guestLinkUrl, leadOrganisationPatch } from './guestLinkWords.js';
+export { leadOrganisationPatch };
 import { apiFetch } from '../readShare';
 
 export * from './guestLinkWords.js';
@@ -50,6 +51,18 @@ export async function toolPersonFor({ name, email }) {
   const { data, error } = await supabase.rpc('tool_person_for', { p_name: String(name || '').trim(), p_email: String(email || '').trim() });
   if (error || !data) return { ok: false, message: theirWords(error) };
   return { ok: true, profileId: data.profile_id || null, leadId: data.lead_id || null, personId: data.person_id || null, madeLead: data.made_lead === true };
+}
+
+/** B229: the lead just made keeps the organisation the Health Check was for. Never stops the send. */
+export async function giveLeadOrganisation(leadId, label, organisations = []) {
+  const patch = leadOrganisationPatch(label, organisations);
+  if (!leadId || !patch) return false;
+  try {
+    const { error } = await supabase.from('coach_leads').update(patch).eq('id', leadId);
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 /* global __CLARITY_LIVE__ */

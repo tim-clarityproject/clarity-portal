@@ -89,7 +89,8 @@ export function ToastProvider({ children }) {
       if (keepUndo && current.current?.kind === 'undo') return;
       open({ kind: 'done', message }, TOAST_MS);
     },
-    saved: ({ message = 'Saved', onUndo, long = false } = {}) => open({ kind: 'undo', message, onUndo }, long ? TOAST_LONG_UNDO_MS : TOAST_UNDO_MS),
+    // `action` (B230, cycle 25): one next step beside Undo, { label, onPress } ("Make her agreement" after Won).
+    saved: ({ message = 'Saved', onUndo, long = false, action = null } = {}) => open({ kind: 'undo', message, onUndo, action }, long ? TOAST_LONG_UNDO_MS : TOAST_UNDO_MS),
     error: (message = ERROR_MESSAGE) => open({ kind: 'error', message }, TOAST_UNDO_MS),
     hide,
   }), [open, hide]);
@@ -249,6 +250,9 @@ export function ToastProvider({ children }) {
               >
                 {toast.kind !== 'error' && <Tick />}
                 <span className="ds-toast-text">{toast.message}</span>
+                {toast?.action?.label && typeof toast.action.onPress === 'function' && (
+                  <button type="button" className="ds-toast-undo" onClick={() => { const go = toast.action.onPress; hide(); go(); }}>{toast.action.label}</button>
+                )}
                 {hasUndo && (
                   <button type="button" className="ds-toast-undo" onClick={undo}>Undo</button>
                 )}

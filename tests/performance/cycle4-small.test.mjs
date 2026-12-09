@@ -158,7 +158,8 @@ test('B38: whereItIs reads Sent, Opened, Signed and Settled, the reminder and th
   assert.equal(signed.signed, true);
   assert.equal(signed.note, '');
   const page = src('src/pages/coach/agreements/AgreementPage.jsx');
-  assert.match(page, /const waiting = where && !where\.signed \? where : null;/, 'the card shows while it waits to be signed');
+  // B174 (cycle 25): a withdrawn agreement waits for nothing.
+  assert.match(page, /const waiting = where && !where\.signed && a\?\.status !== 'cancelled' \? where : null;/, 'the card shows while it waits to be signed');
   assert.match(page, /<WhereItIs where=\{\{ \.\.\.waiting, note: '' \}\} onOpen=\{\(\) => navigate\(`\/coach\/agreements\/\$\{a\.id\}\/sent`\)\}/, 'with its row to the Sent page (the reminder is the page’s line there, B73)');
   assert.match(page, /const line = waiting && waiting\.note \? waiting\.note : agreementLine/, 'B73: while it waits, the page’s line is the reminder, not a second "hasn’t signed"');
   assert.match(src('src/pages/coach/money/SentPage.jsx'), /<WhereItIs where=\{where\} \/>/, 'the Sent page reads the same');

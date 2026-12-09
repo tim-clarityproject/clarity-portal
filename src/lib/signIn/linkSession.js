@@ -56,6 +56,10 @@ export function cancelledAtGoogle(landing) {
 // it). The page finishes it itself, once, then tidies the address so a
 // refresh never spends the token twice.
 let verifying = null;
+// B224 (cycle 25; NEXT.md 9 Dec 09:22 item 2): an invite's token is handed in only when the person acts on the page
+// (Set my password, Continue with Google), never as it opens, so a mail scanner's check or a reload can't spend it and
+// the owner can send the invite again until a password is set (Google Workspace's and Slack's invites work this way).
+export const HANDED_IN_ON_ACTION = Object.freeze(['invite']);
 const noAnswer = (error) => error?.name === 'AuthRetryableFetchError' || [0, 502, 503, 504, 520, 521, 522, 523, 524].includes(error?.status);
 function verifyLanding() {
   if (!LANDING.tokenHash || !LANDING.type) return null;
@@ -72,7 +76,11 @@ function verifyLanding() {
           await sleep(1500);
           ({ data, error } = await hand());
         }
-        if (error) return { session: null };
+        if (error) {
+          // A link held back until the person acts may be tried again (no answer this time, say); others are spent.
+          if (HANDED_IN_ON_ACTION.includes(LANDING.type)) verifying = null;
+          return { session: null };
+        }
         // A change of email with two links (Supabase's "Secure email
         // change"): the first one opened is taken, and gives no sign-in
         // until the other is opened too.
@@ -92,6 +100,19 @@ function verifyLanding() {
   }
   return verifying;
 }
+
+/**
+ * The invite's own link, handed in now (B224): the session it brings, or null when it has run out or been used. Only
+ * for this visit's invite link; anything else gives null.
+ */
+export async function handInInvite() {
+  if (!LANDING.tokenHash || LANDING.type !== 'invite') return null;
+  const v = await verifyLanding();
+  return v?.session || null;
+}
+
+/** The token of this visit's invite link, not handed in yet (B224), or ''. */
+export const inviteTokenOf = (landing) => (landing?.tokenHash && landing.type === 'invite' ? landing.tokenHash : '');
 
 /**
  * A change-of-email link opened on this visit, and how it went: null when
@@ -140,6 +161,7 @@ export function emailChangeWasSaid() {
  *   'expired'   the address says the link has run out or was used
  *   'used'      there was a one-time code, but it gave no session
  *   'none'      no code and no session: someone opened the page directly
+ *   'waiting'   an invite's link, not handed in yet: the page hands it in when the person acts (handInInvite; B224)
  *
  * `fromLink` is true only when this visit's own link gave the session
  * (never for a session that was already on the device), and `kind` says
@@ -160,6 +182,8 @@ export function useLinkSession(pathname, { waitMs = 8000 } = {}) {
     const run = async () => {
       const done = (session, fromLink, kind = '') => setResult({ status: 'ready', user: session.user, fromLink, kind: fromLink ? kind : '' });
       const stop = (status) => setResult({ status, user: null, fromLink: false, kind: '' });
+      // B224: an invite's link waits for the person to act ('waiting'), its token unspent.
+      if (inviteTokenOf(landing)) return stop('waiting');
       if (landing.tokenHash) {
         const verified = await verifyLanding();
         return verified?.session ? done(verified.session, true, landing.type) : stop('expired');

@@ -69,6 +69,29 @@ function refusalOf(error) {
   return new Error('db');
 }
 
+/**
+ * B225: the notice the first question made in the last two minutes (the same quote's agreement) is made again with the
+ * new words under the first ones, unread, and the first is then taken away, so the coach has one notice with both
+ * (049's guard keeps a notice's words as they were made, so it is a new one: the new one first, so nothing is lost if
+ * the second step fails). True once joined; false when there is no such notice (before 099, or the first went by
+ * email), so the page keeps the words and says to send it in a minute.
+ */
+export async function joinToFirst(server, quote, text, at = new Date()) {
+  try {
+    const since = new Date(at.getTime() - 120000).toISOString();
+    const { data: first } = await server.from('coach_notifications').select('id, title, detail').eq('coach_id', quote.coach_id).eq('kind', 'agreement')
+      .eq('item_kind', 'agreement').eq('item_id', quote.agreement_id).gte('created_at', since).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!first) return false;
+    const detail = `${String(first.detail || '').trim()}\n\n${String(text || '').trim()}`.slice(0, 2000);
+    const noted = await noteForCoach(server, { kind: 'agreement', title: first.title, detail, itemKind: 'agreement', item: quote.agreement_id, coach: quote.coach_id });
+    if (noted !== 'noted') return false;
+    await server.from('coach_notifications').delete().eq('id', first.id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The link asks, with the server's own client (after the database has checked the link). */
 export function linkApi({ server, env = {}, origin = 'https://portal.theclarityproject.co.uk', send = sendAs, now = () => new Date() }) {
   return {
@@ -164,7 +187,13 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
       const claimed = await server.from('agreement_quotes').update({ last_question_at: at }).eq('id', quote.id)
         .or(`last_question_at.is.null,last_question_at.lt.${new Date(now().getTime() - 60000).toISOString()}`).select('id');
       if (claimed.error) throw new Error('db');
-      if (!claimed.data?.length) throw calm(429, 'Your question is on its way. Wait a minute before sending another.');
+      if (!claimed.data?.length) {
+        // B225 (cycle 25; NEXT.md 9 Dec 09:22 item 3): nothing typed is lost. A second question within the minute is
+        // joined to the first one's notice (099's coach_notifications), unread again, so the coach gets both together.
+        const joined = await joinToFirst(server, quote, asked.text, now());
+        if (joined) return { emailed: false, told: true, joined: true };
+        throw calm(429, 'Your question is on its way. Wait a minute before sending another.');
+      }
       const t = open.data.terms || {};
       // Follow-up 17: the question reaches the coach in the portal (the bell, Today's alerts), whole, never by email;
       // before 099 the email goes as it did.

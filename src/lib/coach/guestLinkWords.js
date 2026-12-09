@@ -150,3 +150,15 @@ export function healthCheckState(link, { zone = null, today = null } = {}) {
 
 /** A typed email that can be one. */
 export const emailLooksRight = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()) && String(v).trim().length <= 254;
+
+/**
+ * B229 (cycle 25; HubSpot and Pipedrive keep the company with a contact made from a form): the organisation a Health
+ * Check was sent for, as the lead's organisation: one of the coach's organisations by its name (joined by its id), else
+ * the words as typed. Pure; `leadOrganisationPatch(label, organisations)` gives { organisation, organisation_id }.
+ */
+export function leadOrganisationPatch(label, organisations = []) {
+  const name = String(label || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!name) return null;
+  const org = (organisations || []).find((o) => String(o?.name || '').trim().toLowerCase() === name.toLowerCase()) || null;
+  return { organisation: org ? org.name : name, organisation_id: org ? org.id : null };
+}

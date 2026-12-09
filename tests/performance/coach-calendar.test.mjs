@@ -310,7 +310,10 @@ test('what to draw for a week: each kind, its colour, the client’s own time, a
   assert.equal(cal.entryLines(by['training:2026-11-16'], { coachZone: LON }).line, '09:45 to 12:00');
   assert.equal(cal.entryLines(by.parents, { coachZone: LON }).line, 'Family');
   assert.equal(cal.entryLines(by.hold, { coachZone: LON }).line, 'Held for a poll');
-  assert.equal(by.ruth.sub, 'Discovery call');
+  // B245 (cycle 25): a Discovery call is named by its kind in its title ("Discovery call: Ruth …"), so its line under it
+  // says where (Zoom), never the call's name twice.
+  assert.ok(by.ruth.title.startsWith('Discovery call: '), by.ruth.title);
+  assert.equal(by.ruth.sub, 'Zoom');
   // Under 45 minutes: one line, the title then the start time.
   assert.ok(by.coffee.oneLine && by.ruth.oneLine && by['todo:t1'].oneLine && !by.sam.oneLine);
   assert.deepEqual(cal.entryLines(by.coffee, { coachZone: LON }), { title: 'Coffee with Dan Reid', line: '', time: '12:30', oneLine: true });

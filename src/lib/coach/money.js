@@ -47,7 +47,8 @@ export function agreementName(terms, agreement) {
  */
 export function agreementState({ agreement, latest, inForce, quote = null, opened = false, today }) {
   const a = agreement || {};
-  if (a.status === 'cancelled') return { word: 'Cancelled', key: 'closed' };
+  // B174 (cycle 25): withdrawn before it was signed reads Withdrawn (DocuSign's Voided).
+  if (a.status === 'cancelled') return { word: isSigned(inForce) || isSigned(latest) ? 'Cancelled' : 'Withdrawn', key: 'closed' };
   if (a.status === 'ended' || a.status === 'ended_not_renewed') return { word: 'Ended', key: 'closed' };
   if (a.status === 'expired') return { word: 'Ran out', key: 'closed' };
   if (isSigned(inForce)) {
@@ -241,6 +242,16 @@ export function reminderLine(first, signed, { sentDay = null, today = null, remi
     return `${gone.length ? 'The next reminder' : 'A reminder'} ${kind}, for you to send.`;
   }
   return gone.length >= SIGN_REMINDER_DAYS.length ? `Both reminders have gone to ${first}.` : 'No more reminders are drafted.';
+}
+
+/**
+ * B174 (cycle 25; DocuSign's Resend): the reminder "Send a reminder now" sends, the first of the two (sign_3, sign_7)
+ * not sent yet for this version, so a reminder sent now is the one the nightly round would have drafted next and the
+ * round never drafts it again. Null once both have gone.
+ */
+export function nextSignReminder(reminders, versionId) {
+  const gone = new Set((reminders || []).filter((r) => r && r.version_id === versionId && (r.sent_at || r.sending_at)).map((r) => r.kind));
+  return SIGN_REMINDER_DAYS.map((n) => `sign_${n}`).find((k) => !gone.has(k)) || null;
 }
 
 /** The quote's eyebrow ("Quote Q-1042") or the agreement's ("Agreement, version 1"). */

@@ -2,7 +2,7 @@
 // 6-digit code (054). The request and answer shapes are src/lib/agreements/asks.js's ASKS, never renamed.
 //
 //   POST { kind: 'send' | 'reopen' | 'approve' | 'ask_change' | 'send_sign_reminder' | 'send_first_payment_reminder' |
-//          'extend' | 'pause' | 'end_early' | 'cancel_14' | 'answer_change' | 'sponsor_send' | 'team_agreements', ... }
+//          'extend' | 'pause' | 'end_early' | 'cancel_14' | 'answer_change' | 'sponsor_send' | 'team_agreements' | 'withdraw', ... }
 //
 // What the coach can do themselves is done AS THE CALLER (the database's rules decide: a version sent never changes, an
 // agreement waiting for the owner's approval isn't sent, a signature is one's own). The server's key is used only for
@@ -47,7 +47,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const LONDON = 'Europe/London';
 export const KINDS = Object.freeze(['send', 'reopen', 'approve', 'ask_change', 'send_sign_reminder', 'send_first_payment_reminder', 'extend', 'pause',
-  'end_early', 'cancel_early_end', 'cancel_pause', 'end_pause', 'cancel_14', 'answer_change', 'sponsor_send', 'team_agreements']);
+  'end_early', 'cancel_early_end', 'cancel_pause', 'end_pause', 'cancel_14', 'answer_change', 'sponsor_send', 'team_agreements', 'withdraw']);
 
 /** A calm refusal: its status and words, passed to the page as they are (asks.js reads `calm: true`). */
 export function calm(status, message, extra = {}) {
@@ -106,7 +106,7 @@ export function askedFor(body) {
     if (d != null && d !== '' && !(typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 100000000)) return null;
     return agreementId ? { kind: k, agreementId, deliveredMinor: d == null || d === '' ? null : d } : null;
   }
-  if (k === 'approve' || k === 'team_agreements') {
+  if (k === 'approve' || k === 'team_agreements' || k === 'withdraw') {
     const agreementId = id(b.agreementId);
     return agreementId ? { kind: k, agreementId } : null;
   }
@@ -572,6 +572,28 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       throw calm(502, REMINDER_UNSURE, { unsure: true });
     },
 
+    /**
+     * B174 (cycle 25; DocuSign's Void): withdraw an agreement that is out to sign and not signed. The agreement is
+     * cancelled (the server's own step: 065's guard keeps a coach's copy from it), so its link no longer signs (065's
+     * signing refuses a cancelled agreement), an open quote of it is withdrawn, and the reminders still drafted for it
+     * leave Needs you. Claimed on its status, so a second press or another tab changes nothing more. Nothing is emailed:
+     * the coach tells the client in their own words. Never a signed agreement (Cancel within 14 days and End early are
+     * for those).
+     */
+    async withdraw(asked) {
+      const a = await mine('agreements', asked.agreementId);
+      if (a.status === 'cancelled') return { already: true };
+      if (a.status !== 'sent') throw calm(409, 'Only an agreement waiting to be signed can be withdrawn.');
+      const { data: v } = await server.from('agreement_versions').select('id, status, client_signed_at, coach_id').eq('agreement_id', a.id).eq('version', a.current_version).maybeSingle();
+      if (!v || v.coach_id !== coach.id) throw notYours();
+      if (v.client_signed_at || v.status !== 'sent') throw calm(409, 'Only an agreement waiting to be signed can be withdrawn.');
+      const claimed = await must(server.from('agreements').update({ status: 'cancelled', updated_at: iso() }).eq('id', a.id).eq('status', 'sent').select('id'));
+      if (!claimed?.length) return { already: true };
+      await server.from('agreement_quotes').update({ status: 'withdrawn' }).eq('agreement_id', a.id).in('status', ['draft', 'sent']);
+      await server.from('agreement_reminders').delete().eq('version_id', v.id).is('sent_at', null).is('sending_at', null);
+      return { withdrawn: true };
+    },
+
     /** Extend the end date (a picked date, kept in 065's agreements.ends_on: moveEnd). */
     async extend(asked) {
       const a = await mine('agreements', asked.agreementId);
@@ -1001,7 +1023,7 @@ export default async function handler(req, res, env = process.env) {
       send: () => api.send(asked), reopen: () => api.reopen(asked), approve: () => api.approve(asked), ask_change: () => api.askChange(asked),
       send_sign_reminder: () => api.sendReminder(asked), send_first_payment_reminder: () => api.sendReminder(asked), extend: () => api.extend(asked),
       pause: () => api.pause(asked), end_early: () => api.endEarly(asked), cancel_early_end: () => api.cancelEarlyEnd(asked), cancel_pause: () => api.changePause(asked, 'cancel'), end_pause: () => api.changePause(asked, 'today'), cancel_14: () => api.cancel14(asked), answer_change: () => api.answerChange(asked),
-      sponsor_send: () => api.sponsorSend(asked), team_agreements: () => api.teamAgreements(asked),
+      sponsor_send: () => api.sponsorSend(asked), team_agreements: () => api.teamAgreements(asked), withdraw: () => api.withdraw(asked),
     }[asked.kind];
     const out = await run();
     if (out?.preview) return reply(res, 200, { ok: false, reason: 'preview' });

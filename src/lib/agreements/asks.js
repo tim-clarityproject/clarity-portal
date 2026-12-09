@@ -36,6 +36,7 @@ export const ASKS = Object.freeze({
     answer_change: { who: 'coach', body: 'requestIds, reply?', answer: 'emailed?' },
     sponsor_send: { who: 'coach', body: 'agreementId, versionId, sponsor { name, email, role }', answer: 'sentAt, expiresAt, emailed, link? (off the live site only)' },
     team_agreements: { who: 'coach', body: 'agreementId', answer: 'made' },
+    withdraw: { who: 'coach', body: 'agreementId', answer: 'withdrawn?, already?' }, // B174 (cycle 25): DocuSign's Void
   },
   billing: {
     // 061/062's own kinds (draft, paid_by_hand, refund, credit, bank_payment, one_off) keep their own callers; these two
@@ -128,6 +129,7 @@ export const STAND_INS = Object.freeze({
     answer_change: () => ({}),
     sponsor_send: () => ({ sentAt: today(), expiresAt: null, emailed: false, link: null }),
     team_agreements: () => ({ made: 0 }),
+    withdraw: () => ({ withdrawn: true }),
   },
   billing: {
     send: () => ({}),

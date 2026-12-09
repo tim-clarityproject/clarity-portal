@@ -92,7 +92,7 @@ test('4: an associate\'s Send a tool hides Someone new and says once who they ca
 
 test('5 (B82): cover asks the coach to tick the client\'s yes, and starts only once ticked', () => {
   const src = read('src/pages/coach/Settings.jsx');
-  assert.match(src, /`Ask \$\{whoFirst\} first, then tick when they’ve said yes`/);
+  assert.match(src, /`Ask \$\{whoFirst\} first, then tick when they’ve said yes\.`/); // B243 (cycle 25): its full stop
   assert.match(src, /`\$\{coverFirst \? coverFirst : 'They'\} said yes`/);
   assert.match(src, /client_agreed_at: draft\.said_yes \? new Date\(\)\.toISOString\(\) : null/);
   assert.ok(!/The client is asked first/.test(src), 'the old line has gone');

@@ -54,7 +54,7 @@ export function firstSignedVersion(versions, agreementId) {
 
 /** "Version 1, signed" or "Version 2, not signed yet" (M28's agrStatus). */
 export function statusLine(agreement, version) {
-  if (agreement?.status === 'cancelled') return `Version ${version?.version || 1}, cancelled within 14 days`;
+  if (agreement?.status === 'cancelled') return `Version ${version?.version || 1}, ${isSigned(version) ? 'cancelled within 14 days' : 'withdrawn'}`;
   if (agreement?.status === 'ended' || agreement?.status === 'ended_not_renewed') return `Version ${version?.version || 1}, ended`;
   return `Version ${version?.version || 1}${isSigned(version) ? ', signed' : ', not signed yet'}`;
 }

@@ -237,7 +237,7 @@ async function run() {
         const { page } = a;
         const before = (await a.rowsNow('client_profiles')).length;
         await fromMore(page, 'Mark as won');
-        pass(`${tag}: Mark as won says a client was made, with an agreement ready to fill in`, (await toastText(page)).startsWith('Won. Amy is now a client, with an agreement ready to fill in.'), await toastText(page));
+        pass(`${tag}: Mark as won says a client was made (B230: no false agreement claim)`, (await toastText(page)).startsWith('Amy is a client now.'), await toastText(page));
         const amy = (await a.rowsNow('coach_leads')).find((l) => l.id === CRM.amy);
         const client = (await a.rowsNow('client_profiles')).find((p) => p.id === amy?.won_profile_id);
         pass(`${tag}: the lead is in Won and one client was made from it, with a mobile the client's row takes`, amy?.stage_id === CRM.stWon && Boolean(amy.won_at) && (await a.rowsNow('client_profiles')).length === before + 1 && client?.name === 'Amy Cole' && client.mobile === '+447700900461' && client.organisation_id === ID.northfield, JSON.stringify([client?.name, client?.mobile]));

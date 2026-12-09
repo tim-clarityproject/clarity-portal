@@ -288,7 +288,12 @@ async function gotrue(req, res, path, url) {
     const p = already || await makeUser(email, body.data || {}, { invited: true });
     // {{ .SiteURL }} is the project's own Site URL on Supabase: here STANDIN_SITE_URL (the app this stand-in serves).
     const site = process.env.STANDIN_SITE_URL || linkOrigin(url.searchParams.get('redirect_to'), 'http://localhost');
-    keepMail('invite', email, `${site}/auth/invite?token_hash=${tokenFor(email, 'invite')}&type=invite`, { firstName: body.data?.first_name || '' });
+    const inviteToken = tokenFor(email, 'invite');
+    // As GoTrue: the invite's {{ .TokenHash }} is kept in auth.users.confirmation_token until the link is used (162's
+    // invite_preview reads it; B224, cycle 25). A second invite replaces the first one's token, as Supabase's does.
+    for (const [t, v] of linkTokens) if (v.email === email && v.type === 'invite' && t !== inviteToken) linkTokens.delete(t);
+    await ownQuery('update auth.users set confirmation_token = $1, confirmation_sent_at = now() where id = $2', [inviteToken, p.id]);
+    keepMail('invite', email, `${site}/auth/invite?token_hash=${inviteToken}&type=invite`, { firstName: body.data?.first_name || '' });
     return send(res, 200, userFor(p));
   }
   // A sign-up (a client's invite to Create your account, a guest's account; cycle 7): confirmation is on, as on live,
@@ -319,7 +324,7 @@ async function gotrue(req, res, path, url) {
     if (!p) return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' });
     if (own && !own.confirmedAt) {
       own.confirmedAt = new Date().toISOString();
-      await ownQuery('update auth.users set email_confirmed_at = now() where id = $1', [p.id]);
+      await ownQuery('update auth.users set email_confirmed_at = now(), confirmation_token = null where id = $1', [p.id]);
     }
     return send(res, 200, sessionFor(p, 'aal1'));
   }
@@ -424,6 +429,22 @@ async function standIn(req, res, path) {
   }
   const id = String(body.quoteId || body.invoiceId || body.agreementId || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return send(res, 400, { ok: false, message: 'That isn’t here.' });
+  // B174 (cycle 25): Withdraw, as api/_routes/coach-agreements.js's withdraw: only the coach's own agreement out to sign
+  // and unsigned; cancelled, claimed on its status; an open quote withdrawn; the reminders still drafted dropped.
+  if (path === '/withdraw') {
+    const mine = await rest('GET', `/agreements?id=eq.${id}&select=id,status,current_version`, undefined, tok);
+    const a = mine.json?.[0];
+    if (!a) return send(res, 403, { ok: false, message: 'That isn’t yours to change.' });
+    if (a.status === 'cancelled') return send(res, 200, { ok: true, already: true });
+    const vs = await rest('GET', `/agreement_versions?agreement_id=eq.${id}&version=eq.${a.current_version}&select=id,status,client_signed_at`, undefined, SERVICE);
+    const v = vs.json?.[0];
+    if (a.status !== 'sent' || !v || v.status !== 'sent' || v.client_signed_at) return send(res, 409, { ok: false, calm: true, message: 'Only an agreement waiting to be signed can be withdrawn.' });
+    const up = await rest('PATCH', `/agreements?id=eq.${id}&status=eq.sent`, { status: 'cancelled', updated_at: new Date().toISOString() }, SERVICE);
+    if (!(Array.isArray(up.json) && up.json.length)) return send(res, 200, { ok: true, already: true });
+    await rest('PATCH', `/agreement_quotes?agreement_id=eq.${id}&status=in.(draft,sent)`, { status: 'withdrawn' }, SERVICE);
+    await rest('DELETE', `/agreement_reminders?version_id=eq.${v.id}&sent_at=is.null&sending_at=is.null`, undefined, SERVICE);
+    return send(res, 200, { ok: true, withdrawn: true });
+  }
   if (path === '/pause' || path === '/extend' || path === '/end-early' || path === '/cancel-early-end' || path === '/cancel-pause' || path === '/end-pause') {
     // The changes to a running agreement, written as api/_routes/coach-agreements.js writes them (its pause, extend and
     // endEarly), so a pause can be followed on the dev server (the Stage D UI tester's fault 2): the same refusals, the

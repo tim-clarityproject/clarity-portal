@@ -8,7 +8,7 @@ import { noteRows } from '../../lib/coach/store';
 import { networkPageOf } from '../../lib/coach/networkData';
 import { searchQuery } from '../../lib/coach/network';
 import {
-  emailGuestLink, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, healthCheckState, makeHealthCheckLink, sendGuestLink, SENDABLE_TOOLS, toolPersonFor,
+  emailGuestLink, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, giveLeadOrganisation, healthCheckState, makeHealthCheckLink, sendGuestLink, SENDABLE_TOOLS, toolPersonFor,
 } from '../../lib/coach/guestLinks';
 import { notSentLine } from '../../lib/coach/notSentLine.js';
 import { peopleToPick, personFirst } from '../../lib/coach/sendToolPeople';
@@ -75,7 +75,7 @@ function usePeople(find, open, keep) {
  */
 export function SendToolPanel({ open, onClose, onMade, person = null, newName = '', draftKey }) {
   const toast = useToast();
-  const { coach, userId, isOwner, pickClients: clients = [], leads = [] } = useCoachPortal() || {};
+  const { coach, userId, isOwner, pickClients: clients = [], leads = [], organisations = [] } = useCoachPortal() || {};
   // An associate sends only to their own clients and leads: with none yet, the panel says so rather than "No one matches".
   const noClients = !isOwner && !clients.some((c) => !c.merged_into) && !leads.some((l) => l && l.coach_id === coach?.id && !l.merged_into && !l.won_at && !l.cold_at);
   const [find, setFind] = useState('');
@@ -130,6 +130,8 @@ export function SendToolPanel({ open, onClose, onMade, person = null, newName = 
           const p = await toolPersonFor({ name: f.name, email: f.email });
           if (!p.ok) { setProblem({ at: 'make', text: p.message }); return; }
           leadId = p.madeLead ? p.leadId : null;
+          // B229: the organisation it's for goes with the lead it makes.
+          if (leadId) await giveLeadOrganisation(leadId, f.label, organisations);
         }
         const got = await makeHealthCheckLink({ label: f.label, email: chosen?.email || f.email, firstName: first });
         if (!got.ok) { setProblem({ at: 'make', text: got.message }); return; }

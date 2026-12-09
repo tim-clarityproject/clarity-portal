@@ -23,6 +23,8 @@ const LOCAL_WRITES = {
   'agreements.cancel_early_end': (b) => (b.agreementId ? ['cancel-early-end', { agreementId: b.agreementId }] : null),
   'agreements.cancel_pause': (b) => (b.agreementId ? ['cancel-pause', { agreementId: b.agreementId }] : null),
   'agreements.end_pause': (b) => (b.agreementId ? ['end-pause', { agreementId: b.agreementId }] : null),
+  // B174 (cycle 25): Withdraw a sent agreement, kept on the stand-in as the server keeps it (stack.mjs '/withdraw').
+  'agreements.withdraw': (b) => (b.agreementId ? ['withdraw', { agreementId: b.agreementId }] : null),
   // An invoice drafted from an engagement (follow-up 17, item 3): the server's own code on the stand-in (stack.mjs).
   'billing.one_off': (b) => (b.engagementId ? ['billing', { ...b, kind: 'one_off' }] : null),
   // A one-off invoice's Refund and Void (FM10): the server's own code on the stand-in, Stripe stood in (billing-standin.mjs).

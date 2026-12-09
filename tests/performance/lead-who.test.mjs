@@ -97,7 +97,7 @@ test('won: the client record takes the person’s name, never an organisation’
   const named = { ...ROLE, ...splitPerson('Imani Okafor-Reyes'), stage_id: 's1' };
   const plan = wonPlan(named, { stages, profileId: 'p', eventId: 'e', nowIso: '2026-12-08T10:00:00Z', todayKey: '2026-12-08' });
   assert.equal(plan.profile.name, 'Imani Okafor-Reyes');
-  assert.match(plan.toast, /^Won\. Imani is now a client/);
+  assert.match(plan.toast, /^Imani is a client now\./);
 });
 
 test('138’s SQL test of a person uses the same words as the app', () => {

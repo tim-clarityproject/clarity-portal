@@ -9,8 +9,11 @@
 //      from the portal's one shared email template) and adds their row to
 //      public.coaches as a coach, switched on.
 // POST { kind: 'resend', coachId } (B140, C54's bugs, cycle 8; Google Workspace's Resend invite): the owner sends an
-// invited coach's invite again while they haven't set up. Supabase's invite goes again only to someone who hasn't
-// opened it yet; one who has is told to sign in at the coaches' page.
+// invited coach's invite again while they haven't set up. B224 (cycle 25): that works until a password is set.
+// Supabase's invite goes again to anyone whose link hasn't been used (the invite's page hands the link in only at
+// Set my password, so opening it, or a mail scanner's check, never uses it); for one whose link was used but who never
+// finished (an invite opened before B224), Supabase's own set-a-password email goes instead (resetPasswordForEmail,
+// to New password). Only someone who has set up is told to sign in at the coaches' page.
 // Nothing is sent, and nobody is added, from a preview or a developer's
 // machine (maySend: production only): the answer then says sent: false.
 //
@@ -20,6 +23,7 @@ import { createClient } from '@supabase/supabase-js';
 import { codeRefusal } from '../_coachCode.js';
 import { maySend, oneAddress } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
+import { hasAgreed } from '../../src/lib/signIn/terms.js';
 
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001F\u007F​-‏‪-‮⁠-⁤﻿]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -82,12 +86,21 @@ async function resendInvite(req, res, { env, url, anon, token, coachId }) {
   if (!maySend(env)) return reply(res, 200, { ok: true, sent: false });
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 500, { message: 'That didn’t work. Let Tim know the invite isn’t set up yet.' });
   const admin = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: row } = await admin.from('coaches').select('email, display_first_name, role, active').eq('id', coachId).maybeSingle();
+  const { data: row } = await admin.from('coaches').select('user_id, email, display_first_name, role, active').eq('id', coachId).maybeSingle();
   if (!row?.email || row.role === 'owner' || !row.active) return reply(res, 404, { message: 'That coach isn’t here any more. Reload the page.' });
   const { error } = await admin.auth.admin.inviteUserByEmail(row.email, { redirectTo: `${portalOrigin(req.headers, env)}/auth/invite`, data: { first_name: row.display_first_name } });
   if (error) {
     const opened = /already|registered|exists/i.test(error.message || '');
-    return reply(res, opened ? 409 : 502, { message: opened ? `${row.display_first_name || 'They'} opened the invite already, so it can’t go again. Ask them to sign in at the coaches’ page.` : 'The invite didn’t go. Try again in a moment.' });
+    if (!opened) return reply(res, 502, { message: 'The invite didn’t go. Try again in a moment.' });
+    // B224: used but never finished (no password, nothing agreed): a set-a-password link goes instead.
+    const { data: got } = row.user_id ? await admin.auth.admin.getUserById(row.user_id).catch(() => ({ data: null })) : { data: null };
+    if (got?.user && !hasAgreed(got.user)) {
+      const asAnyone = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error: again } = await asAnyone.auth.resetPasswordForEmail(row.email, { redirectTo: `${portalOrigin(req.headers, env)}/auth/reset-password` });
+      if (!again) return reply(res, 200, { ok: true, sent: true, email: row.email, how: 'password' });
+      return reply(res, 502, { message: 'The invite didn’t go. Try again in a moment.' });
+    }
+    return reply(res, 409, { message: `${row.display_first_name ? `${row.display_first_name} has` : 'They have'} set up their account already. Ask them to sign in at the coaches’ page.` });
   }
   return reply(res, 200, { ok: true, sent: true, email: row.email });
 }

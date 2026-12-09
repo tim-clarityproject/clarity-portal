@@ -267,6 +267,10 @@ export const LINK_WORDS = Object.freeze({
   didntLoad: 'The page didn’t load. Check your connection and try again.',
   questionSent: (coachFirst) => `Sent to ${text(coachFirst) || 'your coach'}. They’ll reply by email.`,
   questionLabel: 'What would you like to ask?',
+  // B225 (cycle 25; NEXT.md 9 Dec 09:22 item 3, approved words): a second question within the minute, joined to the first.
+  questionsJoined: (coachFirst) => `Sent. ${text(coachFirst) || 'Your coach'} gets both questions together.`,
+  // B225: the first went by email (before 099), so the second waits with its words kept.
+  questionWait: 'Your first question has gone. You can send this one in a minute.',
   questionNeeds: 'Say what you’d like to ask.',
 });
 

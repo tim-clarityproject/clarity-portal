@@ -612,7 +612,9 @@ export const callTitle = (callName, minutes) => `${clean(shownCallName(callName)
 /** "Leadership Accelerator, £13,500 + VAT." */
 export const proposalDetail = (name, amount, currency = 'GBP') => `${[clean(name), amount ? `${moneyWords(amount, currency)} + VAT` : ''].filter(Boolean).join(', ')}.`;
 /** The two lines a booking writes on its lead (the database writes them itself once 052 is there). */
-export const BOOKING_LINES = (name) => { const callName = shownCallName(name); return ({ first: { title: 'First contact', detail: `From the ${clean(callName) || 'booking'} page.` }, booked: { title: `Booked a ${clean(callName) || 'call'}`, detail: `From your ${clean(callName) || 'booking'} page.` } }); };
+export const BOOKING_LINES = (name, { fromLink = false } = {}) => { const callName = shownCallName(name); return ({ first: { title: 'First contact', detail: fromLink ? 'From a booking link.' : `From the ${clean(callName) || 'booking'} page.` }, booked: { title: `Booked a ${clean(callName) || 'call'}`, detail: fromLink ? 'From a booking link.' : `From your ${clean(callName) || 'booking'} page.` } }); };
+/** B247 (cycle 25; NEXT.md 9 Dec 09:22 item 4, approved): a booking made by a single-use link (051's source 'link'). */
+const fromLinkOf = (bookingId, bookings) => Boolean(bookingId) && (bookings || []).some((b) => b && b.id === bookingId && b.source === 'link');
 
 /**
  * Log a call: the timeline line, the lead with what was learned, its next
@@ -647,6 +649,34 @@ export function leadTodo({ id, lead, title, plannedOn = null, automationId = nul
   };
 }
 
+/**
+ * B177 (cycle 25; Pipedrive's activities): a lead's next step with a day (and a time) is a coach to-do linked to the
+ * lead, so it is on To-dos, on Today on its day, and with a time on the Calendar as a block (a timed to-do is one:
+ * FU18). Saving the lead's details keeps that one to-do in step: the open to-do linked to the lead whose words are the
+ * step's before the edit is updated (its words, day and time), a step with a day and no such to-do gets a new one, and
+ * a step taken away takes its open to-do with it. A step with no day makes nothing new (nothing to put on a day).
+ * `before` and `after` are the lead's rows, `todos` the coach's to-dos; `id` names a new one.
+ * @returns {{ save: object|null, remove: string|null }}
+ */
+export function nextStepTodo(before, after, todos = [], { id } = {}) {
+  const words = (x) => lower(clean(x));
+  const hm = (x) => (/^\d{2}:\d{2}/.test(String(x || '')) ? String(x).slice(0, 5) : null);
+  const open = (todos || []).find((t) => t && t.lead_id === before?.id && !t.done_at && words(before?.next_step) && words(t.title) === words(before.next_step)) || null;
+  const same = words(after?.next_step) === words(before?.next_step) && (after?.next_step_on || null) === (before?.next_step_on || null) && hm(after?.next_step_time) === hm(before?.next_step_time);
+  if (same && (open || !after?.next_step_on)) return { save: null, remove: null };
+  if (!clean(after?.next_step)) return { save: null, remove: open ? open.id : null };
+  if (!after.next_step_on && !open) return { save: null, remove: null };
+  const base = open || leadTodo({ id, lead: after, title: after.next_step, plannedOn: after.next_step_on || null });
+  const on = after.next_step_on || null;
+  return {
+    save: { ...base, title: cut(clean(after.next_step), 300), planned_on: on, planned_time: on ? hm(after.next_step_time) : null, first_planned_on: base.first_planned_on || on, someday: !on },
+    remove: null,
+  };
+}
+
+/** B233 (cycle 25): a cold lead's check-in to-do (coldPlan's, "Check in with …"), open and linked to it, or null. */
+export const checkInTodoOf = (lead, todos = []) => (todos || []).find((t) => t && t.lead_id === lead?.id && !t.done_at && lower(clean(t.title)) === lower(`Check in with ${clean(lead?.name)}`)) || null;
+
 /** A note on a lead: its timeline line. */
 export function leadNote(lead, typed, { id, nowIso, todayKey }) {
   const text = String(typed ?? '').trim();
@@ -680,7 +710,7 @@ export const bookingAnswers = (lead) => (lead?.answers && typeof lead.answers ==
  * @param {{ emails?: object[], lead?: object, todayKey: string, callNames?: Record<string, string> }} ctx
  * @returns {{ id: string, kind: string, when: string, title: string, lines: string[], tag: string, emailId: string|null, at: string }[]}
  */
-export function leadTimeline(events, { emails = [], lead = null, todayKey, callNames = {} } = {}) {
+export function leadTimeline(events, { emails = [], lead = null, todayKey, callNames = {}, bookings = [] } = {}) {
   const mail = new Map((emails || []).map((e) => [e.id, e]));
   const newest = [...(events || [])].sort((a, b) => String(b.happened_at).localeCompare(String(a.happened_at)) || String(b.id).localeCompare(String(a.id)));
   const opens = new Map();
@@ -707,7 +737,7 @@ export function leadTimeline(events, { emails = [], lead = null, todayKey, callN
       else if (!title) title = 'Email';
       lines = [];
     } else if (!title && (e.kind === 'booking' || e.kind === 'first_contact')) {
-      const w = BOOKING_LINES(callNames?.[e.data?.call_type_key || lead?.call_type_key] || '');
+      const w = BOOKING_LINES(callNames?.[e.data?.call_type_key || lead?.call_type_key] || '', { fromLink: fromLinkOf(e.data?.booking_id || lead?.booking_id, bookings) });
       const said = e.kind === 'booking' ? w.booked : w.first;
       title = said.title;
       if (!lines.length) lines = [said.detail];
@@ -754,10 +784,19 @@ export function wonPlan(lead, { stages = [], profileId, eventId, dealId = null, 
   return {
     lead: next, profile, agreementDraft, deal,
     event: leadEvent({ id: eventId, lead, kind: 'won', nowIso, todayKey, title: 'Won', detail: lead.value ? `${moneyWords(lead.value, lead.currency || 'GBP')}.` : null, data: { profile_id: clientId, from: lead.stage_id || null } }),
-    toast: `Won. ${leadFirst(lead) || 'This lead'} is now a client, with an agreement ready to fill in.`,
+    // B230 (cycle 25; NEXT.md 9 Dec 09:22 item 4, approved): no agreement is made here, so the toast never says one is
+    // ready; its next step is "Make her agreement" (wonAgreementAction), which opens New agreement for the client.
+    toast: `${leadFirst(lead) || 'This lead'} is a client now.`,
+    clientId,
     undo: { lead, removeProfile: profile ? profile.id : null, removeEvent: eventId, removeDeal: deal ? deal.id : null },
   };
 }
+
+/**
+ * B230: the won toast's next step. The portal speaks of people as they, them and their (Tim, 19 Nov, 21:43; lasting
+ * check they-and-them.test.mjs), and no record keeps anyone's pronouns, so it reads "Make their agreement".
+ */
+export const wonAgreementAction = () => 'Make their agreement';
 
 // ---------------------------------------------------------------- Cold leads
 
@@ -1926,7 +1965,7 @@ export function bookingLines(lead, { events = [], booking = null, callName = '' 
   const at = booking?.created_at || lead.created_at;
   const day = at ? dayOfInstant(at) : null;
   if (!day) return [];
-  const words = BOOKING_LINES(callName);
+  const words = BOOKING_LINES(callName, { fromLink: booking?.source === 'link' });
   const line = (key, kind, w) => ({ id: `${lead.id}:${key}`, coach_id: lead.coach_id, lead_id: lead.id, kind, happened_at: at, happened_on: day, title: w.title, detail: w.detail, data: { booking_id: lead.booking_id, shown_only: true } });
   // Newest first on the page: "Booked" sits above "First contact", as the database's own two lines do.
   return [line('0first', 'first_contact', words.first), line('1booked', 'booking', words.booked)];
