@@ -660,7 +660,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
 
     await open(page, '/coach/settings/notifications');
     const n = await page.locator('.cc-setpane .ds-switchrow-label').allInnerTexts();
-    pass('notifications: one switch for each kind', n.join(' | ') === 'Bookings, moves and cancellations | Agreements signed | Payments in and overdue | Support flags | 10 minutes before each call | On my phone', n.join(' | '));
+    pass('notifications: one switch for each kind, and no On my phone until phone notifications exist (B189)', n.join(' | ') === 'Bookings, moves and cancellations | Agreements signed | Payments in and overdue | Support flags | 10 minutes before each call', n.join(' | '));
 
     await open(page, '/coach/settings/zones');
     await button(page, 'Edit this list').click();

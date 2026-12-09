@@ -315,7 +315,11 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
     ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
     : needsAgreement
       // The last step offers the next job, as HubSpot and Stripe do where you finish: Done beside it. Both finish.
-      ? <><Button variant="outline" data-action="done" onClick={() => finishSetUp()}>Done</Button><Button variant="primary" data-action="make-agreement" data-waiting={waitName ? 'yes' : undefined} onClick={() => finishSetUp({ agreement: true })}>{waitWords ? waitWords.button : 'Make their agreement'}</Button></>
+      // B221 (NEXT.md 9 Dec 07:22, approved): while Funded by waits for the owner, the one black button reads "Done" (it
+      // saves, notes the wait and leaves) with the waiting line above it; a status is never worded as a button.
+      ? (waitWords
+        ? <Button variant="primary" data-action="done" data-waiting="yes" onClick={() => finishSetUp({ agreement: true })}>Done</Button>
+        : <><Button variant="outline" data-action="done" onClick={() => finishSetUp()}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => finishSetUp({ agreement: true })}>Make their agreement</Button></>)
       : <Button variant="primary" data-action="done" onClick={() => finishSetUp()}>Done</Button>;
   return (
     <SlidePanel
@@ -326,7 +330,12 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
       progress={pct}
       draftKey={step === 0 ? 'client:new' : null}
       className="cc-setup"
-      footer={<div className="cc-panel-foot cc-setup-foot"><span /><span className="cc-setup-acts">{primary}</span></div>}
+      footer={(
+        <>
+          {waitWords && <p className="cc-note cc-setup-waiting" data-note="waiting-for">{waitWords.waiting}</p>}
+          <div className="cc-panel-foot cc-setup-foot"><span /><span className="cc-setup-acts">{primary}</span></div>
+        </>
+      )}
     >
       <div data-step={k} className="cc-setup-step" onKeyDown={onKeyDown}>
         {step === 0 && (

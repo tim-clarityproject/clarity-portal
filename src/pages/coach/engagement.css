@@ -1,6 +1,8 @@
 /* Add a client's guided set-up and invoicing from the engagement (follow-up 17, items 2 and 3). Tokens only. */
 .ui-root .cc-setup-acts { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .ui-root .cc-setup-step { display: flex; flex-direction: column; }
+/* B221: the waiting line sits above the one black Done, on its own line of the foot. */
+.ui-root .ds-dialog-foot > .cc-setup-waiting { flex: 1 0 100%; margin: 0; }
 .ui-root .cc-eng-invoicing { margin-top: var(--space-3); }
 @media (max-width: 1023px) {
   .ui-root .cc-setup-foot { flex-direction: row; align-items: center; }

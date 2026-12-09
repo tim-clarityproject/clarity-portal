@@ -26,6 +26,7 @@ import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines 
 import { CalSync } from './calSync';
 import CoachPhoneBar from './PhoneBar';
 import { eventTarget, eventTitle, inTitle, OPEN_BELL } from '../../lib/coach/events';
+import { bellCount, callKey, callRemindersDue, inQuietHours, toastFor } from '../../lib/coach/alerts';
 import { whenWords as callWhen } from '../../lib/coach/day';
 import { shownWithPending } from '../../lib/billing/settleByHand';
 import './coach.css';
@@ -274,8 +275,10 @@ function whenWords(at, todayKey) {
  * pg_cron tells them every five minutes too, so one waits in the bell while the portal is closed.
  */
 function TodoReminders() {
-  const { userId, coach } = useCoachPortal();
+  const { userId, coach, settings } = useCoachPortal();
   const toast = useToast();
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const on = Boolean(userId && coach?.id && coach.role !== 'partner');
   useEffect(() => {
     if (!on) return undefined;
@@ -288,6 +291,8 @@ function TodoReminders() {
         const { data, error } = await supabase.rpc('coach_todo_reminders');
         if (stop || error || !Array.isArray(data) || data.length === 0) return;
         noteRows(userId, data.map((n) => ['coach_notifications', n]));
+        // B189: quiet hours hold the toast; the reminder waits in the bell.
+        if (inQuietHours(settingsRef.current, new Date(), coachZoneOf(settingsRef.current, deviceZone()))) return;
         toast.show(data.length === 1 ? data[0].title : `${data.length} reminders: ${data[0].title.replace(/^Reminder: /, '')} and more`);
       } catch { /* asked again next minute */ } finally { asking = false; }
     };
@@ -296,6 +301,49 @@ function TodoReminders() {
     document.addEventListener('visibilitychange', ask);
     return () => { stop = true; clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', ask); };
   }, [on, userId, toast]);
+  return null;
+}
+
+/**
+ * B189 (cycle 24): what arrives while the portal is open shows a toast when its type is switched on in Settings ›
+ * Notifications and it isn't quiet hours; the bell keeps every one either way. What was already there when the portal
+ * opened isn't news, and a to-do's reminder is told by TodoReminders.
+ */
+function AlertToasts() {
+  const { notifications, settings, whole, bookings = [], sessions = [], todayKey } = useCoachPortal();
+  const toast = useToast();
+  const seen = useRef(null);
+  useEffect(() => {
+    if (!whole) return;
+    const ids = new Set(notifications.map((n) => n.id));
+    if (!seen.current) { seen.current = ids; return; }
+    const fresh = notifications.filter((n) => !seen.current.has(n.id) && !n.read_at && n.item_kind !== 'todo');
+    seen.current = ids;
+    const now = new Date();
+    const zone = coachZoneOf(settings, deviceZone());
+    const shown = fresh.filter((n) => toastFor(n, settings, { now, zone }));
+    if (!shown.length) return;
+    const title = (n) => eventTitle(n, { bookings, sessions, when: (at) => inTitle(callWhen(at, todayKey)) });
+    toast.show(shown.length === 1 ? title(shown[0]) : `${title(shown[0])}, and ${shown.length - 1} more`);
+  }, [notifications, settings, whole, toast, bookings, sessions, todayKey]);
+  return null;
+}
+
+/**
+ * B189: the reminder 10 minutes before each call, a toast, when "10 minutes before each call" is on. It comes in quiet
+ * hours too (Tim). Each call is told once a visit.
+ */
+function CallReminders({ calls, now }) {
+  const { settings } = useCoachPortal();
+  const toast = useToast();
+  const told = useRef(new Set());
+  useEffect(() => {
+    const due = callRemindersDue(calls, settings, { now, told: told.current });
+    if (!due.length) return;
+    due.forEach((c) => told.current.add(callKey(c)));
+    const c = due[0];
+    toast.show(`Your call with ${c.name} starts at ${clockOfInstant(new Date(c.startsAt))}.`);
+  }, [calls, now, settings, toast]);
   return null;
 }
 
@@ -466,6 +514,8 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
       {frameMod?.SendToolHost && <frameMod.SendToolHost />}
       <Bell open={bell} onClose={closeBell} />
       <TodoReminders />
+      <AlertToasts />
+      <CallReminders calls={calls} now={now} />
       {/* A search result opens its page at the words (client-search.md, item 8). */}
       <FindOnArrival />
       {signOut.choice}
@@ -704,7 +754,8 @@ function CoachPortal() {
   }, [coach, isOwner, state, todayKey, coaches, coachesNoPartners, coachesIn, admin, adminIn, adminFailed, userId, reloadCoaches, role.reload, now, partial, whole]);
 
   // Worked out when what they come from changes, not each time the menu, search or the bell opens (scale check, 22 Nov).
-  const notificationsUnread = useMemo(() => (value ? value.notifications.filter((n) => !n.read_at).length : 0), [value?.notifications]);
+  // B189: the badge counts only the types switched on in Settings › Notifications (the bell's list keeps everything).
+  const notificationsUnread = useMemo(() => (value ? bellCount(value.notifications, value.settings) : 0), [value?.notifications, value?.settings]);
   // The next-call bar: the coach's own calls (sessions and calendar items); on previews the suites can add test calls.
   const barCallsNow = useMemo(() => {
     if (!value) return [];

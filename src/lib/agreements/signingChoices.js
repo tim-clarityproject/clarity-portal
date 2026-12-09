@@ -44,17 +44,22 @@ export function newestSigned(profileId, agreements = [], versions = [], alsoProf
 
 /**
  * What the coach must know for this client: no consent unless the newest signing gave it (nothing signed, or signed
- * before the choice existed, is no consent), and don't record when the newest signing asked.
- * @returns {{ noHealthConsent: boolean, dontRecord: boolean }}
+ * before the choice existed, is no consent), and don't record when the newest signing asked. `healthAsked`: the newest
+ * signing recorded the health choice at all (086's health_consent not null).
+ * @returns {{ noHealthConsent: boolean, dontRecord: boolean, healthAsked: boolean }}
  */
 export function coachFlags(profileId, agreements = [], versions = [], alsoProfiles = []) {
   const v = newestSigned(profileId, agreements, versions, alsoProfiles);
-  return { noHealthConsent: !(v && v.health_consent === true), dontRecord: Boolean(v && v.no_recording === true) };
+  return { noHealthConsent: !(v && v.health_consent === true), dontRecord: Boolean(v && v.no_recording === true), healthAsked: Boolean(v && v.health_consent != null) };
 }
 
-/** The words for a client's page: each a short label, in the order they matter. */
+/**
+ * The words for a client's page: each a short label, in the order they matter. B197 (NEXT.md 9 Dec 07:22): "No consent
+ * to note health details" shows only once an agreement records the choice; a brand-new client who has signed nothing
+ * (or signed before the choice existed) shows nothing about it, so it never reads as a choice they made.
+ */
 export function coachFlagWords(flags) {
-  return [flags?.dontRecord ? DONT_RECORD : null, flags?.noHealthConsent ? NO_HEALTH_CONSENT : null].filter(Boolean);
+  return [flags?.dontRecord ? DONT_RECORD : null, flags?.noHealthConsent && flags?.healthAsked ? NO_HEALTH_CONSENT : null].filter(Boolean);
 }
 
 /** For a session: "Don't record" when its client, or anyone in its group, asked. */

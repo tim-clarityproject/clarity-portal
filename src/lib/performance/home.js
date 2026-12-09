@@ -21,6 +21,7 @@ import { REVIEW_EARLY_HOURS, isDailyHabit } from './dayReview';
 import { recoveryEndOn, settingForWeek, toMeasure } from './rows';
 import { dayName } from './sprintPage';
 import { TOOLS } from '../navigation';
+import { appDayHour, APP_DAY_TIME_ZONE } from '../time/appDay.js';
 
 /**
  * A gap (decided for Phase 4): 7 days in a row with nothing logged,
@@ -54,6 +55,14 @@ export function homeGreeting(hour) {
   if (hour < EVENING_FROM) return 'Good afternoon';
   return 'Good evening';
 }
+
+/**
+ * Home's greeting on the same clock as Home's date (NEXT.md 9 Dec 07:22, note C6): the date is the app's day
+ * (`getAppDay`, London until Tim answers the abroad question), so the greeting's part of the day is read from that same
+ * clock, never the device's. Marcus in Chicago at 23:16 on Tuesday is 05:16 Wednesday in London: "Wednesday 9
+ * December" with "Good morning", never "Good evening" under Wednesday.
+ */
+export const homeGreetingAt = (now = new Date(), timeZone = APP_DAY_TIME_ZONE) => homeGreeting(appDayHour(now, timeZone) ?? new Date(now).getHours());
 
 const minutesOf = (hhmm) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');

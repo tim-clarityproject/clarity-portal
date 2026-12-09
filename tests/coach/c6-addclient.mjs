@@ -210,9 +210,18 @@ async function path(kind, role, width, run) {
     const foot = await footWords(page);
     // NEXT.md 8 Dec 14:22 (h1): while Funded by waits for Alex to add the club, the agreement's button says so.
     // Cycle 23 (152): pro bono coaching has an agreement to sign too (no money in it), so Make their agreement is offered.
-    const want = kind === 'club' && role === 'associate' ? ['Done', `Waiting for Alex to add ‘${club}’`]
+    // B221 (NEXT.md 9 Dec 07:22): while it waits, one black Done with the waiting line above it.
+    const want = kind === 'club' && role === 'associate' ? ['Done']
         : ['Done', 'Make their agreement'];
     check(`${id}: the foot is ${want.join(' and ')}, never Skip for now`, JSON.stringify(foot) === JSON.stringify(want), foot.join(' | '));
+    if (kind === 'club' && role === 'associate') {
+      const line = (await panel(page).locator('[data-note="waiting-for"]').innerText().catch(() => '')).trim();
+      const above = await panel(page).evaluate(() => {
+        const l = document.querySelector('[data-note="waiting-for"]'); const b = document.querySelector('.cc-setup-foot [data-action="done"]');
+        return Boolean(l && b && l.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1 && b.classList.contains('ds-btn--primary'));
+      });
+      check(`${id}: "Waiting for Alex to add ‘…’" sits above the black Done (B221)`, line === `Waiting for Alex to add ‘${club}’` && above, line);
+    }
     if (kind === 'club' && role === 'associate') check(`${id}: one line says why the agreement waits`, /Their agreement opens by itself once it’s added/.test(await panel(page).innerText()));
     // No answer box cuts its words (cycle 6: "When they book" was cut in How often? at 1280).
     const cut = await panel(page).evaluate((root) => [...root.querySelectorAll('.ds-answer, .ds-seg-btn')]

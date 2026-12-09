@@ -151,7 +151,7 @@ test('the plan pop-up\'s words (follow-up 11c: value lines, the plan it leads wi
   // B165: a switch says what Stripe takes today, never the 14 days (agreements rule 32), by the plan's own interval.
   const { switchNote, PLAN_WORDS: words } = await import('../../src/lib/levels.js');
   assert.equal(switchNote('month'), 'You’ll pay the difference for the rest of this month today.');
-  assert.equal(switchNote('year'), 'You’ll pay the difference for the rest of this year today.');
+  assert.equal(switchNote('year'), 'You’ll pay the difference for the rest of your plan’s year today.'); // B219
   assert.equal(switchNote(undefined), 'You’ll pay the difference for the rest of this month today.');
   assert.doesNotMatch(switchNote('month'), /14 days|refund/i);
   assert.match(words.lockedNote, /14 days/);

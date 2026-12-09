@@ -91,7 +91,7 @@ export const PLAN_WORDS = Object.freeze({
   // A switch from Pro to Executive (B165; NEXT.md 8 Dec 15:22 §3.4): Stripe prorates at once and a switch never restarts
   // the 14 days (agreements rule 32), so the 14-day line stays for a first plan only and a switch says this instead.
   switchNoteMonth: 'You’ll pay the difference for the rest of this month today.',
-  switchNoteYear: 'You’ll pay the difference for the rest of this year today.',
+  switchNoteYear: 'You’ll pay the difference for the rest of your plan’s year today.', // B219 (NEXT.md 9 Dec 07:22): never read as the calendar year
   canDownload: 'You can still download what you saved with this tool.',
   download: 'Download my entries',
   downloaded: 'Your entries have downloaded.',

@@ -157,10 +157,14 @@ test('the coach sees no consent unless the newest signing gave it, and don\'t re
     { agreement_id: 'a2', client_signed_at: null, health_consent: null, no_recording: null },
     { agreement_id: 'a3', client_signed_at: '2026-02-01T10:00:00Z', health_consent: true, no_recording: false },
   ];
-  assert.deepEqual(coachFlags('p1', agreements, versions), { noHealthConsent: true, dontRecord: true });
+  assert.deepEqual(coachFlags('p1', agreements, versions), { noHealthConsent: true, dontRecord: true, healthAsked: true });
   assert.deepEqual(coachFlagWords(coachFlags('p1', agreements, versions)), [DONT_RECORD, NO_HEALTH_CONSENT]);
-  assert.deepEqual(coachFlags('p2', agreements, versions), { noHealthConsent: false, dontRecord: false });
-  assert.deepEqual(coachFlags('p3', agreements, versions), { noHealthConsent: true, dontRecord: false }, 'nothing signed is no consent');
+  assert.deepEqual(coachFlags('p2', agreements, versions), { noHealthConsent: false, dontRecord: false, healthAsked: true });
+  assert.deepEqual(coachFlags('p3', agreements, versions), { noHealthConsent: true, dontRecord: false, healthAsked: false }, 'nothing signed is no consent');
+  // B197 (NEXT.md 9 Dec 07:22): nothing shows until an agreement records the choice.
+  assert.deepEqual(coachFlagWords(coachFlags('p3', agreements, versions)), [], 'a brand-new client shows nothing about consent');
+  const before086 = [{ agreement_id: 'a1', client_signed_at: '2025-11-01T10:00:00Z', health_consent: null, no_recording: null }];
+  assert.deepEqual(coachFlagWords(coachFlags('p1', agreements, before086)), [], 'signed before the choice existed: nothing shown');
   assert.equal(sessionDontRecord({ profile_id: 'p1' }, { agreements, versions }), true);
   assert.equal(sessionDontRecord({ group_id: 'g' }, { agreements, versions, peopleOf: () => ['p2', 'p1'] }), true);
   assert.equal(sessionDontRecord({ group_id: 'g' }, { agreements, versions, peopleOf: () => ['p2'] }), false);

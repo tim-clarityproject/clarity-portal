@@ -62,3 +62,16 @@ export function getAppDay(instant = new Date(), timeZone = APP_DAY_TIME_ZONE) {
   const date = `${parts.year}-${parts.month}-${parts.day}`;
   return Number(parts.hour) % 24 < APP_DAY_ROLLOVER_HOUR ? addAppDays(date, -1) : date;
 }
+
+/**
+ * The hour (0 to 23) on the app day's own clock (APP_DAY_TIME_ZONE unless a zone is given): the clock the date on Home
+ * comes from, so the greeting's part of the day and the date always agree (NEXT.md 9 Dec 07:22, note C6: Marcus in
+ * Chicago at 23:16 on Tuesday read "Wednesday … Good evening"). Null for a time that isn't one.
+ */
+export function appDayHour(instant = new Date(), timeZone = APP_DAY_TIME_ZONE) {
+  const at = asInstant(instant);
+  if (Number.isNaN(at.getTime())) return null;
+  const parts = {};
+  for (const p of formatFor(validZone(timeZone)).formatToParts(at)) parts[p.type] = p.value;
+  return Number(parts.hour) % 24;
+}

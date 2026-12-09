@@ -265,13 +265,14 @@ begin
     f := f || pg_temp.t73_eq('f what was cancelled is kept for the calendar''s own cancellation',
       (select concat_ws(':', cancelled ->> 'session_id', cancelled ->> 'late', cancelled ->> 'invite_sent') from public.one_click_links where token = tok_soon),
       concat_ws(':', s_soon, 'true', 'false'));
-    -- End this link: the coach's; the page then says it has run out, and Send my new link still works.
+    -- End this link: the coach's. Since 156 (FK14, 9 Dec) the page says the coach ended it, and it can't be renewed
+    -- from the link (before 156 it read as run out and Send my new link sent a fresh one).
     perform pg_temp.t73_as(coach_u);
     f := f || pg_temp.t73_eq('f the coach ends a link', public.link_end((select id from public.one_click_links where token = tok_soon))::text, 'true');
     perform pg_temp.t73_anon();
-    f := f || pg_temp.t73_eq('f an ended link reads as run out', public.link_open(tok_soon) ->> 'state', 'run_out');
+    f := f || pg_temp.t73_eq('f an ended link reads as ended by the coach', concat_ws(':', public.link_open(tok_soon) ->> 'state', public.link_open(tok_soon) ->> 'ended_by'), 'ended:coach');
     perform pg_temp.t73_server();
-    f := f || pg_temp.t73_eq('f and Send my new link still sends a fresh one', public.link_renew(tok_soon) ->> 'status', 'made');
+    f := f || pg_temp.t73_eq('f and Send my new link sends nothing', public.link_renew(tok_soon) ->> 'status', 'ended');
 
     -- g: the booking link: nothing before the first invoice is settled
     perform pg_temp.t73_anon();
