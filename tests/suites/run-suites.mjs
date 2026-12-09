@@ -437,6 +437,9 @@ const SUITES = [
   // today with the sessions cancelled through 095's notices and the agreement ended), and a planned close on its day.
   { name: 'b259-close', file: 'tests/coach/b259-close.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // B264: Carry on the draft agreement reopens at the check; the offer's line says Edit.
+  // B255 Book a call's picker, B256 early or late for the client, B265 the visitor's own time alone, B257 Email Alex past
+  // the cut-off (165), B124 the per-session price on the confirm step and none when an organisation funds it.
+  { name: 'c26-booking', file: 'tests/coach/c26-booking.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'b264-carry-on', file: 'tests/agree/b264-carry-on.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 

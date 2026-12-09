@@ -212,7 +212,7 @@ export function BookingPage() {
     return (
       <Frame mark={false}>
         <MoreLink back className="cc-book-back" onClick={() => { setStep('time'); setProblem(null); }}>{BOOKING.back}</MoreLink>
-        <PageOpening label={<span className="cc-book-when" role="status">{bothTimes(chosen, zone, data.coach_time_zone || zone)}</span>} title={BOOKING.detailsTitle} line={BOOKING.detailsLine(data.coach_first_name)} />
+        <PageOpening label={<span className="cc-book-when" role="status">{bothTimes(chosen, zone, zone)}</span>} title={BOOKING.detailsTitle} line={BOOKING.detailsLine(data.coach_first_name)} />
         {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
         <form className="cc-book-form" onSubmit={book} noValidate>
           <div className="cc-field"><TextField label={BOOKING.name} value={name} autoComplete="name" maxLength={120} onChange={(e) => { setName(e.target.value); setProblem(null); }} />{at('name')}</div>

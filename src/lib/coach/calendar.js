@@ -2103,11 +2103,26 @@ export function seriesClashes(starts, minutes, { items = [], sessions = [], busy
 export const CLASH_ACTION = 'Choose another time for that one';
 
 /** A suggested time in Book a call: "Thu 19 Nov, 15:30" and, for a client elsewhere, "9:30 am for Jordan in Chicago" (with their day when it differs). */
-export function suggestionWords(at, { coachZone, clientZone = null, name = '' }) {
+export function suggestionWords(at, { coachZone, clientZone = null, name = '', minutes = 0 }) {
   const when = `${zoneDayWords(at, coachZone)}, ${wallClock(at, coachZone).time}`;
   if (!clientZone || sameZone(clientZone, coachZone)) return { when, theirs: '' };
   const day = wallClock(at, clientZone).date === wallClock(at, coachZone).date ? '' : `${zoneDayWords(at, clientZone)}, `;
+  // B256: a time outside 07:00 to 20:00 their time says so, the name said once ("6:15 am in Toronto, early for Hannah").
+  const odd = oddHourWords(at, clientZone, { minutes, name });
+  if (odd) return { when, theirs: `${day}${clockWords(at, clientZone)} in ${zonePlace(clientZone)}${odd}` };
   return { when, theirs: `${day}${clockWords(at, clientZone)} for ${firstName(name) || 'them'} in ${zonePlace(clientZone)}` };
+}
+
+/**
+ * B256 (NEXT.md 9 Dec 11:22 answer 2): ", early for Hannah" or ", late for Hannah" beside a time offered outside Tim's
+ * booking hours, 07:00 to 20:00 in the client's own time (time-zones.md rule 8: it starts at 07:00 or later and has
+ * ended by 20:00), as Google Calendar's Find a time marks a guest's out-of-hours times; '' inside them, or with no name.
+ */
+export function oddHourWords(at, clientZone, { minutes = 0, name = '' } = {}) {
+  const first = firstName(name);
+  if (!first || !isZone(clientZone) || sociable(at, clientZone, { minutes: Math.max(0, Number(minutes) || 0) })) return '';
+  const c = wallClock(at, clientZone);
+  return c.hour * 60 + c.minute < 7 * 60 ? `, early for ${first}` : `, late for ${first}`;
 }
 
 /** The first few free times worth suggesting: at least an hour apart. */
@@ -2989,8 +3004,9 @@ export function holidayZonesFor(anchor, clientZone = null) {
 /** "Checking your calendar.": said where the times go until the calendar's busy times are in (C5-7). */
 export const CHECKING_CALENDAR = 'Checking your calendar.';
 
-/** "Thu 19 Nov, 15:30 UK time · 9:30 am Chicago time", with both days when they differ: the line under a chosen time. */
-export const bookWhenWords = (start, coachZone, zone) => bothTimes(start, coachZone, zone);
+/** "Thu 19 Nov, 15:30 UK time · 9:30 am Chicago time", with both days when they differ: the line under a chosen time;
+ *  ", early for Hannah" or ", late for Hannah" after a time outside her 07:00 to 20:00 (B256). */
+export const bookWhenWords = (start, coachZone, zone, { minutes = 0, name = '' } = {}) => `${bothTimes(start, coachZone, zone)}${sameZone(coachZone, zone) ? '' : oddHourWords(start, zone, { minutes, name })}`;
 
 // ---- picking times on the calendar (a poll's times, Offer times by email)
 

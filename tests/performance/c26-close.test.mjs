@@ -89,3 +89,47 @@ test('B264: the offer says "You can edit any of them", and a draft that reached 
   assert.match(builder, /seenCheck: true/);
   assert.match(builder, /if \(!asked\) go\(key, \{ replace: true \}\)/, 'the opening question is written into the address');
 });
+
+// B256 (cycle 26, close; NEXT.md 9 Dec 11:22 answer 2): ", early for Hannah" / ", late for Hannah" outside 07:00 to 20:00
+// in the client's own time.
+test('B256: a time outside the client’s 07:00 to 20:00 says early or late for them', async () => {
+  const cal = await import('../../src/lib/coach/calendar.js');
+  const at = (iso) => new Date(iso);
+  const TOR = 'America/Toronto';
+  // 11:15 UK is 6:15 am in Toronto.
+  assert.equal(cal.oddHourWords(at('2026-12-11T11:15:00Z'), TOR, { minutes: 60, name: 'Hannah Brooks' }), ', early for Hannah');
+  assert.equal(cal.bookWhenWords(at('2026-12-11T11:15:00Z'), 'Europe/London', TOR, { minutes: 60, name: 'Hannah Brooks' }), 'Fri 11 Dec, 11:15 UK time · 6:15 am Toronto time, early for Hannah');
+  assert.deepEqual(cal.suggestionWords(at('2026-12-11T11:15:00Z'), { coachZone: 'Europe/London', clientZone: TOR, name: 'Hannah Brooks', minutes: 60 }),
+    { when: 'Fri 11 Dec, 11:15', theirs: '6:15 am in Toronto, early for Hannah' });
+  // 12:45 UK is 7:45 am: inside, so nothing is added and the line is as before.
+  assert.equal(cal.oddHourWords(at('2026-12-10T12:45:00Z'), TOR, { minutes: 60, name: 'Hannah Brooks' }), '');
+  assert.deepEqual(cal.suggestionWords(at('2026-12-10T12:45:00Z'), { coachZone: 'Europe/London', clientZone: TOR, name: 'Hannah Brooks', minutes: 60 }),
+    { when: 'Thu 10 Dec, 12:45', theirs: '7:45 am for Hannah in Toronto' });
+  // A 60-minute call starting 19:30 their time ends after 20:00: late. Starting 19:00 it ends at 20:00: inside.
+  assert.equal(cal.oddHourWords(at('2027-01-15T00:30:00Z'), TOR, { minutes: 60, name: 'Hannah Brooks' }), ', late for Hannah');
+  assert.equal(cal.oddHourWords(at('2027-01-15T00:00:00Z'), TOR, { minutes: 60, name: 'Hannah Brooks' }), '');
+  // Same zone as the coach, or nobody named: nothing.
+  assert.doesNotMatch(cal.bookWhenWords(at('2026-12-11T06:15:00Z'), 'Europe/London', 'Europe/London', { minutes: 60, name: 'Ava Lindqvist' }), /early|late/);
+  assert.equal(cal.oddHourWords(at('2026-12-11T11:15:00Z'), TOR, { minutes: 60, name: '' }), '');
+});
+
+// B265, B255, B257 (cycle 26, close): the visitor's page shows only their own time; every FreeMonth is a picker; past the
+// cut-off the coach's sign-in email stands in for an empty "Email clients see" (165).
+test('B265: the visitor’s details label is the visitor’s own time alone', () => {
+  const page = read('src/pages/coach/BookingPublic.jsx');
+  assert.match(page, /bothTimes\(chosen, zone, zone\)/);
+  assert.doesNotMatch(page, /coach_time_zone/);
+});
+test('B255: Book a call’s month (FreeMonth) is MonthGrid’s picker: chosen filled, today a ring', () => {
+  assert.match(read('src/components/design/FreeMonth.jsx'), /<MonthGrid picker /);
+  const css = read('src/components/design/blocks.css');
+  assert.match(css, /\.ds-cal--picker \.ds-cal-day--today:not\(\.ds-cal-day--sel\) > span \{ background: none;/);
+  assert.match(css, /\.ds-cal--picker \.ds-cal-day--sel > span \{ background: var\(--main-bg\)/);
+});
+test('B257: 165 falls back to the coach’s sign-in email, records itself, and is logged', () => {
+  const m = read('supabase/migrations/165_my_coach_email_fallback.sql');
+  assert.match(m, /coalesce\(nullif\(btrim\(c\.email\), ''\), nullif\(btrim\(u\.email::text\), ''\)\)/);
+  assert.match(m, /select public\.record_migration\(165, '165_my_coach_email_fallback'\);/);
+  assert.match(read('supabase/MIGRATION_LOG.md'), /\| 165 \| `165_my_coach_email_fallback`/);
+  assert.match(read('docs/rules/go-live.md'), /165_my_coach_email_fallback\.sql/);
+});
