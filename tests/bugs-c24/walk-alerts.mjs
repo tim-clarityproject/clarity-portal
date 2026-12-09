@@ -224,7 +224,8 @@ async function clientWalk() {
     await record(page, '2-executive-popup', '.cl-offer');
     await page.keyboard.press('Escape');
   } else problems.push('no tagged tile on Interpersonal');
-  await page.goto(`${APP}/my-account/plan`, { waitUntil: 'networkidle' });
+  // A navigation still settling after the pop-up closes can abort the next one: once more if it does.
+  await page.goto(`${APP}/my-account/plan`, { waitUntil: 'networkidle' }).catch(() => page.goto(`${APP}/my-account/plan`, { waitUntil: 'networkidle' }));
   await wait(1500);
   await record(page, '3-your-plan');
   await ctx.close();
