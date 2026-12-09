@@ -21,6 +21,8 @@ export const LINK = Object.freeze({
   // FK14 (NEXT.md 9 Dec 07:22): a link the coach ended says so, with no Send my new link (only a link that ran out by
   // time keeps that).
   coachEndedLine: (coachFirst) => `${coachName(coachFirst, { start: true })} has ended this link. Ask ${coachName(coachFirst)} for a new one.`,
+  // B303 (NEXT.md 9 Dec 17:22, item 2, approved): an agreement the coach withdrew before it was signed (B174).
+  withdrawnLine: (coachFirst) => `${coachName(coachFirst, { start: true })} withdrew this agreement, so it can’t be signed. Ask ${coachName(coachFirst)} if you have any questions.`,
   summaryEndedLine: (coachFirst) => `Session summaries aren’t open from this link any more. Ask ${coachName(coachFirst)} if you need one.`,
   offline: 'This needs a connection, so try again when you’re back online.',
   didntLoad: 'The page didn’t load. Try again in a moment.',

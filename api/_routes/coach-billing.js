@@ -44,6 +44,7 @@ import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
 import { chaseChoice, daysOverdue, reminderDue, sentWithinADay, settleBy, stageMayGo } from '../../src/lib/billing/money.js';
+import { RECENT_WORDS } from '../../src/lib/reminders/again.js';
 import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
@@ -1817,7 +1818,7 @@ export async function answerSendReminder(b, asked, sendIt) {
     else reminderId = owed.reminderId;
   }
   if (!r) r = await b.reminderToSend(reminderId, { again: asked.again === true });
-  if (r.recent) return { status: 409, body: { ok: false, calm: true, recent: r.recent, message: 'You sent a reminder in the last 24 hours. Send another?' } };
+  if (r.recent) return { status: 409, body: { ok: false, calm: true, recent: r.recent, message: RECENT_WORDS } };
   if (r.early) return { status: 409, body: { ok: false, calm: true, message: 'No reminder is due on this invoice yet.' } };
   if (r.noAddress) return { status: 409, body: { ok: false, message: 'This invoice has no email address to send a reminder to, so add one and try again.' } };
   if (r.unsure) return { status: 409, body: { ok: false, unsure: true, message: REMINDER_UNSURE } };

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 const UNIQUE = {
   stripe_events: [['id']], payments: [['stripe_id']], credit_notes: [['stripe_id'], ['number']], portal_subscriptions: [['stripe_subscription_id']],
   portal_customers: [['user_id'], ['stripe_customer_id']],
-  invoices: [['number'], ['stripe_invoice_id'], ['agreement_id', 'kind', 'instalment_n']], invoice_reminders: [['invoice_id', 'stage']],
+  invoices: [['number'], ['stripe_invoice_id'], ['agreement_id', 'kind', 'instalment_n']], invoice_reminders: [['invoice_id', 'stage']], agreement_reminders: [['version_id', 'kind']],
 };
 
 export function fakeDb(seed = {}) {
@@ -19,6 +19,7 @@ export function fakeDb(seed = {}) {
     if (table === 'credit_notes' && !r.number) r.number = `CLARITY-CN-${String((cnNo += 1)).padStart(4, '0')}`;
     if (table === 'invoices') { r.paid_minor ??= 0; r.status ??= 'draft'; }
     if (table === 'invoice_reminders') { r.sent_at ??= null; r.sending_at ??= null; } // 064's column
+    if (table === 'agreement_reminders') { r.sent_at ??= null; r.sending_at ??= null; } // 065's columns
     return r;
   };
   const q = (table) => {

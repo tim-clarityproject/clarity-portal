@@ -19,7 +19,10 @@ import { futureSessionsPlan } from '../../../lib/coach/calendar';
 import { kindOf } from '../../../lib/agreements/terms';
 import { useCalendar } from '../calendarParts';
 import { loadCoach, noteRows, rowsOf } from '../../../lib/coach/store';
-import { useCoachPortal } from '../parts';
+import { TextLink, useCoachPortal } from '../parts';
+import { RECENT_WORDS, sentWithinADay } from '../../../lib/reminders/again';
+import { resendQuestion } from '../../../lib/coach/financeData';
+import { signReminderRows } from '../../../lib/coach/money';
 import { Problem } from '../needsYou/panels';
 import './agreementPage.css';
 // The builder's check rows (.ab-check, .ab-change), so a change's "Does this read right?" reads as the builder's.
@@ -436,22 +439,44 @@ export const sayLines = (say) => String(say || '').split(/(?<=[.!?])\s+(?=[A-Z0-
 export const pauseZone = (p, a) => (p.clients || []).find((c) => c.id === a?.profile_id)?.time_zone || 'Europe/London';
 
 /**
- * B174 (cycle 25; DocuSign's Resend): Send a reminder now, one check. The next of the two sign reminders goes now, as
- * Needs you sends them (send_sign_reminder: claimed once, from the coach's name, the link to sign), and the nightly
- * round never drafts that one again.
+ * B174 (cycle 25; DocuSign's Resend): Send a reminder now, one check. B302 (NEXT.md 9 Dec 17:22, item 1): the one
+ * reminder rule (src/lib/reminders/again.js), as invoices' Send a reminder now: the server picks the reminder (the one
+ * drafted, the one owed today, else the 3-day one; after that the newest one sent goes again, never using up the
+ * 7-day one), and within 24 hours of the last it asks "You sent Leila a reminder yesterday at 21:10. Send another?"
+ * with Send another and Not now, the server asking the same for another tab.
  */
-function useRemindNow({ a, v, name, reminder, done }) {
+function useRemindNow({ a, v, name, done }) {
   const [problem, setProblem] = useState(null);
+  const p = useCoachPortal();
+  const [recent, setRecent] = useState(() => sentWithinADay(signReminderRows(rowsOf(p.state, 'agreement_reminders'), v?.id), Date.now()));
   const run = useAsk(done);
   const first = whoOf(a, name);
+  // The server's own 24-hour answer turns this check into the question; nothing is said as a mistake.
+  const said = (m) => { if (m !== RECENT_WORDS) setProblem(m); };
+  const press = (confirmed) => run(async () => {
+    const ans = await ask('agreements', 'send_sign_reminder', { versionId: v.id, reminder: 'sign_3', press: true, ...(confirmed ? { confirmed: true } : {}) });
+    if (!ans?.ok && ans?.recent) { setProblem(null); setRecent(ans.recent); }
+    return ans;
+  }, (ans) => (ans.already ? `That reminder has gone to ${first} already.` : `Reminder sent to ${first}.`), said);
+  if (recent) {
+    return {
+      name: 'Send a reminder now',
+      problem,
+      steps: [],
+      question: resendQuestion(first, recent, p.todayKey),
+      facts: null,
+      finish: 'Send another',
+      after: <p className="ap-flow-say"><TextLink onClick={done} data-action="not-now">Not now</TextLink></p>,
+      go: () => press(true),
+    };
+  }
   return {
     name: 'Send a reminder now',
     problem,
     steps: [],
     facts: [`${first} gets an email from you now, with the link to sign.`],
     finish: 'Send the reminder',
-    go: () => run(() => ask('agreements', 'send_sign_reminder', { versionId: v.id, reminder: reminder || 'sign_3' }),
-      (ans) => (ans.already ? `That reminder has gone to ${first} already.` : `Reminder sent to ${first}.`), setProblem),
+    go: () => press(false),
   };
 }
 
@@ -523,7 +548,7 @@ function Flow({ useFlow, facts, onClose }) {
       step={at + 1}
       steps={total}
       name={name}
-      question={last ? AGREEMENT_LINES.checkQuestion : step.question}
+      question={last ? (flow.question || AGREEMENT_LINES.checkQuestion) : step.question}
       hint={last ? null : step.hint}
       onClose={close}
       closeLabel="Close without changing anything"

@@ -42,6 +42,8 @@ export const cancelByLink = (token, lateOk = false) => rpc('link_cancel', { p_to
 export async function cutoffByLink(token) {
   try { const r = await rpc('link_change_cutoff', { p_token: token }); return r.ok && Number.isInteger(r.data) ? r.data : null; } catch { return null; }
 }
+/** B303 (172): whether this agreement link is to an agreement the coach withdrew before it was signed. */
+export const withdrawnByLink = (token) => supabase.rpc('link_withdrawn', { p_token: token }).then(({ data, error }) => !error && data === true, () => false);
 export const askChangeByLink = (token, clause, words) => rpc('link_ask_change', { p_token: token, p_clause: clause, p_words: words });
 export const signByLinkHere = (token, { name, image, typed, fingerprint, startNow, choice, healthConsent, noRecording }) => rpc('link_sign', {
   p_token: token, p_name: name, p_image: image || null, p_typed: typed || null, p_fingerprint: fingerprint, p_start_now: startNow === true, p_choice: choice || null,

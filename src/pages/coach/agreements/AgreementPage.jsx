@@ -118,7 +118,8 @@ export default function AgreementPage() {
     return undo.ok && undo.end ? `It runs to ${words(undo.end)}` : 'Coaching carries on as agreed';
   };
   const outToSign = a.status === 'sent' && v?.status === 'sent' && !signed;
-  const remindNext = outToSign && client?.email && a.kind === 'coaching' ? nextSignReminder(rowsOf(p.state, 'agreement_reminders'), v.id) : null;
+  // B302: offered while it waits to be signed, whatever has gone (the one reminder rule resends the newest; the server picks).
+  const remindNext = outToSign && client?.email && a.kind === 'coaching' ? (nextSignReminder(rowsOf(p.state, 'agreement_reminders'), v.id) || 'sign_7') : null;
   const actions = [
     // Once an early end is set, Extend is hidden and "Cancel the early end" takes its place (Tim, Stage E, item 16).
     live && end && k !== 'hours' && k !== 'oneoff' && !earlyEnd(a) && { key: 'extend', title: 'Extend the end date', line: 'Move it on, with no change to the price' },
@@ -177,7 +178,7 @@ export default function AgreementPage() {
         <Back to={name || 'Back'} onClick={back} />
         <PageOpening label={statusLine(a, v)} title={agreementTitle(name, { whole: !client && Boolean(org) })} line={line} />
         {/* M29: the client's own link to read and sign it, or read it once signed (073), for WhatsApp or an email. */}
-        {client && a.kind === 'coaching' && v && ['sent', 'signed'].includes(v.status) && (
+        {client && a.kind === 'coaching' && a.status !== 'cancelled' && v && ['sent', 'signed'].includes(v.status) && (
           <div className="cc-acts ap-copy">
             <CopyLink profileId={client.id} kind={k === 'hours' && v.status === 'signed' ? 'hours' : 'agreement'} target={k === 'hours' && v.status === 'signed' ? a.id : v.id}
               label={k === 'hours' && v.status === 'signed' ? `Copy the link to ${first ? `${possessive(first)}` : 'their'} hours` : `Copy the link to ${first ? `${possessive(first)}` : 'their'} agreement`} />
