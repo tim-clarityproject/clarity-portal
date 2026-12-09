@@ -137,7 +137,13 @@ begin
     perform public.fathom_choose(rf, p_profile => priya, p_join => true);
     perform pg_temp.f147_server();
     r := public.fathom_take('msg_f4_147', pg_temp.f147_meeting(147008, 'Quick one', t0 + interval '7 days', array['priya.home-147@example.invalid']));
-    f := f || pg_temp.f147_eq('f the same invitee email matches by itself', concat_ws(':', r ->> 'status', r ->> 'matched_by'), 'attached:remembered');
+    -- 168 (cycle 28, NEXT.md 9 Dec 17:22 item 8): once it has run, only the visible "Remember <email> for Priya?" saves an
+    -- email, so the next call from that address waits until the coach says so.
+    if to_regprocedure('public._fathom_forget_coach_own(uuid)') is not null then
+      f := f || pg_temp.f147_eq('f after 168 an email is never remembered by itself', r ->> 'status', 'waiting');
+    else
+      f := f || pg_temp.f147_eq('f the same invitee email matches by itself', concat_ws(':', r ->> 'status', r ->> 'matched_by'), 'attached:remembered');
+    end if;
 
     -- g: a session that day for Sam Okoro; choosing him joins it
     perform pg_temp.f147_admin();

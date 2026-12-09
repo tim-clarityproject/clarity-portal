@@ -28,6 +28,25 @@ export function isCoachOwn(invitee, { emails = [], firstName = '', fullName = ''
   const full = nameKey(fullName);
   return key === nameKey(firstName) || (full && (key === full || key === full.split(' ')[0])) || false;
 }
+/**
+ * Every address of the coach's (cycle 28; 164's and 168's _fathom_coach_own): "Email clients see" (coaches.email), the
+ * sign-in email, and each Google calendar of theirs named by an address. Lower case, no repeats.
+ */
+export function coachAddresses({ coach = null, signInEmail = '', googleCalendars = [] } = {}) {
+  return [...new Set([coach?.email, signInEmail, ...(googleCalendars || []).map((g) => g?.google_id)].map(emailOf).filter(Boolean))];
+}
+
+/**
+ * Who was on the call, for the waiting row and the "Which client was it?" panel's line (cycle 28, NEXT.md 9 Dec 17:22
+ * Fathom bug): the invitees' names (else emails), never the coach's own ("Dr", "Tim", Tim's addresses), at most `max`.
+ */
+export function inviteesLine(recording, coach = {}, { clients = [], leads = [], max = 3 } = {}) {
+  const known = knownEmails(clients, leads);
+  return (Array.isArray(recording?.invitees) ? recording.invitees : [])
+    .filter((i) => !isCoachOwn(i, coach, known))
+    .map((i) => String(i?.name || '').trim() || emailOf(i?.email))
+    .filter(Boolean).slice(0, max).join(', ');
+}
 const knownEmails = (clients = [], leads = []) => new Set([
   ...(clients || []).flatMap((c) => [emailOf(c?.email), ...(Array.isArray(c?.fathom_emails) ? c.fathom_emails.map(emailOf) : [])]),
   ...(leads || []).map((l) => emailOf(l?.email)),

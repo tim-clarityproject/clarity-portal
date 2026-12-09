@@ -12,6 +12,10 @@
 //   4. a brand-new person: Someone new, Add client filled with Fathom's name and email, then joined;
 //   5. two clients with the same first name: both suggested, neither picked;
 //   6. "It wasn't a client call" with Undo, then for real after 10 seconds.
+//   5c (cycle 28, NEXT.md 9 Dec 17:22, rule 9 point 2): no link at all. Alex's practice with one client called Sam and
+//      nothing else on the calendar: "Sam & Alex - Week 2" waits as "Choose client", Sam only a suggestion.
+//   5d (cycle 28, NEXT.md 9 Dec 17:22 item 8's bug): the row's and the panel's line about who was on the call never lists
+//      the coach's own names or addresses ("Dr", "Alex Morgan", Alex's sign-in): only "Priya Nair".
 //   And Edit: a matched summary moved to another client, the held session it made gone.
 // Prints only page words and counts, never a token. Every row it makes is removed at the end.
 import { chromium } from 'playwright';
@@ -255,6 +259,48 @@ try {
   const d8 = await deliver({ title: 'Sam & Alex - Week 3', startsAt: T(36), invitees: [] });
   const r8 = await recOf('Sam & Alex - Week 3');
   check('5b a client call an hour away is a real link: matched by the calendar to its client, never by the name', d8.body.status === 'attached' && r8.matched_by === 'calendar' && r8.name === 'Dan Merrow', JSON.stringify({ ...d8.body, ...r8 }));
+
+  // 5c. No link at all: one client called Sam, nothing else on the calendar or in sessions near the call, no invitees.
+  await until(cleanup, (r) => r?.ok === true);
+  const practiceSamC = (await sql(`select count(*)::int n from public.client_profiles where coach_id = ${COACH} and name = 'Sam Carter' and merged_into is null`))?.[0]?.n === 1;
+  const samName = practiceSamC ? 'Sam Carter' : 'Sam Ilunga';
+  const set5c = await until(() => exec(`
+    ${practiceSamC ? '' : `insert into public.client_profiles (id, coach_id, name, email, status, getting_started) values ('${ids.sam1}', ${COACH}, 'Sam Ilunga', 'sam-ilunga-hf3@example.invalid', 'active', '{}');`}
+    delete from public.coach_sessions where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(41)}';
+    delete from public.coach_cal_items where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(41)}';`), (r) => r?.ok === true);
+  const sams = (await sql(`select count(*)::int n from public.client_profiles where coach_id = ${COACH} and merged_into is null and (name ilike 'sam %' or name ilike 'sam')`))?.[0]?.n;
+  check('5c set-up: one client called Sam, nothing on the calendar near the call', set5c?.ok === true && sams === 1, JSON.stringify({ set5c, sams }));
+  const d9 = await deliver({ title: 'Sam & Alex - Week 2', startsAt: T(20), invitees: [] });
+  const r9 = await recOf('Sam & Alex - Week 2');
+  check('5c no link: "Sam & Alex - Week 2" waits, matched by nothing', d9.body.status === 'waiting' && r9.status === 'waiting' && !r9.matched_by && !r9.name, JSON.stringify({ ...d9.body, ...r9 }));
+  await today(page);
+  const row9 = rowOf(page, 'Sam & Alex - Week 2');
+  const row9Words = (await row9.innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('5c on Today it waits as "Choose client"', row9Words.includes('Choose client'), row9Words);
+  await row9.click();
+  await page.waitForTimeout(700);
+  const sugs9 = (await panel(page).locator('.cc-fathom-suggestion').allInnerTexts().catch(() => [])).map((t) => t.replace(/\s+/g, ' '));
+  check(`5c ${samName} is a suggestion, named in the title`, sugs9.some((t) => t.includes(samName) && t.includes('named in the title')), sugs9.join(' | '));
+  await shot(page, '09-no-link-sam');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  check('5c only a suggestion: still waiting, nobody picked', (await recOf('Sam & Alex - Week 2')).status === 'waiting');
+
+  // 5d. Who was on the call, never the coach's own: "Dr" (Alex's other address, named by the title alone), "Alex Morgan"
+  // (Alex's sign-in), and Priya Nair, a stranger: the row and the panel say "Priya Nair" only.
+  const d10 = await deliver({ title: 'Intro with Priya', startsAt: T(23), invitees: [
+    { email: 'dr.alex.office-hf3@example.invalid', name: 'Dr' }, { email: OWNER, name: 'Alex Morgan' }, { email: 'priya.nair-hf3@example.invalid', name: 'Priya Nair' }] });
+  check('5d Priya\'s call waits', d10.body.status === 'waiting', JSON.stringify(d10.body));
+  await today(page);
+  const row10 = (await rowOf(page, 'Intro with Priya').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('5d the row names Priya Nair, never Alex\'s own names', row10.includes('Priya Nair') && !/\bDr\b|Alex Morgan|local-coach-owner/.test(row10), row10);
+  await rowOf(page, 'Intro with Priya').click();
+  await page.waitForTimeout(700);
+  const line10 = (await panel(page).locator('p.cc-quiet').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('5d the panel\'s line: "Intro with Priya, <when>, Priya Nair", never Alex\'s own names', /^Intro with Priya, .+, Priya Nair$/.test(line10) && !/\bDr\b|Alex/.test(line10.replace('Intro with Priya', '')), line10);
+  await shot(page, '10-who-was-there');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
 
   check('no page error', errors.length === 0, errors.join(' | '));
   await ctx.close();

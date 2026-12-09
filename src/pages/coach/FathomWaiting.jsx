@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Card, Dropdown, Row, Rows, SearchField, SlidePanel, useToast } from '../../components/design';
 import { supabase } from '../../lib/supabase';
@@ -10,6 +11,7 @@ import { TextLink, useCoachPortal } from './parts';
 import { AddClientPanel } from './ClientPanels';
 import { AddLeadPanel } from './LeadPanels';
 import {
+  coachAddresses, inviteesLine,
   FATHOM_WORDS as WORDS, fathomMinutes, fathomSuggestions, matchedToShow, peopleToPick, rememberOffer, sessionThatDay, someoneNew, suggestionSub,
 } from '../../lib/coach/fathomMatch';
 
@@ -59,7 +61,7 @@ async function noteSession(userId, sessionId) {
 
 export default function FathomWaiting({ waiting }) {
   const { rows: waitingRows, all = [], reload } = waiting;
-  const { sessions = [], clients = [], leads = [], calItems = [], calGuests = [], coach, isOwner, state, userId, todayKey } = useCoachPortal();
+  const { sessions = [], clients = [], leads = [], calItems = [], calGuests = [], googleCalendars = [], coach, isOwner, state, userId, todayKey } = useCoachPortal();
   // On the coach's own clock (time-zones.md rule 12): "Tue 1 Dec, 10:02".
   const when = (at) => `${dayWords(dayOfInstant(at), todayKey)}, ${clockOfInstant(at)}`;
   const navigate = useNavigate();
@@ -75,7 +77,9 @@ export default function FathomWaiting({ waiting }) {
   // A ref as well, so two taps in one moment send one choice (the break-it tester, 2 Dec).
   const going = useRef(false);
   const shownLeads = isOwner ? leads : [];
-  const coachEmails = useMemo(() => [coach?.email].filter(Boolean), [coach?.email]);
+  // Every address of the coach's: "Email clients see", the sign-in and their Google calendars (cycle 28).
+  const { user } = useContext(AuthContext);
+  const coachEmails = useMemo(() => coachAddresses({ coach, signInEmail: user?.email, googleCalendars }), [coach, user?.email, googleCalendars]);
   const coachFirstName = coach?.display_first_name || coach?.first_name || '';
   const coachFullName = coach?.full_name || '';
   const suggestions = useMemo(() => (open ? fathomSuggestions(open, { clients, leads: shownLeads, calItems, calGuests, coachFirstName, coachFullName, coachEmails }) : []),
@@ -97,7 +101,8 @@ export default function FathomWaiting({ waiting }) {
   if (!rows.length && !matched.length && !adding) return null;
 
   const nameOf = (r) => (r.lead_id ? leads.find((l) => l.id === r.lead_id)?.name : clients.find((c) => c.id === (r.profile_id || sessions.find((s) => s.id === r.session_id)?.profile_id))?.name) || 'a client';
-  const who = (r) => (r.invitees || []).map((i) => i.name || i.email).filter(Boolean).slice(0, 3).join(', ');
+  // Who was on the call, never the coach's own names or addresses (cycle 28, NEXT.md 9 Dec 17:22 Fathom bug).
+  const who = (r) => inviteesLine(r, { emails: coachEmails, firstName: coachFirstName, fullName: coachFullName }, { clients, leads });
   const begin = (r) => { setOpen(r); setStep('who'); setPicked(null); setQ(''); };
   const close = () => { setOpen(null); setStep('who'); setPicked(null); };
   const leadName = (id, fallback) => leads.find((l) => l.id === id)?.name || fallback || '';
@@ -307,7 +312,8 @@ export function FathomMatchLine({ session, name, sent }) {
   const navigate = useNavigate();
   const toast = useToast();
   const portal = useCoachPortal();
-  const { clients = [], leads = [], coach, userId } = portal || {};
+  const { clients = [], leads = [], googleCalendars = [], coach, userId } = portal || {};
+  const { user } = useContext(AuthContext);
   const [rec, setRec] = useState(null);
   const [asked, setAsked] = useState(false); // "Not now" or answered: the question goes for this visit
   const [busy, setBusy] = useState(false);
@@ -325,7 +331,7 @@ export function FathomMatchLine({ session, name, sent }) {
   // profile for matching the next call only (never for sending).
   const client = clients.find((c) => c.id === (rec.profile_id || session?.profile_id)) || null;
   const offer = asked ? null : rememberOffer(rec, client, {
-    clients, leads, coachEmails: [coach?.email].filter(Boolean), coachFirstName: coach?.display_first_name || '', coachFullName: coach?.full_name || '',
+    clients, leads, coachEmails: coachAddresses({ coach, signInEmail: user?.email, googleCalendars }), coachFirstName: coach?.display_first_name || '', coachFullName: coach?.full_name || '',
   });
   const first = (client?.name || name || '').trim().split(/\s+/)[0] || 'them';
   const remember = async () => {
