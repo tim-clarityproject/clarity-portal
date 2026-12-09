@@ -355,6 +355,8 @@ const SUITES = [
   { name: 'b175-contacts', file: 'tests/bugs-c23/b175-contacts.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   // B176: the organisation page's one agreements card, Use the Buyer as billing contact, City and its time zone.
   { name: 'b176-org', file: 'tests/bugs-c23/b176-org.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // B180: Clients on a slow line (1.2 s a request): a return visit and Today to Clients, each timed to a drawn name.
+  { name: 'b180-clients-timing', file: 'tests/bugs-c23/b180-clients-timing.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }] },
   { name: 'team-check', file: 'tests/phase8/team-check.mjs', runs: [{ tag: '1440', env: { SIZES: '1440' } }, { tag: '400', env: { SIZES: '400' } }] },
   // Hotfix 3 (147) and its 9 Dec 02:22 §3 addition (cycle 23): Which client was it?, "Matched to Dan by you" with Undo,
   // and Change from the session page.

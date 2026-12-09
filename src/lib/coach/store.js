@@ -2351,6 +2351,44 @@ const afterPaint = () => new Promise((resolve) => {
  * 'client', 'calendar'); null once everything is here, and on every return visit. See the section above.
  */
 export function coachPartialNow(userId) { return (userId && partial.get(userId)) || null; }
+
+/**
+ * B180 (sweep slice 3): while this visit holds only one page's first screen, going to another page that has a first
+ * screen of its own (Today to Clients) reads that page's first screen too, at once, rather than waiting behind
+ * "Loading Clarity Coach" for the whole practice (about 30 tables, 5 s on a slow line). The copy stays partial (never
+ * kept as whole); `coachScreenHas` says which pages' first screens are here.
+ */
+const screensHere = new Map(); // account -> Set of page kinds whose first screens this partial visit holds
+const screenSplit = new Map(); // account -> { split, profiles } the first screen was read with
+const screenAsking = new Map(); // account|kind -> the read on its way
+export function coachScreenHas(userId, kind) {
+  if (!userId || !kind) return false;
+  return partial.get(userId) === kind || Boolean(screensHere.get(userId)?.has(kind));
+}
+export function useCoachScreenHas(userId, kind) {
+  return useSyncExternalStore(subscribe, () => coachScreenHas(userId, kind), () => false);
+}
+export function loadCoachScreen(userId, kind) {
+  const was = screenSplit.get(userId);
+  if (!userId || !['today', 'clients', 'calendar'].includes(kind) || !partial.has(userId) || !was || coachScreenHas(userId, kind)) return Promise.resolve(null);
+  const key = `${userId}|${kind}`;
+  if (screenAsking.has(key)) return screenAsking.get(key);
+  const gen = generation;
+  const run = (async () => {
+    const since = readBegins();
+    const got = await fetchScreen(userId, kind, { nowMs: Date.now(), split: was.split, profiles: was.profiles }).catch(() => null);
+    // The whole load may have finished meanwhile: then the copy is whole and this read is let go.
+    if (!got?.tables || gen !== generation || !partial.has(userId)) return null;
+    const keep = touchedSince(userId, since);
+    write(userId, mergeStart(mergeLoaded(read(userId), got.tables, keep), got.start, was.split, was.profiles, keep));
+    if (!screensHere.has(userId)) screenSplit.has(userId) && screensHere.set(userId, new Set([partial.get(userId)]));
+    screensHere.get(userId)?.add(kind);
+    listeners.forEach((fn) => fn());
+    return true;
+  })().finally(() => screenAsking.delete(key));
+  screenAsking.set(key, run);
+  return run;
+}
 export function useCoachPartial(userId) {
   return useSyncExternalStore(subscribe, () => coachPartialNow(userId), () => null);
 }
@@ -2442,6 +2480,8 @@ export function loadCoach(userId, { again = false } = {}) {
         const next = mergeStart(mergeLoaded(read(userId), got.tables, keepScreen), got.start, split, profiles, keepScreen);
         if (got.associates) screenAssociates.set(userId, { rows: got.associates, from: got.from, to: got.to });
         partial.set(userId, kind);
+        screensHere.set(userId, new Set([kind]));
+        screenSplit.set(userId, { split, profiles });
         setCopyMark(userId, 'screen');
         write(userId, next);
         // A lean first screen's sessions are only what the first screens use: the load below reads them whole (057).
@@ -2479,6 +2519,8 @@ export function loadCoach(userId, { again = false } = {}) {
     }
     // Everything the first load reads is here: the copy is whole, and is kept on the device as before.
     partial.delete(userId);
+    screensHere.delete(userId);
+    screenSplit.delete(userId);
     setCopyMark(userId, 'whole');
     write(userId, next);
     if (calThere) calLoaded.set(userId, [...(calLoaded.get(userId) || []), [nowMs - CAL_BACK_DAYS * DAY_MS, nowMs + CAL_AHEAD_DAYS * DAY_MS]]);

@@ -9,7 +9,7 @@ import { useOnline } from '../../lib/connection';
 import { useSignOut } from '../../components/SignOut';
 import { useCoachRole } from '../../lib/coach/role';
 import { supabase } from '../../lib/supabase';
-import { fromTable, noteRows, rowsOf, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
+import { fromTable, loadCoachScreen, noteRows, rowsOf, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachScreenHas, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
 import { loadAdminClients, loadCoaches } from '../../lib/coach/actions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { deviceCopyAvailable, readExtra, writeExtra } from '../../lib/coach/deviceCopy';
@@ -512,6 +512,10 @@ function CoachPortal() {
   // A first visit draws the page's own first screen before the rest of the data (store.js, 060): the kind of page
   // whose first screen alone is here, or null.
   const partial = useCoachPartial(coach ? userId : null);
+  // B180: another page's own first screen, read at once while this visit holds only the first page's.
+  const pageKind = screenKindOf(pathname);
+  const screenHere = useCoachScreenHas(coach ? userId : null, pageKind);
+  useEffect(() => { if (partial && pageKind && !screenHere) loadCoachScreen(userId, pageKind); }, [partial, pageKind, screenHere, userId]);
   useCoachLoad(coach ? userId : null);
   // The whole coach portal reads the coach's own time zone (Settings, else the device's until one is set; the Friday
   // pack, part 1): today, every day and clock time on its pages and panels (src/lib/time/shownZone.js).
@@ -801,7 +805,7 @@ function CoachPortal() {
       {/* The device's copy first (IndexedDB, read in a moment): until it is in, the frame and the page are drawn
           unseen (their parts still load), never empty for an instant before it (UI tester, scale check). */}
       {/* While only one page's first screen is here, any other page shows the crosshair until the rest is in. */}
-      <Frame pages={pages} calls={calls} now={now} unread={unread} hold={!copyShown || !listsShown} firstLoad={!somethingToShow || Boolean(partial && screenKindOf(pathname) !== partial)} />
+      <Frame pages={pages} calls={calls} now={now} unread={unread} hold={!copyShown || !listsShown} firstLoad={!somethingToShow || Boolean(partial && !screenHere)} />
       </CalSync>
     </CoachPortalContext.Provider>
   );
