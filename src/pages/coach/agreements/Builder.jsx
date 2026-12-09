@@ -21,7 +21,7 @@ import { clauseKeys } from '../../../lib/agreements/standardWording';
 import { wordingLine } from '../../../lib/agreements/differences';
 import {
   LENGTH_CHOICES, MOMENTUM_CHOICES, RETAINER_COUNTS, retainerParts, retainerSessionsLine, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
-  answer, asQuestionnaire, blankFrom, checkLines, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
+  answer, asQuestionnaire, blankFrom, checkLines, startNotPast, termFit, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
   currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
@@ -188,7 +188,7 @@ function AgreementQuestions({ d }) {
   const ownOrg = profile?.organisation_id ? organisations.find((o) => o.id === profile.organisation_id) || null : null;
 
   // The draft in the questionnaire's shape (a package's total spread over its months, the sessions worked out).
-  const [terms, setTermsState] = useState(() => asQuestionnaire(draft.terms || {}));
+  const [terms, setTermsState] = useState(() => startNotPast(asQuestionnaire(draft.terms || {}), todayKey));
   const termsRef = useRef(terms);
   const overrides = draft.overrides || {};
   const [note, setNote] = useState(draft.personal_note || '');
@@ -563,8 +563,10 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
             options={TERM_CHOICES.map((n) => ({ value: String(n), label: `${n} months` }))} />
           <div className="ab-answers">
             <Answer label="That’s" value={rows.count} note={rows.countNote} />
-            {rows.end && <Answer label="Ending" value={rows.end} note="the week of the last session" />}
+            {rows.end && <Answer label="Ending" value={rows.end} />}
           </div>
+          {/* B310: the length decides the end; sessions that don't fill it are said here and on the check. */}
+          {termFit(t) && <Hint>{termFit(t).words}</Hint>}
         </>
       );
     }
@@ -1026,7 +1028,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
           )}
           {lines.map((l) => (
             <Row key={l.key} name={l.text} sub={l.key === 'fee' ? <CheckRate t={t} rates={rates} ctx={ctx} onTerms={onTerms} /> : undefined}
-              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
+              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : l.key === 'fit' ? 'how often you meet' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />
@@ -1065,7 +1067,7 @@ function PackageBuilder({ pkg }) {
   const toast = useToast();
   const portal = useCoachPortal();
   const { userId, isOwner } = portal;
-  const [terms, setTerms] = useState(() => asQuestionnaire(packageTerms(pkg)));
+  const [terms, setTerms] = useState(() => asQuestionnaire(packageTerms(pkg), { pkgMode: true }));
   const [name, setName] = useState(pkg.name || '');
   const [note, setNote] = useState(pkg.personal_note || '');
   const latest = useRef({ terms, name, note });

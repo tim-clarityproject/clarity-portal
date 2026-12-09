@@ -719,7 +719,7 @@ export const workshopSpanWords = (at, endsAt, zone) => {
 
 /**
  * @param {object} o
- * @param {'registered'|'waiting'|'moved'|'cancelled'} o.kind
+ * @param {'registered'|'waiting'|'moved'|'cancelled'|'place_cancelled'} o.kind
  * @param {boolean} [o.waiting]          a moved or cancelled email to someone on the waiting list (no invite, no join)
  * @param {string} o.title               the workshop's title
  * @param {Date|string} o.at             the workshop's start (a cancel's: the start it had)
@@ -745,6 +745,19 @@ export function workshopNoticeEmail({ kind, waiting = false, title, at, endsAt =
     calendarLinks.outlook ? { type: 'link', label: 'Add to Outlook', href: calendarLinks.outlook } : null,
   ] : [];
   const leave = cancelLink && kind !== 'cancelled' ? { type: 'link', label: onWaitingList ? 'Leave the waiting list' : 'Cancel my place', href: cancelLink } : null;
+  // B286 (173): the coach cancelled this one person's place (Eventbrite's attendee cancel); the workshop goes ahead.
+  if (kind === 'place_cancelled') {
+    return {
+      brand: 'project',
+      subject: `Your place at ${name} is cancelled`,
+      blocks: [
+        { type: 'heading', text: `Your place at ${name} on ${day} is cancelled.` },
+        { type: 'text', text: 'If you think this is a mistake, reply to this email.' },
+        invite === 'attached' ? { type: 'text', text: 'The cancellation is attached, so it comes out of your calendar.' } : null,
+      ],
+      footer: workshopFooter(title),
+    };
+  }
   if (kind === 'cancelled') {
     return {
       brand: 'project',

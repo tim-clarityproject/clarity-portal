@@ -798,7 +798,7 @@ export function packageTerms(pkg) {
   const kind = pkgKind(pkg);
   return fromPackageTerms(pkg, { funded: kind === 'team', startsOn: null });
 }
-const NOT_DEFAULTS = ['clientName', 'clientFirst', 'coachName', 'coachFirst', 'orgName', 'personalNote', 'startsOn', 'endsOn', 'endsPicked', 'fundedBy',
+const NOT_DEFAULTS = ['sessionsKept', 'clientName', 'clientFirst', 'coachName', 'coachFirst', 'orgName', 'personalNote', 'startsOn', 'endsOn', 'endsPicked', 'fundedBy',
   'funder', 'choice', 'extrasChosen', 'fxRate', 'coaching', 'kind', 'totalMinor', 'work', 'clientZone', 'basedIn', 'organisationId', 'poNumber', 'poAnswer', 'localMode'];
 /**
  * The package's row with these terms as its defaults (065's pricing_packages.defaults), the price in the column it

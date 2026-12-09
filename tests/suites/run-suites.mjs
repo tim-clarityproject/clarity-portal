@@ -455,6 +455,22 @@ const SUITES = [
   ] },
   // Cycle 28 (agree): B302 (one reminder rule for agreements: Send another within 24 hours, the 7-day one kept) and B303
   // (a withdrawn agreement has no Copy link; its link says who withdrew it, 172), by c01 with p09 and c04 with p13.
+  // Cycle 29, agree: B310 (the builder keeps a package's count; the length decides the end), B286 (Cancel their place,
+  // told), 174 (the reminder log), two coach personas at 1280 and 390.
+  { name: 'c29-agree', file: 'tests/agree/c29-agree.mjs', runs: [
+    { tag: 'builder-c01-1280', env: { PART: 'builder', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'builder-c01-390', env: { PART: 'builder', WIDTH: '390', PERSONA: 'c01' } },
+    { tag: 'builder-c04-390', env: { PART: 'builder', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'builder-c04-1280', env: { PART: 'builder', WIDTH: '1280', PERSONA: 'c04' } },
+    { tag: 'place-c01-1280', env: { PART: 'place', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'place-c01-390', env: { PART: 'place', WIDTH: '390', PERSONA: 'c01' } },
+    { tag: 'place-c04-390', env: { PART: 'place', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'place-c04-1280', env: { PART: 'place', WIDTH: '1280', PERSONA: 'c04' } },
+    { tag: 'log-c01-1280', env: { PART: 'log', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'log-c01-390', env: { PART: 'log', WIDTH: '390', PERSONA: 'c01' } },
+    { tag: 'log-c04-390', env: { PART: 'log', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'log-c04-1280', env: { PART: 'log', WIDTH: '1280', PERSONA: 'c04' } },
+  ] },
   { name: 'c28-agree', file: 'tests/agree/c28-agree.mjs', runs: [
     { tag: 'c01-1280', env: { WIDTH: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { WIDTH: '390', PERSONA: 'c01' } },
     { tag: 'c04-390', env: { WIDTH: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { WIDTH: '1280', PERSONA: 'c04' } },

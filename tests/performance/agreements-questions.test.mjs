@@ -31,21 +31,27 @@ test('a momentum phase of any length is one rhythm sentence, read back as its tw
   assert.deepEqual([4, 5].map((i) => gapWeeks(i, 'Weekly for 4 weeks, then monthly')), [1, 4]);
 });
 
-test('Sam: 16 sessions over 6 months, ending Fri 2 Jul 2027 (the week of the last session), the first longer', () => {
+test('Sam: 16 sessions over 6 months, ending Sat 3 Jul 2027 (B310: the 6 months decide the end), the first longer', () => {
   const t = sam();
   assert.equal(t.priceMode, 'monthly');
   assert.equal(t.monthlyMinor, 75000);
   assert.equal(t.gbpMinor, 75000);
   assert.equal(sessionsInTerm('2027-01-04', t.rhythm, 6), 16);
   assert.deepEqual(t.blocks, [{ n: 1, minutes: 90 }, { n: 15, minutes: 60 }]);
-  assert.equal(t.endsOn, '2027-07-02');
-  assert.equal(t.endsOn, suggestEnd('2027-01-04', t.blocks, t.rhythm));
-  assert.deepEqual(q.termRows(t), { count: '16 sessions', countNote: '6 weekly, then 10 every 2 weeks', end: 'Fri 2 Jul 2027' });
+  // B310 (NEXT.md 9 Dec 17:22 answer 4): the length the coach set decides the end, the sessions spread inside it
+  // (before: the Friday of the last session's week, Fri 2 Jul, suggestEnd).
+  assert.equal(t.endsOn, '2027-07-03');
+  assert.equal(suggestEnd('2027-01-04', t.blocks, t.rhythm), '2027-07-02');
+  assert.equal(q.termFit(t), null);
+  assert.deepEqual(q.termRows(t), { count: '16 sessions', countNote: '6 weekly, then 10 every 2 weeks', end: 'Sat 3 Jul 2027' });
   assert.deepEqual(checkTerms(t), []);
 });
 
 test('the answers change the terms: term, momentum, how often and length recount the sessions and the end', () => {
-  let t = sam();
+  // A blank agreement works its sessions out from the term (blankFrom's sessionsKept null); a package's own count is
+  // never recounted (B310, tests/performance/b310-term-length.test.mjs).
+  assert.equal(q.answer(sam(), 'term', 12).blocks.reduce((a, b) => a + b.n, 0), 16);
+  let t = { ...sam(), sessionsKept: null };
   t = q.answer(t, 'term', 12);
   assert.equal(t.months, 12);
   t = q.answer(t, 'mom', false);
@@ -105,7 +111,7 @@ test('Does this read right? says it in plain sentences, each with the question i
   assert.deepEqual(lines.map((l) => [l.key, l.edit]), [['what', 'offer'], ['who', 'payer'], ['when', 'start'], ['fee', 'fee'], ['also', 'extras'], ['terms', 'notice']]);
   assert.equal(lines[0].text, 'Six months of one-to-one coaching');
   assert.equal(lines[1].text, 'Coached by Tim, funded by Sam');
-  assert.equal(lines[2].text, '16 sessions (weekly for 6 weeks, then every 2 weeks), the first 90 minutes, then 60, on Zoom, from Mon 4 Jan to Fri 2 Jul 2027');
+  assert.equal(lines[2].text, '16 sessions (weekly for 6 weeks, then every 2 weeks), the first 90 minutes, then 60, on Zoom, from Mon 4 Jan to Sat 3 Jul 2027');
   assert.equal(lines[3].text, '£750/month, invoiced monthly, £4,500 in all');
   assert.equal(lines[4].text, 'Also included: ad hoc support by email and WhatsApp between sessions and The Clarity Portal at the Executive level');
   assert.equal(lines[5].text, '24 hours’ notice to rearrange; you offer the next term a month before the end');

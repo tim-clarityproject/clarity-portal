@@ -40,6 +40,8 @@ export function inviteJobs(rows = []) {
     job.ids.push(r.id);
     if (job.kind === 'poll') { if (r.person_id && !job.people.includes(r.person_id)) job.people.push(r.person_id); continue; }
     if (r.what === 'registered' || r.what === 'waiting') { if (r.attendee_id) job.people.set(r.attendee_id, r.what); continue; }
+    // 173 (B286): one person's place the coach cancelled, told to that person only (their row still reads cancelled).
+    if (r.what === 'place_cancelled') { if (r.attendee_id) job.people.set(r.attendee_id, 'cancelled'); continue; }
     // A move: the time they last knew is the first move's old time.
     if (r.what === 'moved' && !job.moved) job.moved = { was: r.was_starts_at || null, wasEnds: r.was_ends_at || null };
     if (r.what === 'cancelled') job.cancelled = { was: r.was_starts_at || null, wasEnds: r.was_ends_at || null };
