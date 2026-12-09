@@ -390,6 +390,9 @@ const SUITES = [
   { name: 'c24-feedback', file: 'tests/tools/c24-feedback.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 24 (tools): B205, peak moments and travel plans' flights in Home's Upcoming, "Today: …" on the day, 1280 and 390.
   { name: 'c24-upcoming', file: 'tests/home/c24-upcoming.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): B200 the coach's weekly review opens with last week's change and makes it a to-do for Monday; B201
+  // no bare zeros in What got done; the page's clock on this week's Friday, the owner at 1280 and the second coach at 390.
+  { name: 'c24-weekly-review', file: 'tests/coach/c24-weekly-review.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

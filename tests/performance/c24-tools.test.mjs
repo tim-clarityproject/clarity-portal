@@ -164,3 +164,42 @@ test('B205: Upcoming lists peak moments and travel flights in the next four week
   assert.match(read('src/pages/Home.jsx'), /homeUpcoming\(\{[^)]*peakMoments: peak\.moments, travelPlans: travel\.plans/);
   assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-upcoming', file: 'tests\/home\/c24-upcoming\.mjs'/);
 });
+
+// ---------------------------------------------------------------- B200 and B201 (the coach's weekly review)
+test('B200: the weekly review carries the change forward: last week\'s answer, and one to-do on next Monday', async () => {
+  const { WEEKLY_REVIEW, changeTodo, lastWeekChange, nextMonday, wantsChangeTodo } = await import('../../src/lib/coach/weeklyReview.js');
+  assert.equal(WEEKLY_REVIEW.tick, 'Add it as a to-do for Monday');
+  assert.equal(nextMonday('2026-12-11'), '2026-12-14');
+  assert.equal(nextMonday('2026-12-13'), '2026-12-14', 'a Sunday\'s review still means the coming Monday');
+  const weeks = [{ week_start: '2026-11-30', review: { change: ' Keep  Wednesday mornings for writing ' } }, { week_start: '2026-12-07', review: {} }];
+  assert.equal(lastWeekChange(weeks, '2026-12-11'), 'Keep Wednesday mornings for writing');
+  assert.equal(lastWeekChange(weeks, '2026-12-18'), null, 'nothing said last week, nothing shown');
+  assert.equal(wantsChangeTodo(null, ''), false);
+  assert.equal(wantsChangeTodo(null, 'x'), true);
+  assert.equal(wantsChangeTodo(false, 'x'), false);
+  const blank = { id: 'new', coach_id: 'c', title: '', planned_on: null, someday: true, position: 5000 };
+  const made = changeTodo({ change: 'Block Thursday afternoons', add: true, blank, todayKey: '2026-12-11', todos: [] });
+  assert.equal(made.made, true);
+  assert.deepEqual({ id: made.row.id, title: made.row.title, on: made.row.planned_on, someday: made.row.someday }, { id: 'new', title: 'Block Thursday afternoons', on: '2026-12-14', someday: false });
+  const again = changeTodo({ change: 'Block Thursday afternoons for write-ups', add: true, blank, todayKey: '2026-12-11', todos: [made.row], keptId: 'new' });
+  assert.equal(again.made, false);
+  assert.equal(again.row.id, 'new');
+  assert.equal(again.row.title, 'Block Thursday afternoons for write-ups');
+  // Done since: a new one; unticked or nothing typed: none.
+  assert.equal(changeTodo({ change: 'x', add: true, blank, todayKey: '2026-12-11', todos: [{ ...made.row, done_at: '2026-12-11T10:00:00Z' }], keptId: 'new' }).made, true);
+  assert.equal(changeTodo({ change: 'x', add: false, blank, todayKey: '2026-12-11' }), null);
+  assert.equal(changeTodo({ change: '  ', add: true, blank, todayKey: '2026-12-11' }), null);
+  const src = read('src/pages/coach/todayParts.jsx');
+  assert.match(src, /<Checkbox checked=\{wantsChangeTodo\(addTick, change\)\} onChange=\{setAddTick\}>\{WEEKLY_REVIEW\.tick\}<\/Checkbox>/);
+  assert.match(src, /saveRow\(userId, 'coach_todos', todo\.row\)/);
+  assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-weekly-review', file: 'tests\/coach\/c24-weekly-review\.mjs'/);
+});
+
+test('B201: What got done has no bare zeros: a 0 doesn\'t show, "Nothing sent yet." only when all are 0', async () => {
+  const { doneFigures } = await import('../../src/lib/coach/weeklyReview.js');
+  assert.deepEqual(doneFigures(0, 0), { list: [], empty: 'Nothing sent yet.' });
+  assert.deepEqual(doneFigures(2, 0), { list: [{ label: 'To-dos done', n: 2 }], empty: null });
+  assert.deepEqual(doneFigures(0, 3), { list: [{ label: 'Summaries sent', n: 3 }], empty: null });
+  assert.equal(doneFigures(1, 1).list.length, 2);
+  assert.doesNotMatch(read('src/pages/coach/todayParts.jsx'), /<Stat label="Summaries sent" value=\{countFigure\(week\.recapsSent\)\} \/>/);
+});
