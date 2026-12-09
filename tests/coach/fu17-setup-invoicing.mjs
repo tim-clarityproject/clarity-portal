@@ -69,7 +69,11 @@ async function pageAs(email, { width = 1280, height = 900, phone = false } = {})
 const settle = (page, ms = 700) => page.waitForLoadState('networkidle').catch(() => {}).then(() => page.waitForTimeout(ms));
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 const panel = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
-const pick = async (page, label, option) => { await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click(); };
+const pick = async (page, label, option) => {
+  // M30 (cycle 8): the currency shows beside the price as "US$ · Edit"; Edit opens the list.
+  if (label === 'Currency') { const edit = panel(page).locator('[data-action="edit-currency"]').first(); if (await edit.count()) await edit.click(); }
+  await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click();
+};
 const client = async (email) => (await rest(`client_profiles?select=*&email=eq.${encodeURIComponent(email)}`))?.[0] || null;
 
 async function openSetUp(page, name) {

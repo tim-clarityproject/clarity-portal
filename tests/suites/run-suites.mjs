@@ -255,6 +255,9 @@ const SUITES = [
   { name: 'c7-lead-edit', file: 'tests/coach/c7-lead-edit.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 7, h4: B124 (140's price on booking), B125, B121, B122, B120, C6-2 and B136 (the owner's signed copy, STANDIN_SENT).
   { name: 'c7-h4-booking-money', file: 'tests/coach/c7-h4-booking-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390', PARTS: 'E,C,R' } }] },
+  // Cycle 8, money (NEXT.md 8 Dec 19:24): the one-off cost's group, Secured ahead's cap, M30's currency and a 90-minute
+  // session's price, and B155's "Covered by".
+  { name: 'c8-money', file: 'tests/coach/c8-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every
   // time picked with TimePick (Edit the call, Add session, Book a call's own time, the weekly hours, Add open time), the
   // second time zone through ZoneSearch and public holidays from Google's holiday calendars, at 1280 and 390.
