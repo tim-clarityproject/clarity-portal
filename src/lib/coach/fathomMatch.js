@@ -138,7 +138,7 @@ export function someoneNew(recording, coachEmails = []) {
   return { name: name && !/^invitee$/i.test(name) ? name : '', email: emailOf(i?.email) || '' };
 }
 
-/** Matched recordings Today still shows ("Matched to Dan Mayes · Change"): matched by the portal, not by Tim, while
+/** Matched recordings Today still shows ("Matched to Dan Mayes · Edit"): matched by the portal, not by Tim, while
  * the session's summary is unsent (a lead's for 7 days). */
 export function matchedToShow(recordings = [], { sessions = [], now = Date.now() } = {}) {
   return (recordings || []).filter((r) => {
@@ -192,6 +192,6 @@ export const FATHOM_WORDS = Object.freeze({
   chosen: (name) => `Matched to ${name} by you. Check it, then send it.`,
   chosenLead: (name) => `Matched to ${name} by you. It’s on their timeline.`,
   fromFathom: (name, by) => `From Fathom. Matched to ${name}${MATCHED_WHY[by] ? ` ${MATCHED_WHY[by]}` : ''}.`,
-  change: 'Change',
+  edit: 'Edit',
   check: 'Check it',
 });
