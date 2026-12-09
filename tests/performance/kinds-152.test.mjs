@@ -175,3 +175,19 @@ test('migration 152 says each kind, pro bono and the extra price, and its test i
   assert.match(sql, /record_migration\(152, '152_engagement_kinds'\)/);
   assert.ok(readFileSync(new URL('../../supabase/152_engagement_kinds_test.sql', import.meta.url), 'utf8').includes('152 CHECKS PASSED'));
 });
+
+test('an organisation’s own start moves with the kind: a workshop it funds starts up front (B29)', () => {
+  const d = draft({ funder: 'org', orgId: 'club', invoicing: 'organisation', invoicingFromOrg: true });
+  const p = form.keepPriceUnit(d, { kind: 'workshop' });
+  assert.equal(p.invoicing, 'up_front');
+  const mine = form.keepPriceUnit({ ...d, invoicingFromOrg: false, invoicing: 'monthly' }, { kind: 'workshop' });
+  assert.equal(mine.invoicing, null, 'a way the coach picked that the kind can’t take starts unchosen');
+});
+
+test('the pro bono check never says who funds it or a currency', () => {
+  const d = draft({ kind: 'sessions', sessions: 6, every: '2' });
+  const r = { ...row({ ...d, funder: form.NOBODY }), status: 'active', starts_on: TODAY, place_kind: 'zoom' };
+  const t = fe.carryInto(terms('sessions'), { engagement: r, profile: london, today: TODAY });
+  assert.equal(q.recordLines(t, 'Priya').sub, 'Nobody pays: this coaching is pro bono.');
+  assert.equal(q.checkLines(t, { first: 'Priya', coachFirst: 'Alex' }).find((l) => l.key === 'who').text, 'Coached by Alex, pro bono');
+});

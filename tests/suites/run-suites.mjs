@@ -91,6 +91,8 @@ const SUITES = [
   // With today's rates (as live has every day), and once without them: the draft in AED then keeps pounds in its columns
   // until a rate is read, and still opens (the cycle 3 cause: a version in AED with no rate was refused).
   { name: 'setup-carry', file: 'tests/coach/setup-carry.mjs', sent: true, sql: ['tests/scenarios/seed-scenarios.sql'] },
+  // Cycle 23 (152): the engagement kinds Tim sells, B172 and B181, at 1280 and 390; 152's SQL test runs on its snapshot.
+  { name: 'kinds-152', file: 'tests/coach/kinds-152.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/152_engagement_kinds_test.sql'] },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

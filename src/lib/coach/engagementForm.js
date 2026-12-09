@@ -346,7 +346,9 @@ export function keepPriceUnit(d, patch) {
   // 152: a kind that can't be invoiced the way chosen (a workshop monthly) starts its way unchosen; who pays nobody
   // (pro bono) has no way, price or share.
   if (patch.kind && d.invoicing && !('invoicing' in patch) && !invoicingOptions(patch.kind, payerOfDraft({ ...d, ...patch }), { split: Boolean(d.split) }).some((o) => o.value === d.invoicing)) {
-    patch = { ...patch, invoicing: null, invoicingDefault: false };
+    // The organisation's own start (B29) moves with the kind: billed to it, or the kind's first way (a workshop, up front).
+    const restart = d.invoicingFromOrg && payerOfDraft({ ...d, ...patch }) === 'org' ? orgStartWay(patch.kind) : null;
+    patch = { ...patch, invoicing: restart, invoicingDefault: false, invoicingFromOrg: Boolean(restart) };
   }
   if (patch.funder === NOBODY) patch = { ...patch, invoicing: null, invoicingDefault: false, split: null, price: null, extras: false, extraPrice: null };
   const next = { ...d, ...patch };

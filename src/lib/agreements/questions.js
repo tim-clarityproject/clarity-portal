@@ -456,7 +456,8 @@ export { perWords };
 // ---------------------------------------------------------------- the "So far:" line and the check
 
 /** The words for who funds it (Stage D item 11: clients invest and settle, organisations fund): "funded by Sam" or "funded by Morrow Cycles". */
-const paidBy = (t, first) => (selfFunded(t) && kindOf(t) !== 'team' ? `funded by ${first}` : `funded by ${text(t.orgName) || text(t.fundedBy) || 'the organisation'}`);
+// Pro bono (152): nobody funds it.
+const paidBy = (t, first) => (isProBonoTerms(t) ? 'pro bono' : selfFunded(t) && kindOf(t) !== 'team' ? `funded by ${first}` : `funded by ${text(t.orgName) || text(t.fundedBy) || 'the organisation'}`);
 // A day in the lines: with `today` known, the year shows only when it isn't today's (writing rule 28); without it, as before
 // (the start without its year, the end with it).
 const startWords = (day, today = null) => (day ? dayKeyWords(day, today ? { year: true, today } : {}) : '');
@@ -553,7 +554,8 @@ export function recordLines(t, first = 'your client') {
   const payer = selfFunded(t) ? first : text(t.orgName) || text(t.fundedBy) || 'The organisation';
   return {
     name: place ? `Based in ${place}` : `Where ${first} is isn’t set yet`,
-    sub: `${payer} settles in ${currencyWords(t.currency || 'GBP')}.`,
+    // Pro bono (152): nothing is settled, so no currency is said.
+    sub: isProBonoTerms(t) ? 'Nobody pays: this coaching is pro bono.' : `${payer} settles in ${currencyWords(t.currency || 'GBP')}.`,
   };
 }
 

@@ -58,7 +58,7 @@ export function unsignedCoachingLine(name, rows = []) {
   if (!list.length) return null;
   return `No agreement with ${name} is signed yet. Coaching without one: ${list.join('; ')}.`;
 }
-const lowerFirstWord = (t) => String(t).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+const lowerFirstWord = (t) => String(t).replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase());
 
 export default function OrganisationPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
@@ -133,7 +133,9 @@ export default function OrganisationPage() {
     if (a.ends_on && a.ends_on <= soon) grow.push({ key: `end-${a.profile_id}`, kind: 'renewal', title: `${possessive(firstName(a.name))} coaching ends on ${dayWords(a.ends_on, todayKey)}.`, small: `${a.coach_first_name} is their coach.` });
   }
   const ahead = workshops.filter((w) => w.organisation_id === org.id && w.starts_at && dayOfInstant(w.starts_at) >= todayKey);
-  if (!ahead.length) grow.push({ key: 'workshop', kind: 'workshop', title: 'No workshop is booked here.', small: 'A team workshop is one way to grow the work.' });
+  // 152: a workshop engagement it funds, still to come, counts as one booked.
+  const workshopEngagement = engagements.some((e) => e.kind === 'workshop' && e.organisation_id === org.id && e.status !== 'ended' && (!e.starts_on || e.starts_on >= todayKey));
+  if (!ahead.length && !workshopEngagement) grow.push({ key: 'workshop', kind: 'workshop', title: 'No workshop is booked here.', small: 'A team workshop is one way to grow the work.' });
 
   // The account map (run 4): Who's who, Agreements and proposals, and what was noted under Room to grow.
   const map = accountMap({ organisation: org, contacts, clients, adminClients: theirs, groups, deals: orgDeals, growth: orgGrowth, todayKey });
