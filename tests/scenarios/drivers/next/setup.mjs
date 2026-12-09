@@ -195,7 +195,7 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   if (!ok) {
     rec.workaround(MISSING_WAY[v.invoicing] || (v.invoicing === 'upfront_full' ? 'up-front-needs-a-set-of-sessions' : 'settle-way-not-offered'), `${v.invoicing}: offered ${offered.join(', ') || 'nothing'}`);
     // The nearest way a coach would pick, so the rest of the job can go on.
-    for (const w of ['Monthly', 'Per session']) { if (await choose(scope, 'invoicing', w, rec, `invoiced: ${w}`)) { ok = true; break; } }
+    for (const w of ['Monthly', 'Per session', 'A package up front']) { if (await choose(scope, 'invoicing', w, rec, `invoiced: ${w}`)) { ok = true; break; } }
   }
   state.invoicing = ok;
   await page.waitForTimeout(150);
