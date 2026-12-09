@@ -532,6 +532,12 @@ const SUITES = [
   // Cycle 29 (small): the one-box Where? (Alex books with a new place, then picks it), FP1 and FP2 (Rowan Pell sends a
   // link again and downloads a finished one's PDF; 179), B244's Works until on Tools sent, B328 and B330.
   { name: 'c29-small', file: 'tests/coach/c29-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 29 (walks; working rule 13): the second people's run-throughs of B265, B257 and its line, B124 at 390, the
+  // poll's zone, B262, B258, Fathom's Remember and its three follow-ups, the plan pop-up's Monthly / Yearly (B275) and the
+  // peak review's, team check's and inside Health Check's commits with nothing pre-picked; each screen recorded.
+  { name: 'walk-c29', file: 'tests/personas/walk-c29.mjs', runs: [
+    { tag: '1280-guests', env: { SIZES: '1280', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '1280-coach', env: { SIZES: '1280', PARTS: 'stage,choosing,fathom,plan,commits' } },
+    { tag: '390-guests', env: { SIZES: '390', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '390-coach', env: { SIZES: '390', PARTS: 'stage,choosing,fathom,plan,commits' } }] },
 ];
 
 if (flag('list')) {
