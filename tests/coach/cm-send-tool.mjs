@@ -104,6 +104,13 @@ async function contextFor(width, email) {
 }
 const ready = (page) => page.locator('#cc-main[data-first-screen="ready"]').waitFor({ timeout: 30000 }).catch(() => {});
 const panel = (page) => page.getByRole('dialog').last();
+// A panel's close steps the browser Back over the history entry it added (panelHistory.js); a page.goto in that moment
+// is aborted by it (cycle 22, 390: net::ERR_ABORTED), so the next address waits for the panel to have gone.
+const panelGone = async (page) => {
+  await page.waitForFunction(() => !document.querySelector('.ds-modal--shown'), null, { timeout: 10000 }).catch(() => {});
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(300);
+};
 /** The menu's groups, each its items' names: the laptop's column, or More's menu on a phone. */
 async function menuGroups(page, phone) {
   if (phone) {
@@ -212,6 +219,7 @@ try {
     const made = (await sql(`select l.id, l.source, l.name, (select count(*)::int from public.guest_links g where g.lead_id = l.id) as links from public.coach_leads l where l.email = '${newEmail}'`))[0];
     check(`${width} search: someone new is a lead, Sent a tool, with the link`, made?.source === 'tool' && made?.name === newName && made?.links === 1, JSON.stringify(made || {}));
     await p2.getByRole('button', { name: 'Done' }).click();
+    await panelGone(page);
     // Searching for them by name offers them as a person to send to next time.
     await searchSend(page);
     await panel(page).getByRole('searchbox').fill('Lansdowne');
@@ -239,6 +247,7 @@ try {
     const q = (await sql(`select source, name from public.coach_leads where email = 'tomasz.${width}@${DOMAIN}'`))[0];
     check(`${width} quick add: they join Leads with their link`, q?.source === 'tool' && q?.name === qName, JSON.stringify(q || {}));
     await p3.getByRole('button', { name: 'Done' }).click();
+    await panelGone(page);
 
     // ---------------------------------------------------------------- contact
     await page.goto(`${APP}/coach/contacts?person=${HARRIET}`);
@@ -256,6 +265,7 @@ try {
     check(`${width} contact: the link is Harriet's, to her own email`, hl >= 1, String(hl));
     await page.screenshot({ path: join(SHOTS, `cm-contact-made-${width}.png`) });
     await p4.getByRole('button', { name: 'Done' }).click();
+    await panelGone(page);
     await ctx.close();
   }
 
