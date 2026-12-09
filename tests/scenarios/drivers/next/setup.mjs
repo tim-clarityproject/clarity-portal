@@ -208,7 +208,7 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   const offered = (await scope.locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts().catch(() => [])).map((t) => t.trim());
   let ok = Boolean(way) && (await choose(scope, 'invoicing', way, rec, `invoiced: ${way}`));
   // Cycle 25: a retainer's billing after the month reads "At the end of each month".
-  if (!ok && way === 'Monthly, for the sessions held' && v.invoicing === 'monthly_arrears') ok = await choose(scope, 'invoicing', 'At the end of each month', rec, 'invoiced: At the end of each month');
+  if (!ok && way === 'Monthly, for the sessions held' && ['monthly_arrears', 'split_invoices'].includes(v.invoicing)) ok = await choose(scope, 'invoicing', 'At the end of each month', rec, 'invoiced: At the end of each month');
   // Cycle 25 (NEXT.md 9 Dec 08:22): a retainer has one way, ticked ("Each month in advance", a Stripe subscription), a
   // block of hours and a workshop are paid for in advance (up front, instalments, a deposit then the rest). A split is
   // said in Who pays? (Both) and an organisation paying in Who pays?, so for those the kind's own way, already ticked or
