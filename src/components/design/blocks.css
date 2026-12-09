@@ -1052,6 +1052,9 @@
 .ui-root .ds-cal--picker .ds-cal-day--today:not(.ds-cal-day--sel) > span { background: none; color: inherit; box-shadow: inset 0 0 0 var(--line-w) var(--text); }
 .ui-root .ds-cal--picker .ds-cal-day--sel > span { background: var(--main-bg); color: var(--main-fg); box-shadow: none; }
 
+/* MonthPicker (C15, B194): the picker in its box, as the builder's start date (.ab-datepick). */
+.ui-root .ds-datepick { margin-top: var(--space-3); padding: var(--space-3); border: var(--line-w) solid var(--line); border-radius: var(--radius-control); background: var(--card); }
+
 /* ---------- The tool frame: focus mode (.tbar, .prog, .tstep, .stepfoot, rule 21) ---------- */
 .ui-root .ds-tool {
   max-width: var(--tool-max);

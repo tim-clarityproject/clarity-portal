@@ -1,4 +1,5 @@
 import { addDays, dayIn, daysBetween, weekdayOf, dayKeyWords } from '../time/index.js';
+import { possessive } from '../possessive.js';
 
 // An agreement's end date (brief item 6; M28's builder and s-extend, s-pause). Day keys only ("2027-07-02"), through
 // src/lib/time: no clock is read. Checked by tests/performance/agreements-end-date.test.mjs.
@@ -276,6 +277,41 @@ export function endEarlyProblem({ on, today, end = null, earlyEnd = null, paused
   if (until && on >= until) return `It already ends on ${dayKeyWords(until, { year: true, today })}. Choose a last day before then.`;
   return null;
 }
+
+/**
+ * End early while a pause waits (C15, NEXT.md 9 Dec 07:22 item 4): ending early cancels the pause, in one step. Before
+ * this an early end on or before a waiting pause was refused and the page offered one day after it, with no word why.
+ * Now a pause still to come ('coming', pauseStage) is cancelled with the early end: its days are cleared (so it no
+ * longer counts as the agreement's one pause) and the end goes back to where it was before the pause (pauseUndo's
+ * cancel, endBeforePause), and the last day is checked against that end. A pause that has started keeps
+ * endEarlyProblem's rule (the last day after it). The device (before the check), the server and the stand-in (before
+ * anything is written) ask the same.
+ * Returns { ok: true, cancelsPause, end, patch } (patch: the agreement's columns to write, ending_by left to the caller)
+ * or { ok: false, line }.
+ */
+export function endEarlyPlan({ on, today, end = null, earlyEnd = null, paused = null, signedEnd = null }) {
+  if (!earlyEnd && pauseStage(paused, today) === 'coming') {
+    const undo = pauseUndo({ how: 'cancel', paused, today, end, signedEnd });
+    const back = undo.ok ? undo.end || end : end;
+    const line = endEarlyProblem({ on, today, end: back });
+    if (line) return { ok: false, line };
+    return { ok: true, cancelsPause: true, end: back, patch: { ending_on: on, paused_from: null, paused_to: null, ...(back ? { ends_on: back } : {}) } };
+  }
+  const line = endEarlyProblem({ on, today, end, earlyEnd, paused });
+  if (line) return { ok: false, line };
+  return { ok: true, cancelsPause: false, end, patch: { ending_on: on } };
+}
+
+/** The line End early shows while a pause waits: "Priya’s pause starts on Fri 15 Jan. Ending early cancels it." */
+export function pauseCancelLine(first, paused, today = null) {
+  if (!paused?.from) return '';
+  return `${possessive(first)} pause starts on ${dayKeyWords(paused.from, { year: true, today })}. Ending early cancels it.`;
+}
+
+/** The days "Another date" may pick (C15): Extend after the end; a pause from today to the end; its Until up to longestPauseTo. */
+export const extendDayAllowed = (end) => (k) => Boolean(k) && (!end || k > end);
+export const pauseFromAllowed = (today, end) => (k) => Boolean(k) && k >= today && (!end || k < end);
+export const pauseToAllowed = (from) => (k) => Boolean(k && from) && k > from && k <= longestPauseTo(from);
 
 /**
  * The people an agreement coaches, as client_profiles ids: an individual's own profile, else a team programme's people

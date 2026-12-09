@@ -285,9 +285,11 @@ export function pauseChangedEmail({ firstName, coachFirst, how, resumeWords = ''
 }
 
 /** Ending early, as asked by the client or the coach. */
-export function endingEmail({ firstName, coachFirst, endWords, by = 'client' }) {
+export function endingEmail({ firstName, coachFirst, endWords, by = 'client', pauseFromWords = '' }) {
   const coach = coachLine(coachFirst);
   const end = oneLine(endWords);
+  // C15: an early end set while a pause waited cancels the pause in the same step, and the email says so once.
+  const pause = oneLine(pauseFromWords);
   if (!end) throw new Error('An ending names its day.');
   return {
     brand: 'portal',
@@ -295,6 +297,7 @@ export function endingEmail({ firstName, coachFirst, endWords, by = 'client' }) 
     blocks: [
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: by === 'coach' ? `As we discussed, your coaching agreement ends on ${end}.` : `As you asked, your coaching agreement ends on ${end}.` },
+      ...(pause ? [{ type: 'text', text: `Your coaching won’t pause from ${pause} after all.` }] : []),
       { type: 'text', text: 'Thank you for the work you’ve put in.' },
       { type: 'text', text: coach },
     ],

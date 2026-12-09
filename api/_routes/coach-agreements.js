@@ -25,7 +25,7 @@ import { applies as coolingApplies, futureSessionRows, inWindow, ownSessions, re
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { moneyText } from '../../src/lib/agreements/currency.js';
 import { shownInvoiceNumber } from '../../src/lib/billing/money.js';
-import { EARLY_END_SET, endEarlyProblem, NO_EARLY_END, NO_PAUSE, PAUSED_ALREADY, pauseMove, pauseUndo, resumeDay, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
+import { EARLY_END_SET, endEarlyPlan, NO_EARLY_END, NO_PAUSE, PAUSED_ALREADY, pauseMove, pauseUndo, resumeDay, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
 import { quoteNumber, validUntil, VALID_DAYS } from '../../src/lib/agreements/quote.js';
 import { counts, isOver } from '../../src/lib/agreements/sessionOutcome.js';
 import { firstPayment, firstSigning } from '../../src/lib/agreements/settling.js';
@@ -626,13 +626,26 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const { v, profile, c } = await this._current(a);
       // Today or later, and before the end it has now (F6): an "early" end after it would lengthen the agreement.
       // After a pause, never inside or before it (the Stage E break-it tester, Q2), as the device asks.
-      const stop = endEarlyProblem({ on: asked.endsOn, today: today(), end: currentEnd(a, v), earlyEnd: a.ending_by ? a.ending_on : null,
-        paused: a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null });
-      if (stop) throw calm(409, stop);
-      await must(db.from('agreements').update({ ending_on: asked.endsOn, ending_by: asked.by }).eq('id', a.id));
+      // C15 (NEXT.md 9 Dec 07:22 item 4): while a pause waits, ending early cancels it in the same step (endEarlyPlan),
+      // claimed on the pause's own days so a second press or another tab changes nothing more.
+      const paused = a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null;
+      const plan = endEarlyPlan({ on: asked.endsOn, today: today(), end: currentEnd(a, v), earlyEnd: a.ending_by ? a.ending_on : null,
+        paused, signedEnd: v.terms?.endsOn || null });
+      if (!plan.ok) throw calm(409, plan.line);
+      if (plan.cancelsPause) {
+        const claimed = await must(db.from('agreements').update({ ending_on: asked.endsOn, ending_by: asked.by, paused_from: null, paused_to: null })
+          .eq('id', a.id).eq('paused_from', paused.from).eq('paused_to', paused.to).select('id'));
+        if (!claimed?.length) throw calm(409, NO_PAUSE);
+        if (plan.end) await moveEnd(a.id, plan.end);
+        // moveEnd's older form (no ends_on) keeps the end in ending_on: the early end is written again after it.
+        await must(db.from('agreements').update({ ending_on: asked.endsOn, ending_by: asked.by }).eq('id', a.id));
+      } else {
+        await must(db.from('agreements').update({ ending_on: asked.endsOn, ending_by: asked.by }).eq('id', a.id));
+      }
       const outcome = profile?.email ? await mail(profile.email, endingEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
-        endWords: dayKeyWords(asked.endsOn, { year: true }), by: asked.by }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
-      return { endingOn: asked.endsOn, emailed: outcome === 'sent' };
+        endWords: dayKeyWords(asked.endsOn, { year: true }), by: asked.by, pauseFromWords: plan.cancelsPause ? dayKeyWords(paused.from, { year: true }) : '' }),
+      { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
+      return { endingOn: asked.endsOn, pauseCancelled: plan.cancelsPause, endsOn: plan.end || null, emailed: outcome === 'sent' };
     },
 
     /**

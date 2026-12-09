@@ -421,9 +421,10 @@ async function standIn(req, res, path) {
     const vs = await rest('GET', `/agreement_versions?agreement_id=eq.${id}&version=eq.${a.current_version}&select=terms`, undefined, tok);
     const end = a.ends_on || (a.ending_on && !a.ending_by ? a.ending_on : null) || vs.json?.[0]?.terms?.endsOn || null;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
-    const { pauseMove, pauseProblem, pauseUndo, endEarlyProblem, PAUSED_ALREADY, EARLY_END_SET, NO_EARLY_END, NO_PAUSE } = await import('../../src/lib/agreements/endDate.js');
+    const { pauseMove, pauseProblem, pauseUndo, endEarlyPlan, PAUSED_ALREADY, EARLY_END_SET, NO_EARLY_END, NO_PAUSE } = await import('../../src/lib/agreements/endDate.js');
     let patch;
     let answer;
+    let endClaim = '';
     if (path === '/pause') {
       if (!end) return send(res, 409, { ok: false, message: 'This agreement has no end date to move.', calm: true });
       // As the server's pause: an agreement that doesn't allow pausing, one ending early, a pause longer than the
@@ -453,18 +454,22 @@ async function standIn(req, res, path) {
       patch = { ends_on: body.endsOn };
       answer = { endsOn: body.endsOn, emailed: false };
     } else {
-      const stop = endEarlyProblem({ on: body.endsOn, today, end, earlyEnd: a.ending_by ? a.ending_on : null, paused: a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null });
-      if (stop) return send(res, 409, { ok: false, message: stop, calm: true });
-      patch = { ending_on: body.endsOn, ending_by: body.by === 'coach' ? 'coach' : 'client' };
-      answer = { endingOn: body.endsOn, emailed: false };
+      // As the server's endEarly (C15): while a pause waits, ending early cancels it in the same step (endEarlyPlan).
+      const plan = endEarlyPlan({ on: body.endsOn, today, end, earlyEnd: a.ending_by ? a.ending_on : null,
+        paused: a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null, signedEnd: vs.json?.[0]?.terms?.endsOn || null });
+      if (!plan.ok) return send(res, 409, { ok: false, message: plan.line, calm: true });
+      patch = { ...plan.patch, ending_by: body.by === 'coach' ? 'coach' : 'client' };
+      answer = { endingOn: body.endsOn, pauseCancelled: plan.cancelsPause, endsOn: plan.end || null, emailed: false };
+      if (plan.cancelsPause) endClaim = `&paused_from=eq.${a.paused_from}&paused_to=eq.${a.paused_to}`;
     }
     const claim = path === '/pause' ? '&paused_from=is.null'
       : path === '/cancel-early-end' ? `&ending_on=eq.${a.ending_on}&ending_by=eq.${a.ending_by}`
-        : path === '/cancel-pause' || path === '/end-pause' ? `&paused_from=eq.${a.paused_from}&paused_to=eq.${a.paused_to}` : '';
+        : path === '/cancel-pause' || path === '/end-pause' ? `&paused_from=eq.${a.paused_from}&paused_to=eq.${a.paused_to}` : endClaim;
     const up = await rest('PATCH', `/agreements?id=eq.${id}${claim}`, patch, SERVICE);
     if (up.status >= 300) return send(res, 409, { ok: false, message: 'That change wasn’t kept on the stand-in.' });
     if (path === '/cancel-early-end' && !(Array.isArray(up.json) && up.json.length)) return send(res, 409, { ok: false, message: NO_EARLY_END, calm: true });
     if ((path === '/cancel-pause' || path === '/end-pause') && !(Array.isArray(up.json) && up.json.length)) return send(res, 409, { ok: false, message: NO_PAUSE, calm: true });
+    if (endClaim && !(Array.isArray(up.json) && up.json.length)) return send(res, 409, { ok: false, message: NO_PAUSE, calm: true });
     if (path === '/pause' && !(Array.isArray(up.json) && up.json.length)) {
       return send(res, 409, { ok: false, message: PAUSED_ALREADY, calm: true });
     }
