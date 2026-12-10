@@ -434,6 +434,9 @@ const SUITES = [
   { name: 'c27-agree', file: 'tests/agree/c27-agree.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 32 (setup; NEXT.md 10 Dec 00:22 answer 2): B143, a package picked after a per-session start is invoiced its own way, said on one line, and Edit takes it back.
   { name: 'c32-setup', file: 'tests/agree/c32-setup.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 33 (r2walk; B375's run-through): c04 Joaquín in Chicago with the rate service off (coach_fx_rates answered
+  // with a 500): the check's one grey line, Type today's rate, the rate back; and Finances' one-off cost in dollars.
+  { name: 'r2walk-b375', file: 'tests/c33/r2walk-b375.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'cad-390', env: { SIZES: '390', RUN: '2', CURRENCY: 'CAD', CLIENT: 'Noemi Castonguay', PRICE: '265', RATE: '1.74' } }] },
   // Cycle 33 (agree): B412, a question opened by Edit on the agreement's check saves with "Save my edit" and returns to the
   // check (rule 29am), as c01 Rowan (London) and c04 Joaquín (Chicago).
   { name: 'c33-check-edit', file: 'tests/agree/c33-check-edit.mjs', runs: [

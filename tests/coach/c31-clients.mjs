@@ -18,6 +18,9 @@
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> PART=close|group|auto|claim WIDTH=1280|390 \
 //     PERSONA=c01|c04 [SHOTS=<dir>] node --import ./tests/scores/register.mjs tests/coach/c31-clients.mjs
 // (or run-suites --only c31-clients). Prints page words and counts only, never a token.
+// Cycle 33 (r2walk, B432's run-through): GUEST=<tests/personas/people id> plays another guest in PART=claim (p08 in
+// Sydney, p03 in Dubuque have their own answers below); the claim then also checks the new account's saved zone is the
+// guest's own and the step's day is the guest's own "Today".
 import { mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -31,6 +34,7 @@ const PHONE = WIDTH < 600;
 const PART = process.env.PART || 'close';
 const PERSONA = process.env.PERSONA || 'c01';
 const RUN = process.env.RUN || '1';
+const SHIFT = Number(process.env.CLOCK_SHIFT_MS || 0);
 const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/cycle31-shots/clients');
 mkdirSync(SHOTS, { recursive: true });
 const CASTS = { c01: { coachFirst: 'Rowan', coachZone: 'Europe/London' }, c04: { coachFirst: 'Joaquín', coachZone: 'America/Chicago' } };
@@ -70,6 +74,9 @@ const errors = [];
 async function contextFor({ session = null, zone = CAST.coachZone } = {}) {
   const ctx = await browser.newContext({ viewport: { width: WIDTH, height: PHONE ? 844 : 900 }, isMobile: PHONE, hasTouch: PHONE, reducedMotion: 'reduce', colorScheme: 'light', timezoneId: zone });
   if (session) await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(session) });
+  // CLOCK_SHIFT_MS (r2walk): the browser's clock moved with the stand-in's (both started with the same shift), so a
+  // guest can pick "Today" late in their evening while London's day has already turned.
+  if (SHIFT) await ctx.clock.install({ time: Date.now() + SHIFT });
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
@@ -247,10 +254,14 @@ try {
     check('A3 To-dos lists it by name, and no "[first name]" shows anywhere', /Send Callum the cohort dates 📅/.test(list) && !/\[first name\]/i.test(list), list.slice(0, 400));
   } else if (PART === 'claim') {
     // ------------------------------------------------------------ B385
-    const guest = persona(PERSONA === 'c01' ? 'p01-ceo-logistics' : P20);
-    const A = PERSONA === 'c01'
+    const guest = persona(process.env.GUEST || (PERSONA === 'c01' ? 'p01-ceo-logistics' : P20));
+    const OWN = {
+      'p08-sales-director-sydney': { goal: 'Land the two Melbourne enterprise renewals before the end of the quarter', option: 'Get the account leads to walk me through each renewal risk', act: 'Book 30 minutes with each account lead' },
+      'p03-head-coach-dubuque': { goal: 'Keep the freshmen playing time steady through conference season', option: 'Plan the rotation two games ahead with my assistants', act: 'Sketch the next two rotations before Thursday practice' },
+    };
+    const A = OWN[guest.id] || OWN[process.env.GUEST] || (PERSONA === 'c01'
       ? { goal: 'Get the Leeds depot move signed off by the board in January', option: 'Book a one-to-one with the finance director before the board pack goes out', act: 'Email Sarah for a 30-minute slot this week' }
-      : { goal: 'Cut ER wait times at both Dubuque sites below two hours by spring', option: 'Ask the night charge nurses what slows triage down', act: 'Book 20 minutes with each night charge nurse' };
+      : { goal: 'Cut ER wait times at both Dubuque sites below two hours by spring', option: 'Ask the night charge nurses what slows triage down', act: 'Book 20 minutes with each night charge nurse' });
     const email = `${guest.name.split(' ')[0].toLowerCase()}.c31-${WIDTH}-${RUN}@claim-suite.invalid`;
     // The coach's standing Get unstuck link (as Tools makes it the first time it's asked).
     const asCoach = { 'Content-Type': 'application/json', apikey: 'x', Authorization: `Bearer ${session.access_token}` };
@@ -284,6 +295,8 @@ try {
     if (await box.count() && !(await box.inputValue().catch(() => ''))) await typeInto(box, A.act);
     await page.waitForTimeout(600);
     await page.getByRole('radio', { name: 'Today' }).first().click();
+    // The guest's own "Today" is their app day: 04:00 to 03:59 on their own clock (time-zones.md rule 13).
+    const ownToday = new Intl.DateTimeFormat('en-CA', { timeZone: guest.timeZone || 'Europe/London' }).format(new Date(Date.now() + SHIFT - 4 * 3600000));
     await page.waitForTimeout(300);
     await shot(page, '2-commit-today');
     await pressNext();
@@ -317,6 +330,11 @@ try {
     const step = (await sql(`select form_data -> 'next_steps' -> 0 ->> 'text' as text, form_data -> 'next_steps' -> 0 ->> 'on' as on_day from public.tool_link_saves where email = '${email}'`))?.[0] || {};
     check('K3 signed in, the saved work moved in and its next step was filed as a to-do on its day (B385)', todo?.length === 1 && todo[0].text === step.text && todo[0].on_day === step.on_day && todo[0].source === 'get_unstuck', JSON.stringify({ todo, step }));
     const claimed = await sql(`select count(*)::int as n from public.tool_link_saves where email = '${email}' and claimed_by is not null`);
+    if (process.env.GUEST) {
+      const zoneSaved = (await sql(`select public.person_zone(u.id) as z from auth.users u where u.email = '${email}'`))?.[0]?.z;
+      check(`K3 the new account's zone is the guest's own (${guest.timeZone})`, zoneSaved === guest.timeZone, zoneSaved);
+      check(`K3 the step is filed on the guest's own "Today" (${ownToday}), never another zone's`, step.on_day === ownToday && todo?.[0]?.on_day === ownToday, JSON.stringify({ ownToday, step: step.on_day, todo: todo?.[0]?.on_day }));
+    }
     check('K3 the save is claimed', claimed?.[0]?.n === 1);
     await shot(page, '5-after-claim');
     const toast = await words(page);
