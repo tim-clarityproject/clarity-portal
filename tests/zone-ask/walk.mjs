@@ -197,7 +197,7 @@ async function coachTrip(email, size, saved, away, moveHours, tag) {
   await shot(page, `zone-ask-${tag}-asked`);
   await dialogFor(page).getByRole('button', { name: 'Use it' }).click();
   // B464: the one extra tick, asked only now, unticked.
-  const tick = hoursFor(page).getByRole('checkbox', { name: `Move my booking hours to ${label(away)} too` });
+  const tick = hoursFor(page).getByRole('checkbox', { name: 'Use these hours there too' }); // B464 (cycle 37)
   await tick.waitFor({ timeout: 8000 }).catch(() => null);
   pass(`${tag}: the one extra tick is asked after Use it, unticked`, (await tick.count()) === 1 && (await tick.getAttribute('aria-checked')) === 'false', await hoursFor(page).innerText().catch(() => ''));
   await shot(page, `zone-ask-${tag}-hours-tick`);

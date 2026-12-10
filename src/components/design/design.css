@@ -1289,6 +1289,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* B477: a stepper whose count can also be typed: the box is the count's own place between the buttons, no edge of its
+   own (the stepper's edge holds it), wide enough for three figures; focus shows on the box as the buttons' does. */
+.ui-root .ds-stepper-input {
+  all: unset;
+  box-sizing: border-box;
+  width: var(--space-6);
+  height: 100%;
+  font-family: var(--font-body);
+  font-size: var(--fs-text);
+  line-height: 1;
+  text-align: center;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+/* A text field's focus: the stronger grey edge (rule 4a), drawn inside the stepper's own edge. */
+.ui-root .ds-stepper-input:focus {
+  outline: var(--focus-w) solid var(--text-2);
+  outline-offset: calc(-1 * var(--focus-w));
+}
+
 /* ---------- Tiles and hub cards ---------- */
 
 .ui-root .ds-tiles {

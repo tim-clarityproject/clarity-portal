@@ -83,13 +83,26 @@ export function SignLink({ value, onChange, name }) {
 // lessLabel, moreLabel: what each button says to a screen reader
 //            ("Half an hour less"); "One fewer" and "One more" otherwise.
 // unit:      a full word after the stepper, small and grey ("hours").
-export function Stepper({ value, onChange, min = 0, max = Infinity, label, step: by = 1, format = (v) => `${v}`, startFrom, lessLabel, moreLabel, unit }) {
+// typed:     the count can also be typed (B477, NEXT.md 10 Dec 18:22 4b: a custom repeat's "How many times", as Google
+//            Calendar's custom repeat takes "after 13 occurrences" both ways): a whole-number box between the buttons,
+//            kept to min..max when it is left or Enter is pressed; a number inside the limits counts as it is typed.
+export function Stepper({ value, onChange, min = 0, max = Infinity, label, step: by = 1, format = (v) => `${v}`, startFrom, lessLabel, moreLabel, unit, typed = false }) {
   const outputId = useId();
   const empty = value == null;
+  // While typed: the box's own words, so an emptied box or a number past the limit can be typed through.
+  const [draft, setDraft] = useState(null);
+  const keep = (n) => Math.min(max, Math.max(min, n));
+  const settle = () => {
+    if (draft == null) return;
+    const n = Number(draft);
+    if (draft !== '' && Number.isFinite(n) && keep(n) !== value) onChange(keep(n));
+    setDraft(null);
+  };
   // At a limit the button stays focusable but does nothing (aria-disabled
   // rather than disabled), so keyboard focus is never dropped and a held
   // key never runs on into the other button.
   const step = (dir) => {
+    setDraft(null);
     const from = empty ? (startFrom ?? min) : value;
     // Half steps are kept exact (7.5, never 7.499999).
     const next = Math.round(Math.min(max, Math.max(min, from + dir * by)) * 1000) / 1000;
@@ -107,10 +120,32 @@ export function Stepper({ value, onChange, min = 0, max = Infinity, label, step:
       >
         <StepIcon />
       </button>
-      <output id={outputId} className={`ds-stepper-value${by % 1 ? ' ds-stepper-value--wide' : ''}`} aria-live="polite">
-        {/* Nothing chosen yet: the dash is only for the eye; a screen reader hears "Not set" (Tim, 10 Nov). */}
-        {empty ? <><span aria-hidden="true">–</span><span className="ds-sr">Not set</span></> : format(value)}
-      </output>
+      {typed ? (
+        <input
+          id={outputId}
+          type="text"
+          inputMode="numeric"
+          enterKeyHint="done"
+          className="ds-stepper-value ds-stepper-input"
+          aria-label={label}
+          maxLength={Number.isFinite(max) ? String(max).length : 4}
+          value={draft ?? (empty ? '' : String(value))}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => {
+            const t = e.target.value.replace(/\D/g, '');
+            setDraft(t);
+            const n = Number(t);
+            if (t !== '' && n >= min && n <= max && n !== value) onChange(n);
+          }}
+          onBlur={settle}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); settle(); } }}
+        />
+      ) : (
+        <output id={outputId} className={`ds-stepper-value${by % 1 ? ' ds-stepper-value--wide' : ''}`} aria-live="polite">
+          {/* Nothing chosen yet: the dash is only for the eye; a screen reader hears "Not set" (Tim, 10 Nov). */}
+          {empty ? <><span aria-hidden="true">–</span><span className="ds-sr">Not set</span></> : format(value)}
+        </output>
+      )}
       <button
         type="button"
         className="ds-stepper-btn"
