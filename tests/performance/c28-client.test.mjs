@@ -26,10 +26,11 @@ const COMMIT_TOOLS = {
   'src/pages/StopDoingAudit.jsx': /if \(commit\.check\(\)\) return;/,
 };
 
-test('B272: no commit ever starts on the first Strategy; one Strategy is the one', () => {
+test('B272: no commit ever starts on the first Strategy, nor on the only one (B378 (d))', () => {
   assert.equal(commitStrategyOf(null, S, true), null);
   assert.equal(commitStrategyOf('s2', S, true), 's2');
-  assert.equal(commitStrategyOf(null, [S[0]], true), 's1');
+  // NEXT.md 10 Dec 02:22 answer 6d: with one Strategy the choice still shows, nothing picked.
+  assert.equal(commitStrategyOf(null, [S[0]], true), null);
 });
 
 test('B272, B378: every tool using useCommitTodo uses the one hook, which never holds a commit for a Strategy', () => {
@@ -49,10 +50,12 @@ test('B272, B378: every tool using useCommitTodo uses the one hook, which never 
   assert.equal(callers.length, 10);
 });
 
-test('B272: the one picker starts on "Choose a Strategy" and shows only with two or more', () => {
+test('B272: the one picker starts on "Choose a Strategy"; optional, it shows with one Strategy too (B378 (a), (d))', () => {
   const pick = src('src/pages/toolFocus/CommitStrategyPick.jsx');
   assert.match(pick, /placeholder=\{CHOOSE_STRATEGY\}/);
-  assert.match(pick, /if \(strategies\.length < 2\) return null;/);
+  // NEXT.md 10 Dec 02:22 answer 6a and 6d: "(optional)", and one Strategy is still a choice; the held plan screens keep two.
+  assert.match(pick, /if \(strategies\.length < \(none \? 1 : 2\)\) return null;/);
+  assert.match(pick, /label=\{none \? COMMIT_STRATEGY_OPTIONAL : COMMIT_STRATEGY\}/);
   assert.match(src('src/pages/performance/CommitTodo.jsx'), /<CommitStrategyPick /, 'the plan tools\' commits use it too');
 });
 

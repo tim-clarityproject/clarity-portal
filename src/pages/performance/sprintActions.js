@@ -7,6 +7,8 @@ import { BACKLOG_VALUE, doneToast, newTodoRow, sprintPageView } from '../../lib/
 import { toStored } from '../../lib/units';
 import { keepForLater, newId, saveOrQueue, useQueueState } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
+import { NONE_OF_THESE, ownDayToast } from '../../lib/performance/commitQuestions';
+import { dayKeyWords } from '../../lib/time';
 
 // Logging and to-dos, one way for every page that has them (the
 // Performance Sprint and Home, Phase 4 step 2): never a second way to save.
@@ -194,6 +196,10 @@ export function useSprintActions({ userId, data, setData, view, today }) {
   const addTodo = async (form, { onToday = null } = {}) => {
     const id = newId();
     const backlog = form.week === BACKLOG_VALUE || form.week == null;
+    // B378 follow-on (c), NEXT.md 10 Dec 02:22 answer 6c: the Strategy is optional in Quick add too. With none the to-do
+    // is never in a sprint week (134): it is kept on its day, today for this week, the week's first day for a later week
+    // (the day shows it, B300), or in the Backlog with no day.
+    if (!form.strategyId || form.strategyId === NONE_OF_THESE) return addOwnTodo(id, form, backlog);
     const row = newTodoRow({ id, text: form.text, strategyId: form.strategyId, impact: form.impact, week: backlog ? null : form.week, sprintId: view.sprintId, today, source: form.source, sourceId: form.sourceId });
     const list = backlog ? 'backlogTodos' : 'todos';
     changeRows((d) => ({ [list]: [...(d[list] || []), row] }));
@@ -210,6 +216,28 @@ export function useSprintActions({ userId, data, setData, view, today }) {
       onUndo: () => {
         changeRows((d) => ({ [list]: (d[list] || []).filter((t) => t.id !== id) }));
         if (inDay) onToday.undo?.(id);
+        sent(() => setTodoDeleted(userId, id, new Date().toISOString()));
+      },
+    });
+    return true;
+  };
+
+  // A to-do with no Strategy (B378 (c)): no sprint and no week, on today or the chosen week's first day, or in the
+  // Backlog with no day. "Added to today." or "Added to Mon 21 Dec." (ownDayToast), "Added to your backlog.".
+  const addOwnTodo = async (id, form, backlog) => {
+    const weekStart = !backlog && form.week !== view.current ? view.calendar?.weeks?.[form.week - 1]?.start || null : null;
+    const day = backlog ? null : weekStart && weekStart > today ? weekStart : today;
+    const row = newTodoRow({ id, text: form.text, strategyId: null, impact: form.impact, week: null, sprintId: null, today, source: form.source, sourceId: form.sourceId, plannedOn: day });
+    changeRows((d) => ({ backlogTodos: [...(d.backlogTodos || []), row] }));
+    const ok = await sent(() => saveTodo(userId, { id, strategyId: null, text: row.text, impact: row.impact, sprintId: null, week: null, createdOn: today, source: row.source, sourceId: row.source_id, plannedOn: day }));
+    if (!ok) {
+      changeRows((d) => ({ backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) }));
+      return false;
+    }
+    toast.saved({
+      message: day ? ownDayToast(day, today, (k) => dayKeyWords(k, { year: true, today })) : 'Added to your backlog.',
+      onUndo: () => {
+        changeRows((d) => ({ backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) }));
         sent(() => setTodoDeleted(userId, id, new Date().toISOString()));
       },
     });

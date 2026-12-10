@@ -40,7 +40,8 @@ export function emotionalWashPdf({ wash, person = '', createdAt = null }) {
   if (c.words.length) feeling.push({ type: 'text', text: inWords(c.words) });
   if (c.family) feeling.push({ type: 'text', text: c.family, tone: c.words.length ? 'detail' : undefined });
 
-  const step = (a) => [oneLine(a.step), a.when ? `By ${a.when}.` : '', a.where || ''].filter(Boolean).join('\n');
+  // "On Thu 10 Dec at 09:30." or "By Thu 10 Dec." (NEXT.md 10 Dec 00:22 answer 7), as the summary says it.
+  const step = (a) => [oneLine(a.step), a.whenLine || (a.when ? `By ${a.when}.` : ''), a.where || ''].filter(Boolean).join('\n');
 
   return {
     docName: TOOL_NAME,

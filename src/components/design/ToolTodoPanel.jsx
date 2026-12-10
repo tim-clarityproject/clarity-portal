@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AddTodoPanel } from './TodoPanels';
 import useToolTodo from './useToolTodo';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
+import { NONE_OF_THESE } from '../../lib/performance/commitQuestions';
 import { needsConnection } from '../../lib/friendlyError';
 import { toolTodoDraftKey } from '../../lib/panelDraft';
 
@@ -87,20 +88,24 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
       return;
     }
     busy.current = true;
-    const saved = await todo.add({ text, strategyId: f.strategyId, impact: f.impact, where: f.where, source, sourceId, onUndone, when });
+    // The Strategy is optional (B378 follow-on (c), NEXT.md 10 Dec 02:22 answer 6c): with none (nothing picked, or None of
+    // these) the to-do is a step of the person's own, kept on its day with no Strategy (134), or in the Backlog with no
+    // day when Backlog was chosen.
+    const strategyId = f.strategyId && f.strategyId !== NONE_OF_THESE && todo.strategies.some((x) => x.value === f.strategyId) ? f.strategyId : null;
+    const saved = await todo.add({ text, strategyId, impact: strategyId ? f.impact : 2, where: f.where, source, sourceId, onUndone, when, own: !strategyId, noDay: !strategyId && f.where === TODO_WHERE.backlog });
     busy.current = false;
     if (!saved) return;
     onClose?.();
-    onDone?.({ ...saved, text, strategyId: f.strategyId, impact: f.impact });
+    onDone?.({ ...saved, text, strategyId, impact: f.impact });
   };
 
   return (
     <AddTodoPanel
       open={open}
       onClose={onClose}
-      // M9 and M10 start the Strategy drop-down on the plan's first Strategy
-      // (only "How much" starts unchosen).
-      form={{ ...form, where, strategyId: form.strategyId || todo.strategies[0]?.value || null }}
+      // Never pre-picked (B378 follow-on (c), NEXT.md 10 Dec 02:22 answer 6c, over M9 and M10's first Strategy).
+      form={{ ...form, where }}
+      strategyOptional
       onFormChange={setForm}
       strategies={todo.strategies}
       where={options}

@@ -95,10 +95,11 @@ export default function useToolTodo() {
   // A step of the person's own day with no Strategy (B161, B162: "None of these", or no plan at all; 134): no sprint
   // and no week, kept on its day (planned_on, 107; today when no day was picked), so Home and that day's Daily plan show
   // it. Its toast says the day: "Added to today." or "Added to Thu 10 Dec.".
-  const addOwn = useCallback(async ({ id: givenId = null, text, impact = 2, source = 'other_tool', sourceId = null, when = null, time = null, quiet = false, onUndone, dayWords = null }) => {
+  // noDay (a tool's panel with Backlog chosen and no Strategy; B378 (c)): in the Backlog with no day.
+  const addOwn = useCallback(async ({ id: givenId = null, text, impact = 2, source = 'other_tool', sourceId = null, when = null, time = null, quiet = false, onUndone, dayWords = null, noDay = false }) => {
     if (!userId || !String(text || '').trim()) return null;
     const id = givenId || newId();
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(when || '')) && when >= today ? when : today;
+    const day = noDay ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(when || '')) && when >= today ? when : today;
     const row = newTodoRow({ id, text, strategyId: null, impact, week: null, sprintId: null, today, source, sourceId, plannedOn: day, plannedTime: time });
     setData((d) => (d ? { ...d, backlogTodos: [...(d.backlogTodos || []), row] } : d));
     try {
@@ -110,7 +111,7 @@ export default function useToolTodo() {
     }
     if (!quiet) {
       toast.saved({
-        message: ownDayToast(day, today, dayWords || ((k) => dayKeyWords(k, { year: true, today }))),
+        message: day ? ownDayToast(day, today, dayWords || ((k) => dayKeyWords(k, { year: true, today }))) : todoWhereToast(TODO_WHERE.backlog),
         onUndo: () => {
           setData((d) => (d ? { ...d, backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) } : d));
           setTodoDeleted(userId, id, new Date().toISOString()).catch(() => null);
@@ -118,12 +119,12 @@ export default function useToolTodo() {
         },
       });
     }
-    return { where: 'day', id, day, week: null, later: false };
+    return day ? { where: 'day', id, day, week: null, later: false } : { where: TODO_WHERE.backlog, id, week: null, later: false };
   }, [userId, today, setData, toast]);
 
-  const add = useCallback(async ({ id: givenId = null, text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null, time = null, own = false }) => {
+  const add = useCallback(async ({ id: givenId = null, text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null, time = null, own = false, noDay = false }) => {
     if (where === TODO_WHERE.none && !own) return { where: TODO_WHERE.none, id: null };
-    if (own) return addOwn({ id: givenId, text, impact, source, sourceId, when, time, quiet, onUndone });
+    if (own) return addOwn({ id: givenId, text, impact, source, sourceId, when, time, quiet, onUndone, noDay });
     if (!userId || !strategyId || !String(text || '').trim()) return null;
     const intoWeek = weekFor(when, where);
     const to = intoWeek == null ? TODO_WHERE.backlog : TODO_WHERE.week;

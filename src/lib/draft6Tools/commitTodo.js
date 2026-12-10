@@ -24,14 +24,15 @@ export const CHOOSE_STRATEGY = 'Choose a Strategy';
 
 /**
  * The Strategy a commit's to-do serves (B272; B378, cycle 31): the one kept, while it still exists; "None of these"
- * (NONE_OF_THESE) is none; else, with `choose`, the only one when there is exactly one and nothing when there are
- * several; without `choose`, the first, as before.
+ * (NONE_OF_THESE) is none; else, with `choose`, nothing, however many there are (one included since B378 (d), NEXT.md
+ * 10 Dec 02:22 answer 6d: never pre-picked); without `choose`, the first, as before.
  */
 export function commitStrategyOf(keptId, strategies = [], choose = false) {
   const ids = strategies.map((s) => s.value ?? s.id).filter(Boolean);
   if (keptId === NONE_OF_THESE) return null;
   if (keptId && ids.includes(keptId)) return keptId;
-  if (choose && ids.length > 1) return null;
+  // B378 follow-on (d), NEXT.md 10 Dec 02:22 answer 6d: never pre-picked, one Strategy included.
+  if (choose) return null;
   return ids[0] || null;
 }
 

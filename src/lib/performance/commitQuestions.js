@@ -16,8 +16,13 @@ export const COMMIT_NEEDED = 'Type what you’ll do to carry on.';
 export const FIRST_DAY_NEEDED = 'Choose a day to carry on.';
 /** Build your plan's first step with no Strategy in the plan yet (cycle 6): one is added in place, under the step. */
 export const FIRST_STRATEGY_NEEDED = 'Add a Strategy for your first step to carry on.';
-/** The to-do's Strategy, asked only when the plan has more than one. */
+/** The to-do's Strategy, asked only when the plan has more than one (the held plan screens: Build your plan, Start a sprint, the weekly debrief). */
 export const COMMIT_STRATEGY = 'Which Strategy does it serve?';
+/**
+ * The same question where the Strategy is optional (B378 follow-on (a), NEXT.md 10 Dec 02:22 answer 6a): every tool's
+ * commit, Quick add (Home, the Daily plan) and the tool's to-do panel, marked optional as Time is.
+ */
+export const COMMIT_STRATEGY_OPTIONAL = 'Which Strategy does it serve? (optional)';
 
 /** The most a to-do holds (todos.text, 028). */
 export const COMMIT_MAX = 300;
@@ -56,6 +61,27 @@ export const strategyChoices = (strategies = []) => [...strategies, { value: NON
 export function stepStrategy(picked, strategies = []) {
   return picked && picked !== NONE_OF_THESE && strategies.some((s) => s.value === picked) ? { strategyId: picked, own: false } : { strategyId: null, own: true };
 }
+
+/**
+ * Where a step with no Strategy is, as a summary says it (B378 follow-on (b), NEXT.md 10 Dec 02:22 answer 6b): on its
+ * own day's list, "It’s on your list for Sat 12 Dec.", never "It’s in your backlog.". With its time (already in the
+ * reader's style), "It’s on your list for Sat 12 Dec at 09:30.", so a summary says the day once, here, in place of its
+ * "On … at …" line. `dayWords` gives the day's words (the year only outside this one). '' with no day.
+ */
+export const ownDayLine = (day, dayWords = shortDayWords, time = '') => (isDayKey(day) ? `It’s on your list for ${dayWords(day)}${time ? ` at ${time}` : ''}.` : '');
+const isDayKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k || ''));
+const shortDayWords = (key) => {
+  const d = new Date(`${key}T12:00:00Z`);
+  const base = `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}`;
+  return d.getUTCFullYear() === new Date().getFullYear() ? base : `${base} ${d.getUTCFullYear()}`;
+};
+
+/**
+ * A step's when as a sentence (NEXT.md 10 Dec 00:22 answer 7): "On Thu 10 Dec at 09:30." with a time, "By Thu 10 Dec."
+ * for a day alone, never "By Thu 10 Dec, 09:30.". `day` and `time` are the words already made (the time in the reader's
+ * 12- or 24-hour style, through formatClockTime). '' with no day.
+ */
+export const stepWhenLine = (day, time = '') => (!day ? '' : time ? `On ${day} at ${time}.` : `By ${day}.`);
 
 /** The toast for a step filed on its day (B161): "Added to today." or "Added to Thu 10 Dec.". */
 export const ownDayToast = (day, today, dayWords = (d) => d) => (day && day !== today ? `Added to ${dayWords(day)}.` : 'Added to today.');

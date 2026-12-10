@@ -97,6 +97,7 @@ import './stepFrame.css';
 import StepFrame from './StepFrame';
 import { DAILY_PLAN } from '../../content/pageLines/client';
 import { TODO_NEEDS } from '../../components/design/TodoPanels';
+import { COMMIT_STRATEGY_OPTIONAL, NONE_OF_THESE, strategyChoices } from '../../lib/performance/commitQuestions';
 
 // Daily plan (mock-up M5, version 19, approved by Tim on 23 Oct; read in
 // full with its notes). One guided tool, one question per screen on phone
@@ -259,8 +260,8 @@ function PlanFlow({ userId, date, today, loaded }) {
   const [confirmed, setConfirmed] = useState(() => (data.dayPlan && !data.dayPlan.sleep_to_confirm ? Number(data.dayPlan.sleep_hours) : null));
   const [save, setSave] = useState('idle');
   const [panel, setPanel] = useState(false);
-  const firstStrategy = view.dayStrategies[0] || view.strategies[0]?.value || null;
-  const [todoForm, setTodoForm] = useState(() => ({ text: '', strategyId: firstStrategy, impact: 2 }));
+  // Quick add's Strategy is optional and never pre-picked (B378 follow-on (c), NEXT.md 10 Dec 02:22 answer 6c).
+  const [todoForm, setTodoForm] = useState(() => ({ text: '', strategyId: null, impact: 2 }));
 
   const planId = useRef(data.dayPlan?.id || null);
   const creating = useRef(null);
@@ -629,7 +630,7 @@ function PlanFlow({ userId, date, today, loaded }) {
   const quickAdd = async () => {
     if (quickBusy.current) return;
     const form = { ...todoForm, impact: todoForm.impact || 2 };
-    if (!form.text.trim() || !form.strategyId) { setQuickNeeds(true); return; }
+    if (!form.text.trim()) { setQuickNeeds(true); return; }
     setQuickNeeds(false);
     quickBusy.current = true;
     try { await addTodo(form); } finally { quickBusy.current = false; }
@@ -638,11 +639,17 @@ function PlanFlow({ userId, date, today, loaded }) {
   const addTodo = async (form) => {
     const id = newId();
     setPanel(false);
-    setTodoForm({ text: '', strategyId: firstStrategy, impact: 2 });
+    setTodoForm({ text: '', strategyId: null, impact: 2 });
     clearTodoDraft();
+    // No Strategy (nothing picked, or None of these): a to-do of the day's own, never in a sprint week (134), kept on
+    // this day (planned_on), so the day, Home and the sprint's week show it (B300).
+    const strategyId = form.strategyId && form.strategyId !== NONE_OF_THESE && view.strategies.some((x) => x.value === form.strategyId) ? form.strategyId : null;
+    const own = !strategyId;
+    const sprintId = own ? null : view.sprintId;
+    const week = own ? null : view.week;
     const ok = await sent(async () => {
       const dayId = await ensurePlan();
-      return saveTodo(userId, { id, strategyId: form.strategyId, text: form.text.trim(), impact: form.impact, sprintId: view.sprintId, week: view.week, createdOn: date, source: 'plan_my_day', sourceId: dayId });
+      return saveTodo(userId, { id, strategyId, text: form.text.trim(), impact: form.impact, sprintId, week, createdOn: date, source: 'plan_my_day', sourceId: dayId, ...(own ? { plannedOn: date } : {}) });
     });
     if (!ok) {
       setTodoForm(form);
@@ -650,16 +657,17 @@ function PlanFlow({ userId, date, today, loaded }) {
       return;
     }
     const row = {
-      id, strategy_id: form.strategyId, text: form.text.trim(), impact: form.impact, sprint_id: view.sprintId, planned_week: view.week,
+      id, strategy_id: strategyId, text: form.text.trim(), impact: form.impact, sprint_id: sprintId, planned_week: week,
       created_on: date, done_on: null, source: 'plan_my_day', source_id: planId.current, move_on: null, deleted_at: null,
+      ...(own ? { planned_on: date, planned_time: null } : {}),
     };
-    const listKey = view.running ? 'todos' : 'looseTodos';
+    const listKey = own ? 'backlogTodos' : view.running ? 'todos' : 'looseTodos';
     setData((d) => ({ ...d, [listKey]: [...(d[listKey] || []), row] }));
     // Always added to today too: there is no limit (Tim, 16 Nov).
     const now = viewRef.current;
     await applyPicks([...now.picks.filter((k) => k !== `todo:${id}`), `todo:${id}`], now.top || `todo:${id}`);
     const where = view.running ? 'this week' : 'your to-dos';
-    toast.show(`Added to today and ${where}.`);
+    toast.show(own ? 'Added to today.' : `Added to today and ${where}.`);
   };
 
   // No plan yet (cycle 6, NEXT.md 8 Dec 04:25 answer 9): the day's own to-dos as list rows, type and Enter, the box
@@ -989,8 +997,7 @@ function PlanFlow({ userId, date, today, loaded }) {
               <div className="day-qa-more">
                 {/* The box and its mistake line are one item, so the line sits straight under the box (Stage E UI tester, 6). */}
                 <div>
-                  <Dropdown label="Which Strategy does it serve?" options={view.strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
-                  {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+                  <Dropdown label={COMMIT_STRATEGY_OPTIONAL} options={strategyChoices(view.strategies)} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
                 </div>
               </div>
             )}
