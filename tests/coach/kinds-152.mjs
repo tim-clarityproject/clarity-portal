@@ -17,6 +17,7 @@
 //     node --import ./tests/scores/register.mjs tests/coach/kinds-152.mjs
 // Browsers are muted (register.mjs).
 import { pickCount } from './quickPick.mjs';
+import { pickDay } from '../scenarios/drivers/next/booking.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -203,6 +204,9 @@ try {
       check(`E ${at} a workshop asks when it is and how long`, /When is it\?/.test(text) && /How long is it\?/.test(text) && !/They can book other lengths too/.test(text), text.slice(0, 500));
       check(`E ${at} an organisation's workshop starts on A package up front`, (await radio(page, 'invoicing', 'A package up front').getAttribute('aria-checked')) === 'true');
       await radio(page, 'minutes', '120 min').click();
+      // B453 (cycle 34): a workshop's day is picked, never today by default.
+      await panel(page).locator('[data-field="starts"] button').first().click();
+      await pickDay(page, page, '2027-02-12', { step() {} });
       await panel(page).getByRole('textbox', { name: 'Package price' }).fill('2500');
       await shot(page, `e-workshop-${at}`);
       await panel(page).locator('[data-action="done"]').click();

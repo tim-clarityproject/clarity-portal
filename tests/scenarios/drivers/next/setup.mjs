@@ -98,6 +98,14 @@ async function pays({ page, s, rec, scope, state }) {
   } else state.funder = null;
 }
 
+/** B453: a workshop's day, a week on where that's still this month, else the month's last day (a day key). */
+export function workshopDay(now) {
+  const y = now.getFullYear(); const m = now.getMonth(); const d = now.getDate();
+  const last = new Date(y, m + 1, 0).getDate();
+  const day = Math.min(d + 7, last);
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 /** The engagement's own fields (KindFields): the kind, then only what that kind asks, every one picked. */
 async function kindFields({ page, s, rec, scope, state }) {
   const v = s.values;
@@ -163,6 +171,12 @@ async function kindFields({ page, s, rec, scope, state }) {
   if (v.lifecycle === 'mid_month_start' && (await scope.locator('[data-field="starts"]').count())) {
     await scope.locator('[data-field="starts"] button').first().click(); rec.step('opened Starts');
     if (!(await pickDay(page, page, '2027-01-15', rec))) rec.blocked('day-not-pickable', '2027-01-15');
+  } else if (state.kind === 'workshop' && (await scope.locator('[data-field="starts"]').count())) {
+    // B453 (cycle 34): a workshop's day is picked, never today by default: a day later this month (the picker opens on
+    // it, so no month press), as a coach books a workshop a week or so out.
+    await scope.locator('[data-field="starts"] button').first().click(); rec.step('opened When is it?');
+    const key = workshopDay(new Date());
+    if (!(await pickDay(page, page, key, rec))) rec.blocked('day-not-pickable', key);
   }
   // A fixed period of six months: one tap where the form offers its lengths (cycle 5, r1), else its end day picked.
   if (await scope.locator('[data-field="runs"]').count()) await choose(scope, 'runs', '6 months', rec, 'runs 6 months');

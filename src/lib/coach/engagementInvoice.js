@@ -113,6 +113,18 @@ export const WAYS_114 = Object.freeze(['instalments', 'deposit', 'monthly_advanc
 export const INSTALMENT_COUNTS = Object.freeze([2, 3, 4, 6, 12]);
 /** A deposit's share, picked. */
 export const DEPOSIT_PERCENTS = Object.freeze([20, 25, 30, 50]);
+/**
+ * A deposit's amount, in minor units, for a whole of `total` (114, 131): the amount picked with Other when it's less
+ * than the whole, else its share (20, 25, 30 or 50%) rounded to the minor unit; null when neither is set. One rule, so
+ * the drafted deposit and the agreement made from the engagement (B452, fromEngagement.js) always say the same figure.
+ */
+export function depositOfRow(e, total) {
+  const fixed = Number(e?.deposit_minor);
+  if (Number.isInteger(fixed) && fixed > 0 && fixed < total) return fixed;
+  const dp = Number(e?.deposit_percent);
+  if (!Number.isInteger(dp) || dp < 1 || dp > 99 || !(total > 0)) return null;
+  return Math.round((total * dp) / 100);
+}
 /** The organisation's share of a split, picked: 10% to 90% in fives. */
 export const SPLIT_PERCENTS = Object.freeze(Array.from({ length: 17 }, (_, i) => 10 + i * 5));
 /** Sessions a month for each month in advance, picked 1 to 12; how often they meet suggests it. */
@@ -586,8 +598,8 @@ function packageDrafts({ engagement, sessions = [], sources = [], invoices = [],
       const fixed = Number(e.deposit_minor);
       const dp = Number(e.deposit_percent);
       const byAmount = Number.isInteger(fixed) && fixed > 0 && fixed < total;
-      if (!byAmount && (!Number.isInteger(dp) || dp < 1 || dp > 99)) return [];
-      const dep = byAmount ? fixed : Math.round((total * dp) / 100);
+      const dep = depositOfRow(e, total);
+      if (dep == null) return [];
       const restDay = String(e.rest_due_on || start).slice(0, 10);
       return [
         ...shared(part('deposit', { description: byAmount ? `${named}: deposit of ${moneyText(dep, currency)}, of ${moneyText(total, currency)}` : `${named}: deposit, ${dp}% of ${moneyText(total, currency)}`, quantity: 1, unitMinor: dep }, `the deposit for your ${words}`, dep, start > todayKey ? todayKey : start)),

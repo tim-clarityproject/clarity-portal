@@ -698,6 +698,10 @@ const SUITES = [
   // Cycle 33 (answer 4k): the coach suites' set week itself (tests/clock-shift.mjs): the database, Node and the page on
   // Wednesday 9 Dec 2026, 09:30 London, the seed's three sessions on Today and the week of Monday 7 Dec.
   { name: 'c33-set-week', file: 'tests/coach/c33-set-week.mjs', setWeek: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 34, agree (NEXT.md 10 Dec 12:22, answer 1): B452, a workshop paid a deposit then the rest says so on the check,
+  // the Read and the PDF (a club funding one: no money for the person coached); B453, its day starts empty and is asked.
+  { name: 'c34-agree', file: 'tests/coach/c34-agree.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
+    { tag: 'c01', env: { SIZES: '1280,390', WALKER: 'c01' } }, { tag: 'c04', env: { SIZES: '1280,390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

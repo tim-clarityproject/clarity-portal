@@ -146,7 +146,9 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
  */
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
-    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', whoCalls: 'coach', price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
+    // B453 (cycle 34): `startsDefault` remembers the day the form chose (today), so a workshop, whose day is never today
+    // by default, starts with it empty (keepPriceUnit) and another kind gets it back.
+    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', whoCalls: 'coach', price: null, currency, starts: today || '', startsDefault: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
       split: null, instalments: null, depositPercent: null, depositMinor: null, restDue: null, sessionsAMonth: null, pricePer: 'session', lengthPrices: {}, perMonth: null, hours: null, extras: false, extraPrice: null };
   }
   // 152: an older engagement of the kind 'pro_bono' reads as ongoing coaching that nobody pays for (the same questions).
@@ -375,6 +377,14 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
  * empty, so a session's price is never kept as a month's or a package's: the patch, with `price: null` when the unit moves.
  */
 export function keepPriceUnit(d, patch) {
+  // B453 (cycle 34; follow-up 16: nothing pre-filled that doesn't apply): a workshop's day is picked, never today by
+  // default (Google Calendar and Calendly ask the event's day). The form's own start (today, never picked) is let go when
+  // the kind becomes a workshop, so Save says "Choose the day of the workshop to carry on." under the picker, and comes
+  // back when another kind is chosen again. A day the coach picked, or one saved before, is always kept.
+  if (patch.kind && !('starts' in patch) && !d.startsPicked && d.startsDefault) {
+    if (patch.kind === 'workshop' && d.kind !== 'workshop' && d.starts === d.startsDefault) patch = { ...patch, starts: '' };
+    else if (patch.kind !== 'workshop' && d.kind === 'workshop' && !d.starts) patch = { ...patch, starts: d.startsDefault };
+  }
   // B124 (NEXT.md 8 Dec 11:22): "Per session: books when they like" starts on Per session (picked, and can be changed),
   // so "How are they invoiced?" is never left empty for it. `invoicingDefault` says the form chose it, not the coach.
   // Cycle 25 (08:22): a monthly retainer starts ticked on "Each month in advance", its one way, as a Stripe subscription.

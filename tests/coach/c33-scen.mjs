@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 import { pickCount } from './quickPick.mjs';
+import { pickDay } from '../scenarios/drivers/next/booking.mjs';
 import { ANON_KEY, signJwt } from '../scale/local-keys.mjs';
 
 const API = (process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:55200').replace(/\/$/, '');
@@ -86,6 +87,9 @@ try {
       await until(async () => (await panel(page).locator('[data-step]').getAttribute('data-step')) === 'coaching');
       await radio(page, 'kind', 'A workshop').click();
       await page.waitForTimeout(200);
+      // B453 (cycle 34): a workshop's day is picked, never today by default.
+      await panel(page).locator('[data-field="starts"] button').first().click();
+      await pickDay(page, page, '2027-02-12', { step() {} });
       const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
       check(`W ${at} a workshop is offered "A package in instalments"`, ways.map((w) => w.trim()).includes('A package in instalments'), ways.join(' | '));
       await radio(page, 'invoicing', 'A package in instalments').click();

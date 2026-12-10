@@ -5,7 +5,7 @@ import { afterRhythm, lastSessionWeek, momentumWeeks, rhythmOf, sessionCount, se
 import { termEnds } from './renewals.js';
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
-import { agreementTotal, equalCount, oneoffInstalments, paymentsWords, teamOptions } from './settling.js';
+import { agreementTotal, equalCount, oneoffDeposit, oneoffInstalments, oneoffSettleWords, paymentsWords, teamOptions } from './settling.js';
 import { blankTerms, isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, MIN_TERMS, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
@@ -458,7 +458,10 @@ export function settleChoices(t, { first = 'your client', orgName = null, pkgMod
     const n = [2, 3, 4, 6, 12].includes(Number(t.oneoff?.instalments)) ? Number(t.oneoff.instalments) : null;
     return [{ value: 'before', label: 'In full, up front' },
       ...(n ? [{ value: 'equal', label: `In ${n} monthly instalments`, hint: `The first when ${who} signs` }] : []),
-      { value: 'after', label: 'In full, after the work', hint: 'With a deposit of 30% when signing' }];
+      // B452: the deposit its engagement says, and the rest's day, where it carries them.
+      oneoffDeposit(t)
+        ? { value: 'after', label: 'A deposit, then the rest', hint: `${moneyText(oneoffDeposit(t).deposit, c)} when ${who} signs, the rest ${oneoffDeposit(t).restOn ? `on ${dayKeyWords(oneoffDeposit(t).restOn, { year: true })}` : 'on the day'}` }
+        : { value: 'after', label: 'In full, after the work', hint: 'With a deposit of 30% when signing' }];
   }
   if (k === 'retainer') {
     return funded
@@ -614,7 +617,7 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   // c27-agree (NEXT.md 10 Dec 09:22 answer 4a): a per-session agreement with no price says so on its own row, where the
   // check opens the price box in place (`missing`), so it's never found only at Sign and send.
   if (isPerSession(t) && !isProBonoTerms(t) && !(Number(t.retainer?.feeMinor) > 0)) out.push({ key: 'fee', text: SESSION_PRICE_MISSING, missing: 'session-price', edit: answeredByRecords(t).fee ? 'record' : at('Money') });
-  else out.push({ key: 'fee', text: feeLine(t, first), edit: answeredByRecords(t).fee ? 'record' : at('Money') });
+  else out.push({ key: 'fee', text: feeLine(t, first, { today }), edit: answeredByRecords(t).fee ? 'record' : at('Money') });
   // B143: a package picked after a per-session start says, on one line, how its invoicing changes; Edit opens how it's
   // settled, where "after each session" is one tap away.
   const changed = invoicingChangeLine(t);
@@ -661,7 +664,7 @@ export function alsoIncluded(t, { first = null } = {}) {
 }
 
 /** The fee as the check says it: "£750/month, invoiced monthly, £4,500 in all (your £750/month)" (by Direct Debit once it is on). */
-export function feeLine(t, first = 'your client') {
+export function feeLine(t, first = 'your client', { today = null } = {}) {
   // Pro bono (152): nobody pays.
   if (isProBonoTerms(t)) return 'Pro bono: there’s nothing to pay';
   const k = kindOf(t);
@@ -682,7 +685,8 @@ export function feeLine(t, first = 'your client') {
     if (t.retainer?.invoice === 'delivered' && pricedByEngagement(t)) return `${rateText(t.carried.price.minor, 'session', c)}, ${how}`;
     return `${rateText(fee, 'month', c)}, ${how}${gbp}`;
   }
-  if (k === 'oneoff') return oneoffInstalments(t) ? `${m(Number(t.oneoff?.totalMinor) || 0)}, in ${paymentsWords(Number(t.oneoff?.totalMinor) || 0, oneoffInstalments(t), c)}${gbp}` : `${m(Number(t.oneoff?.totalMinor) || 0)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}${gbp}`;
+  // B452: a day this year on the coach's screen without its year, as the check's When row (the documents keep it).
+  if (k === 'oneoff') return `${oneoffSettleWords(t, { today })}${gbp}`;
   if (k === 'hours') return `${m(Number(t.hours?.blockMinor) || 0)} for the block, at ${rateText(Number(t.hours?.rateMinor) || 0, 'hour', c)}${gbp}`;
   if (k === 'team') {
     const o = teamOptions(t).find((x) => x.value === t.team?.settle) || teamOptions(t)[0];
