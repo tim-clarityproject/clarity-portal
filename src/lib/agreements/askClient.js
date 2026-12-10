@@ -20,7 +20,7 @@ const LOCAL_WRITES = {
   'agreements.pause': (b) => (b.agreementId ? ['pause', { agreementId: b.agreementId, from: b.from, to: b.to }] : null),
   'agreements.extend': (b) => (b.agreementId ? ['extend', { agreementId: b.agreementId, endsOn: b.endsOn }] : null),
   'agreements.end_early': (b) => (b.agreementId ? ['end-early', { agreementId: b.agreementId, endsOn: b.endsOn, by: b.by }] : null),
-  'agreements.cancel_early_end': (b) => (b.agreementId ? ['cancel-early-end', { agreementId: b.agreementId }] : null),
+  'agreements.cancel_early_end': (b) => (b.agreementId ? ['cancel-early-end', { agreementId: b.agreementId, ...(b.keep === true ? { keep: true, tell: b.tell === true } : {}) }] : null),
   'agreements.cancel_pause': (b) => (b.agreementId ? ['cancel-pause', { agreementId: b.agreementId }] : null),
   'agreements.end_pause': (b) => (b.agreementId ? ['end-pause', { agreementId: b.agreementId }] : null),
   // B174 (cycle 25): Withdraw a sent agreement, kept on the stand-in as the server keeps it (stack.mjs '/withdraw').

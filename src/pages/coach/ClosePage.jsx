@@ -1,12 +1,13 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { BottomBar, Button, Dropdown, InlineChoice, PageHeader, useToast } from '../../components/design';
+import { BottomBar, Button, Checkbox, Dropdown, InlineChoice, PageHeader, useToast } from '../../components/design';
 import { loadCoach, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { dayWords, firstName, possessive } from '../../lib/coach/model';
-import { dayOfInstant } from '../../lib/time/index.js';
+import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import { askedWords, closeGoals, closeLine, closeRows, closeScores, engagementToSave, KEEPS, nextSession, pastWords, whenWords } from '../../lib/coach/day';
-import { agreementTodayLine, bookedAhead, closeButton, closeChoices, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
+import { agreementTodayLine, bookedAhead, closeButton, closeChoices, keepUndoes, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
+import { keepWords } from '../../lib/email/agreementEmails';
 import { agreementTitle } from '../../lib/agreements/duringAgreement';
 import { ask } from '../../lib/agreements/askClient';
 import { removeSession } from '../../lib/coach/sessionActions';
@@ -45,6 +46,7 @@ export default function ClosePage() {
   const ended = useCoachingEnded();
   const [choice, setChoice] = useState('last');
   const [problem, setProblem] = useState(null);
+  const [tellKeep, setTellKeep] = useState(true); // B391: "Let {first name} know", ticked
 
   if (!profile) {
     return (
@@ -75,17 +77,20 @@ export default function ClosePage() {
   );
 
   // The agreement's early end, through End early's own server ask (the client is emailed, as End early says).
+  // B391: the answer is kept (was the client emailed?), so Keep as a client knows whether to offer "Let … know".
   const endAgreement = async (day) => {
-    if (!running || !day) return true;
+    if (!running || !day) return { ok: true, none: true };
     const answer = await ask('agreements', 'end_early', { agreementId: running.agreement.id, endsOn: day, by: 'coach' });
-    if (!answer?.ok) { setProblem(answer?.message || 'The agreement didn’t end. Try again in a moment.'); return false; }
-    return true;
+    if (!answer?.ok) { setProblem(answer?.message || 'The agreement didn’t end. Try again in a moment.'); return null; }
+    return answer;
   };
 
   // "End after their last session": the sessions stay, the agreement ends that day, and the move waits for it.
   const planLater = async () => {
-    if (!(await endAgreement(facts.endsAgreementOn('last')))) return;
-    await saveRow(userId, 'client_profiles', { ...profile, getting_started: { ...(profile.getting_started || {}), close: { ...close, ends_on: facts.lastDay } } });
+    const ended = await endAgreement(facts.endsAgreementOn('last'));
+    if (!ended) return;
+    const earlyEnd = ended.none ? { early_end_on: null, early_end_told: null } : { early_end_on: facts.endsAgreementOn('last'), early_end_told: ended.emailed === true };
+    await saveRow(userId, 'client_profiles', { ...profile, getting_started: { ...(profile.getting_started || {}), close: { ...close, ends_on: facts.lastDay, ...earlyEnd } } });
     if (running) loadCoach(userId, { again: true }).catch(() => {});
     const endsToo = facts.endsAgreementOn('last') ? ' The agreement ends that day.' : '';
     toast.saved({ message: `${plannedLine(first, facts.lastDay, todayKey)}${endsToo}`, long: true });
@@ -123,7 +128,30 @@ export default function ClosePage() {
     } finally { busy.current = false; }
   };
 
-  const keepClient = () => saveClose({ ends_on: null }, `${first} stays in your clients`);
+  // B391 (NEXT.md 10 Dec 02:22, answer 10): Keep as a client also cancels the early end the close set, through the
+  // server's own Cancel the early end; the client hears of it only when they were told of the early end and "Let …
+  // know" stays ticked (Calendly's "notify invitee"). Nothing is sent otherwise.
+  const undoes = keepUndoes({ running, close, planned });
+  const keepClient = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setProblem(null);
+    try {
+      let told = false;
+      if (undoes) {
+        const answer = await ask('agreements', 'cancel_early_end', { agreementId: undoes.agreementId, keep: true, tell: undoes.told && tellKeep });
+        if (!answer?.ok) { setProblem(answer?.message || 'The early end wasn’t cancelled. Try again in a moment.'); return; }
+        told = answer.emailed === true;
+        loadCoach(userId, { again: true }).catch(() => {});
+      }
+      const stays = `${first} stays in your clients${undoes ? ', and the agreement runs as before' : ''}.${told ? ` ${first} has been told.` : ''}`;
+      if (undoes) {
+        // The early end can't be put back by Undo (the server has changed it, and may have told the client).
+        await saveRow(userId, 'client_profiles', { ...profile, getting_started: { ...(profile.getting_started || {}), close: { ...close, ends_on: null, early_end_on: null, early_end_told: null } } });
+        toast.saved({ message: stays, long: true });
+      } else await saveClose({ ends_on: null }, stays);
+    } finally { busy.current = false; }
+  };
 
   return (
     <div className={`cc-page cc-ses${past || planned ? '' : ' cc-ses-page--bar'}`}>
@@ -134,7 +162,16 @@ export default function ClosePage() {
         <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey, planned)].filter(Boolean)} />
         {past && <p className="cc-quiet">{first} is already in Past clients.</p>}
         {planned && (
-          <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)} <TextLink onClick={keepClient}>Keep {first} as a client</TextLink></p>
+          <>
+            <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)} <TextLink onClick={keepClient}>Keep {first} as a client</TextLink></p>
+            {undoes?.told && (
+              <div className="cc-field cc-close-tell" data-part="keep-tell">
+                <Checkbox checked={tellKeep} onChange={setTellKeep}>{`Let ${first} know`}</Checkbox>
+                <p className="cc-note">{keepWords(dayKeyWords(undoes.endingOn, { year: true, today: todayKey }))}</p>
+              </div>
+            )}
+            {problem && <MistakeLine>{problem}</MistakeLine>}
+          </>
         )}
 
         {!past && !planned && (facts.booked.length > 0 || running) && (
