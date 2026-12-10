@@ -147,13 +147,16 @@ async function claim(p, width) {
     await pressNext(page);
     await until(async () => ((await question(page)) === 'What will you do?' ? 1 : null));
     const body = page.locator('.ds-guide-body');
+    // The step's box starts empty (NEXT.md 10 Dec 00:22 answer 7, cycle 32): the guest writes it.
+    await typeInto(page, body.locator('.ds-nextstep .ds-text').first(), a.opt);
     // The one commit-day control (cycle 29): "Another day" opens the month picker.
     await pickDay(page, body.getByRole('button', { name: 'Another day' }).first(), day);
     await pickTime(page, body.getByRole('combobox', { name: 'Time' }).first(), time);
     await shot(page, `${t}-2-commit`);
     await pressNext(page);
     const sum = await until(async () => { const w = await words(page.locator('.ds-guide-page')); return w.includes(day.short) ? w : null; });
-    check(`${t}: the guest's summary says the step's day and time`, Boolean(sum) && sum.includes(`${day.short}, ${time}`), (sum || '').slice(0, 300));
+    // NEXT.md 10 Dec 00:22 answer 7 (cycle 32): "On Sun 13 Dec at 18:30." for a step with a time.
+    check(`${t}: the guest's summary says the step's day and time`, Boolean(sum) && sum.includes(`On ${day.short} at ${time}.`), (sum || '').slice(0, 300));
     await shot(page, `${t}-3-summary`, true);
     await page.waitForTimeout(450);
     await page.getByRole('button', { name: 'Finish my plan' }).click();
