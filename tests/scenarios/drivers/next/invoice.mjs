@@ -120,7 +120,7 @@ async function drafted({ page, s, rec: r, app, rest, state, api }) {
   const kept = [];
   for (const share of split ? ['organisation', 'client'] : [null]) {
     const esc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const payerWords = share === 'organisation' ? `${esc(state.funderName || state.funder || f.organisation)}’s? ${split}%(, for .*)?$` : `${esc(f.person.name.split(' ')[0])}’s? ${100 - split}%(, for .*)?$`; // a part for a day to come ends with its day (131's month in arrears too)
+    const payerWords = share === 'organisation' ? `${esc(state.funderName || state.funder || f.organisation)}’s? ${split}%(, (?:for|to send) .*)?$` : `${esc(f.person.name.split(' ')[0])}’s? ${100 - split}%(, (?:for|to send) .*)?$`; // a part for a day to come ends with its day (131's month in arrears too)
     const row = split ? part.getByRole('button', { name: new RegExp(payerWords) }).first() : rowsOf().first();
     if (!(await row.count())) { r.wrong('invoice-not-drafted', `${share}'s share isn't on the page`); continue; }
     await row.click(); r.step('opened the draft');

@@ -157,7 +157,10 @@ async function kindFields({ page, s, rec, scope, state }) {
   // Where the sessions are (item 61, 118): Zoom is the form's own start; by phone or in person is picked, then its
   // number or place typed.
   if (await scope.locator('[data-field="place"]').count()) {
-    const mode = v.mode || 'zoom';
+    // A workshop is one event on Zoom or in person, never by phone (B491, cycle 36; NEXT.md 18:22: a bug, decided). A
+    // workshop scenario drawn "by phone" isn't a thing the coach can want, so it runs on Zoom, the form's own start.
+    const mode = v.mode === 'phone' && /workshop/.test(v.engagement || '') ? 'zoom' : (v.mode || 'zoom');
+    if (mode !== (v.mode || 'zoom')) rec.note('place', 'a workshop by phone runs on Zoom (B491)');
     const label = { zoom: 'Zoom', phone: 'By phone', in_person: 'In person' }[mode];
     if (!(await choose(scope, 'place', label, rec, `where: ${label}`))) rec.workaround('no-phone-sessions', `${label} isn't offered`);
     if (mode !== 'zoom') {
