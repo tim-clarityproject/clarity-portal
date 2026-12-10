@@ -4,8 +4,8 @@
 //            What's happened reads "<name> booked a Discovery call for <first time>" before the move; after it,
 //            "<name> moved their Discovery call to <new time>" and the booked line without any time (never the moved one)
 //   tabs     FM18: the coach has the same session open in two tabs (TWO=devices: two devices). Tab A moves it; tab B,
-//            still showing the old time, moves it again: B is refused with "This session was changed in another tab.
-//            Reload to see it.", the database keeps A's time, and only one moved notice is queued for the client. Tab A
+//            still showing the old time, moves it again: B is refused on its sheet (B405: "This session was changed
+//            somewhere else." with Reload, no success icon, Save off; Reload brings A's time in place), the database keeps A's time, and only one moved notice is queued for the client. Tab A
 //            moves it a second time afterwards without a refusal (no false "changed elsewhere")
 //   breathe  B390: at 390 a client on My coaching picks a time near the screen's foot: the Book button is fully on
 //            screen above the Breathe band and pressable (elementFromPoint at its corners and centre); the same for
@@ -222,28 +222,41 @@ async function tabs(width) {
     // Tab B, still on the old time, moves it to 15:00.
     const bTime = await setStart(panelB, '15:00');
     await panelB.getByRole('button', { name: 'Save' }).click();
-    const said = await until(async () => { const w = await toastOf(b); return /changed in another tab/.test(w) ? w : null; }, 10000);
+    // B405 (NEXT.md 10 Dec 02:22, rule 9 point 4): the refusal is a line at the sheet's top with Reload, as Google
+    // Calendar's; no success icon anywhere, Reload in view, Save off until reloaded.
+    const line = panelB.locator('.cc-stale');
+    const said = await until(async () => ((await line.count()) ? flat(await line.innerText()) : null), 10000);
     await shot(b, 'coach-tabB', width, 'refused');
-    check(`${t}: tab B is refused, in Google Calendar's words`, said === 'This session was changed in another tab. Reload to see it.' || (said || '').startsWith('This session was changed in another tab. Reload to see it.'), said || await toastOf(b));
-    await b.waitForTimeout(2000);
+    check(`${t}: tab B is refused on the sheet, in Google Calendar's words`, /^This session was changed somewhere else\.\s*Reload$/.test(said || ''), said || await toastOf(b));
+    const ticks = await b.locator('.ds-toast-region svg').count();
+    check(`${t}: no success icon after the refusal (no toast tick, no Saved)`, ticks === 0 && !/Saved|Moved/.test(await toastOf(b)), `${ticks} ticks; toast "${await toastOf(b)}"`);
+    const reloadBtn = panelB.getByRole('button', { name: 'Reload', exact: true });
+    const inView = await reloadBtn.evaluate((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && Boolean(hit && (hit === el || el.contains(hit))); }).catch(() => false);
+    check(`${t}: Reload is in view and pressable`, inView);
+    const saveOff = await panelB.getByRole('button', { name: 'Save', exact: true }).isDisabled();
+    check(`${t}: Save is off until the sheet is reloaded`, saveOff);
+    await b.waitForTimeout(1500);
     const [kept] = await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`);
     const [sess] = await db.sql(`select starts_at from public.coach_sessions where id = ${q(s.id)}`);
     check(`${t}: the database keeps tab A's ${aTime}, never tab B's ${bTime}`, wallClock(new Date(kept.starts_at), COACH_TZ).time === aTime && wallClock(new Date(sess.starts_at), COACH_TZ).time === aTime, `${kept.starts_at} / ${sess.starts_at}`);
     const [notes] = await db.sql(`select count(*)::int as n from public.coach_session_notices where item_id = ${q(s.item_id)} and what = 'moved' and created_at >= ${q(since)}`);
     check(`${t}: one moved notice is queued for the client, not two`, notes.n === 1, `${notes.n} notices`);
+    // Reload, in place: the sheet stays open, shows tab A's time, the line goes and Save comes back.
+    await reloadBtn.click();
+    const shown = await until(async () => { const v = await panelB.getByLabel('Starts', { exact: true }).inputValue(); return (await line.count()) === 0 && v.includes(aTime) ? v : null; }, 10000);
+    await shot(b, 'coach-tabB', width, 'reloaded');
+    check(`${t}: Reload puts tab A's ${aTime} in the same sheet, and the line goes`, Boolean(shown) && (await panelB.isVisible()), await panelB.getByLabel('Starts', { exact: true }).inputValue().catch(() => ''));
+    check(`${t}: Save is back after Reload`, !(await panelB.getByRole('button', { name: 'Save', exact: true }).isDisabled()));
+    const b2 = await setStart(panelB, '14:00');
+    await panelB.getByRole('button', { name: 'Save' }).click();
+    const bOk = await until(async () => { const [x] = await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`); return wallClock(new Date(x.starts_at), COACH_TZ).time === b2 ? x : null; }, 12000);
+    check(`${t}: after Reload, tab B's move goes through`, Boolean(bOk), `${await toastOf(b)} ${JSON.stringify(await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`))}`);
     // No false refusal: tab A, reopened, moves it again.
     const panelA2 = await openTime(a, s.id);
     const a2 = await setStart(panelA2, '16:00');
     await panelA2.getByRole('button', { name: 'Save' }).click();
     const again = await until(async () => { const [x] = await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`); return wallClock(new Date(x.starts_at), COACH_TZ).time === a2 ? x : null; }, 12000);
-    check(`${t}: tab A's next move goes through without a refusal`, Boolean(again) && !/changed in another tab/.test(await toastOf(a)), await toastOf(a));
-    // Tab B, reloaded, moves it too: it now sees the call where it is.
-    await b.reload();
-    const panelB2 = await openTime(b, s.id);
-    const b2 = await setStart(panelB2, '14:00');
-    await panelB2.getByRole('button', { name: 'Save' }).click();
-    const bOk = await until(async () => { const [x] = await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`); return wallClock(new Date(x.starts_at), COACH_TZ).time === b2 ? x : null; }, 12000);
-    check(`${t}: after Reload, tab B's move goes through`, Boolean(bOk), `${await toastOf(b)} ${JSON.stringify(await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`))}`);
+    check(`${t}: tab A's next move goes through without a refusal`, Boolean(again) && (await a.locator('.cc-stale').count()) === 0, await toastOf(a));
     await shot(b, 'coach-tabB', width, 'after-reload-moved');
   } finally { await ctxA.close(); if (devices) await ctxB.close(); }
 }

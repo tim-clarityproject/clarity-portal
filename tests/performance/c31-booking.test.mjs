@@ -10,7 +10,8 @@ import { MOVED_ELSEWHERE, MOVED_ELSEWHERE_OTHER, movedElsewhereWords, stillAt } 
 const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 test('FM18: the refusal is Google Calendar’s, in Tim’s words', () => {
-  assert.equal(MOVED_ELSEWHERE, 'This session was changed in another tab. Reload to see it.');
+  // B405 (NEXT.md 10 Dec 02:22, rule 9 point 4): "somewhere else", with Reload on the sheet itself.
+  assert.equal(MOVED_ELSEWHERE, 'This session was changed somewhere else.');
   assert.equal(movedElsewhereWords([{ table: T.items, id: 'i', session: true }]), MOVED_ELSEWHERE);
   assert.equal(movedElsewhereWords([{ table: T.items, id: 'i', session: false }]), MOVED_ELSEWHERE_OTHER);
 });
@@ -42,7 +43,7 @@ test('FM18: the panel keeps the times it opened with; every move and edit of a c
   assert.match(src('src/lib/coach/calendar.js'), /return plan\(data, \{ save, words, tell, based: basedOf\(e\) \}\);/, 'a drag is based too');
   const parts = src('src/pages/coach/calendarParts.jsx');
   assert.match(parts, /plan\.based\?\.length \? await saveRowsIfUnmoved\(userId, plan\.save, plan\.based\)/);
-  assert.match(parts, /toast\.say\(movedElsewhereWords\(plan\.based\)\)/, 'said calmly, with no success tick');
+  assert.match(parts, /if \(onMoved\) onMoved\(\); else toast\.say\(movedElsewhereWords\(plan\.based\)\)/, 'said on the sheet, or calmly, never with a success tick');
   const store = src('src/lib/coach/store.js');
   assert.match(store, /export async function saveRowsIfUnmoved\(/);
   assert.match(store, /saveRow\(userId, table, row, \{ basedOn \}\)/, 'the write itself is "only if unchanged" since the read');

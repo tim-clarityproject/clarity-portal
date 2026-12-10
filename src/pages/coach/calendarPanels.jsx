@@ -4,7 +4,8 @@ import {
   Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
-import { newId, rowsOf } from '../../lib/coach/store';
+import { loadCoach, newId, rowsOf } from '../../lib/coach/store';
+import { movedElsewhereWords, RELOAD } from '../../lib/coach/movedElsewhere.js';
 import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
@@ -297,9 +298,19 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   const setEditing = sync.setEditing;
   useEffect(() => { setEditing(editingId); return () => setEditing(null); }, [editingId, setEditing]);
   const conflict = useConflictLine(editingId);
+  // B405 (NEXT.md 10 Dec 02:22, rule 9 point 4): a save refused because the call was changed somewhere else (another
+  // tab or device) is said at the sheet's top with Reload, as Google Calendar does, never a success's tick; Save stays
+  // off until Reload has put the call's times as they are now into the sheet, in place.
+  const [stale, setStale] = useState(false);
+  const [reseed, setReseed] = useState(0);
+  const staleRef = useRef(null);
   // Follow-up 15, item 7: a call with its coaching session is cancelled with the session panel's own step and words.
   const step = useCancelStep(key);
   useEffect(() => { if (open) { setD(draftOf(e, f, cal.coachZone)); setMore(Boolean(f)); setProblem(null); setQ(''); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [key, open]);
+  useEffect(() => { if (open) setStale(false); }, [key, open]);
+  // Reload: the sheet takes the call as it is now (the entry the page has just read), in place, and Save comes back.
+  useEffect(() => { if (reseed && open && e) { setD(draftOf(e, f, cal.coachZone)); setProblem(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [reseed]);
+  useEffect(() => { if (stale) setTimeout(() => staleRef.current?.scrollIntoView?.({ block: 'nearest' }), 0); }, [stale]);
   if (!d || (!e && !f)) return <SlidePanel open={false} onClose={onClose} title="Calendar item" />;
   const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); };
   const todo = e?.type === 'todo';
@@ -315,10 +326,19 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
     if (busy.current) return;
     const made = planFromDraft(d, { entry: e, cal });
     if (made.problem) { setProblem(made.problem); return; }
+    if (stale) return; // Save is off until the sheet is reloaded (B405)
     busy.current = true;
-    const ok = await cal.run(made.plan);
+    const ok = await cal.run(made.plan, { onMoved: () => setStale(true) });
     busy.current = false;
     if (ok) onClose();
+  };
+  const reload = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await loadCoach(cal.userId, { again: true }); } catch { /* the device's copy, as it stands, is used */ }
+    busy.current = false;
+    setStale(false);
+    setReseed((n) => n + 1);
   };
   const act = async (plan) => { if (busy.current) return; busy.current = true; const ok = await cal.run(plan); busy.current = false; if (ok) onClose(); };
   const isSession = Boolean(e?.session) && e?.type === 'item' && !repeats;
@@ -338,12 +358,18 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
         <div className="cc-panel-foot">
           {e ? <TextLink onClick={() => (isSession ? step.start() : act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' })))}>{isSession ? CANCEL_SESSION : removeLabel(e)}</TextLink> : <span />}
           {e && !todo && <TextLink onClick={() => act(duplicateEntry(e, { ...cal.ctx, days }))}>Duplicate</TextLink>}
-          <Button variant="primary" className="ds-panel-go" onClick={save}>Save</Button>
+          <Button variant="primary" className="ds-panel-go" onClick={save} disabled={stale}>Save</Button>
         </div>
       )}
     >
       {confirming && <CancelSessionStep step={step} startsAt={e.startsAt} zone={cal.coachZone} name={e.title} />}
       {!confirming && <>
+      {stale && (
+        <div ref={staleRef} className="cc-stale" role="alert">
+          <p className="cc-stale-line">{movedElsewhereWords(e?.session ? [{ session: true }] : [])}</p>
+          <Button variant="outline" className="cc-stale-reload" onClick={reload}>{RELOAD}</Button>
+        </div>
+      )}
       {conflict && <p className="cc-note" role="status">{conflict}</p>}
       {i && <MovedInGoogle item={cal.calItems.find((x) => x.id === i.id) || null} />}
       {e?.clientWords && <p className="cc-quiet">{possessive(firstName(e.title))} time: {e.clientWords}.</p>}
@@ -535,7 +561,10 @@ export function useCalPanels(cal, { days }) {
   const entry = useMemo(() => {
     if (!item) return null;
     const [from, to] = [addDays(item.day, -1), addDays(item.day, 1)];
-    return cal.entriesFor(from, to).find((e) => e.key === item.key) || null;
+    const near = cal.entriesFor(from, to).find((e) => e.key === item.key);
+    if (near) return near;
+    // B405: a call moved far away somewhere else (another tab or device) keeps its open sheet, so Reload works in place.
+    return cal.entriesFor(addDays(item.day, -120), addDays(item.day, 120)).find((e) => e.key === item.key) || null;
   }, [item, cal]);
   /** An entry by its key and day, as it stands now. */
   const entryAt = (ref) => cal.entriesFor(addDays(ref.day, -1), addDays(ref.day, 1)).find((x) => x.key === ref.key) || null;

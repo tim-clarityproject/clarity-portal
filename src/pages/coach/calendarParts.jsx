@@ -93,7 +93,7 @@ export function useCalendar() {
   const [tell, setTell] = useState(null);
   const userId = p.userId;
 
-  const run = useCallback(async (plan, { quiet = false } = {}) => {
+  const run = useCallback(async (plan, { quiet = false, onMoved = null } = {}) => {
     if (!plan || busy.current) return false;
     if (plan.problem) { toast.error(plan.problem); return false; }
     if (!plan.save.length && !plan.remove.length) return false;
@@ -107,7 +107,10 @@ export function useCalendar() {
       if (status === 'moved') {
         busy.current = false;
         loadCoach(userId).catch(() => {});
-        toast.say(movedElsewhereWords(plan.based)); // a calm line, never a success's tick (B283)
+        // B405 (NEXT.md 10 Dec 02:22, rule 9 point 4): a panel that asked says it on its own sheet, as Google Calendar
+        // does ("This session was changed somewhere else." with Reload, Save off until it's reloaded); a drag, with no
+        // sheet left open, has the calm line, never a success's tick (B283).
+        if (onMoved) onMoved(); else toast.say(movedElsewhereWords(plan.based));
         return false;
       }
       for (const [table, id] of plan.remove) await removeRow(userId, table, id);
