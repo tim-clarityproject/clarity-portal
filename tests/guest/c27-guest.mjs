@@ -11,6 +11,7 @@
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54530 APP_URL=http://127.0.0.1:4430 [SIZES=1280,390] [PARTS=claim,today,life] \
 //     node --import ./tests/scores/register.mjs tests/guest/c27-guest.mjs
 // Browsers muted; nothing hosted; no token or code is ever printed.
+import { getAppDay } from '../../src/lib/time/appDay.js';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -44,7 +45,9 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // A day `days` after today in a zone: its key, the picker's label, its weekday and "Fri 11 Dec" as the screens write it.
 const ahead = (days, zone) => {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  // The app's day on the person's own clock, 04:00 to 03:59 (time-zones.md rule 13, 163): at 00:30 it is still the day
+  // before, as Home says (cycle 32, C31-SUITES: a run after midnight read tomorrow's date as today's).
+  const today = getAppDay(new Date(), zone);
   const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days);
   const key = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   const short = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');

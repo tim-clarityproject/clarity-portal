@@ -69,3 +69,16 @@ test('leaving the box keeps a typed time, takes off an emptied optional one, and
   assert.equal(leaveWith('', '10:00'), '10:00');
   assert.equal(leaveWith('half nine', '10:00', { optional: true }), '10:00');
 });
+
+test('cycle 32: a time typed and left by pressing Save is handed over before the press lands ("9" is 09:00)', async () => {
+  const { handOnPress } = await import('../../src/components/design/clockTimes.js');
+  assert.equal(handOnPress('9', '14:00'), '09:00');
+  assert.equal(handOnPress('9.5', '14:00'), '09:50', 'B306: a single digit after the mark is its tens');
+  assert.equal(handOnPress('24:00', '14:00'), null, 'words that aren’t a time hand nothing over');
+  assert.equal(handOnPress('25:99', '14:00'), null);
+  assert.equal(handOnPress(null, '14:00'), null, 'nothing typed');
+  assert.equal(handOnPress('14', '14:00'), null, 'the time already there');
+  assert.equal(handOnPress('', '14:00', { optional: true }), '', 'an emptied optional time is taken off');
+  assert.equal(handOnPress('9', '14:00', { pickOnly: true }), null);
+  assert.equal(handOnPress('9:10', '14:00', { only: ['09:00', '09:30'] }), '09:30', 'a box offering only some times takes the listed one it would on Enter');
+});

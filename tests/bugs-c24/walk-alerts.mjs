@@ -47,6 +47,17 @@ const hh = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
 
 const browser = await chromium.launch({ args: ['--mute-audio', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights'] });
 const cleanup = [];
+// Closing the bell's panel with Escape steps the browser's history back (the panel's own Back entry, useDismissPanel), so a
+// goto straight after it can be aborted by that step landing. It waits for the page to settle and tries once more
+// (cycle 32, C31-SUITES: c01 and c04 stopped on net::ERR_ABORTED here; a driver race, not the portal).
+const goTo = async (page, url) => {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  try { await page.goto(url, { waitUntil: 'networkidle' }); } catch (e) {
+    if (!/ERR_ABORTED|frame was detached/.test(String(e?.message))) throw e;
+    await wait(800);
+    await page.goto(url, { waitUntil: 'networkidle' });
+  }
+};
 const contextFor = async (email, extra = {}) => {
   const s = await (await fetch(`${API}/__session?email=${encodeURIComponent(email)}&aal=aal2`)).json();
   const ctx = await browser.newContext({ viewport: { width: WIDTH, height: WIDTH > 600 ? 900 : 844 }, isMobile: WIDTH < 600, hasTouch: WIDTH < 600, timezoneId: zone, ...extra });
@@ -77,7 +88,7 @@ async function coachWalk() {
   const bellOpen = async () => { if (WIDTH >= 1024) await tap(page.locator('.cc-bell')); else { await tap(menu()); await wait(600); await tap(page.getByRole('button', { name: /^Notifications/ }).first()); } };
 
   // B189: switch Payments off, set quiet hours, then a payment and a booking arrive.
-  await page.goto(`${APP}/coach/settings/notifications`, { waitUntil: 'networkidle' });
+  await goTo(page, `${APP}/coach/settings/notifications`);
   await wait(1500);
   taps = 0;
   await tap(page.getByRole('switch', { name: /Payments in and overdue/ }));
@@ -108,7 +119,7 @@ async function coachWalk() {
   await record(page, '4-bell');
   await page.keyboard.press('Escape');
   // Quiet hours with the pickers (From an hour ago, To two hours on), then another booking: badge, no toast.
-  await page.goto(`${APP}/coach/settings/notifications`, { waitUntil: 'networkidle' });
+  await goTo(page, `${APP}/coach/settings/notifications`);
   await wait(1200);
   taps = 0;
   const h = hourIn(zone);
@@ -185,7 +196,7 @@ async function coachWalk() {
   await wait(1500);
   await record(page, '12-ended');
   // Put Payments back on by tapping it again (the coach's own Undo path is the toast; the switch is the lasting one).
-  await page.goto(`${APP}/coach/settings/notifications`, { waitUntil: 'networkidle' });
+  await goTo(page, `${APP}/coach/settings/notifications`);
   await wait(1200);
   await tap(page.getByRole('switch', { name: /Payments in and overdue/ }));
   await wait(800);

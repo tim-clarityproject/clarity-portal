@@ -96,6 +96,12 @@ export const CALL_KINDS = ['client_call', 'chemistry', 'connection'];
  * from its kind rather than its stored title, so one a visitor booked (stored by their name alone) reads as the call it
  * is, old rows too. Null when the title says so already, or for any other kind.
  */
+/**
+ * Cycle 32 (C31-SUITES): the person a call's entry is with, from the stored title rather than the shown one, so B245's
+ * "Discovery call: Grace Liu" still says "Grace’s time", "Hi Grace," and "Grace isn’t told", never "Discovery".
+ */
+export const entryPerson = (e) => String((e?.item?.title ?? e?.title) || '').replace(/^discovery call:\s*/i, '').trim();
+
 export function discoveryTitle(item) {
   const t = String(item?.title || '').trim();
   if (item?.kind !== 'chemistry' || !t || /^discovery call\b/i.test(t)) return null;
@@ -1227,7 +1233,7 @@ export function allDayItem({ firstDay, lastDay = firstDay, zone, ...rest }) {
 }
 
 const sessionMinutes = (minutes, was) => (sessionLengthOk(minutes) ? minutes : was);
-const whoGets = (e) => (e.item?.group_id || e.session?.group_id ? 'Everyone invited' : firstName(e.title));
+const whoGets = (e) => (e.item?.group_id || e.session?.group_id ? 'Everyone invited' : firstName(entryPerson(e)));
 
 /**
  * The toast after a move or a resize: "Moved to Wed 18 Nov, 14:00." (the
@@ -1255,15 +1261,15 @@ export function movedNote({ e, starts_at, coachFirstName = '', coachZone }) {
   const when = (t) => `${zoneDayWords(t, zone)} at ${timeWords(t, zone)}`;
   const link = joinLink(e.item, e.session);
   return {
-    name: e.title, subject: 'Our call has moved',
-    body: [`Hi ${firstName(e.title)},`, `I’ve moved our call to ${when(starts_at)}. It was ${when(e.startsAt)}.`, link ? `The Zoom link stays the same: ${link}` : '', coachFirstName].filter(Boolean).join('\n\n'),
+    name: entryPerson(e), subject: 'Our call has moved',
+    body: [`Hi ${firstName(entryPerson(e))},`, `I’ve moved our call to ${when(starts_at)}. It was ${when(e.startsAt)}.`, link ? `The Zoom link stays the same: ${link}` : '', coachFirstName].filter(Boolean).join('\n\n'),
   };
 }
 
 /** The note for a call that was deleted. */
 export function cancelledNote({ e, coachFirstName = '', coachZone }) {
   const zone = e.item?.time_zone && isZone(e.item.time_zone) ? e.item.time_zone : (e.clientZone || coachZone);
-  return { name: e.title, subject: 'Our call is cancelled', body: [`Hi ${firstName(e.title)},`, `I’ve cancelled our call on ${zoneDayWords(e.startsAt, zone)} at ${timeWords(e.startsAt, zone)}. I’ll be in touch to find another time.`, coachFirstName].filter(Boolean).join('\n\n') };
+  return { name: entryPerson(e), subject: 'Our call is cancelled', body: [`Hi ${firstName(entryPerson(e))},`, `I’ve cancelled our call on ${zoneDayWords(e.startsAt, zone)} at ${timeWords(e.startsAt, zone)}. I’ll be in touch to find another time.`, coachFirstName].filter(Boolean).join('\n\n') };
 }
 
 const shiftWeekdays = (rule, days) => (rule?.weekdays?.length && days % 7 ? { ...rule, weekdays: rule.weekdays.map((d) => (((d + days) % 7) + 7) % 7).sort((a, b) => a - b) } : rule);
@@ -1387,7 +1393,7 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
   // quiet move never leaves the next change quiet too.
   const told = notices && noticeOwned(i);
   const quiet = told && tellClient === false;
-  const words = quiet ? `${movedWords({ e, ...at, coachZone, invites: false, now }).split('. ')[0].replace(/\.$/, '')}. ${firstName(e.title) || 'They'} ${firstName(e.title) ? 'isn’t' : 'aren’t'} told.` : movedWords({ e, ...at, coachZone, invites, now });
+  const words = quiet ? `${movedWords({ e, ...at, coachZone, invites: false, now }).split('. ')[0].replace(/\.$/, '')}. ${firstName(entryPerson(e)) || 'They'} ${firstName(entryPerson(e)) ? 'isn’t' : 'aren’t'} told.` : movedWords({ e, ...at, coachZone, invites, now });
   if (i.repeat_rule) return plan(data, { ...editRepeat({ series: i, on: e.on, scope, times: at, items: data.items || [], newId }), words, tell });
   const shift = ms(at.starts_at) - ms(i.starts_at);
   const length = Math.round((ms(at.ends_at) - ms(at.starts_at)) / MIN);
@@ -2868,7 +2874,7 @@ export function clockChangeLines({ items = [], sessions = [], clients = [], now,
         const c = wallClock(e.startsAt, anchor);
         const was = wallClock(instantAt(addDays(c.date, -7), c.time, anchor), coachZone).time;
         const nowTime = wallClock(e.startsAt, coachZone).time;
-        if (was !== nowTime && !moves.some((m) => m.name === firstName(e.title))) moves.push({ name: firstName(e.title), zone: anchor, change: { ...change, zone }, call: { at: e.startsAt, date: wallClock(e.startsAt, anchor).date }, was, now: nowTime });
+        if (was !== nowTime && !moves.some((m) => m.name === firstName(entryPerson(e)))) moves.push({ name: firstName(entryPerson(e)), zone: anchor, change: { ...change, zone }, call: { at: e.startsAt, date: wallClock(e.startsAt, anchor).date }, was, now: nowTime });
       }
       if (moves.length) lines.push({ at: change.at, change: { ...change, zone }, moves, key: `${change.date}|${change.direction}|${zone === coachZone ? 'own' : zoneCountry(zone) || zone}` });
     }

@@ -62,13 +62,17 @@ const press = async (page, name) => { await button(page, name).click(); await se
 // The offer for now (Tim's walk, item 23): Today's main button when no session is today, otherwise a quiet link beside
 // the session's button. `offer(page)` gives its words ('' when nothing is offered).
 const take = async (page) => {
-  const link = page.locator('.cc-today-offerlink');
+  const link = offerLinks(page);
   if (await link.count()) await link.first().click(); else await page.locator('.cc-today-act .ds-btn--primary').first().click();
   await settle(page, 500);
 };
+// The offer beside the main button, never the Tools link that sits there on every Today since cycle 29 (NEXT.md 9 Dec
+// 17:55: every guest tool's link a search and a press away; ToolsLink shares the class). Cycle 32, C31-SUITES: the
+// evening's offer read "Tools".
+const offerLinks = (page) => page.locator('.cc-today-offerlink').filter({ hasNotText: /^\s*Tools\s*$/ });
 const offer = async (page) => {
   if (!(await page.locator('.cc-today-notnow').count())) return '';
-  const link = page.locator('.cc-today-offerlink');
+  const link = offerLinks(page);
   return (await link.count()) ? link.first().innerText() : page.locator('.cc-today-act .ds-btn--primary').first().innerText();
 };
 const dialog = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
@@ -662,21 +666,22 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: a request is ticked as asked, with today’s date`, (await toast(page)) === 'Ticked as asked' && /Asked Tue 17 Nov/.test(await words(page)), await toast(page));
     await pick(page, 'Which portal level does Priya keep', 'Basic');
     const closed = async (again = '') => {
+      // B259 (BUILD-LIST, cycle 26 close: "End after their last session (…)" the default, or "End today: cancel N sessions
+      // and end the agreement"): Priya still has sessions booked, so ending today is chosen, as this walk closes her today
+      // (cycle 32, C31-SUITES: the walk pressed a "Move to Past clients" the page now names with the last session's day).
+      const today = page.getByRole('radio', { name: /^End today/ }).first();
+      if (await today.count()) { await today.click(); await settle(page, 300); }
       await press(page, 'Move to Past clients');
       await settle(page, 800);
       const [p, e] = [await t.one('client_profiles', ID.priya), await engagement(ID.ePriya)];
-      pass(`${tag}: Move to Past clients says exactly what happened${again}`, (await toast(page)) === 'Priya is in Past clients, still searchable, and you can start a new engagement from Priya’s page.' && /\/coach\/clients$/.test(page.url()), await toast(page));
+      // Ending today cancels her six booked sessions (the server tells her, 095), and what was sent can't be taken back, so
+      // the toast names them and offers no Undo (ClosePage.jsx's moveToPast).
+      pass(`${tag}: Move to Past clients says exactly what happened${again}`, (await toast(page)) === 'Priya is in Past clients, still searchable, and you can start a new engagement from Priya’s page. 6 sessions cancelled.' && /\/coach\/clients$/.test(page.url()), await toast(page));
+      pass(`${tag}: with sessions cancelled, there is no Undo${again}`, (await page.locator('.ds-toast').getByRole('button', { name: 'Undo' }).count()) === 0);
       pass(`${tag}: Priya is past from today, her engagement ended, the level kept${again}`, p?.status === 'past' && p.ended_on === TODAY && e?.status === 'ended' && p.getting_started?.close?.keeps === 'free' && !/Priya Nair/.test(await page.locator('.cc-rows, .cc-list, .cc-board').first().innerText().catch(() => '')), `${p?.status} ${e?.status}`);
       if (there) pass(`${tag}: the close changes no count${again}`, e?.sessions_held === 5, `${e?.sessions_held}`);
     };
     await closed();
-    await undo(page);
-    {
-      const [p, e] = [await t.one('client_profiles', ID.priya), await engagement(ID.ePriya)];
-      pass(`${tag}: Undo puts Priya and her engagement back`, p?.status === 'active' && e?.status === 'active' && (!there || e.sessions_held === 5), `${p?.status} ${e?.status} ${e?.sessions_held}`);
-    }
-    await go(page, `/coach/clients/${ID.priya}/close`);
-    await closed(', again');
     await go(page, '/coach/clients/past');
     pass(`${tag}: and she is in Past clients`, /Priya Nair/.test(await words(page)));
     await t.done();

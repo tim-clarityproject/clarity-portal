@@ -232,8 +232,16 @@ try {
     const dayKey = pick.toISOString().slice(0, 10);
     const dayNum = String(pick.getUTCDate());
     const todoIn = async (source) => until(async () => one(`select planned_week, sprint_id is not null as planned from public.todos where user_id = ${uid(SAMIR)} and source = '${source}' and deleted_at is null order by created_at desc limit 1`), 8000);
+    // The one commit-day control (C28-COMMIT-DAY, cycle 28: Today, Tomorrow, Next Monday, "Another day" opening the
+    // month picker); older forms had a "When"/"Which day?" button (cycle 32, C31-SUITES: the walk found neither, so no
+    // day was picked and the step went into this week).
+    const anotherDay = (page) => page.locator('button.ds-answer:visible', { hasText: /^Another day$/ }).last();
     const pickDate = async (page, on = pick) => {
-      await page.getByRole('button', { name: /Pick a date|^(When|By when\?|Which day\?)/ }).first().click();
+      const another = anotherDay(page);
+      if (await another.count()) {
+        await another.click(); await page.waitForTimeout(300);
+        if ((await another.getAttribute('aria-expanded')) !== 'true') { await another.click(); await page.waitForTimeout(300); }
+      } else await page.getByRole('button', { name: /Pick a date|^(When|By when\?|Which day\?)/ }).first().click();
       await page.waitForTimeout(300);
       const num = String(on.getUTCDate());
       // Move the calendar on to the day's month when it isn't showing.
@@ -288,7 +296,7 @@ try {
         until: async () => Boolean(await one(`select 1 as x from public.todos where user_id = ${uid(SAMIR)} and source = 'other_tool' and text like 'Ask Zoë%' and deleted_at is null`)),
         onStep: async (p) => {
           // The commit screen: "What will you do, and when?" with its day.
-          if (!picked && await p.getByRole('button', { name: /^When/ }).count()) { await pickDate(p); picked = true; await p.waitForTimeout(300); await shot(p, '57-wash-step-by-17-dec-390'); return false; }
+          if (!picked && (await anotherDay(p).count() || await p.getByRole('button', { name: /^When/ }).count())) { await pickDate(p); picked = true; await p.waitForTimeout(300); await shot(p, '57-wash-step-by-17-dec-390'); return false; }
           // Act on it (the thought's choice), when asked.
           const act = p.getByRole('radio', { name: /act on/i }).first();
           if (await act.count() && !(await act.getAttribute('aria-checked').catch(() => null))?.includes('true')) { await act.click().catch(() => {}); }
@@ -301,28 +309,27 @@ try {
       await shot(page, '57-wash-added-to-week-3-390', true);
       await ctx.close();
     }
-    // The After-action review and Prepare for a difficult conversation: their summary's Add to this week.
+    // The After-action review and Prepare for a difficult conversation. Their summary's "Add to this week" is gone: every
+    // tool ends on the one commit step (Stage D's commit question; C28-COMMIT-DAY, the one commit-day control), so the
+    // step is given week 3's Thursday there and must land in week 3 (cycle 32, C31-SUITES: the walk waited for a button
+    // that no tool has any more).
     for (const [path, source, name] of [['/after-action-review', 'after_action_review', 'aar'], ['/prepare-for-a-difficult-conversation', 'other_tool', 'prep']]) {
       const { ctx, page } = await pageAs(SAMIR);
       await page.goto(`${APP}${path}`);
       await settle(page, 1500);
       const before = Number((await one(`select count(*)::int as n from public.todos where user_id = ${uid(SAMIR)} and deleted_at is null`)).n);
-      const offer = page.getByRole('button', { name: /^(Add to this week|Add it to my week)$/ });
-      await walk(page, { until: async () => (await offer.count()) > 0 });
-      await offer.first().click();
-      const panel = page.getByRole('dialog', { name: 'Add to-do' });
-      await panel.waitFor();
-      const panelText = (await panel.innerText()).replace(/\s+/g, ' ');
-      check(`57 ${name}: "Where should it go?" offers the day's week`, /Week 3, /.test(panelText), panelText);
-      await panel.getByRole('radio').filter({ hasText: /Big|A lot|Some|A little|Moves it/ }).first().click().catch(() => {});
-      const how = panel.getByRole('radiogroup', { name: /How much/ });
-      if (await how.count()) await how.getByRole('radio').first().click();
-      await shot(page, `57-${name}-panel-week-3-1280`);
-      await panel.getByRole('button', { name: 'Add to-do' }).click();
-      const t = await until(async () => { const n = Number((await one(`select count(*)::int as n from public.todos where user_id = ${uid(SAMIR)} and deleted_at is null`)).n); return n > before ? one(`select planned_week from public.todos where user_id = ${uid(SAMIR)} and deleted_at is null order by created_at desc limit 1`) : null; });
-      check(`57 ${name}: the step by ${dayKey} goes into week 3`, t?.planned_week === 3, JSON.stringify(t));
+      let picked = false;
+      const added = async () => Number((await one(`select count(*)::int as n from public.todos where user_id = ${uid(SAMIR)} and deleted_at is null`)).n) > before;
+      const done = await walk(page, {
+        until: added,
+        onStep: async (p) => {
+          if (!picked && await anotherDay(p).count()) { await pickDate(p); picked = true; await p.waitForTimeout(300); await shot(p, `57-${name}-step-by-17-dec-1280`); }
+          return false;
+        },
+      });
+      const t = done ? await one(`select planned_week, source from public.todos where user_id = ${uid(SAMIR)} and deleted_at is null order by created_at desc limit 1`) : null;
+      check(`57 ${name}: the step by ${dayKey} goes into week 3`, picked && t?.planned_week === 3 && [source, 'other_tool'].includes(t?.source), JSON.stringify({ picked, ...t }));
       await settle(page, 800);
-      check(`57 ${name}: the summary says it's in week 3`, /It’s in week 3 of your sprint\./.test(await textOf(page)), (await textOf(page)).slice(-400));
       await shot(page, `57-${name}-in-week-3-1280`, true);
       await ctx.close();
     }
@@ -351,7 +358,7 @@ try {
           if (ticked == null && await tick.count()) {
             const box = p.locator('textarea:visible').first();
             if (await box.count() && !(await box.inputValue())) await box.fill('Send Ines the board pack');
-            if (await p.getByRole('button', { name: /Pick a date/ }).count()) { await pickDate(p).catch(() => {}); await p.waitForTimeout(300); }
+            if (await anotherDay(p).count() || await p.getByRole('button', { name: /Pick a date/ }).count()) { await pickDate(p).catch(() => {}); await p.waitForTimeout(300); }
             ticked = await tick.getAttribute('aria-checked');
             await shot(p, `57-${name}-last-step-tick-1280`);
           }

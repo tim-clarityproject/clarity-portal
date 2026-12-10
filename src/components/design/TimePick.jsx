@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
 import DisclosureArrow from './DisclosureArrow';
-import { QUARTER_TIMES, UNREADABLE_TIME, clockText, cleanTime, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn, unreadableTime } from './clockTimes';
+import { QUARTER_TIMES, UNREADABLE_TIME, clockText, cleanTime, handOnPress, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn, unreadableTime } from './clockTimes';
 import { ErrorMessage } from './Status';
 import { afterPress } from './afterPress';
 import './timePick.css';
@@ -179,8 +179,14 @@ export default function TimePick({
           // something else and the first tap on "Another day" only closed the list. Tab and other keys close it at once.
           // A row just taken blurs the box itself on its mousedown, and the row goes before any click: close at once. A
           // deferred close does nothing if the box has the focus again by then (opened again).
-          if (open && pressing.current && !taken.current) afterPress(() => { if (document.activeElement !== input.current) leave(); });
-          else leave();
+          // Cycle 32 (C31-SUITES, cal-breakit's "9"): only the closing waits. A readable time typed and left by pressing
+          // Save is handed over now, before that press's click, so Save keeps "9" as 09:00 (as Google Calendar does)
+          // rather than saving the time the box held before. Nothing moves on the page: the list stays open until then.
+          if (open && pressing.current && !taken.current) {
+            const next = handOnPress(typed, chosen, { optional, only, pickOnly });
+            if (next != null) { taken.current = true; onChange?.(next); }
+            afterPress(() => { if (document.activeElement !== input.current) leave(); });
+          } else leave();
         }}
         onChange={(e) => {
           if (pickOnly) return;
