@@ -25,6 +25,9 @@ import { PREP_LINES } from '../../content/pageLines/client';
 import PrepareConversationTool from './PrepareConversationTool';
 import '../performance/performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
+import { commitCloseToast } from '../../lib/draft6Tools/commitTodo';
+import { localToday } from '../../lib/performance/rows';
+import { dayKeyWords } from '../../lib/time/words';
 
 // Prepare for a difficult conversation, signed in (the Friday pack, part 4; Draft 6): the guided tool at
 // /prepare-for-a-difficult-conversation, built as Get unstuck's page is (GetUnstuck.jsx):
@@ -138,6 +141,8 @@ function Flow({ userId, user, asked, start }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [item, setItem] = useState(start);
+  // B333 widened: the commit's to-do when the plan opened, so Save my plan says where a to-do made on this visit went.
+  const [startTodo] = useState(() => start?.plan?.todo?.id || null);
   const itemRef = useRef(item);
   // The plan as it now stands, for the saves (kept in step after each draw).
   useLayoutEffect(() => { itemRef.current = item; });
@@ -330,7 +335,10 @@ function Flow({ userId, user, asked, start }) {
     }
     writeCache(userId, FINISHED, { id: now.id });
     forget();
-    navigate(asked ? '/my-plans' : '/interpersonal', { replace: true, state: { toast: 'Saved' } });
+    // B333 widened (NEXT.md 10 Dec 15:22 point 7): "Added to Fri 11 Dec." when this visit's commit made a to-do.
+    const today = localToday();
+    const added = commitCloseToast(now.plan?.todo, { startId: startTodo, today, dayWords: (k) => dayKeyWords(k, { year: true, today }) });
+    navigate(asked ? '/my-plans' : '/interpersonal', { replace: true, state: { toast: added || 'Saved' } });
     return true;
   };
 
