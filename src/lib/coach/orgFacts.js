@@ -10,9 +10,11 @@ export function billingOffer(org, contacts = []) {
 
 /** The offer's words (NEXT.md 9 Dec 08:22 item 6): standing alone on its row, it says what the name is for. Not a hook, so
  * never named use… (B336: the rules of hooks read OrganisationPage's conditional call as one). */
-export const buyerOfferWords = (name) => `Use ${String(name || '').trim()} as the buyer`;
+// B445 (cycle 33; NEXT.md 10 Dec 10:22 answer 7): it says what it does, "Make Owen Pryce the billing contact" (he may be
+// the buyer already; the press makes him the billing contact).
+export const buyerOfferWords = (name) => `Make ${String(name || '').trim()} the billing contact`;
 
-/** What "Use Owen Pryce as the buyer" saves: the contact's name, and their email as the billing email when none is set. */
+/** What "Make Owen Pryce the billing contact" saves: the contact's name, and their email as the billing email when none is set. */
 export function billingFrom(org, contact) {
   const patch = { billing_contact: String(contact.name).trim().slice(0, 120) };
   if (!org.billing_email && contact.email) patch.billing_email = String(contact.email).trim().toLowerCase();

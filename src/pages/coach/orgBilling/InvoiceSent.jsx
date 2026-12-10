@@ -1,7 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Chevron, DatePicker, ErrorMessage, InlineChoice, Loading, PageHeader, TextField, useToast } from '../../../components/design';
+import { Button, Chevron, DatePicker, ErrorMessage, InlineChoice, Loading, PageHeader, SlidePanel, TextField, useToast } from '../../../components/design';
 import { SETTLE_WAYS, earliestSettleDay, paidAtFor, settleDayProblem, settledToast } from '../../../lib/billing/settleByHand';
 import { amountBoxText, amountFromBox } from '../../../lib/billing/refundTell';
 import { noteRows } from '../../../lib/coach/store';
@@ -74,11 +74,13 @@ export default function InvoiceSent() {
   const { rows: moneyRows, check } = useMoneyBack(inv, { onDone: showFacts });
   // Mark as settled's check (cycle 5, 22a), and the mark being asked for while the server answers (cycle 6).
   const [settling, setSettling] = useState(null); // { day, way, landed } while the check is open
+  // The panel keeps drawing its last check while it slides away.
+  const lastSettling = useRef(null);
+  if (settling) lastSettling.current = settling;
   const [settleProblem, setSettleProblem] = useState(null);
   const [asking, setAsking] = useState(null); // { day, way } from the press until the server's row arrives
   const [remindOpen, setRemindOpen] = useState(false); // Send a reminder's panel (B144)
   const remindPanel = useMemo(() => ({ kind: 'overdue', id }), [id]);
-  const settleCheckId = `settle-check-${useId().replace(/:/g, '')}`;
   // A pending mark's moment: the page reads the server's copy again just after it, to show it settled for good.
   const dueAt = inv?.settling?.dueAt || null;
   useEffect(() => {
@@ -116,8 +118,10 @@ export default function InvoiceSent() {
   const zone = shownZone();
   const today = p.todayKey;
   const openSettle = () => { setSettling({ day: today, way: 'bank_transfer', landed: '' }); setSettleProblem(null); };
+  const closeSettle = () => { setSettling(null); setSettleProblem(null); };
   const dayWords = (k) => (k === today ? 'Today' : dayKeyWords(k, { year: true, today }));
   const markSettled = () => once(async () => {
+    if (!settling) return;
     const { day, way: picked, landed } = settling;
     const refused = settleDayProblem(day, { today, issuedOn: inv.issued_on || null, sentAt: inv.sent_at || null, zone });
     if (refused) { setSettleProblem(refused); return; }
@@ -215,13 +219,10 @@ export default function InvoiceSent() {
         <Back to={backOrg ? backOrg.name : client ? client.name : 'Today'} onClick={() => (backOrg ? navigate(`/coach/organisations/${backOrg.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
         <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(shown, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
           action={settled || voided || check ? null : (
-            // B410 (cycle 33; NEXT.md 10 Dec 07:22 point 1): the button stays while its check is open, saying so with
-            // aria-expanded and aria-controls, so the shared keepPlaceOnReveal (rule 29aq) brings the check into view on a
-            // phone, where it opens in What you can do below the facts. While it's open the check's own Mark as settled
-            // is the one main button, so this one is outlined; pressed again it leaves the check as it is and moves the
-            // keyboard to it, which the browser brings into view itself.
-            <Button variant={settling ? 'outline' : 'primary'} data-action="mark-settled" aria-expanded={Boolean(settling)} aria-controls={settleCheckId}
-              onClick={() => { if (!settling) openSettle(); else document.getElementById(settleCheckId)?.focus(); }}>Mark as settled</Button>
+            // B410 (cycle 33; NEXT.md 10 Dec 10:22 answer 4, Stripe's "Mark invoice as paid"): the check opens as a panel
+            // over the invoice (from the right on a laptop, rising from the bottom on a phone), so the day, the way and its
+            // button are all in view at once, whatever the page's height.
+            <Button variant="primary" data-action="mark-settled" aria-haspopup="dialog" onClick={openSettle}>Mark as settled</Button>
           )} />
         <div className="ds-cols">
           <div ref={facts} className="cc-money-facts">
@@ -235,37 +236,38 @@ export default function InvoiceSent() {
             </Card>
             {note && <p className="cc-money-note cc-money-note--after">{note}</p>}
           </div>
-          {(settling || check || actions.length > 0) && (
+          {(check || actions.length > 0) && (
           <div>
             <Card label="What you can do">
-              {settling ? (
-                <div className="cc-money-check" data-check="mark-settled" id={settleCheckId} tabIndex={-1}>
-                  <div role="group" aria-label={`Mark ${number || 'this invoice'} as settled`}>
-                    <p className="cc-money-check-q">{`Mark ${number || 'this invoice'} as settled, for ${moneyText(owedMinor(inv), currency)}?`}</p>
-                    <div className="cc-field" data-field="settled-on">
-                      <DatePicker label="When was it settled?" value={settling.day} min={earliestSettleDay(inv.issued_on, today, { sentAt: inv.sent_at || null, zone })} max={today} format={dayWords}
-                        onChange={(k) => { setSettling((s) => ({ ...s, day: k })); setSettleProblem(null); }} />
-                    </div>
-                    <InlineChoice label="How was it settled?" options={SETTLE_WAYS} value={settling.way} semantics="radio" className="cc-money-why"
-                      onChange={(v) => { if (v) setSettling((s) => ({ ...s, way: v })); setSettleProblem(null); }} />
-                    {currency !== 'GBP' && (
-                      <TextField label="What landed in pounds?" inputMode="decimal" autoComplete="off" value={settling.landed} placeholder={amountBoxText(0, 'GBP')}
-                        onChange={(e) => { const v = e.target.value; setSettling((s) => ({ ...s, landed: v })); setSettleProblem(null); }} />
-                    )}
-                    <p className="cc-quiet">Stripe marks it paid outside Stripe, and nothing is emailed.</p>
-                    {settleProblem && <ErrorMessage>{settleProblem}</ErrorMessage>}
-                    <div className="cc-money-check-acts">
-                      <Button variant="primary" data-action="settle-yes" onClick={markSettled}>Mark as settled</Button>
-                      <TextLink onClick={() => { setSettling(null); setSettleProblem(null); }}>Not now</TextLink>
-                    </div>
-                  </div>
-                </div>
-              ) : check || <Rows>{actions}</Rows>}
+              {check || <Rows>{actions}</Rows>}
             </Card>
           </div>
           )}
         </div>
       </div>
+      <SlidePanel open={Boolean(settling)} onClose={closeSettle} className="cc-settle-panel" draftKey={currency !== 'GBP' ? `settle:${inv.id}` : null}
+        title={`Mark ${number || 'this invoice'} as settled`}
+        footer={<div className="cc-panel-foot"><TextLink onClick={closeSettle}>Not now</TextLink><Button variant="primary" data-action="settle-yes" onClick={markSettled}>Mark as settled</Button></div>}>
+        {(settling || lastSettling.current) && (() => { const at = settling || lastSettling.current; return (
+          <div className="cc-money-check" data-check="mark-settled">
+            <div role="group" aria-label={`Mark ${number || 'this invoice'} as settled`}>
+              <p className="cc-money-check-q">{`This marks the ${moneyText(owedMinor(inv), currency)} still owed as settled.`}</p>
+              <div className="cc-field" data-field="settled-on">
+                <DatePicker label="When was it settled?" value={at.day} min={earliestSettleDay(inv.issued_on, today, { sentAt: inv.sent_at || null, zone })} max={today} format={dayWords}
+                  onChange={(k) => { setSettling((s) => s && ({ ...s, day: k })); setSettleProblem(null); }} />
+              </div>
+              <InlineChoice label="How was it settled?" options={SETTLE_WAYS} value={at.way} semantics="radio" className="cc-money-why"
+                onChange={(v) => { if (v) setSettling((s) => s && ({ ...s, way: v })); setSettleProblem(null); }} />
+              {currency !== 'GBP' && (
+                <TextField label="What landed in pounds?" inputMode="decimal" autoComplete="off" value={at.landed} placeholder={amountBoxText(0, 'GBP')}
+                  onChange={(e) => { const v = e.target.value; setSettling((s) => s && ({ ...s, landed: v })); setSettleProblem(null); }} />
+              )}
+              <p className="cc-quiet">Stripe marks it paid outside Stripe, and nothing is emailed.</p>
+              {settleProblem && <ErrorMessage>{settleProblem}</ErrorMessage>}
+            </div>
+          </div>
+        ); })()}
+      </SlidePanel>
       {remindOpen && <InvoicePanels panel={remindPanel} onClose={() => setRemindOpen(false)} />}
     </div>
   );

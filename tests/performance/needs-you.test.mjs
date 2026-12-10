@@ -113,7 +113,8 @@ test('a purchase order held, a supplier portal to upload to, a change asked for,
   const versions = [{ id: 'v7', agreement_id: 'a7', coach_id: coachId, version: 1, status: 'sent', clauses: [{ key: 'ending', number: 8, title: 'Ending and changes' }], terms: {} }];
   const [ch] = d.needsYouItems({ coachId, today, now, agreements, versions, clients, changeRequests: [{ id: 'q1', version_id: 'v7', coach_id: coachId, clause_key: 'ending', words: 'Could the notice be 14 days?', created_at: '2026-11-23T10:00:00Z' }] });
   assert.equal(ch.title, 'Sam Reid asked for a change to their agreement');
-  assert.equal(ch.line, '8. Ending and changes');
+  // B444 (cycle 33; NEXT.md 10 Dec 10:22 answer 6): the clause's name alone, no number.
+  assert.equal(ch.line, 'Ending and changes');
   // €: signed at 1.19 to the pound, today 1.30: the pound value is down 8%.
   const eur = [v('v8', 'a7', { kind: 'sessions', currency: 'EUR', settle: 'equal', blocks: [{ n: 16, minutes: 60 }] }, { fx_rate: 1.19 })];
   const fx = d.needsYouItems({ coachId, today, now, agreements, versions: eur, clients, fxToday: { EUR: 1.3 } }).find((i) => i.kind === 'fx');

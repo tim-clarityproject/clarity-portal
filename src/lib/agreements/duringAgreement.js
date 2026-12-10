@@ -429,7 +429,9 @@ export function needsYouItems(f) {
     const a = v && mine.find((x) => x.id === v.agreement_id);
     if (!a) continue;
     const clause = (v.clauses || []).find((c) => c.key === r.clause_key);
-    const title = clause ? `${clause.number}. ${clause.title}` : r.clause_key;
+    // B444 (cycle 33; NEXT.md 10 Dec 10:22 answer 6): the row's second line is the clause's name alone, "Your investment",
+    // never its number ("3. Your investment"): no decorative numbering on a row.
+    const title = clause ? clause.title : r.clause_key;
     const it = changeItem({ requestId: r.id, name: nameOf(a), clauseTitle: title, day: dayOfStamp(r.created_at) || today, today });
     out.push({ ...it, data: { ...it.data, agreementId: a.id, versionId: v.id } });
   }

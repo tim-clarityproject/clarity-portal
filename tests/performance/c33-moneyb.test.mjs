@@ -160,15 +160,9 @@ test('B431: on a phone the number goes first, then the payer; the due date never
   assert.deepEqual(line(10), ['10 days overdue'], 'the due date is never left out');
 });
 
-// ---------------------------------------------------------------- B410: the check comes into view
-test('B410: Mark as settled stays mounted with aria-expanded and aria-controls; no scroll code of its own', () => {
-  const page = read('src/pages/coach/orgBilling/InvoiceSent.jsx');
-  assert.match(page, /data-action="mark-settled" aria-expanded=\{Boolean\(settling\)\} aria-controls=\{settleCheckId\}/);
-  assert.match(page, /data-check="mark-settled" id=\{settleCheckId\}/);
-  assert.match(page, /variant=\{settling \? 'outline' : 'primary'\}/, 'one main button while the check is open');
-  // The action is hidden only once settled, voided or while a refund's check is open, never while its own check is.
-  assert.match(page, /action=\{settled \|\| voided \|\| check \? null :/);
-});
+// ---------------------------------------------------------------- B410: the check is a panel (10 Dec 10:22 answer 4)
+// The inline reveal of 07:22 was replaced by Stripe's "Mark invoice as paid" panel; tests/performance/c33-r2money.test.mjs
+// holds its lasting check.
 
 test('the void’s toast says "… has been told by email.", never "an email saying so by email"', () => {
   const flow = read('src/pages/coach/orgBilling/MoneyBack.jsx');

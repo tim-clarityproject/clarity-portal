@@ -1391,8 +1391,18 @@ export function summaryItems({ sessions = [], clients = [], groups = [], now, to
   return recapNudges(sessions, now).map((s) => {
     const name = nameOfSession(s, clients, groups);
     const whose = s.group_id ? `The summary for ${name || 'the group'}` : `${possessive(firstName(name) || 'A client')} summary`;
+    const day = dayWords(dayOfInstant(s.starts_at), todayKey);
+    // B444 (cycle 33; NEXT.md 10 Dec 10:22 answer 6, FC18): a summary not written yet says what to do, "Write Dana's
+    // summary" with "From Tue 8 Dec" under it, and opens the write-up (the session page at its summary box); "It hasn't
+    // been sent yet." is only for one written and waiting to go.
+    const written = Boolean(String(s.recap || '').trim());
+    if (!written) {
+      const write = s.group_id ? `Write the summary for ${name || 'the group'}` : `Write ${possessive(firstName(name) || 'the client')} summary`;
+      return { key: `summary:${s.id}`, kind: 'summary', title: write, line: `From ${day}`, written: false,
+        data: { sessionId: s.id, to: `/coach/sessions/${s.id}`, write: true } };
+    }
     return {
-      key: `summary:${s.id}`, kind: 'summary', title: `${whose} from ${dayWords(dayOfInstant(s.starts_at), todayKey)}`,
+      key: `summary:${s.id}`, kind: 'summary', title: `${whose} from ${day}`, written: true,
       line: 'It hasn’t been sent yet.', data: { sessionId: s.id, to: `/coach/sessions/${s.id}` },
     };
   });
