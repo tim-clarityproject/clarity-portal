@@ -13,8 +13,9 @@
 //            Finances before anything was signed. His agreement is made from it (all up front, £1,050, the engagement's
 //            own price) and he signs it in the portal: the engagement follows what was signed, and the £1,050 draft made
 //            before is redrafted (gone: the agreement's own first invoice bills it, so it's never billed twice).
-//   I  B510 + B415  Harbour Rowing's New invoice (Tobias Wren in finance): Sent to and Addressed to draw the row chevron;
-//            Finances › Invoices' Search and Filter are 44px high at 1280 and 390.
+//   I  B510 + B415  Harbour Rowing's New invoice: Sent to and Addressed to draw the row chevron; with no invoices email
+//            on its billing details and Tobias Wren's billing email on its record, the server's Send goes to Tobias (never
+//            refused); Finances › Invoices' Search and Filter are 44px high at 1280 and 390.
 //   W  B511  Add a client: a workshop at The Calls Hotel, Leeds, for a client in Leeds: the check says the town once.
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> SIZES=1280|390 WALKER=c01|c04 \
@@ -365,6 +366,25 @@ async function partI(width) {
   });
   check(`${t}: B510 … at the right end, on the name's line`, placed.length === 2 && placed.every(Boolean), JSON.stringify(placed));
   await shot(page, 'i-new-invoice-rows', at);
+  // B510's server: Harbour Rowing's billing details say no invoices email, its record has Tobias Wren's billing email.
+  // Send goes to Tobias (orgBillTo's order, on the server too), never "Add Harbour Rowing's invoices email first."
+  const [profileWas] = await sql(`select invoices_email from public.org_billing_profiles where organisation_id = ${qv(HARBOUR)} and coach_id = ${qv(owner.id)}`);
+  const [orgWas] = await sql(`select billing_email from public.organisations where id = ${qv(HARBOUR)}`);
+  const tobias = `tobias.${tag}${at}@harbour-rowing.example`;
+  await sql(`update public.org_billing_profiles set invoices_email = null where organisation_id = ${qv(HARBOUR)} and coach_id = ${qv(owner.id)}`);
+  await sql(`update public.organisations set billing_email = ${qv(tobias)} where id = ${qv(HARBOUR)}`);
+  const [elena] = await sql(`select e.id as eng, e.profile_id as pid, e.organisation_id, e.price_minor, e.price_per, e.currency, e.invoicing, e.split_percent from public.engagements e where e.profile_id = '5eed0600-0002-4000-8000-000000000006' limit 1`);
+  await sql(`update public.engagements set organisation_id = ${qv(HARBOUR)}, price_minor = 15000, price_per = null, currency = 'GBP', invoicing = 'per_session', split_percent = null,
+    left_agreement_id = '5eed0600-0009-4000-8000-000000000016', left_agreement_on = (now() - interval '20 days')::date where id = ${qv(elena.eng)}`);
+  const sid = randomUUID();
+  await sql(`insert into public.coach_sessions (id, coach_id, profile_id, engagement_id, kind, starts_at, minutes, place, outcome) values (${qv(sid)}, ${qv(owner.id)}, ${qv(elena.pid)}, ${qv(elena.eng)}, 'coaching', now() - interval '3 hours', 60, 'Zoom', 'held')`);
+  const coachTok = (await session(OWNER)).access_token;
+  const sent = await fetch(`${API}/standin/v1/billing`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${coachTok}` },
+    body: JSON.stringify({ kind: 'org_invoice_send', organisationId: HARBOUR, sessionIds: [sid], entryIds: [], evidenceIds: [], sessionPriceMinor: 15000 }) }).then((r) => r.json()).catch((e) => ({ ok: false, message: String(e) }));
+  const [made] = await sql(`select i.payer_email, i.status from public.invoice_sources x join public.invoices i on i.id = x.invoice_id where x.session_id = ${qv(sid)}`);
+  check(`${t}: B510 the server sends Harbour Rowing's invoice to the record's billing email (Tobias Wren)`, sent?.ok === true && made?.status === 'sent' && made?.payer_email === tobias, `${JSON.stringify(sent).slice(0, 300)} ${JSON.stringify(made)}`);
+  await sql(`update public.org_billing_profiles set invoices_email = ${profileWas?.invoices_email ? qv(profileWas.invoices_email) : 'null'} where organisation_id = ${qv(HARBOUR)} and coach_id = ${qv(owner.id)}`);
+  await sql(`update public.organisations set billing_email = ${orgWas?.billing_email ? qv(orgWas.billing_email) : 'null'} where id = ${qv(HARBOUR)}`);
   await page.goto(`${APP}/coach/finances/invoices`);
   await settle(page, 1200);
   const box = page.getByRole('searchbox', { name: 'Search invoices' }).or(page.getByLabel('Search invoices')).first();
