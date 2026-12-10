@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   REQUIRED, STAGE, STEP_KEYS, WHERE, emptyPlan, finishMessage, goalQuote, hasAnswers, inThisWeek, nudge, optionChoices,
   pickedOptions, planContent, planFrom, planTitle, question, removeOption, requiredMessage, savedForm, setAct,
-  summaryRows, tidyPlan, togglePick, whereLine, whenWords, placeKey, DAY_NEEDED, WHEN_LABELS,
+  summaryRows, tidyPlan, togglePick, whereLine, whenWords, placeKey, DAY_NEEDED, WHEN_LABELS, optionWords,
 } from '../../src/lib/getUnstuck/model.js';
 import { GET_UNSTUCK_STEPS, RENAMED, TOOLS, renamedPath } from '../../src/lib/navigation.js';
 import { cleanCode, cleanEmail, searchWithoutEmail, guestError, guestWords, openProblem, tokenFrom, visitEnded, visitFrom, GUEST_WORDS } from '../../src/lib/guest/rules.js';
@@ -18,6 +18,9 @@ const full = () => {
   let p = { ...emptyPlan(), goal: 'Cut our time to hire to 30 days by March', cons: ['One recruiter', ''], opps: ['Referrals'], opts: ['Agree a 48-hour rule', 'Pilot one-day loops', ''] };
   p = togglePick(p, 0, id);
   p = togglePick(p, 1, id);
+  // The step's box starts empty (NEXT.md 10 Dec 00:22 answer 7): the person writes it, here in the option's words.
+  p = setAct(p, p.acts[0].id, { text: 'Agree a 48-hour rule' });
+  p = setAct(p, p.acts[1].id, { text: 'Pilot one-day loops' });
   return p;
 };
 // Every next step with its day (B234, cycle 25: what and when).
@@ -70,11 +73,16 @@ test('only the goal, the choice and the commit are needed, each with its calm me
   assert.equal(requiredMessage('steps', setAct(blank, blank.acts[1].id, { text: ' ' })), REQUIRED.steps);
 });
 
-test('choosing an option adds a next step with its words; choosing it again takes it away', () => {
+test('choosing an option adds a next step, its box empty with the option’s words above it; choosing it again takes it away', () => {
   let p = full();
   assert.deepEqual(optionChoices(p), [{ value: 0, label: 'Agree a 48-hour rule' }, { value: 1, label: 'Pilot one-day loops' }]);
   assert.deepEqual(pickedOptions(p), [0, 1]);
-  assert.equal(p.acts[0].text, 'Agree a 48-hour rule');
+  // NEXT.md 10 Dec 00:22 answer 7: "What will you do?" starts empty, the option's words one small grey line above it.
+  const fresh = togglePick({ ...emptyPlan(), opts: ['Agree a 48-hour rule'] }, 0, id);
+  assert.equal(fresh.acts[0].text, '');
+  assert.equal(optionWords(fresh, fresh.acts[0]), 'Agree a 48-hour rule');
+  assert.equal(optionWords(fresh, { option: null }), '');
+  assert.equal(requiredMessage('steps', fresh), REQUIRED.steps, 'the step is the person’s to write');
   assert.equal(p.acts[0].where, null);
   p = togglePick(p, 0, id);
   assert.deepEqual(pickedOptions(p), [1]);
@@ -99,7 +107,10 @@ test('where each next step is, in M9’s words (the Backlog’s from M10)', () =
   for (const where of [null, WHERE.none, undefined]) {
     assert.deepEqual(whereLine({ where }, 1), { line: '', good: false, link: null, linkLabel: null });
   }
-  assert.deepEqual(whereLine({ where: WHERE.day }, 1), { line: 'It’s on your to-dos.', good: true, link: null, linkLabel: null });
+  // B378 follow-on (b), NEXT.md 10 Dec 02:22 answer 6b: a step on its own day (no Strategy) names that day's list.
+  assert.deepEqual(whereLine({ where: WHERE.day, on: '2026-12-12' }, 1), { line: `It’s on your list for ${whereLine({ where: WHERE.day, on: '2026-12-12' }, 1).line.match(/Sat 12 Dec(?: 2026)?/)[0]}.`, good: true, link: null, linkLabel: null, onDay: true });
+  assert.match(whereLine({ where: WHERE.day, on: '2026-12-12' }, 1).line, /^It’s on your list for Sat 12 Dec(?: 2026)?\.$/);
+  assert.deepEqual(whereLine({ where: WHERE.day }, 1), { line: 'It’s on your to-dos.', good: true, link: null, linkLabel: null, onDay: true });
 });
 
 test('the message on This week counts the next steps in this week', () => {
@@ -346,11 +357,17 @@ test('B234 (cycle 25): each next step has Which day? and Time; the day shows on 
   assert.equal(placeKey(p.acts[0]), '2026-12-10 09:00');
   assert.equal(placeKey(p.acts[1]), '2026-12-14');
   assert.equal(placeKey({ on: '', time: '09:00' }), '');
+  // NEXT.md 10 Dec 00:22 answer 7: "On Thu 10 Dec at 09:00." with a time, "By Mon 14 Dec." for a day alone.
   const guestRows = summaryRows(p, { guest: true })[4].lines;
-  assert.match(guestRows[0].sub, /^Thu 10 Dec(?: 2026)?, 09:00$/);
-  assert.match(guestRows[1].sub, /^Mon 14 Dec(?: 2026)?$/);
+  assert.match(guestRows[0].sub, /^On Thu 10 Dec(?: 2026)? at 09:00\.$/);
+  assert.match(guestRows[1].sub, /^By Mon 14 Dec(?: 2026)?\.$/);
   const placed = setAct(p, p.acts[0].id, { where: WHERE.week, todoId: 't9' });
-  assert.match(summaryRows(placed)[4].lines[0].sub, /^Thu 10 Dec(?: 2026)?, 09:00\. It’s in this week’s sprint\.$/);
+  assert.match(summaryRows(placed)[4].lines[0].sub, /^On Thu 10 Dec(?: 2026)? at 09:00\. It’s in this week’s sprint\.$/);
+  // A step on its own day says its day once.
+  const onDay = setAct(p, p.acts[1].id, { where: WHERE.day, todoId: 't10' });
+  assert.match(summaryRows(onDay)[4].lines[1].sub, /^It’s on your list for Mon 14 Dec(?: 2026)?\.$/);
+  const onDayTimed = setAct(p, p.acts[0].id, { where: WHERE.day, todoId: 't11' });
+  assert.match(summaryRows(onDayTimed)[4].lines[0].sub, /^It’s on your list for Thu 10 Dec(?: 2026)? at 09:00\.$/);
   const f = savedForm({ ...placed, acts: placed.acts.map((a, i) => (i ? a : { ...a, placed: '2026-12-10 09:00' })) });
   assert.deepEqual([f.next_steps[0].on, f.next_steps[0].time, f.next_steps[0].placed], ['2026-12-10', '09:00', '2026-12-10 09:00']);
   assert.deepEqual([f.next_steps[1].on, f.next_steps[1].time], ['2026-12-14', null]);

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { CalendarPopover, Choice, TimePick, dayLabel, todayKey } from '../../components/design';
+import { CalendarPopover, Choice, TimePick, dayLabel } from '../../components/design';
 import { COMMIT_DAY_LABEL, commitDayOptions } from '../../lib/performance/commitQuestions';
+import { getAppDay } from '../../lib/time';
 import './draft6.css';
 
 // The one commit-day control (B234's shape; NEXT.md 9 Dec 17:22, sweep slice 3 answer 8): "Which day?" as answers to
@@ -11,7 +12,9 @@ import './draft6.css';
 // Cycle 29: Give difficult feedback, the Time audit, Get unstuck, the peak review and the inside Health Check too, and
 // every commit takes the optional Time (B323). `pickOnly` keeps the Time audit's Time picked, never typed (B272).
 export default function CommitDay({ date, onDate, time, onTime, label = COMMIT_DAY_LABEL, timeLabel = 'Time', timeOptional = true, today = null, pickOnly = false }) {
-  const from = today || todayKey();
+  // The app's day (time-zones rule 13: 04:00 to 03:59), as the to-do it files is dated (localToday) and Home reads it:
+  // at 02:50 "Today" is still the evening's day, never the calendar's next one (cycle 32, found walking B300).
+  const from = today || getAppDay();
   return (
     <>
       <DayAnswers days={commitDayOptions(from)} anotherDay label={label} value={date || ''} onChange={onDate} />

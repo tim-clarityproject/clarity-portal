@@ -31,12 +31,13 @@ export function ListAnswer({ label, list, onList, itemLabel, addLabel = 'Add ano
  * to-dos"). The day is the date picker, the time the one time picker (R3 and F6, 7 Dec: never the browser's time box),
  * optional unless the tool asks for it (`timeOptional`; the Pressure plan's rehearsal needs one).
  */
-export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime, dayLabel = 'Which day?', timeLabel, timeOptional = true, after = null }) {
+// pickOnly: the Time is picked from the list, never typed (the Time audit's, B272; the After-action review's, B395).
+export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime, dayLabel = 'Which day?', timeLabel, timeOptional = true, after = null, pickOnly = false }) {
   return (
     <div className="d6-when">
       {onText && <TextBox lines="many" ariaLabel={question} value={text} onChange={onText} />}
       {/* The one commit-day control (sweep slice 3 answer 8): Today, Tomorrow, Next Monday, Another day, then Time. */}
-      <CommitDay label={dayLabel} date={date} onDate={onDate} time={time} onTime={onTime} timeLabel={timeLabel || (timeOptional ? 'Time' : 'What time?')} timeOptional={timeOptional} />
+      <CommitDay label={dayLabel} date={date} onDate={onDate} time={time} onTime={onTime} timeLabel={timeLabel || (timeOptional ? 'Time' : 'What time?')} timeOptional={timeOptional} pickOnly={pickOnly} />
       {after}
     </div>
   );

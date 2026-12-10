@@ -40,9 +40,9 @@ const COACHES = [persona('coaches', 'c01-owner-practice'), persona('coaches', 'c
 // Two invented visitors, each in their own words (no real people: checked against nothing real, made up here).
 const VISITORS = [
   { first: 'rowan', name: 'Rowan Achterberg', objective: 'Open three new bakery sites in the North West by next September',
-    csfs: ['Keep the head bakers we have', 'Find sites with parking and footfall'], project: 'Preston site survey' },
+    csfs: ['Keep the head bakers we have', 'Find sites with parking and footfall'], project: 'Preston site survey', step: 'Ask the estate agent for the Preston shortlist' },
   { first: 'imani', name: 'Imani Okonjo-Reyes', objective: 'Get the new payments app to 50,000 active users by June',
-    csfs: ['Ship weekly without breaking checkout', 'Win the two big retail partners'], project: 'Retail partner pilot' },
+    csfs: ['Ship weekly without breaking checkout', 'Win the two big retail partners'], project: 'Retail partner pilot', step: 'Book a call with the retail partner lead' },
 ];
 
 let pass = 0; let fail = 0;
@@ -184,8 +184,25 @@ try {
       check(`${t}: Keep your results offers the email, the PDF and Delete`, (await g.page.getByRole('button', { name: 'Download my PDF' }).count()) === 1 && (await g.page.getByRole('button', { name: 'Delete', exact: true }).count()) === 1);
       check(`${t}: who sees it once saved (You and the coach, the default)`, /sent you the link and will see your results\./.test(res));
       await screenShare(g.page, t, 'the results');
+      // Cycle 32 (NEXT.md 10 Dec 00:22 answer 6): one optional box at the end, "One small next step", with the one day
+      // control and an optional time, before Keep your results.
+      const nextCard = g.page.locator('[data-part="hc-next-step"]');
+      check(`${t}: c32 the results end with "One small next step"`, /^one small next step/i.test(await words(nextCard)) && (await nextCard.getByRole('radio', { name: 'Tomorrow' }).count()) === 1 && (await nextCard.getByRole('combobox', { name: /Time/ }).count()) === 1, await words(nextCard));
+      const order = await g.page.evaluate(() => { const a = document.querySelector('[data-part="hc-next-step"]'); const b = document.querySelector('.hc-straight-keep'); return Boolean(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+      check(`${t}: c32 and it comes before Keep your results`, order);
+      await typeInto(g.page, nextCard.locator('.ds-text').first(), v.step);
+      await nextCard.getByRole('radio', { name: 'Tomorrow' }).click();
+      const tBox = nextCard.getByRole('combobox', { name: /Time/ });
+      await tBox.click(); await g.page.waitForTimeout(250);
+      await g.page.locator('.ds-tp-option[data-value="09:30"]').first().dispatchEvent('mousedown').catch(() => {});
+      await g.page.waitForTimeout(300);
+      await nextCard.scrollIntoViewIfNeeded().catch(() => {});
+      await shot(g.page, `${t}-g4b-next-step`);
       await shot(g.page, `${t}-g4-results`, true);
       const saved = await saveWith(g.page, email, t);
+      const kept = await until(async () => { const [x] = await sql(`select form_data -> 'nextStep' ->> 'text' as text, form_data -> 'nextStep' ->> 'time' as time, form_data -> 'nextStep' ->> 'on' as on from public.tool_link_saves where email = '${email}'`); return x?.text ? x : null; }, 8000);
+      check(`${t}: c32 the next step is kept with the saved results (words, day, 09:30)`, kept?.text === v.step && /^\d{4}-\d{2}-\d{2}$/.test(kept?.on || '') && kept?.time === '09:30', JSON.stringify(kept));
+      check(`${t}: c32 and nothing is filed as a to-do before it's in an account`, Number((await sql(`select count(*)::int as n from public.todos where text = '${v.step.replace(/'/g, "''")}'`))[0]?.n || 0) === 0);
       check(`${t}: Save says Saved`, Boolean(saved), await words(g.page.locator('.hc-straight-keep')));
       check(`${t}: once saved, the coach line`, /has your results and will be in touch/.test(await words(g.page.locator('body'))));
       await shot(g.page, `${t}-g5-saved`, true);
@@ -210,9 +227,15 @@ try {
       await c.page.locator('.cc-tools-saved-open').click({ timeout: 10000 }).catch(() => {});
       const row = c.page.locator('.cc-tools-saved .ds-li', { hasText: email }).first();
       check(`${t}: the coach's Tools page lists it`, Boolean(await until(async () => ((await row.count()) ? 1 : null), 10000)));
+      const rowWords = await words(row);
+      check(`${t}: c32 the saved row is named by the tool, the objective under it`, rowWords.startsWith('Strategic Alignment Health Check') && rowWords.includes(v.objective), rowWords);
       await row.click().catch(() => {});
       const opened = await until(async () => ((await words(c.page.locator('body'))).includes(v.project) && /\/coach\/tools\/saved\//.test(c.page.url()) ? 1 : null), 15000);
       check(`${t}: its row opens the saved results`, Boolean(opened), (await words(c.page.locator('body'))).slice(0, 200));
+      // Cycle 32 (00:22 answer 6): titled by the tool, the visitor's objective under it in plain text, never Nekst.
+      const head = await c.page.evaluate(() => ({ title: document.querySelector('.ds-open h1')?.textContent?.trim(), line: document.querySelector('.ds-open-line')?.textContent?.trim(), font: getComputedStyle(document.querySelector('.ds-open-line') || document.body).fontFamily }));
+      check(`${t}: c32 the saved page's title is the tool's name, the objective under it in plain text`, head.title === 'Strategic Alignment Health Check' && head.line === v.objective && !/nekst/i.test(head.font), JSON.stringify(head));
+      check(`${t}: c32 the saved page keeps the next step`, (await words(c.page.locator('[data-part="saved-next-step"]'))).includes(v.step), await words(c.page.locator('[data-part="saved-next-step"]')));
       await shot(c.page, `${t}-c2-saved-results`, true);
 
       // ---------------------------------------------------------- 5. For a client (the owner)
@@ -224,6 +247,9 @@ try {
         await c.page.getByLabel('Find a client').fill(client.name.split(' ')[0].slice(0, 4));
         await c.page.getByRole('button', { name: `For ${client.name}` }).click();
         check(`${t}: the client is picked`, (await words(c.page.locator('.cc-tools-for'))).includes(`For ${client.name}.`));
+        // Cycle 32 (00:22 answer 6): a × beside the name clears it, as Google's chips do; no "Anyone".
+        check(`${t}: c32 a × beside the name, and no "Anyone"`, (await c.page.getByRole('button', { name: `Clear ${client.name}` }).count()) === 1 && !(await words(c.page.locator('.cc-tools-for'))).includes('Anyone'));
+        await shot(c.page, `${t}-c3a-for-chip`);
         await c.page.getByRole('button', { name: 'Copy the link to Strategic Alignment Health Check' }).click();
         const clip2 = await until(async () => { const x = await c.page.evaluate(() => navigator.clipboard.readText()); return /\/t\/[0-9a-f]{64}$/.test(x) && x !== clip ? x : null; }, 10000);
         check(`${t}: For a client copies that client's own link`, Boolean(clip2), clip2 || 'the same link');

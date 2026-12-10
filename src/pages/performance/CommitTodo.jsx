@@ -15,7 +15,7 @@ import { COMMIT_DAY_LABEL, COMMIT_MAX } from '../../lib/performance/commitQuesti
 // days (C7-T10 and C7-T3, NEXT.md 8 Dec 17:22): the day as answers to tap, never a calendar first: the Monthly review's
 // Today, Tomorrow and Next Monday with "Another day" from the calendar (`anotherDay`), or a late debrief's days from
 // today to Sunday on their own.
-export default function CommitTodo({ question, text, onText, strategies = [], strategyId, onStrategy, date, onDate, time, onTime, days = null, anotherDay = false }) {
+export default function CommitTodo({ question, text, onText, strategies = [], strategyId, onStrategy, date, onDate, time, onTime, days = null, anotherDay = false, none = false }) {
   const options = strategies.map((s) => ({ value: s.id ?? s.value, label: s.name ?? s.label }));
   return (
     <div className="day-stack">
@@ -31,8 +31,10 @@ export default function CommitTodo({ question, text, onText, strategies = [], st
           {onTime && <TimePick label="Time" optional value={time || ''} onChange={onTime} />}
         </div>
       )}
-      {/* The one Strategy picker (B272 everywhere): it starts on "Choose a Strategy" when nothing is picked. */}
-      <CommitStrategyPick strategies={options} value={strategyId || null} onChange={onStrategy} />
+      {/* The one Strategy picker (B272 everywhere): it starts on "Choose a Strategy" when nothing is picked. `none` (the
+          Monthly review; B378 follow-ons, NEXT.md 10 Dec 02:22 answer 6): optional, with None of these, one Strategy
+          included; the held plan screens (Build your plan, Start a sprint, the weekly debrief) pass no `none` (6e). */}
+      <CommitStrategyPick none={none} strategies={options} value={strategyId || null} onChange={onStrategy} />
     </div>
   );
 }

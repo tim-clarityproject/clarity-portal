@@ -25,19 +25,25 @@ export const LENGTH_OPTIONS = SESSION_LENGTHS.map((m) => ({ value: String(m), la
 
 let ratesCache = null;
 let ratesAsking = null;
+// B375 (NEXT.md 10 Dec 02:22 answer 12): whether the last ask for today's rates failed (an error or no answer), as against
+// still on its way. A slow rate says nothing; a failed one says so in one grey line on the check.
+let ratesFailed = false;
+/** Whether today's rates couldn't be read this visit (not just slow). */
+export const ratesDidFail = () => ratesFailed;
 /** coach_fx_rates() (065: { day, rates: { EUR: units per £1 } }), asked once a visit. Null while it can't be read. */
 export function useRates(on = true) {
   const [rates, setRates] = useState(ratesCache);
+  const [, setFailed] = useState(ratesFailed);
   useEffect(() => {
     if (!on || ratesCache) return undefined;
     let live = true;
     if (!ratesAsking) {
       ratesAsking = supabase.rpc('coach_fx_rates').then(({ data, error }) => {
-        if (!error && data && typeof data === 'object') ratesCache = data;
+        if (!error && data && typeof data === 'object') { ratesCache = data; ratesFailed = false; } else ratesFailed = true;
         return ratesCache;
-      }).catch(() => null).finally(() => { ratesAsking = null; });
+      }).catch(() => { ratesFailed = true; return null; }).finally(() => { ratesAsking = null; });
     }
-    ratesAsking.then((r) => { if (live && r) setRates(r); });
+    ratesAsking.then((r) => { if (!live) return; if (r) setRates(r); else setFailed(true); });
     return () => { live = false; };
   }, [on]);
   return rates;

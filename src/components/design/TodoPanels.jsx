@@ -8,6 +8,7 @@ import { ErrorMessage } from './Status';
 import StrategyInPlace from './StrategyInPlace';
 import { IMPACT_OPTIONS, helpQuestion, moveQuestion } from './impact';
 import { BACKLOG_LINE, BACKLOG_VALUE, TODO_WHERE } from '../../lib/performance/sprintPage';
+import { COMMIT_STRATEGY_OPTIONAL, NONE_OF_THESE, strategyChoices } from '../../lib/performance/commitQuestions';
 import './design.css';
 
 // The add panels (M1 sheetPanel 'todo' and 'win'; reused in Phase 3 by
@@ -77,7 +78,10 @@ const ADD_GUARD_MS = 400;
 
 // onAddStrategy: a tool's panel with no Strategy yet (B47, cycle 5): in place of the drop-down, one line and "Add a
 // Strategy" in place (StrategyInPlace); saved, it is chosen, and the to-do typed above stays. Never a dead end.
-export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, weeks, onAdd, todayNote, where, notice, draftKey = null, onAddStrategy = null }) {
+// strategyOptional (a tool's panel, ToolTodoPanel; B378 follow-on (c), NEXT.md 10 Dec 02:22 answer 6c): the Strategy is
+// optional, "(optional)" in its label, with None of these and nothing pre-picked; with none, "How much" isn't asked (it
+// moves no Strategy) and the to-do is kept on its day with no Strategy (134).
+export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, weeks, onAdd, todayNote, where, notice, draftKey = null, onAddStrategy = null, strategyOptional = false }) {
   const box = useRef(null);
   const set = (patch) => onFormChange({ ...form, ...patch });
   const today = Boolean(todayNote);
@@ -86,7 +90,8 @@ export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, we
   const noStrategies = Boolean(notice?.length);
   // A tool's panel follows M9 (Phase 8a follow-up, step 1): Strategies in
   // the branded drop-down, and "How much" starts unchosen, so it is asked.
-  const ready = noStrategies || none || Boolean(form.text.trim() && form.strategyId && (!tool || form.impact) && (today || (tool ? form.where : form.week)));
+  const serves = Boolean(form.strategyId && form.strategyId !== NONE_OF_THESE);
+  const ready = noStrategies || none || Boolean(form.text.trim() && (strategyOptional || form.strategyId) && (!tool || form.impact || (strategyOptional && !serves)) && (today || (tool ? form.where : form.week)));
   // A tool's panel never greys its button out (M9, M10): a press with
   // something missing shows one calm line under the part it is about.
   const [asked, setAsked] = useState(false);
@@ -138,16 +143,20 @@ export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, we
           </div>
           <div>
             {tool && !strategies.length && onAddStrategy
-              ? <StrategyInPlace label="Which Strategy does it serve?" onAdd={onAddStrategy} onAdded={(s) => set({ strategyId: s.value })} />
-              : tool
-                ? <Dropdown label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} placeholder="Choose a Strategy" />
-                : <Choice label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} form="rows" />}
-            {needs && !form.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+              ? <StrategyInPlace label={strategyOptional ? COMMIT_STRATEGY_OPTIONAL : 'Which Strategy does it serve?'} onAdd={onAddStrategy} onAdded={(s) => set({ strategyId: s.value })} />
+              : strategyOptional
+                ? <Dropdown label={COMMIT_STRATEGY_OPTIONAL} options={strategyChoices(strategies)} value={form.strategyId || null} onChange={(strategyId) => set({ strategyId })} placeholder="Choose a Strategy" />
+                : tool
+                  ? <Dropdown label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} placeholder="Choose a Strategy" />
+                  : <Choice label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} form="rows" />}
+            {needs && !strategyOptional && !form.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
           </div>
-          <div>
-            <Choice label={moveQuestion(nameOf(strategies, form.strategyId))} options={IMPACT_OPTIONS} value={form.impact} onChange={(impact) => set({ impact })} />
-            {needs && !form.impact && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.impact}</ErrorMessage></div>}
-          </div>
+          {(!strategyOptional || serves) && (
+            <div>
+              <Choice label={moveQuestion(nameOf(strategies, form.strategyId))} options={IMPACT_OPTIONS} value={form.impact} onChange={(impact) => set({ impact })} />
+              {needs && !form.impact && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.impact}</ErrorMessage></div>}
+            </div>
+          )}
           {today && <p className="ds-panel-note">{todayNote}</p>}
           {tool && <TodoWhere options={where} value={form.where} onChange={(w) => set({ where: w })} />}
           {!today && !tool && (

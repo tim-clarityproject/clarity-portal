@@ -2,7 +2,7 @@
 //   wash      B348  the Emotional wash's progress line moves on every screen, each thought's screens included (two
 //                   thoughts acted on, one parked); B349 the step's when is the one commit-day control (Today,
 //                   Tomorrow, Next Monday, Another day, then the optional Time): Tomorrow and 09:30, the summary says
-//                   "By <day>, 09:30.", the to-do lands on that day at 09:30
+//                   "On <day> at 09:30." (NEXT.md 10 Dec 00:22 answer 7), the to-do lands on that day at 09:30
 //   peak      B365  a first-ever peak review: next_chance reaches the table (the day and time), without a second visit
 //   gdf       B366  Give difficult feedback's saved page with no coaching questions: "No coaching questions chosen."
 //                   starts on the column's left edge, as the rows above it
@@ -41,7 +41,9 @@ const until = async (fn, ms = 12000) => { const t = Date.now(); for (;;) { const
 const q = (s) => `'${String(s ?? '').replace(/'/g, "''")}'`;
 const sql = (s) => db.sql(s);
 const exec = (s) => db.exec(s);
-const dayIn = (zone, d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
+// The app's day (time-zones rule 13: 04:00 to 03:59), as the page reads "today": the calendar day four hours ago in the
+// zone, so a run between midnight and 04:00 expects what the portal shows (cycle 32: a test clock, never "run in daytime").
+const dayIn = (zone, d = new Date(Date.now() - 4 * 3600000)) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
 const addDay = (key, n) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const mondayOf = (key) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 const shortDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
@@ -182,7 +184,9 @@ async function wash(p, width) {
     check(`${t}: B348 each thought's screens move it (d1 ${widths.find(([k]) => k === 'd1')[1]}, d2 ${widths.find(([k]) => k === 'd2')[1]}, the step ${c1})`, c1 > widths.find(([k]) => k === 'd2')[1] && widths.find(([k]) => k === 'd2')[1] > widths.find(([k]) => k === 'd1')[1]);
     const tomorrow = addDay(me.today, 1);
     const sum = await words(page.locator('.ds-guide-page'));
-    check(`${t}: B349 Your wash says "By ${shortDay(tomorrow)}, 09:30."`, sum.includes(`By ${shortDay(tomorrow)}, 09:30.`), sum.slice(0, 400));
+    // NEXT.md 10 Dec 00:22 answer 7: "On <day> at 09:30." (never "By <day>, 09:30."); a step with no Strategy says its day
+    // once, in its list line (02:22 answer 6b).
+    check(`${t}: B349 Your wash says "On ${shortDay(tomorrow)} at 09:30."`, (sum.includes(`On ${shortDay(tomorrow)} at 09:30.`) || sum.includes(`It’s on your list for ${shortDay(tomorrow)} at 09:30.`)) && !sum.includes(`By ${shortDay(tomorrow)}, 09:30.`), sum.slice(0, 400));
     await shot(page, `${t}-summary`, true);
     const rows = await until(async () => { const r = (await todosOf(me.uid)).filter((x) => x.source === 'emotional_wash' || /rota/.test(x.text)); return r.length ? r : null; }, 10000) || [];
     check(`${t}: B349 its to-do lands on ${tomorrow} at 09:30`, rows.length === 1 && rows[0].d === tomorrow && rows[0].at === '09:30', JSON.stringify(rows));

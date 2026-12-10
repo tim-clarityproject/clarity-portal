@@ -14,7 +14,7 @@ import {
 import { useStartChat } from '../../components/coach/startChat';
 import StrategyInPlace from '../../components/design/StrategyInPlace';
 import CommitDay from '../toolFocus/CommitDay';
-import { NONE_OF_THESE, strategyChoices } from '../../lib/performance/commitQuestions';
+import { COMMIT_STRATEGY_OPTIONAL, NONE_OF_THESE, strategyChoices } from '../../lib/performance/commitQuestions';
 import { clockText } from '../../components/design/clockTimes';
 import { WHEN_LABELS } from '../../lib/getUnstuck/model';
 import { newId } from '../../lib/syncQueue';
@@ -203,7 +203,8 @@ export default function EmotionalWashTool({
     if (!todo.canAdd) return { where: WHERE.none, strategyId: null };
     const options = todo.whereOptionsFor(th.when);
     const where = options.some((o) => o.value === th.where) ? th.where : options[0]?.value === WHERE.week ? WHERE.week : WHERE.backlog;
-    const strategyId = todo.strategies.some((s) => s.value === th.strategyId) ? th.strategyId : (todo.strategies.length === 1 ? todo.strategies[0].value : null);
+    // Never pre-picked, one Strategy included (B378 follow-on (d), NEXT.md 10 Dec 02:22 answer 6d).
+    const strategyId = todo.strategies.some((s) => s.value === th.strategyId) ? th.strategyId : null;
     return { where, strategyId };
   };
   const adds = (th) => th.choice === 'act' && placeOf(th).where !== WHERE.none;
@@ -418,9 +419,9 @@ export default function EmotionalWashTool({
             {todo.canAdd ? (
               <>
                 <TodoWhere options={todo.whereOptionsFor(th.when)} value={where} onChange={(to) => onWash((w) => setThought(w, th.id, { where: to }))} />
-                {where !== WHERE.none && todo.strategies.length > 1 && (
+                {where !== WHERE.none && todo.strategies.length > 0 && (
                   <Choice
-                    label="Which Strategy does it serve?"
+                    label={COMMIT_STRATEGY_OPTIONAL}
                     options={strategyChoices(todo.strategies)}
                     value={th.strategyId === NONE_OF_THESE ? NONE_OF_THESE : strategyId}
                     onChange={(id) => onWash((w) => setThought(w, th.id, { strategyId: id }))}

@@ -44,6 +44,7 @@ import {
   useToast,
 } from '../components/design';
 import { TODO_NEEDS } from '../components/design/TodoPanels';
+import { COMMIT_STRATEGY_OPTIONAL, strategyChoices } from '../lib/performance/commitQuestions';
 import { HOME } from '../content/pageLines/client';
 import Preparing from './Preparing';
 import { comingSessions, homeNeeds, homeUpcoming } from '../lib/performance/homeCards';
@@ -89,6 +90,7 @@ import {
   splitHabits,
   sprintPageView,
   backlogForToday,
+  datedOffSprint,
   todayItems,
   weeklyFoldLine,
   weeklySentence,
@@ -393,9 +395,11 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const choices = useMemo(() => readDayChoices(userId, today), [userId, today, fresh]);
   const { picks, top } = dayPicks(day.dayTodos || [], choices);
   // Shown once the day is planned, or as soon as a to-do joins today some other way (Quick Add under Today; Q5).
-  const items = running && (dayPlanned || (day.dayTodos || []).length > 0) ? todayItems({ picks, top, sprintView: view, todos: d.todos || [], strategies: d.strategies || [] }) : [];
+  const items = running && (dayPlanned || (day.dayTodos || []).length > 0) ? todayItems({ picks, top, sprintView: view, todos: [...(d.todos || []), ...(d.backlogTodos || [])], strategies: d.strategies || [] }) : [];
   const { daily, weekly } = splitHabits(d, view);
-  const plannedToday = running ? [] : backlogForToday(d, today);
+  // A to-do filed on today with no sprint and no week (a tool's step, often with no Strategy; B300, NEXT.md 10 Dec 02:22
+  // answer 6f) shows under Today's to-dos whether or not a sprint runs, once (not again when the Daily plan picked it).
+  const plannedToday = backlogForToday(d, today).filter((x) => !items.some((i) => i.id === x.id) && (!running || datedOffSprint(x.row, d.todoMoves)));
 
   // Carry on: half-finished tools on this device, except the one suggested now.
   const carry = useMemo(
@@ -514,7 +518,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const quickAdd = async () => {
     if (quickBusy.current) return;
     const form = { ...todoForm, week: todoForm.week ?? addWeek };
-    if (!form.text.trim() || !form.strategyId) { setQuickNeeds(true); return; }
+    // The Strategy is optional (B378 follow-on (c), NEXT.md 10 Dec 02:22 answer 6c): only the words are needed.
+    if (!form.text.trim()) { setQuickNeeds(true); return; }
     setQuickNeeds(false);
     quickBusy.current = true;
     try { await quickAddNow(form); } finally { quickBusy.current = false; }
@@ -603,8 +608,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
             <div className="home-qa-more">
               {/* The box and its mistake line are one item, so the line sits straight under the box (Stage E UI tester, 6). */}
               <div>
-                <Dropdown label="Which Strategy does it serve?" options={strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
-                {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+                <Dropdown label={COMMIT_STRATEGY_OPTIONAL} options={strategyChoices(strategies)} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
               </div>
               <Dropdown label="Which week?" options={view.weekOptions} value={todoForm.week ?? addWeek} onChange={(week) => setTodoForm((f) => ({ ...f, week }))} />
             </div>
@@ -617,7 +621,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           same day, and the done card has "Edit my review" (Tim, 5 Nov). */}
       {!dayDone && <Row name="Daily plan" value={dayPlanned ? 'Done' : TIMES.planMyDay} onClick={() => go('/daily-plan')} />}
       {card?.key !== 'done' && <Row name="Daily review" value={reviewed ? 'Done' : hour < EVENING_FROM ? 'This evening' : TIMES.reviewMyDay} onClick={() => go('/daily-review')} />}
-      {items.length > 0 && (
+      {(items.length > 0 || plannedToday.length > 0) && (
         <TodoList label="Today’s to-dos" className="home-todos">
           {items.map((x) => (x.kind === 'todo' ? (
             <TodoRow
@@ -641,12 +645,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
               onToggle={(done) => actions.tickWeekly(x.habit, done)}
             />
           )))}
-        </TodoList>
-      )}
-      {/* Before the first sprint starts, a to-do planned for today waits in the Backlog with its day (Build your plan's
-          first step; B68, cycle 5) and is done from here. */}
-      {!running && plannedToday.length > 0 && (
-        <TodoList label="Today’s to-dos" className="home-todos">
+          {/* A to-do planned for today with no week (Build your plan's first step before its sprint starts, B68; a
+              tool's step on its day, B300) is done from here too. */}
           {plannedToday.map((x) => (
             <TodoRow key={x.id} text={x.text} strategyName={x.strategyName} tags={x.time ? [clockText(x.time)] : undefined} done={x.done} onToggle={(done) => actions.toggleTodo(x.row, done)} />
           ))}

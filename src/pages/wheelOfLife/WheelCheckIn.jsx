@@ -20,7 +20,7 @@ import {
 } from '../../lib/lifeBalance/words';
 import { moveLifeBalanceAnswers, saveLifeBalanceAnswers } from '../../lib/lifeBalance/answers';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
-import { COMMIT_STRATEGY, NONE_OF_THESE, stepStrategy, strategyChoices } from '../../lib/performance/commitQuestions';
+import { COMMIT_STRATEGY_OPTIONAL, NONE_OF_THESE, stepStrategy, strategyChoices } from '../../lib/performance/commitQuestions';
 import StrategyInPlace from '../../components/design/StrategyInPlace';
 import useWheelData from './useWheelData';
 import WheelLoadState from './WheelLoadState';
@@ -274,7 +274,7 @@ function CheckIn({ userId, areas, checkins }) {
         {todo.canAdd && (
           <>
             <Dropdown
-              label={COMMIT_STRATEGY}
+              label={COMMIT_STRATEGY_OPTIONAL}
               options={strategyChoices(todo.strategies)}
               value={extra.strategyId === NONE_OF_THESE ? NONE_OF_THESE : strategyId}
               onChange={(v) => { setNeed(''); setExtra({ strategyId: v }); }}

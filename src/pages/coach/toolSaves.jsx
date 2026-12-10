@@ -9,6 +9,8 @@ import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadWithReload } from '../../lib/loadWithReload';
 import { draftFromData } from '../alignment/alignmentFlow';
 import { Back, useCoachPortal } from './parts';
+import { NEXT_STEP_LABEL, cleanNextStep, nextStepWhen } from '../../lib/guest/hcNextStep';
+import { clockText } from '../../components/design/clockTimes';
 
 // Saved results from the coach's standing tool links (NEXT.md 9 Dec 17:55, point 5; migrations 175 and 186): the rows on
 // the Tools page and on a client's page (saved through a link made for them, or with their email), each opening the
@@ -40,12 +42,16 @@ export function useToolSaves(clientId = null) {
   return saves;
 }
 
-/** One save's row words: the title (or the tool when kept private), then the tool, who, and the day. */
+/**
+ * One save's row words (NEXT.md 10 Dec 00:22 answer 6): the tool's name ("Strategic Alignment Health Check") as the name,
+ * then the visitor's objective in plain words, who and the day under it. `objective` is the visitor's own words alone.
+ */
 export function savedRowWords(s, when = () => '') {
-  const name = s.title || s.tool_label || 'Saved work';
-  const sub = [s.title ? s.tool_label : null, s.client_name ? `For ${s.client_name}` : null, s.email, when(s.updated_at || s.created_at)]
-    .filter(Boolean).join(' · ');
-  return { name, sub };
+  const name = s.tool_label || 'Saved work';
+  const objective = String(s.title || '').replace(/\s+/g, ' ').trim();
+  const who = [s.client_name ? `For ${s.client_name}` : null, s.email, when(s.updated_at || s.created_at)].filter(Boolean).join(' · ');
+  const sub = [objective, who].filter(Boolean).join(' · ');
+  return { name, sub, objective, who };
 }
 
 export function ToolSavedRows({ saves }) {
@@ -61,7 +67,7 @@ export function ToolSavedRows({ saves }) {
             name={w.name}
             sub={w.sub}
             value={<Chevron direction="right" />}
-            label={`Open ${w.name}`}
+            label={`Open ${w.name}${w.objective ? `, ${w.objective}` : ''}`}
             data-save={s.tool}
             onClick={() => navigate(`/coach/tools/saved/${s.id}`)}
           />
@@ -84,6 +90,7 @@ export function ClientToolSaves({ clientId }) {
 
 export default function ToolSaved() {
   const { id } = useParams();
+  const { settings } = useCoachPortal() || {};
   const navigate = useNavigate();
   const when = useWhen();
   const [save, setSave] = useState(null); // row | 'gone'
@@ -104,6 +111,7 @@ export default function ToolSaved() {
     );
   }
   const w = savedRowWords(save, when);
+  const step = cleanNextStep(save.form_data?.nextStep);
   const privateLine = save.shared === false ? 'They chose Only you, so their answers stay with them.' : null;
   const pdf = save.shared === false || !save.form_data ? null : (
     <PdfDownload
@@ -132,8 +140,16 @@ export default function ToolSaved() {
     <div className="cc-page cc-tool-saved">
       <div className="cc-col">
         {back}
-        <PageOpening label={save.tool_label} title={w.name} line={privateLine || [save.client_name ? `For ${save.client_name}` : null, save.email, when(save.updated_at || save.created_at)].filter(Boolean).join(' · ')} action={pdf} />
+        {/* The tool's name as the title, the visitor's objective under it in plain text, never in Nekst capitals (NEXT.md 10
+            Dec 00:22 answer 6); who and when in the small label above. */}
+        <PageOpening label={w.who || undefined} title={w.name} line={privateLine || w.objective || undefined} action={pdf} />
         {draft && <HealthCheckSaved draft={draft} asOf={save.form_data?.completedAt || save.updated_at} />}
+        {/* The Health Check's one small next step, kept with the results (NEXT.md 10 Dec 00:22 answer 6). */}
+        {draft && step.text && (
+          <Card label={NEXT_STEP_LABEL} data-part="saved-next-step">
+            <Row name={step.text} sub={nextStepWhen(step, { dayWords: (k) => dayKeyWords(k, { year: true, today: todayIn(coachZoneOf(settings, deviceZone())) }), clock: clockText }) || undefined} />
+          </Card>
+        )}
         {!draft && !privateLine && save.tool !== 'health-check' && (
           <Card label="Saved">
             <Empty>Their answers are in the PDF.</Empty>

@@ -16,8 +16,8 @@ test('with several Strategies, a choosing commit starts on nothing (never the fi
   assert.equal(commitStrategyOf('s2', S, true), 's2', 'the person\'s own pick is kept');
 });
 
-test('one Strategy is the one (no picker shows); no plan, nothing', () => {
-  assert.equal(commitStrategyOf(null, [S[0]], true), 's1');
+test('one Strategy is never pre-picked (B378 (d), NEXT.md 10 Dec 02:22 answer 6d); no plan, nothing', () => {
+  assert.equal(commitStrategyOf(null, [S[0]], true), null);
   assert.equal(commitStrategyOf(null, [], true), null);
 });
 

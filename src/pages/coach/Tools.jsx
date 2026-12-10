@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DisclosureArrow, Loading, PageOpening, SearchField, useToast } from '../../components/design';
+import { DisclosureArrow, IconButton, Loading, PageOpening, SearchField, useToast } from '../../components/design';
 import { Card, Empty, Row, Rows } from '../../components/design/Blocks';
 import { ToolSavedRows } from './toolSaves';
 import { supabase } from '../../lib/supabase';
@@ -19,7 +19,8 @@ import { TextLink, useCoachPortal } from './parts';
 //
 // "For a client" (17:55 point 2; 186): pick one of the coach's clients (found by typing, names shown only once something
 // is typed, so a shared screen never lists them) and Copy link copies that client's own standing link for the tool
-// (coach_tool_link_for), so what they save lands on their page. "Anyone" goes back to the standing links.
+// (coach_tool_link_for), so what they save lands on their page. The × beside "For Ava Lindqvist." goes back to the
+// standing links (NEXT.md 10 Dec 00:22 answer 6: no "Anyone").
 
 const TIME = { grow: TOOLS.grow?.time, 'give-feedback': TOOLS.fb?.time, 'prepare-conversation': TOOLS.prep?.time, 'health-check': TOOLS.hc?.time };
 const COPIED_MS = 4000;
@@ -75,9 +76,11 @@ export default function Tools() {
         <SearchField ref={findRef} label="Find a tool" placeholder="Find a tool" value={find} onChange={setFind} className="cc-tools-find" />
         <div className="cc-tools-for" data-part="tools-for">
           {forClient ? (
-            <p className="cc-note" role="status">
-              {`For ${forClient.name}. `}
-              <TextLink onClick={() => { setForClient(null); setCopied(null); }}>Anyone</TextLink>
+            // "For Ava Lindqvist." with a × beside the name to clear it, as Google's chips do; no "Anyone" (NEXT.md 10 Dec
+            // 00:22 answer 6). Cleared, Copy link gives the standing links again.
+            <p className="cc-note cc-tools-forline" role="status">
+              <span>{`For ${forClient.name}.`}</span>
+              <IconButton className="cc-tools-clear" label={`Clear ${forClient.name}`} onClick={() => { setForClient(null); setCopied(null); }} />
             </p>
           ) : picking ? (
             <>
@@ -89,7 +92,7 @@ export default function Tools() {
                   ))}
                 </Rows>
               ) : <p className="cc-quiet">{`No client matches “${who.trim()}”.`}</p>)}
-              <TextLink onClick={() => { setPicking(false); setWho(''); }}>Anyone</TextLink>
+              <TextLink onClick={() => { setPicking(false); setWho(''); }}>Cancel</TextLink>
             </>
           ) : <TextLink aria-expanded="false" onClick={() => setPicking(true)}>For a client</TextLink>}
         </div>

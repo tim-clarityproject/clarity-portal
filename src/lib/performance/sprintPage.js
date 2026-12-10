@@ -203,12 +203,34 @@ export function sprintTodos(d, calendar, number, today) {
   const strategyName = new Map((d.strategies || []).map((s) => [s.id, s.name]));
   const thisWeek = [];
   const later = [];
-  const backlog = backlogTodos(d, strategyName);
+  const onDay = new Set();
   const waiting = (d.backlogTodos || []).filter((t) => !(d.todos || []).some((x) => x.id === t.id));
   const rows = [...(d.todos || []), ...waiting].filter((t) => !t.deleted_at);
+  const lastDay = calendar.weeks[calendar.weeks.length - 1]?.end;
   for (const row of rows) {
     const t = toTodo(row, d.todoMoves || [], d.sprint.id);
     const base = { id: t.id, text: t.text, strategyName: strategyName.get(t.strategyId) || '', kind: 'todo', plannedWeek: t.currentWeek, impact: t.impact, plannedOn: row.planned_on || null, plannedTime: row.planned_time || null };
+    const dated = datedOffSprint(row, d.todoMoves);
+    if (dated) {
+      // B300 (NEXT.md 10 Dec 02:22 answer 6f): a to-do a tool filed on its own day with no sprint and no week (often
+      // with no Strategy, 134) shows on that day, as Todoist's dated tasks do: in this week from its day on (an earlier
+      // day still open carries on here, Todoist's Overdue), in Later on a later week of this sprint, ticked in the week
+      // it was done. It stays out of the week's count (`unscored`), as no score reads it (134).
+      const on = row.planned_on;
+      if (t.doneOn) {
+        if (week.days.includes(t.doneOn)) { thisWeek.push({ ...base, done: true, dated: true, unscored: true }); onDay.add(t.id); }
+        continue;
+      }
+      if (on <= week.end) { thisWeek.push({ ...base, done: false, dated: true, unscored: true }); onDay.add(t.id); continue; }
+      if (lastDay && on <= lastDay) {
+        const n = m0WeekOfDay(calendar.weeks, on);
+        const w = n ? calendar.weeks[n - 1] : null;
+        later.push({ ...base, plannedWeek: n, done: false, dated: true, unscored: true, when: w ? `Week ${n}, ${weekRange(w, today)}` : `Week ${n}` });
+        onDay.add(t.id);
+        continue;
+      }
+      continue;
+    }
     if (row.sprint_id == null) {
       // In the Backlog: here only if it left this week after it started.
       if (t.doneOn) continue;
@@ -236,7 +258,8 @@ export function sprintTodos(d, calendar, number, today) {
   const order = (a, b) => (a.plannedWeek ?? 99) - (b.plannedWeek ?? 99);
   thisWeek.sort(order);
   later.sort(order);
-  const counted = thisWeek.filter((t) => !t.movedOut);
+  const counted = thisWeek.filter((t) => !t.movedOut && !t.unscored);
+  const backlog = backlogTodos(d, strategyName).filter((t) => !onDay.has(t.id));
   const wins = (d.wins || [])
     .filter((w) => !w.deleted_at && week.days.includes(w.local_date))
     .sort((a, b) => (a.local_date < b.local_date ? -1 : 1))
@@ -245,6 +268,15 @@ export function sprintTodos(d, calendar, number, today) {
       return { id: w.id, text: w.what, strategyName: names.join(', '), kind: 'win', day: DAY_SHORT[weekday(w.local_date)], done: true };
     });
   return { thisWeek, wins, later, backlog, done: counted.filter((t) => t.done).length, total: counted.length };
+}
+
+/**
+ * A to-do filed straight onto its own day (B300): no sprint and no week, a day (planned_on, 107), and never moved, so
+ * it was never planned into a week nor sent to the Backlog by hand (a move to the Backlog keeps it there).
+ */
+export function datedOffSprint(row, moves = []) {
+  return Boolean(row && row.sprint_id == null && /^\d{4}-\d{2}-\d{2}$/.test(String(row.planned_on || ''))
+    && !(moves || []).some((m) => m.todo_id === row.id));
 }
 
 /**

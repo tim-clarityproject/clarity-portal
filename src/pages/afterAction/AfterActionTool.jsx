@@ -168,6 +168,8 @@ export default function AfterActionTool({
           time={review.changeTime}
           onTime={(changeTime) => set({ changeTime })}
           dayLabel="By when?"
+          // B395 (BUILD-LIST, (a), never type what could be picked): the Time is picked, never typed, as the Time audit's.
+          pickOnly
           after={commit.tick}
         />
       ),

@@ -32,6 +32,7 @@
 // feeling, the ten Geneva words, Related to, true, logical, helpful, Accept
 // and act, Park and reflect, Trash) still opens and reads as it was: its
 // words, related words and parked questions are kept (`legacy`).
+import { ownDayLine, stepWhenLine } from '../performance/commitQuestions.js';
 
 export const TOOL = 'emotional_wash';
 export const TOOL_NAME = 'Emotional wash';
@@ -370,18 +371,34 @@ export function withTodo(wash, thoughtId, made) {
   return { ...wash, todos };
 }
 
+/** A step whose to-do has no Strategy, kept on its own day (134; B378). */
+const onOwnDay = (wash, thought) => {
+  const made = wash?.todos?.[thought?.id];
+  return Boolean(made?.id && made.where === WHERE.backlog && !made.strategyId && dateKey(made.when));
+};
+
 /** Where a step's to-do is, as the summary says it, or null when it isn't anywhere. */
-export function whereLine(wash, thought) {
+export function whereLine(wash, thought, today = new Date(), clock = (t) => t) {
   const made = wash?.todos?.[thought?.id];
   if (!made?.id) return null;
   if (made.where === WHERE.week && made.later && Number.isInteger(made.week)) return `It’s in week ${made.week}’s to-dos.`;
   if (made.where === WHERE.week) return 'It’s in this week’s to-dos.';
+  // A step with no Strategy sits on its own day (134), so it says that day (B378 follow-on (b), NEXT.md 10 Dec 02:22
+  // answer 6b): "It’s on your list for Sat 12 Dec.", never "It’s in your backlog.".
+  if (onOwnDay(wash, thought)) return ownDayLine(dateKey(made.when), (k) => whenWords(k, today), clockOf(made.when, made.time, clock));
   if (made.where === WHERE.backlog) return 'It’s in your backlog.';
   return null;
 }
 
 /** A step's day as the summary says it: "Thu 3 Dec", with the year only outside this one (writing rule 28), and
  * its time after a comma when one was picked ("Thu 3 Dec, 09:30"; `clock` shows it as the person reads it). */
+/** A step's time alone in the reader's style, '' with none (for stepWhenLine). */
+function clockOf(key, time, clock = (t) => t) {
+  const k = dateKey(key);
+  const t = k ? timeOf(time, k) : '';
+  return t ? clock(t) : '';
+}
+
 export function whenWords(key, today = new Date(), time = '', clock = (t) => t) {
   const k = dateKey(key);
   if (!k) return '';
@@ -410,7 +427,10 @@ export function washContent(wash, today = new Date(), { clock } = {}) {
       thought: clean(th.text),
       step: clean(th.step),
       when: whenWords(th.when, today, th.time, clock),
-      where: whereLine(wash, th),
+      // "On Thu 10 Dec at 09:30." or "By Thu 10 Dec." (NEXT.md 10 Dec 00:22 answer 7); a step on its own day's list says
+      // its day once, in its where line (B378 (b)).
+      whenLine: onOwnDay(wash, th) ? '' : stepWhenLine(whenWords(th.when, today, '', clock), clockOf(th.when, th.time, clock)),
+      where: whereLine(wash, th, today, clock),
     })),
     park: thoughts.filter((th) => th.choice === 'park').map((th) => ({ id: th.id, thought: clean(th.text), question: clean(legacy.questions?.[th.id]) })),
     go: thoughts.filter((th) => th.choice === 'go').map((th) => ({ id: th.id, thought: clean(th.text) })),
@@ -418,7 +438,7 @@ export function washContent(wash, today = new Date(), { clock } = {}) {
 }
 
 /** A step's one line under it: its day, then where its to-do is. */
-const stepSub = (a) => [a.when ? `By ${a.when}.` : '', a.where || ''].filter(Boolean).join(' ');
+const stepSub = (a) => [a.whenLine || '', a.where || ''].filter(Boolean).join(' ');
 
 /**
  * Your wash: a mirror of what was named and chosen. Each row: { key, step

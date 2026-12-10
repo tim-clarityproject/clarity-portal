@@ -136,6 +136,10 @@ async function unstuck(p, width) {
     const q1 = await until(async () => ((await question(page)) === 'What will you do?' ? 'yes' : null));
     check(`${t}: the commit asks "What will you do?"`, Boolean(q1), await question(page));
     const body = page.locator('.ds-guide-body');
+    // NEXT.md 10 Dec 00:22 answer 7 (cycle 32): the step's box starts empty, the option's words one grey line above it;
+    // the person writes their own step.
+    check(`${t}: c32 the step starts empty under the option's words`, (await body.locator('.ds-nextstep .ds-text').first().inputValue().catch(() => 'x')) === '' && (await words(body.locator('.ds-nextstep-from').first())) === 'Book a weekly walk-through of the drills', await words(body));
+    await typeInto(page, body.locator('.ds-nextstep .ds-text').first(), 'Walk the drills with Sam on Tuesday mornings');
     check(`${t}: under the step, Which day? and Time`, (await body.getByText('Which day?', { exact: true }).count()) === 1 && (await body.getByText('Time', { exact: true }).count()) >= 1, await words(body));
     await shot(page, `${t}-1-commit`);
     await pressNext(page);
@@ -192,6 +196,8 @@ async function guest(p, width) {
     await page.locator('.ds-guide-body .ds-answer').first().click();
     await pressNext(page);
     check(`${t}: a guest's commit asks "What will you do?" with Which day?`, (await question(page)) === 'What will you do?' && (await page.locator('.ds-guide-body').getByText('Which day?', { exact: true }).count()) === 1, await question(page));
+    // 00:22 answer 7 (cycle 32): the step starts empty; the guest writes it.
+    await typeInto(page, page.locator('.ds-guide-body .ds-nextstep .ds-text').first(), 'Ask the captains what changed, one by one');
     await pickDay(page, page.locator('.ds-guide-body').getByRole('button', { name: 'Another day' }).first(), day);
     await shot(page, `${t}-1-commit`);
     await pressNext(page);

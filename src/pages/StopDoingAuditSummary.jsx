@@ -12,12 +12,23 @@ import { activityHoursWords, timeAuditLabel } from '../lib/timeAuditWords';
 import { Loading, PageOpening, Button, useToast } from '../components/design';
 import { whenLine } from '../lib/feedback/model';
 import { cleanTodo } from '../lib/draft6Tools/commitTodo';
+import { NONE_OF_THESE, ownDayLine } from '../lib/performance/commitQuestions';
+import { dayKeyWords, getAppDay } from '../lib/time';
+import { clockText } from '../components/design/clockTimes';
 
 // Where the commit's to-do went (B133), after the day: "It’s in your to-dos." or "It’s in your backlog.".
 function auditTodoLine(kept) {
   const t = cleanTodo(kept);
   if (!t?.id || t.add === false) return '';
   return t.week == null ? ' It’s in your backlog.' : ' It’s in your to-dos.';
+}
+
+// A to-do with no Strategy is on its own day's list (134), said once with its day and time (B378 follow-on (b), NEXT.md
+// 10 Dec 02:22 answer 6b): "It’s on your list for Sat 12 Dec at 09:30.", never "It’s in your backlog.".
+function auditOwnDayLine(kept, when) {
+  const t = cleanTodo(kept);
+  if (!t?.id || t.add === false || (t.strategyId && t.strategyId !== NONE_OF_THESE) || !when?.date) return '';
+  return ownDayLine(when.date, (k) => dayKeyWords(k, { year: true, today: getAppDay() }), clockText(when.time));
 }
 
 export default function StopDoingAuditSummary() {
@@ -155,7 +166,7 @@ export default function StopDoingAuditSummary() {
           {data.when?.date && (
             <div className="plan-sum-row" data-field="ta-when">
               <p className="plan-sum-label">When</p>
-              <p className="plan-sum-value">{`${whenLine({ whenOn: data.when.date, whenTime: data.when.time })}.${auditTodoLine(data.commitTodo)}`}</p>
+              <p className="plan-sum-value">{auditOwnDayLine(data.commitTodo, data.when) || `${whenLine({ whenOn: data.when.date, whenTime: data.when.time })}.${auditTodoLine(data.commitTodo)}`}</p>
             </div>
           )}
           {data.timeUse && (

@@ -32,6 +32,7 @@
 // and adds the lists and the next steps beside them (savedForm, planFrom).
 
 import { dayKeyWords, getAppDay } from '../time/index.js';
+import { ownDayLine, stepWhenLine } from '../performance/commitQuestions.js';
 
 export const TOOL_TYPE = 'grow';
 export const TOOL_NAME = 'Get unstuck';
@@ -57,6 +58,17 @@ export function whenWords(act, { today = '', clock = (t) => t } = {}) {
   const t = timeOf(act?.time, on);
   const day = dayKeyWords(on, { year: true, today: today || getAppDay() });
   return t ? `${day}, ${clock(t)}` : day;
+}
+
+/**
+ * A next step's when as a sentence (NEXT.md 10 Dec 00:22 answer 7): "On Thu 10 Dec at 09:30." with a time, "By Thu 10
+ * Dec." for a day alone; '' with no day. `clock` shows the time in the reader's 12- or 24-hour style.
+ */
+export function whenLine(act, { today = '', clock = (t) => t } = {}) {
+  const on = dayOf(act?.on);
+  if (!on) return '';
+  const t = timeOf(act?.time, on);
+  return stepWhenLine(dayKeyWords(on, { year: true, today: today || getAppDay() }), t ? clock(t) : '');
 }
 
 /** The "day time" a next step's to-do should be on now. */
@@ -188,15 +200,22 @@ export function pickedOptions(plan) {
 }
 
 /**
- * Choosing an option adds a next step that starts as its words; choosing it
- * again takes that step away. `newId` makes the step's id.
+ * Choosing an option adds a next step for it, its box empty (00:22 answer 7);
+ * choosing it again takes that step away. `newId` makes the step's id.
  */
 export function togglePick(plan, option, newId) {
   const acts = plan.acts || [];
   if (acts.some((a) => a.option === option)) return { ...plan, acts: acts.filter((a) => a.option !== option) };
   const words = clean(list(plan.opts)[option]);
   if (!words) return plan;
-  return { ...plan, acts: [...acts, { id: newId(), option, text: words, on: '', time: '', where: null, todoId: null, strategyId: null, placed: null }] };
+  // The step starts empty, so it is the person's own; the option's words show as one small grey line above its box
+  // (optionWords; NEXT.md 10 Dec 00:22 answer 7). A step already written keeps its words.
+  return { ...plan, acts: [...acts, { id: newId(), option, text: '', on: '', time: '', where: null, todoId: null, strategyId: null, placed: null }] };
+}
+
+/** The option a next step came from, as its small grey line says it ('' for a step of its own or a removed option). */
+export function optionWords(plan, act) {
+  return Number.isInteger(act?.option) ? clean(list(plan?.opts)[act.option]) : '';
 }
 
 /**
@@ -227,7 +246,7 @@ export function nextSteps(plan) {
  * Where a next step is, as its row says it (M9's words; the Backlog's from
  * M10): { line, good, link, linkLabel }.
  */
-export function whereLine(act, n) {
+export function whereLine(act, n, { clock = (t) => t } = {}) {
   if (act?.where === WHERE.week) {
     return { line: 'It’s in this week’s sprint.', good: true, link: 'Edit', linkLabel: `Edit next step ${n} in this week` };
   }
@@ -235,7 +254,8 @@ export function whereLine(act, n) {
     return { line: 'It’s in your backlog.', good: false, link: 'Edit', linkLabel: `Edit next step ${n} in your backlog` };
   }
   // A day picked makes the to-do on Next (B234, cycle 25), so there's no "Add to this week" to press first.
-  if (act?.where === WHERE.day) return { line: 'It’s on your to-dos.', good: true, link: null, linkLabel: null };
+  // A step with no Strategy is on its own day (134): that day's list (B378 follow-on (b), NEXT.md 10 Dec 02:22 answer 6b).
+  if (act?.where === WHERE.day) return { line: ownDayLine(dayOf(act?.on), (k) => dayKeyWords(k, { year: true, today: getAppDay() }), clock(timeOf(act?.time, dayOf(act?.on)))) || 'It’s on your to-dos.', good: true, link: null, linkLabel: null, onDay: true };
   return { line: '', good: false, link: null, linkLabel: null };
 }
 
@@ -266,10 +286,12 @@ export function summaryRows(plan, { guest = false, clock } = {}) {
   };
   // Each next step with its day and time (B234, cycle 25), and for someone signed in where its to-do is.
   const steps = nextSteps(plan).map((a) => {
-    const when = whenWords(a, { clock });
+    const when = whenLine(a, { clock });
     if (guest) return when ? { text: a.text.trim(), sub: when } : { text: a.text.trim() };
-    const w = whereLine(a, 1);
-    const sub = [when && `${when}.`, w.line].filter(Boolean).join(' ');
+    const w = whereLine(a, 1, { clock });
+    // The day is said once: a step on its own day's list says "It’s on your list for Thu 10 Dec at 09:30." in place of
+    // its when line (B378 (b)).
+    const sub = w.onDay && dayOf(a.on) ? w.line : [when, w.line].filter(Boolean).join(' ');
     return sub ? { text: a.text.trim(), sub, good: w.good } : { text: a.text.trim() };
   });
   return [

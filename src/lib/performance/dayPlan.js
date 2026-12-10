@@ -15,6 +15,7 @@ import { openRecovery, settingForWeek, toMeasure } from './rows';
 import { sprintPageView } from './sprintPage';
 import { carriedOver, carriedSource, thingKey } from './windDown';
 import { sleepQualityWord } from './words';
+import { dayTimeWords } from '../../components/design/clockTimes.js';
 
 export const MAX_DAY_STRATEGIES = 2;  // one recommended, two at most
 export const WAY_MAX = 60;            // M5's box (the table allows 120)
@@ -228,7 +229,8 @@ export function dayPlanView(d, { date, local = {}, windDown = [] }) {
   // A to-do made this morning from a wind-down thought: source
   // sleep_wind_down once 039 has run, other_tool before (CHOICE, step 6).
   const fromWindDown = (t) => WIND_DOWN_SOURCES.includes(t.source) && t.created_on === date;
-  const todoRows = new Map([...(d.todos || []), ...(d.looseTodos || []), ...(d.plan ? [] : d.backlogTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
+  // The Backlog's rows too (B300): a to-do filed on its day with no week is on this week's list while a sprint runs.
+  const todoRows = new Map([...(d.backlogTodos || []), ...(d.todos || []), ...(d.looseTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
   const chosenTodos = new Set((d.dayTodos || []).map((t) => t.todo_id));
 
   // This week's open to-dos (as the sprint lists them), and today's own.
@@ -237,7 +239,7 @@ export function dayPlanView(d, { date, local = {}, windDown = [] }) {
     for (const t of sprint.todos.thisWeek) {
       if (t.movedOut) continue;
       if (t.done && !chosenTodos.has(t.id)) continue;
-      open.push({ id: t.id, text: t.text, strategyName: t.strategyName, rolledFrom: t.rolledFrom });
+      open.push({ id: t.id, text: t.text, strategyName: t.strategyName, rolledFrom: t.rolledFrom, dated: t.dated ? t.plannedOn : null, datedTime: t.dated ? t.plannedTime : null });
     }
   } else if (!d.plan) {
     // No plan yet (cycle 6, NEXT.md 8 Dec 04:25 answer 9): the day's own to-dos, listed in the Daily plan with no
@@ -284,6 +286,8 @@ export function dayPlanView(d, { date, local = {}, windDown = [] }) {
   });
 
   const tagFor = (t) => {
+    // A to-do on its own day (B300) says which day: "Today" or "Sat 12 Dec".
+    if (t.dated) return t.dated === date ? 'Today' : dayTimeWords(t.dated, t.datedTime);
     const row = todoRows.get(t.id);
     if (row?.source === 'plan_my_day' && row.created_on === date) return 'New to-do today';
     return t.rolledFrom ? `Rolled over from week ${t.rolledFrom}` : 'To-do this week';
