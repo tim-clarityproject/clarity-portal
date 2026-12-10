@@ -36,7 +36,7 @@ import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRa
 import { useSavedSignature, useSend } from './useSend';
 import { agreementHome, builderTitle, quoteLeadOf } from '../../../lib/coach/leadQuote';
 import MistakeLine from '../../../components/agreements/MistakeLine';
-import { carryInto, feeInTheirs, pricedByEngagement, withCarriedShape } from '../../../lib/agreements/fromEngagement';
+import { carriedForPackage, carryInto, feeInTheirs, pricedByEngagement, withCarriedShape } from '../../../lib/agreements/fromEngagement';
 import AgreementRecord from './AgreementRecord';
 
 // The agreement builder as a questionnaire (Polish 1, Stage C; M28 version 6, "build"; Tim, 25 Nov 18:10):
@@ -342,7 +342,8 @@ function AgreementQuestions({ d }) {
     const theirs = feeInTheirs(t);
     let withCur = (t.currency || 'GBP') !== 'GBP' ? relocal({ ...shaped, currency: t.currency, localMode: theirs ? 'up' : t.localMode || 'up' }, rate) : shaped;
     if (theirs) withCur = { ...withCur, localMode: 'own' };
-    if (t.carried) withCur = withCarriedShape({ ...withCur, carried: t.carried });
+    // B143: the package picked is invoiced its own way, never kept on a per-session start's "after each session".
+    if (t.carried) withCur = withCarriedShape({ ...withCur, carried: carriedForPackage(t.carried) });
     const k = kindOf(withCur);
     save(withCur, {
       personalNote: p.personal_note ? p.personal_note.replace(/\[name\]|\{name\}/gi, first) : undefined,
@@ -1032,7 +1033,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
           )}
           {lines.map((l) => (
             <Row key={l.key} name={l.text} sub={l.key === 'fee' ? <CheckRate t={t} rates={rates} ctx={ctx} onTerms={onTerms} /> : undefined}
-              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : l.key === 'fit' ? 'how often you meet' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
+              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : l.key === 'fit' ? 'how often you meet' : l.key === 'invoicing' ? 'how it’s invoiced' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />
