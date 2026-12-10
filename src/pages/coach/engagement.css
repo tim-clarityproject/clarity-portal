@@ -41,3 +41,5 @@
 /* B149: the payer's settled invoices from the same months, beside the earlier sessions. */
 .ui-root .cc-eng-earlier-paid { margin: 0 0 var(--space-2); padding: 0; list-style: none; color: var(--text-2); font-size: calc(13 * var(--u)); }
 .ui-root .cc-eng-earlier-paid li { padding: var(--space-1) 0; }
+/* B492 (cycle 37): "Updated from the agreement signed Thu 10 Dec." leads the engagement's rows, a row's gap above them. */
+.ui-root .cc-quiet.cc-eng-follows { margin: 0 0 var(--space-3); }

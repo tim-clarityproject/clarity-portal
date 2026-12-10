@@ -112,6 +112,11 @@ export function oneClickApi({ server, env = {}, origin = 'https://portal.theclar
           emailed = outcome === 'sent';
         }
       } catch { /* signed already */ }
+      // B492 (cycle 37): the engagement follows a signed package; the drafts the agreement now bills are redrafted.
+      try {
+        const { followSigned } = await import('../_signedEngagement.js');
+        await followSigned(server, d.version_id, { stripe: stripeFor ? stripeFor(env) : null });
+      } catch { /* signed already */ }
       return { signedAt: d.signed_at || null, versionId: d.version_id || null, selfFunded: d.self_funded === true, emailed };
     },
 

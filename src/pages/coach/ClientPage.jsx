@@ -11,6 +11,7 @@ import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { moneyText } from '../../lib/agreements/currency';
+import { followsLine } from '../../lib/agreements/signedEngagement';
 import { draftFrom, EngagementPanel } from './engagementParts';
 import { INVOICING, PRICE_LABELS, unitOfRow } from '../../lib/coach/engagementInvoice';
 import { EngagementInvoicing } from './engagementInvoices';
@@ -718,6 +719,8 @@ export default function ClientPage() {
                 <Fold title="Engagement" open={Boolean(folds.eng)} onToggle={() => toggle('eng')} summary={engagementWords}>
                   {engagement ? (
                     <>
+                      {/* B492 (cycle 37): what's signed is what's billed; the engagement says it follows the agreement signed. */}
+                      {followsLine(engagement, { zone: coachZone, today: todayKey }) && <p className="cc-quiet cc-eng-follows" data-part="engagement-follows">{followsLine(engagement, { zone: coachZone, today: todayKey })}</p>}
                       <Detail label="Kind" edit>{engCell('Kind', ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label)}</Detail>
                       {engagement.name && <Detail label="Name" edit>{engCell('Name', shownEngagementName(engagement.name))}</Detail>}
                       {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', sessionsLineWords({ total: sessions.total, minutes: engagement.default_minutes, everyWeeks: engagement.every_weeks }))}</Detail>}

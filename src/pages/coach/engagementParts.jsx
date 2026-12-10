@@ -364,7 +364,7 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
   const ownPrice = asks(draft.kind, 'price');
   // 131 (Claude, 8 Dec 08:35 answer 2): the price in its own unit: a fixed period's package price, ongoing coaching's
   // monthly price, else a session's.
-  const unit = draft.invoicing ? priceUnit(draft.kind, draft.invoicing) : 'session';
+  const unit = draft.invoicing ? priceUnit(draft.kind, draft.invoicing, draft.pricePer) : 'session';
   const line = draft.invoicing ? invoicingLine(draft.invoicing, unit, draft.kind) : null;
   // A deposit picked as a share, or Other: an amount in the engagement's currency (131).
   const depositOther = draft.depositMinor != null;

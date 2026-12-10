@@ -341,6 +341,10 @@ function AgreementQuestions({ d }) {
       'organisationId', 'invoicesEmail', 'startsOn', 'clientZone', 'basedIn', 'currency', 'localMode', 'carried', ...(t.funder === 'org' ? ['dueDays', 'offerUpfront'] : [])];
     const fresh = termsFromPackage(p, { funded: !selfFunded(t), orgName: t.orgName, clientFirst: first, startsOn: t.startsOn });
     const merged = { ...fresh, ...Object.fromEntries(keep.filter((k) => t[k] !== undefined).map((k) => [k, t[k]])) };
+    // B492 (cycle 37): the package's price wins before it is shaped too (B482 r), so a session's price carried from a
+    // per-session engagement (£150) never reprices the package as 7 × £150 while it is shaped; only the coach typing a
+    // price at the check worked before.
+    if (merged.carried) merged.carried = carriedForPackage(merged.carried);
     if (kindOf(merged) === 'oneoff') merged.oneoff = { ...merged.oneoff, on: t.startsOn };
     const shaped = relocal(asQuestionnaire({ ...merged, currency: 'GBP', gbpMinor: undefined, gbpRateMinor: undefined }), null);
     // Priced in their currency from the start (carried from the engagement): the package's figure at today's rate,

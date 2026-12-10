@@ -259,6 +259,8 @@ with checks (number, name, what, query) as (values
    'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''todos'' and column_name = ''planned_week_of''))::int as n')
   ,(198, '198_no_client_move_into_a_pause', 'function link_pause',
    'select (exists (select 1 from pg_proc where proname = ''link_pause'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(200, '200_engagement_follows_signed', 'column engagements.follows_version_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''follows_version_id''))::int as n')
   -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is

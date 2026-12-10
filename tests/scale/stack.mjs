@@ -447,6 +447,18 @@ async function storageStandIn(req, res, url) {
   return send(res, 405, { message: 'not in the local stand-in' });
 }
 
+/** B492: the version just signed (sign_agreement_v2's p_version, or link_sign's answer), followed by the server's own code. */
+async function followSignedHere(path, body, answer) {
+  let version = null;
+  try { if (/sign_agreement_v2$/.test(path)) version = JSON.parse(String(body || '{}')).p_version; } catch { /* none */ }
+  try { if (!version) { const a = JSON.parse(String(answer || '{}')); version = (Array.isArray(a) ? a[0] : a)?.version_id || null; } } catch { /* none */ }
+  if (!version) return;
+  const { createClient } = await import('@supabase/supabase-js');
+  const { followSigned } = await import('../../api/_signedEngagement.js');
+  const server = createClient(`http://127.0.0.1:${PORT}`, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-standin-job': '1' } } });
+  await followSigned(server, version);
+}
+
 async function standIn(req, res, path) {
   // 186 (NEXT.md 9 Dec 17:55): the emails after Save on a straight-in tool, through the server's own code
   // (api/_toolReturn.js) with the server's key, as the live route asks; nobody is signed in, as on the live route. Each
@@ -730,6 +742,10 @@ const router = createServer(async (req, res) => {
     if (url.pathname.startsWith('/rest/v1/')) {
       const body = ['GET', 'HEAD'].includes(req.method) ? undefined : await readBody(req);
       const r = await proxy(req, res, url.pathname.slice(8) + url.search, body);
+      // B492 (cycle 37): after a signing (065's sign_agreement_v2 in the portal, 073's link_sign by link) the server's own
+      // step runs here as the live routes run it (api/_signedEngagement.js): the engagement follows a signed package and
+      // the drafts the agreement now bills are redrafted. Answered once it has run, so a page reading next sees it.
+      if (r.status < 300 && /^\/rest\/v1\/rpc\/(sign_agreement_v2|link_sign)$/.test(url.pathname)) await followSignedHere(url.pathname, body, r.body).catch(() => {});
       const h = { ...r.headers };
       delete h['transfer-encoding']; delete h.connection; delete h['content-length'];
       // Supabase's edge compresses answers; so does this, so 4G bytes are the real ones.
