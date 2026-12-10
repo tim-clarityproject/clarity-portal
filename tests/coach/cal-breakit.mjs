@@ -362,7 +362,7 @@ PARTS['b-repeat'] = async (role) => {
   await press(dialog(page), page, 'More options');
   await pick(dialog(page), page, 'Repeats', 'Every day');
   await pick(dialog(page), page, 'When does it stop', 'After a number of times');
-  await dialog(page).getByLabel('How many times').fill('500');
+  await dialog(page).getByRole('textbox', { name: 'How many times' }).fill('500'); // B477 (cycle 37): the stepper's own box takes a typed count
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   const walk = (await items()).find((i) => i.title === 'Daily walk');
   pass(`${tag}: a daily repeat of 500 times is one row with a rule, never 500 rows`, walk?.repeat_rule?.count === 500 && (await t.count('coach_cal_items', (i) => i.title === 'Daily walk')) === 1, JSON.stringify(walk?.repeat_rule));
@@ -1348,7 +1348,7 @@ PARTS['b-midnight'] = async (role) => {
   row = await t.one('coach_cal_items', CAL.jordanTue);
   const label = (await tile(page, D.tue, 'Jordan Reyes').getAttribute('aria-label')) || '';
   pass(`${tag}: a Chicago client's call dragged to 05:30 UK time is 11:30 pm on Monday for them, and stays anchored to Chicago`, same(row.starts_at, at(D.tue, '05:30')) && row.time_zone === 'America/Chicago' && wallClock(row.starts_at, 'America/Chicago').date === D.mon && wallClock(row.starts_at, 'America/Chicago').time === '23:30', `${row.starts_at} ${row.time_zone}`);
-  pass(`${tag}: its tile and a screen reader give the client's own day: "Mon 16 Nov, 11:30 pm Chicago"`, /Mon 16 Nov, 11:30 pm Chicago/.test(label) && /Mon 16 Nov, 11:30 pm Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()), label);
+  pass(`${tag}: its tile and a screen reader give the client's own day, 24-hour (B500): "Mon 16 Nov, 23:30 Chicago"`, /Mon 16 Nov, 23:30 Chicago/.test(label) && /Mon 16 Nov, 23:30 Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()), label);
   if (jordan0.session_id) pass(`${tag}: and its session follows`, same((await t.one('coach_sessions', jordan0.session_id)).starts_at, at(D.tue, '05:30')));
   const cols = await page.evaluate(() => { const c = [...document.querySelectorAll('.cc-cal-times')].map((x) => [...x.querySelectorAll('.cc-cal-hour')].map((h) => h.textContent.trim())); return { zone: document.querySelector('.cc-cal-zone')?.textContent.trim(), rows: c[1].map((uk, i) => [c[0][i], uk]) }; });
   pass(`${tag}: the Chicago column reads 18:00 beside midnight UK time and 00:00 beside 06:00`, cols.zone === 'Chicago' && cols.rows.some(([o, k]) => k === '00:00' && o === '18:00') && cols.rows.some(([o, k]) => k === '06:00' && o === '00:00'), `${cols.zone} ${JSON.stringify(cols.rows.slice(0, 7))}`);
