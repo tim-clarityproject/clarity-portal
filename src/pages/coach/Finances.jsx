@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AddButton, AddLink, Button, Card, dayTitle, DatePicker, Dropdown, Empty, ExplainLink, InlineChoice, Loading, PageOpening, SegmentedControl, SlidePanel, TextField, useIsPhone, useToast,
+  AddButton, AddLink, Button, Card, dayTitle, DatePicker, Dropdown, Empty, ExplainLink, InlineChoice, Loading, PageOpening, SegmentedControl, SentenceInfo, SlidePanel, TextField, useIsPhone, useToast,
 } from '../../components/design';
 import { FINANCES, financesLine } from '../../content/pageLines/coach';
 import { coach062ReadyNow, loadCoach, newId, removeRow, rowNow, rowsOf, saveChange, saveChanges, saveRow, saveRows } from '../../lib/coach/store';
@@ -12,7 +12,7 @@ import { moneyWords, owedMinor, rateWords, shownInvoiceNumber } from '../../lib/
 import {
   addMonths, clientRows, copyToNewYear, financialYear, incomeChart, expectedIncome, monthKey, monthName, moneyFigures, ofWords, offeredGroups, poundsWords,
   proBono, sameEveryMonth, sameEveryMonthSums, sectorsFor, shareWords, stripeFees, targetRows, targetsByMonth, targetsShown, outgoingRows, threeMonthAverage, yearExport,
-  EXPORT_COLUMNS, yearStartWords, hoursWords, bankCheckDue, newYearCheckDue, newYearCopyRows, targetsToSave, waitingForPounds, securedAhead, PAID_BY_WORDS, paidByOf,
+  EXPORT_COLUMNS, EXPORT_HELP, yearStartWords, hoursWords, bankCheckDue, newYearCheckDue, newYearCopyRows, targetsToSave, waitingForPounds, securedAhead, PAID_BY_WORDS, paidByOf,
 } from '../../lib/finance/index.js';
 import { instantAt, shownZone } from '../../lib/time/index.js';
 import { CashWarningLine, CloseGapPanel } from './closeGap';
@@ -633,7 +633,8 @@ function ExportPanel({ open, onClose, period, months }) {
     <SlidePanel open={open} onClose={onClose} title="Export to a spreadsheet" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={go}>Download</Button></div>}>
       <div className="cc-field"><Dropdown label="What to export" options={options} value={what} onChange={setWhat} /></div>
       <div className="cc-field"><InlineChoice label="Format" options={[{ value: 'xlsx', label: 'Excel' }, { value: 'csv', label: 'CSV' }]} value={format} onChange={setFormat} semantics="radio" /></div>
-      <p className="cc-note">Every payment and refund, with the currency, the rate it landed at and where each client lives.</p>
+      {/* Two help lines (NEXT.md 10 Dec 09:22 answer 3): one sentence, what each row holds behind the ⓘ. */}
+      <p className="cc-note" data-help="export"><SentenceInfo explain={EXPORT_HELP.payments} helpKey="finance-export">Every payment and refund in the period.</SentenceInfo></p>
     </SlidePanel>
   );
 }

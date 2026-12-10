@@ -1,4 +1,5 @@
-// The device is in another zone than the saved one: ask once, as Google Calendar does (NEXT.md 9 Dec 17:22, item 12;
+// The device is in another zone than the saved one: ask once, as Google Calendar does (the coach in one line at the top
+// of the page, ZoneLine, B440; the client still in the sheet) (NEXT.md 9 Dec 17:22, item 12;
 // travelZone.js holds the rules and the words). "You're on Chicago time. Use Chicago time while you're there?" with
 // "Use Chicago time" (the main button) and "Keep UK time". Nothing moves until it's answered; closing it with × asks
 // again on the next visit, never twice in one.
@@ -15,7 +16,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { deviceZone } from '../lib/time/index.js';
 import { answersOnReturn, coachZoneChange, coachZoneState, zoneQuestion, zoneQuestionWords } from '../lib/time/travelZone.js';
-import { Button, Checkbox, Sheet, useToast } from './design';
+import { Button, Checkbox, IconButton, Sheet, useToast } from './design';
 
 const CLOSED = 'clarity-zone-ask-closed';
 export function closedThisVisit(zone) {
@@ -40,6 +41,31 @@ export function ZoneQuestion({ question, onAnswer, onClose, moveHours = false })
         <Button variant="outline" onClick={() => onAnswer(false, false)}>{words?.keep}</Button>
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * B440 (NEXT.md 10 Dec 09:22; Google Calendar's banner): the coach is asked once, in one calm line at the top of the page,
+ * never a step in front of it, so the page works while it is unanswered. "You're on Chicago time. Use Chicago time while
+ * you're there?", the one tick, then "Use Chicago time" and "Keep UK time" as quiet links, and the thin × ("Not now"),
+ * which asks again on the next visit.
+ */
+export function ZoneLine({ question, onAnswer, onClose, moveHours = false }) {
+  const words = question ? zoneQuestionWords(question) : null;
+  const [move, setMove] = useState(false);
+  useEffect(() => { setMove(false); }, [question?.zone]);
+  if (!question) return null;
+  const tick = moveHours && words.moveHours;
+  return (
+    <section className="cc-zone-line" aria-label="Time zone" data-zone-ask={question.zone} data-zone-line="">
+      <p className="cc-zone-line-q">{words.title}</p>
+      {tick && <div className="cc-zone-line-tick" data-zone-hours><Checkbox checked={move} onChange={setMove}>{words.moveHours}</Checkbox></div>}
+      <div className="cc-zone-line-acts">
+        <button type="button" className="ds-link cc-zone-line-use" onClick={() => onAnswer(true, tick ? move : false)}>{words.use}</button>
+        <button type="button" className="ds-link cc-zone-line-keep" onClick={() => onAnswer(false, false)}>{words.keep}</button>
+      </div>
+      <IconButton label="Not now" className="cc-zone-line-x" onClick={onClose} />
+    </section>
   );
 }
 
@@ -78,5 +104,5 @@ export function CoachZoneAsk({ settings, save }) {
     }
   };
   const close = () => { if (question) closeThisVisit(question.zone); setQuestion(null); };
-  return <ZoneQuestion question={question} onAnswer={answer} onClose={close} moveHours />;
+  return <ZoneLine question={question} onAnswer={answer} onClose={close} moveHours />;
 }

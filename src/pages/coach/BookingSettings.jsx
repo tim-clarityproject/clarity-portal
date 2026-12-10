@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddButton, Button, Dropdown, IconButton, SlidePanel, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddButton, Button, Dropdown, IconButton, SentenceInfo, SlidePanel, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { zoneLabel } from '../../lib/time/index.js';
 import { hoursZoneOf } from '../../lib/time/travelZone';
 import { newId, saveRow } from '../../lib/coach/store';
 import {
-  BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
-  hasOpenWeek, limitOptions, LIMITS_NOTE, limitToSave, NO_LIMIT, typeLimitShown, typeLimitToSave, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
+  BOOK_PATHS, BOOKING_HELP, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
+  hasOpenWeek, limitOptions, limitToSave, NO_LIMIT, typeLimitShown, typeLimitToSave, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
 } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
 import { InlineLink, TextLink } from './parts';
@@ -29,6 +29,12 @@ const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const LIMIT_KEYS = { gap: 'gap', per_day: 'perDay', notice: 'notice', ahead: 'ahead' };
 // B110 (cycle 7): every number here is picked from a short list (Calendly's and Google Calendar's booking settings),
 // never a ±1 counter, and a pick saves at once with Undo, as the cut-off above does.
+
+/** A help line's one sentence with its ⓘ (BOOKING_HELP; Explanations, 16 Nov). */
+function Help({ part }) {
+  const h = BOOKING_HELP[part];
+  return <SentenceInfo explain={h.explain} helpKey={h.helpKey}>{h.line}</SentenceInfo>;
+}
 
 /** One call type's page, edited in the side panel. */
 function CallTypePanel({ cal, type, onClose }) {
@@ -115,7 +121,8 @@ export default function BookingSettings() {
           onChange={(v) => set({ ...booking, cutoff_hours: Number(v) }).catch(() => {})}
         />
       </div>
-      <p className="cc-note">After that, their Move and Cancel say to contact you. No reminder emails go before sessions: the calendar invite reminds them.</p>
+      {/* Two help lines (NEXT.md 10 Dec 09:22 answer 3): one sentence, the rest behind the ⓘ (BOOKING_HELP). */}
+      <p className="cc-note" data-help="cutoff"><Help part="cutoff" /></p>
 
       {/* Follow-up 18 (Tim, 7 Dec: "counts as busy for booking if Tim chooses"): off unless chosen; read by 102's free times. */}
       <div className="cc-field cc-todo-switch" data-field="todos-busy">
@@ -137,7 +144,7 @@ export default function BookingSettings() {
       />
 
       <p className="cc-small-label">Limits</p>
-      <p className="cc-note" data-limits-note>{LIMITS_NOTE}</p>
+      <p className="cc-note" data-limits-note data-help="limits"><Help part="limits" /></p>
       {BOOKING_LIMIT_ROWS.map((row) => (
         <div key={row.key} className="cc-field" data-limit={row.key}>
           <Dropdown
@@ -165,9 +172,11 @@ export default function BookingSettings() {
         <span className="cc-setrow-value">{openLinksLine(cal.bookingLinks, todayKey)}</span>
         <Button variant="text" aria-label="Make a single-use link" onClick={() => setLinkOpen(true)}>Make one</Button>
       </div>
-      {HOURS_NAMES.bookingNote.map((line) => <p key={line} className="cc-note">{line}</p>)}
-      {/* No Open for calls block ahead: the pages have nothing to offer, so it says so here (P11). */}
-      {!hasOpenWeek(settings) && !(cal.openBlocks || []).some((b) => new Date(b.ends_at) > new Date()) && <p className="cc-note">{HOURS_NAMES.noOpenTimes} <InlineLink onClick={() => navigate('/coach/calendar/open')}>Add one-off times on the week</InlineLink></p>}
+      {/* One help line (09:22 answer 3): which times the pages offer, the rest behind the ⓘ; with no Open for calls
+          block ahead the pages have nothing to offer, so that line takes its place, with its way on (P11). */}
+      {!hasOpenWeek(settings) && !(cal.openBlocks || []).some((b) => new Date(b.ends_at) > new Date())
+        ? <p className="cc-note" data-help="pages"><SentenceInfo explain={BOOKING_HELP.pages.explain} helpKey={BOOKING_HELP.pages.helpKey}>{HOURS_NAMES.noOpenTimesShort}</SentenceInfo> <InlineLink onClick={() => navigate('/coach/calendar/open')}>Add one-off times on the week</InlineLink></p>
+        : <p className="cc-note" data-help="pages"><Help part="pages" /></p>}
 
       <CallTypePanel cal={cal} type={type} onClose={() => setEditing(null)} />
       <LinkPanel cal={cal} open={linkOpen} start={null} onClose={() => setLinkOpen(false)} />
