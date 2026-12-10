@@ -64,13 +64,49 @@ export function seenUnder(box, skip) {
 // while a panel is open). Such a thing can never move, so the toast rises above it instead (cycle 6, h12: the phone
 // sheet's "Email it to Sam" sat under the strip after Copy link and code).
 const PAGE = () => document.scrollingElement || document.documentElement;
-function moverOf(el) {
+// B476 (cycle 35): a sticky part only stays put once it has stuck (at its top, inside what scrolls it) or when it sticks
+// to the foot. One not stuck yet scrolls with the page like any row until it reaches its place: a table's heading row
+// and its sticky first column at a phone's foot ("Saved" sat over Contacts' headings, held as if fixed). It counts as
+// moving only when the whole of it can scroll clear of the strip from `clearTop` down before it sticks: Settings' tall
+// side list on a laptop sticks long before its last items clear the foot, so it stays put (the call reminder sat over
+// Coaches and Activity log, and scrolling the page only brought Appearance under it).
+// A box that really scrolls up and down: a table's sideways scroller has overflow-y auto too (CSS makes it so), but it
+// grows with its rows and never scrolls down, so the page is what moves its rows (B476: Contacts' table at 400). A box
+// made to scroll down (overflow-y alone: a panel's body) counts even while its words still fit.
+const scrollsDown = (p, cs) => (cs.overflowY === 'auto' || cs.overflowY === 'scroll')
+  && (p.scrollHeight > p.clientHeight + 1 || !(cs.overflowX === 'auto' || cs.overflowX === 'scroll'));
+function sticksBefore(p, cs, clearTop) {
+  if (cs.bottom !== 'auto') return true;
+  const top = parseFloat(cs.top);
+  if (!Number.isFinite(top)) return false; // sticky sideways only (a first column): it scrolls up and down with its rows
+  let base = 0;
+  for (let q = p.parentElement; q && q !== document.body && q !== document.documentElement; q = q.parentElement) {
+    const qs = getComputedStyle(q);
+    if (scrollsDown(q, qs)) { base = q.getBoundingClientRect().top; break; }
+  }
+  const r = p.getBoundingClientRect();
+  const room = r.top - (base + top); // how far it can still scroll up before it sticks
+  if (room < 1) return true;
+  return clearTop != null && room < r.bottom - clearTop;
+}
+function moverOf(el, clearTop = null) {
   for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
     const cs = getComputedStyle(p);
-    if (p !== el && (cs.overflowY === 'auto' || cs.overflowY === 'scroll')) return p;
-    if (cs.position === 'fixed' || cs.position === 'sticky') return null;
+    if (p !== el && scrollsDown(p, cs)) return p;
+    if (cs.position === 'fixed') return null;
+    if (cs.position === 'sticky' && sticksBefore(p, cs, clearTop)) return null;
   }
   return getComputedStyle(document.body).position === 'fixed' ? null : PAGE();
+}
+// How far down `el` reaches as it scrolls: a part inside something sticky scrolls as that whole sticky part.
+function reachOf(el, rect) {
+  let bottom = rect.bottom;
+  for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (p !== el && scrollsDown(p, cs)) break;
+    if (cs.position === 'sticky') bottom = Math.max(bottom, p.getBoundingClientRect().bottom);
+  }
+  return bottom;
 }
 
 function backgroundOf(el) {
@@ -131,6 +167,10 @@ export function placeToast({ region, toast, layer }) {
   let top;
   let bottom;
   let under;
+  // B476: the strip's sides. A part held in place beside the toast's column (Settings' side list, stuck) is left out of
+  // the strip, and the toast is centred in what is left, rather than the toast giving up and covering the page.
+  let L = 0;
+  let R = W;
   for (let i = 0; ; i += 1) {
     top = box.top - GAP;
     bottom = floor;
@@ -140,19 +180,42 @@ export function placeToast({ region, toast, layer }) {
       const r = el.getBoundingClientRect();
       if (r.top >= box.bottom - 1 && r.top < bottom && r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left) bottom = r.top;
     }
-    under = seenUnder({ left: 0, right: W, top, bottom }, region);
+    under = seenUnder({ left: L, right: R, top, bottom }, region);
     // Anything under the strip that can't scroll away (a sheet's foot and its buttons) stays in view: the toast rises
     // to just above it, as a snackbar rises over bottom actions, and the strip stops there.
-    const held = under.filter((u) => !moverOf(u.el));
-    if (!held.length || i >= 3) break;
+    const held = under.filter((u) => !moverOf(u.el, top));
+    if (!held.length || i >= 4) break;
+    const besideL = Math.max(...held.map((u) => u.rect.right)) + 2 * GAP;
+    const besideR = Math.min(...held.map((u) => u.rect.left)) - 2 * GAP;
+    if (W >= 1024 && besideL - L < (R - L) / 2 && R - besideL >= w + 4 * GAP) {
+      L = besideL;
+      box = at(L + (R - L - w) / 2, box.top);
+      continue;
+    }
+    if (W >= 1024 && R - besideR < (R - L) / 2 && besideR - L >= w + 4 * GAP) {
+      R = besideR;
+      box = at(L + (R - L - w) / 2, box.top);
+      continue;
+    }
     const lift = Math.min(...held.map((u) => u.rect.top));
     if (lift - GAP - h - GAP < 0) break;
     floor = lift;
-    box = at(centre, lift - GAP - h);
+    box = at(L + (R - L - w) / 2, lift - GAP - h);
   }
   // Still something held in place under the strip (a phone's Quick add sheet with its Cancel, the toast at the top over
   // it): a strip would cover what can never scroll away, so the toast keeps design.css's own place and no strip is drawn.
-  if (under.some((u) => !moverOf(u.el))) return done('held');
+  if (under.some((u) => !moverOf(u.el, top))) {
+    // B476: the toast itself never sits over what can't move (a side list stuck in place): it steps sideways, clear of it,
+    // where nothing else held is (the page round it can still scroll under it, as before).
+    const stays = seenUnder(here, region).filter((u) => !moverOf(u.el, here.top - GAP)).map((u) => u.rect);
+    if (stays.length) {
+      const right = at(Math.max(...stays.map((x) => x.right)) + 16, here.top);
+      const left = at(Math.min(...stays.map((x) => x.left)) - 16 - w, here.top);
+      const side = [right, left].find((b) => b.left >= 8 && b.right <= W - 8 && !seenUnder(b, region).some((u) => !moverOf(u.el, b.top - GAP)));
+      if (side) moveTo(side);
+    }
+    return done('held');
+  }
   if (!atFoot || Math.abs(box.left - here.left) > 1 || floor < H) moveTo(box);
   const holder = under.find((u) => u.el.closest('.ds-dialog, .ds-frame-main'))?.el.closest('.ds-dialog, .ds-frame-main') || null;
   // No band across a card (NEXT.md 8 Dec 14:22, h11; 19:24 §4): on a phone the toast's room is the page's foot, the
@@ -161,8 +224,8 @@ export function placeToast({ region, toast, layer }) {
   const phone = W < 1024;
   const inPanel = Boolean(holder?.closest('.ds-dialog'));
   const hr = holder && (!phone || inPanel) ? holder.getBoundingClientRect() : { left: 0, right: W };
-  const left = Math.max(0, hr.left);
-  const right = Math.min(W, hr.right);
+  const left = Math.max(0, hr.left, L);
+  const right = Math.min(W, hr.right, R);
   const strip = document.createElement('div');
   strip.className = phone ? 'ds-toast-strip ds-toast-strip--foot' : 'ds-toast-strip';
   Object.assign(strip.style, { left: `${left}px`, width: `${right - left}px`, top: `${top}px`, height: `${Math.max(0, bottom - top)}px`, background: backgroundOf(holder || document.body) });
@@ -173,9 +236,9 @@ export function placeToast({ region, toast, layer }) {
   const band = bottom - top;
   const needs = new Map();
   for (const { el, rect } of under) {
-    const sc = moverOf(el);
+    const sc = moverOf(el, top);
     if (!sc) continue;
-    needs.set(sc, Math.max(needs.get(sc) || 0, rect.bottom - top));
+    needs.set(sc, Math.max(needs.get(sc) || 0, reachOf(el, rect) - top));
   }
   const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   for (const [sc, need] of needs) {
