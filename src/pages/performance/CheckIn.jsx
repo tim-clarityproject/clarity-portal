@@ -1210,6 +1210,17 @@ function CheckinRead({ userId, today, loaded, row }) {
   const results = useMemo(() => checkinResults({ answers: row.answers || {}, previous }), [row.answers, previous]);
   const points = useMemo(() => checkinPoints(data.checkins.filter((c) => c.month <= row.month)), [data.checkins, row.month]);
   const checkinId = useRef(row.id);
+  // B479 (cycle 35; Action first rule 2): a review whose commit made its next step shows that step, "Your next step"
+  // with its day, as its summary did, never "One next step" again straight after. The step is the to-do this device
+  // kept for the month (commitKept), while it's still there; with none (skipped, or another device) the offer stays.
+  const savedCommitment = useMemo(() => {
+    const kept = readCommit(userId, `checkin:${row.month}`);
+    const rows = Array.isArray(sprint.data?.todos) ? [...sprint.data.todos, ...(sprint.data.backlogTodos || [])] : undefined;
+    const todo = commitToShow({ todos: rows, source: 'other_tool', sourceId: null, kept, waiting: Boolean(kept && waitingFor(userId, 'todos', kept.id)) });
+    if (!todo) return null;
+    const r = (rows || []).find((x) => x && x.id === todo.id);
+    return { todo, day: r?.planned_on || null };
+  }, [userId, row.month, sprint.data]);
   // Walk item 24 (27 Nov): the eyebrow is the date alone, "Thursday 5 November", as Home's is; a date in another
   // year keeps its year (a date drops its year only in the current year).
   const doneKey = checkinDoneDay(row.finished_at); // B448: the app's day on the saved zone, as its month
@@ -1233,6 +1244,7 @@ function CheckinRead({ userId, today, loaded, row }) {
           ensureCheckin={() => Promise.resolve(row.id)}
           month={row.month}
           eye={null}
+          commitment={savedCommitment}
         />
         <div className="ck-change">
           <Button onClick={() => navigate(`${checkinPath(row.month)}/answers`, { state: { from: checkinPath(row.month) } })}>Edit my answers</Button>
