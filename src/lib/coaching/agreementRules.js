@@ -370,6 +370,8 @@ export function invoiceStatus(inv, todayKey = getLocalDateKey()) {
     const key = inv.paidAt ? getLocalDateKey(parseDbTimestamp(inv.paidAt)) : null;
     return { text: key ? `Settled ${dayWords(key, todayKey)}` : 'Settled', good: true };
   }
+  // B435 (cycle 33): a void has no due day, as Stripe shows none on a void.
+  if (inv.status === 'void' || inv.voidedAt || inv.voided_at) return { text: 'Voided', good: false };
   return { text: inv.dueOn ? `Due ${dayWords(inv.dueOn, todayKey)}` : 'Due', good: false };
 }
 

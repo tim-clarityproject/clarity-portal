@@ -11,7 +11,7 @@ import {
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import {
-  coachIdOf, coachNameOf, dayWordsFrom, discountFor, discountWords, EVERY_WORDS, invoiceGroups, nextDeadlines, packageDetail, percentFromTyped, poundsFromTyped, priceWords, pricingSections, typedPounds,
+  coachIdOf, coachNameOf, dayWordsFrom, discountFor, discountWords, EVERY_WORDS, INVOICE_ROW_DROPS, invoiceGroups, invoiceRowKeeps, nextDeadlines, packageDetail, percentFromTyped, poundsFromTyped, priceWords, pricingSections, typedPounds,
 } from '../../lib/coach/financeData';
 import { TextLink, useCoachPortal } from './parts';
 import { download, FigRow, FinPart, InvoicePanels, useDone, useFinance } from './financeParts';
@@ -66,7 +66,10 @@ export function InvoicesTab() {
         <FinPart key={key} title={key === 'paid' && (q || applied) ? 'Settled' : title}>
           {groups[key].map((r) => {
             // B198 (cycle 25): a part-paid invoice leads its line with "Part paid: …", so a phone keeps it when the line is trimmed.
-            return <FigRow key={r.id} title={r.title} facts={r.partPaid ? [r.partPaid, r.number, r.who, r.when] : [r.number, r.who, r.when, r.fromStripe ? 'From Stripe' : null]} keep={r.partPaid ? [r.partPaid, r.number] : []} value={r.amount} onClick={() => open(r, key)} label={`${r.title}, ${r.amount}, ${r.when}`} />;
+            // B431 (cycle 33; NEXT.md 10 Dec 06:22 answer 4): every row keeps when it's due ("Due Tue 15 Dec", "4 days
+            // overdue", "Settled Mon 7 Dec") on a phone, as Stripe's app does; From Stripe, then the number, go first when the
+            // line is trimmed, so the payer (B377) stays beside the due date wherever there's room.
+            return <FigRow key={r.id} title={r.title} facts={r.partPaid ? [r.partPaid, r.number, r.who, r.when] : [r.number, r.who, r.when, r.fromStripe ? 'From Stripe' : null]} keep={invoiceRowKeeps(r)} drops={r.partPaid ? null : INVOICE_ROW_DROPS} value={r.amount} onClick={() => open(r, key)} label={`${r.title}, ${r.amount}, ${r.when}`} />;
           })}
         </FinPart>
       )))}

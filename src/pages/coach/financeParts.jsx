@@ -232,18 +232,21 @@ export function FinFigures({ items }) {
  * A row (rule 14): its title, quiet facts under it, and a figure (or a link) at its right in grey; on a phone the figure
  * goes under the title. `onClick` makes the whole row open its item.
  */
-export function FigRow({ title, facts = [], value, onClick, label, children, className = '', keep = [] }) {
+export function FigRow({ title, facts = [], value, onClick, label, children, className = '', keep = [], drops = null }) {
   const line = useRef(null);
   useGreyLineNow(line); // trimmed as it is drawn, so the first screen shows the line the whole page keeps (coach rule 49)
   // A fact that only repeats the title (a group called Marketing holding one outgoing called Marketing) is left out.
   // `keep`: facts never left out on a phone, the line wrapping instead (a part-settled invoice's number and amounts).
+  // `drops` (B431, cycle 33): each fact's place in the order a phone leaves them out (the highest first), where it isn't
+  // simply their order; given beside `facts`, one number each.
   const kept = new Set(keep.filter(Boolean));
-  const shown = facts.filter(Boolean).filter((f) => typeof f !== 'string' || typeof title !== 'string' || f.trim().toLowerCase() !== title.trim().toLowerCase());
+  const shown = facts.map((f, i) => [f, Array.isArray(drops) && Number.isFinite(drops[i]) ? drops[i] : i]).filter(([f]) => Boolean(f))
+    .filter(([f]) => typeof f !== 'string' || typeof title !== 'string' || f.trim().toLowerCase() !== title.trim().toLowerCase());
   const inner = (
     <>
       <span className="ds-li-name fin-row-words">
         {title}
-        {shown.length > 0 && <small ref={line} className="ds-li-sub fin-row-facts" data-grey-line>{shown.map((f, i) => <span key={`${i}:${f}`} data-drop={i} data-keep={kept.has(f) ? '' : undefined}>{f}</span>)}</small>}
+        {shown.length > 0 && <small ref={line} className="ds-li-sub fin-row-facts" data-grey-line>{shown.map(([f, drop], i) => <span key={`${i}:${f}`} data-drop={drop} data-keep={kept.has(f) ? '' : undefined}>{f}</span>)}</small>}
       </span>
       {/* A row that opens something ends in the row's chevron, on the name's line at every width (walk item 20). */}
       {onClick ? <span className="ds-li-value fin-row-value">{value != null && value !== '' && <span>{value}</span>}<Chevron direction="right" /></span>
@@ -752,7 +755,7 @@ export function InvoicePanels({ panel, onClose }) {
         {inv.status === 'sent' && Number(inv.paid_minor) > 0 && <FigRow title="Amount paid" value={moneyWords(Number(inv.paid_minor), inv.currency || 'GBP')} />}
         {inv.status === 'sent' && (Number(inv.lowered_minor) > 0 || Number(inv.paid_minor) > 0) && <FigRow title="Amount due" value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />}
         {inv.status === 'paid' && paidOn ? <FigRow title="Settled" value={dayWordsFrom(paidOn, todayKey)} />
-          : inv.due_on ? <FigRow title="Due" value={dayWordsFrom(inv.due_on, todayKey)} /> : null}
+          : inv.due_on && inv.status !== 'void' && !inv.voided_at ? <FigRow title="Due" value={dayWordsFrom(inv.due_on, todayKey)} /> : null}
         {moneyPart}
       </SlidePanel>
     );

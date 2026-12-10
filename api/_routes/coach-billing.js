@@ -330,6 +330,10 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     if (!Object.keys(clean).length) return;
     try { await server.from('credit_notes').update(clean).eq('id', noteId); } catch { /* before 128 */ }
   };
+  /** A credit note's row as kept (B420): the coach's page notes it at once; null when it can't be read. */
+  const keptNote = async (noteId) => {
+    try { const { data } = await server.from('credit_notes').select('*').eq('id', noteId).eq('coach_id', coach.id).maybeSingle(); return data || null; } catch { return null; }
+  };
   const retireEarlier = async (invoiceId, stage) => {
     await server.from('invoice_reminders').delete().eq('invoice_id', invoiceId).lt('stage', stage).is('sent_at', null).is('sending_at', null);
   };
@@ -500,6 +504,11 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (!['sent', 'paid', 'void', 'uncollectible'].includes(inv.status)) throw calm(409, 'That invoice isn’t sent yet, so it has no PDF.');
       const made = await keptInvoicePdf(server, inv);
       return { pdf: Buffer.from(made.bytes).toString('base64'), fileName: made.fileName };
+    },
+
+    /** A credit note's row as kept (B420), for the page to show it at once; null when it can't be read. */
+    async creditNoteRow(id) {
+      return keptNote(id);
     },
 
     async invoiceRow(id) {
@@ -1038,7 +1047,11 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         await server.from('invoices').update({ owed_back_minor: (Number(inv.owed_back_minor) || 0) + amount, updated_at: now().toISOString() }).eq('id', inv.id).then(() => {}, () => {});
         if (opts.alsoLower) lowered = await this.lowerOwed(inv.id, amount, { reasonCode: null, tell: false, afterRefund: true }).catch(() => null);
       }
-      const out = { kind, number: note.number || null, ...(lowered ? { lowered: { number: lowered.number || null, owedMinor: lowered.owedMinor } } : {}) };
+      // B420 (cycle 33): the credit note as kept, so the page shows it at once (its title, its row) rather than waiting
+      // for the next whole read of the coach's copy, which can take more than 12 seconds when the database is busy.
+      const kept0 = await keptNote(note.id);
+      const out = { kind, number: note.number || null, ...(kept0 ? { creditNote: kept0 } : {}),
+        ...(lowered ? { lowered: { number: lowered.number || null, owedMinor: lowered.owedMinor, ...(lowered.creditNote ? { creditNote: lowered.creditNote } : {}) } } : {}) };
       if (!opts.tell) return out;
       // The money has gone back whatever the email does; the coach is told when it didn't go.
       const emailed = await this._creditNoteEmail(inv, { ...note, kind, amount_minor: amount, currency: inv.currency, reason: kept },
@@ -1100,7 +1113,8 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
           await server.from('coach_notifications').update({ read_at: at }).eq('item_kind', 'invoice').eq('item_id', inv.id).eq('kind', 'payment').is('read_at', null);
         } catch { /* the note stays */ }
       }
-      const out = { kind: 'lowered', number: note.number || null, owedMinor: owed, status };
+      const kept0 = await keptNote(note.id);
+      const out = { kind: 'lowered', number: note.number || null, owedMinor: owed, status, ...(kept0 ? { creditNote: kept0 } : {}) };
       if (!opts.tell) return out;
       const emailed = await this._loweredEmail(after, { ...note, amount_minor: amount, currency: inv.currency, reason: kept }, { code, owed }).catch(() => 'failed');
       return { ...out, ...tellAnswer(emailed) };
@@ -1955,7 +1969,7 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.markSettled(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) });
     if (asked.kind === 'bank_payment_undo') return reply(res, 200, { ok: true, ...(await b.undoBankPayment(asked.paymentId)) });
     if (asked.kind === 'settle_undo') return reply(res, 200, { ok: true, ...(await b.undoSettle(asked.id)), invoice: await b.invoiceRow(asked.id) });
-    if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))) });
+    if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) });
     if (asked.kind === 'delete_draft') return reply(res, 200, { ok: true, ...(await b.deleteDraft(asked.id)) });
     if (asked.kind === 'skip_draft') return reply(res, 200, { ok: true, ...(await b.skipDraft(asked.id)) });
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return reply(res, 200, { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }); }

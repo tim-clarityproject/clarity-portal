@@ -678,10 +678,13 @@ export function sentRows({ invoice, profile, orgName = '', clientName = '', page
   const rows = [
     { label: 'Sent to', value: invoice.payer_email || profile?.invoices_email || '' },
     { label: 'Attached', value: `${file}, one file${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}` },
-    { label: 'Due', value: invoice.due_on ? `${dayKeyWords(invoice.due_on, { year: true, today })}${byOrg ? ', by bank transfer' : ''}` : '' },
+    // B435 (cycle 33; NEXT.md 10 Dec 06:22 point 8): a voided invoice has no due day, as Stripe shows none on a void.
+    // B436: how late it is goes on the Due row ("Sun 6 Dec, 4 days overdue", as Stripe's invoice page puts Overdue by
+    // its due date), never under Settled, which only ever says when it was settled, "Not yet" or voided.
+    { label: 'Due', value: invoice.due_on && !voided ? [`${dayKeyWords(invoice.due_on, { year: true, today })}${byOrg ? ', by bank transfer' : ''}`, partSettled ? null : overdueWords(invoice, today)].filter(Boolean).join(', ') : '' },
     // Cycle 5, B71: a part-settled invoice has no "Settled: Not yet": its Amount paid and Amount due say it (below).
     ...(partSettled ? [] : [{ label: 'Settled', value: invoice.status === 'paid' ? paidWords
-      : voided ? 'Voided, nothing is owed' : overdueWords(invoice, today) || 'Not yet', done: invoice.status === 'paid' }]),
+      : voided ? 'Voided, nothing is owed' : 'Not yet', done: invoice.status === 'paid' }]),
   ];
   // Cycle 4, B25: what it's for in all and, once a credit note has lowered it or part is settled, the amount due (what's
   // still owed) (Stripe's own invoice page shows both). An invoice with no total kept (an older test row) shows neither.

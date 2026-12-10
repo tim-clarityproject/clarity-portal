@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Chevron, DatePicker, ErrorMessage, InlineChoice, Loading, PageHeader, TextField, useToast } from '../../../components/design';
@@ -78,6 +78,7 @@ export default function InvoiceSent() {
   const [asking, setAsking] = useState(null); // { day, way } from the press until the server's row arrives
   const [remindOpen, setRemindOpen] = useState(false); // Send a reminder's panel (B144)
   const remindPanel = useMemo(() => ({ kind: 'overdue', id }), [id]);
+  const settleCheckId = `settle-check-${useId().replace(/:/g, '')}`;
   // A pending mark's moment: the page reads the server's copy again just after it, to show it settled for good.
   const dueAt = inv?.settling?.dueAt || null;
   useEffect(() => {
@@ -213,7 +214,15 @@ export default function InvoiceSent() {
       <div className="cc-col cc-money-page">
         <Back to={backOrg ? backOrg.name : client ? client.name : 'Today'} onClick={() => (backOrg ? navigate(`/coach/organisations/${backOrg.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
         <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(shown, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
-          action={settled || voided || settling || check ? null : <Button variant="primary" data-action="mark-settled" onClick={openSettle}>Mark as settled</Button>} />
+          action={settled || voided || check ? null : (
+            // B410 (cycle 33; NEXT.md 10 Dec 07:22 point 1): the button stays while its check is open, saying so with
+            // aria-expanded and aria-controls, so the shared keepPlaceOnReveal (rule 29aq) brings the check into view on a
+            // phone, where it opens in What you can do below the facts. While it's open the check's own Mark as settled
+            // is the one main button, so this one is outlined; pressed again it leaves the check as it is and moves the
+            // keyboard to it, which the browser brings into view itself.
+            <Button variant={settling ? 'outline' : 'primary'} data-action="mark-settled" aria-expanded={Boolean(settling)} aria-controls={settleCheckId}
+              onClick={() => { if (!settling) openSettle(); else document.getElementById(settleCheckId)?.focus(); }}>Mark as settled</Button>
+          )} />
         <div className="ds-cols">
           <div ref={facts} className="cc-money-facts">
             <Card label="Where it is">
@@ -230,7 +239,7 @@ export default function InvoiceSent() {
           <div>
             <Card label="What you can do">
               {settling ? (
-                <div className="cc-money-check" data-check="mark-settled">
+                <div className="cc-money-check" data-check="mark-settled" id={settleCheckId} tabIndex={-1}>
                   <div role="group" aria-label={`Mark ${number || 'this invoice'} as settled`}>
                     <p className="cc-money-check-q">{`Mark ${number || 'this invoice'} as settled, for ${moneyText(owedMinor(inv), currency)}?`}</p>
                     <div className="cc-field" data-field="settled-on">

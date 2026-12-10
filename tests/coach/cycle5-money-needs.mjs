@@ -147,7 +147,11 @@ try {
     check('A the day starts as Today, on the date picker', /When was it settled\?[\s\S]*Today/.test(words) && (await box.locator('input[type="date"], input[type="text"][name*="date"]').count()) === 0, words);
     check('A the four ways, Bank transfer chosen to start', ['Bank transfer', 'Cash', 'Cheque', 'Other'].every((w) => words.includes(w))
       && (await box.getByRole('radio', { name: 'Bank transfer' }).getAttribute('aria-checked')) === 'true');
-    check('A the main button steps aside while the check is open (one action, once)', (await page.locator('[data-action="mark-settled"]').count()) === 0);
+    // B410 (cycle 33; NEXT.md 10 Dec 07:22): the opener stays, outlined and aria-expanded, so the check comes into view on
+    // a phone; the check's own Mark as settled is the one main button.
+    const opener = page.locator('[data-action="mark-settled"]');
+    check('A the main button steps aside while the check is open (one action, once)', (await opener.count()) === 1 && (await opener.getAttribute('aria-expanded')) === 'true'
+      && !(await opener.getAttribute('class')).includes('ds-btn--primary') && (await page.locator('.cc-money-page .ds-btn--primary:visible').count()) === 1);
     await shot(page, 'A-check-1280');
     const earlier = daysAgo(4);
     await pickDay(page, 'When was it settled', earlier); steps += 1;

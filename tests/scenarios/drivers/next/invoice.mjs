@@ -319,6 +319,16 @@ export function creditMailIsFor(m, { noteNumber = '', invoiceNumber = '' } = {})
   return false;
 }
 
+/**
+ * B420 (cycle 33): the stand-in's answer to the page's own billing ask of one of `kinds` (the server's code, stack.mjs), or null
+ * after 20 seconds. Started before the press, so the answer is never missed.
+ */
+function answerOf(page, kinds) {
+  return page.waitForResponse((res) => res.url().includes('/standin/v1/billing') && res.request().method() === 'POST'
+    && (() => { try { return kinds.includes(JSON.parse(res.request().postData() || '{}').kind); } catch { return false; } })(), { timeout: 20000 })
+    .then((res) => res.json()).catch(() => null);
+}
+
 /** Put the invoice right as a coach would: Refund (all or part), Void, or a credit note, on the invoice's own page. */
 export async function correction({ page, s, rec: r, app, state, api, rest }) {
   const c = s.values.correction;
@@ -388,9 +398,15 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     await page.getByRole('radiogroup', { name: /Why is it coming off/ }).getByRole('radio', { name: 'A discount agreed' }).click(); r.step('why it’s coming off');
     const tickL = page.getByRole('checkbox', { name: /^Email .+ the credit note$/ });
     if ((await tickL.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('credit-note-email-not-ticked', 'Email … the credit note isn’t ticked by default');
+    // B420 (cycle 33): the server's own answer names the credit note as Stripe numbered it. The note's row is kept first
+    // with the portal's own number and renumbered once Stripe has made its own, so a row read before the answer could
+    // carry a number the email (sent after) never names: the note is read once the answer is in.
+    const answeredL = answerOf(page, ['lower']);
     await page.getByRole('button', { name: /^Take off/ }).first().click(); r.step('Take off');
+    const answerL = await answeredL;
     let noteL = null;
     await until(async () => { [noteL] = await rest.get(`credit_notes?invoice_id=eq.${inv.id}&select=*`).catch(() => []); return Boolean(noteL); }, 12000);
+    if (noteL && answerL?.number && noteL.number !== answerL.number) noteL = { ...noteL, number: answerL.number };
     if (!noteL) { r.wrong('no-credit-note-kept', `no credit note for ${number}`); return; }
     r.note('creditNote', { number: noteL.number, amount_minor: noteL.amount_minor, currency: noteL.currency, kind: noteL.kind, reason: noteL.reason });
     if (Number(noteL.amount_minor) !== amountL) r.wrong('credit-amount-wrong', `${money(amountL, inv.currency)} wanted, ${money(noteL.amount_minor, noteL.currency)} kept`);
@@ -424,7 +440,9 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     if (reason) { await page.getByRole('radiogroup', { name: /Why is it going back/ }).getByRole('radio', { name: reason }).click(); r.step('why it’s going back'); }
     const tick = page.getByRole('checkbox', { name: /^Email .+ the credit note$/ });
     if ((await tick.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('credit-note-email-not-ticked', 'Email … the credit note isn’t ticked by default');
+    const answered = answerOf(page, ['refund', 'credit']);
     await page.locator('.cc-money-check').getByRole('button', { name: /^Refund/ }).click(); r.step('Refund');
+    const answer = await answered;
     // C6-2 (cycle 7): an invoice still owed on is never "Invoice refunded"; a part payment refunded in full reads part refunded.
     const want = part || inv.status !== 'paid' ? 'Invoice part refunded' : 'Invoice refunded';
     await until(async () => (await title()) === want, 12000);
@@ -432,7 +450,9 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     const problem = await pageEl.locator('.cc-money-check').innerText().catch(() => '');
     if (now !== want) r.wrong('refund-not-made', `"${now}" after Refund${problem ? `: ${problem.replace(/\s+/g, ' ').slice(0, 160)}` : ''}`);
     const notes = await rest.get(`credit_notes?invoice_id=eq.${inv.id}&select=*`).catch(() => []);
-    const note = (notes || [])[0];
+    const note0 = (notes || [])[0];
+    // B420: the note as the server answered it (Stripe's number), never a copy read before it was renumbered.
+    const note = note0 && answer?.number && note0.number !== answer.number ? { ...note0, number: answer.number } : note0;
     if (!note) r.wrong('no-credit-note-kept', `no credit note for ${number}`);
     else {
       r.note('creditNote', { number: note.number, amount_minor: note.amount_minor, currency: note.currency, kind: note.kind, reason: note.reason });

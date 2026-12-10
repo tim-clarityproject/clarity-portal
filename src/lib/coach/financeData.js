@@ -330,6 +330,16 @@ export function paidDay(inv, zone) {
 }
 
 /**
+ * B431 (cycle 33): the facts a Finances › Invoices row never leaves out of its grey line on a phone: when it's due (or
+ * how late, or when it was settled), as Stripe's app keeps the due date on every row, and a part-paid one's "Part paid"
+ * and number (B198). From Stripe, the number and then the payer go first when the line won't fit; the line wraps rather
+ * than lose these.
+ */
+export const invoiceRowKeeps = (row) => [row?.partPaid, row?.partPaid ? row?.number : null, row?.when].filter(Boolean);
+/** The order a phone leaves an invoice row's facts out ([number, who, when, From Stripe]; highest first): From Stripe, then the number, then the payer. */
+export const INVOICE_ROW_DROPS = [2, 1, 0, 3];
+
+/**
  * Invoices' four lists, as M11 draws them: Waiting to send (drafts), Overdue, Sent and due, Paid this month. A search
  * matches the title, the number, who it's for or the amount; filters by client (a profile or organisation key), status
  * and year (the financial year's label). "Paid this month" and every paid day are on Tim's own clock.

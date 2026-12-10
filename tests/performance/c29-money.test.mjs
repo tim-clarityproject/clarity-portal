@@ -79,7 +79,8 @@ test('the part-settled row on a phone: the invoice number is never left out, the
   trimGreyLine(old, true, { styleOf: style });
   assert.ok(old.spans[1].dataset.trimmed, 'the old line dropped the number');
   const page = readFileSync(new URL('../../src/pages/coach/FinancesMore.jsx', import.meta.url), 'utf8');
-  assert.match(page, /keep=\{r\.partPaid \? \[r\.partPaid, r\.number\] : \[\]\}/);
+  // B431 (cycle 33): the row's keeps come from invoiceRowKeeps, which keeps "Part paid" and the number, and the due date.
+  assert.match(page, /keep=\{invoiceRowKeeps\(r\)\}/);
 });
 
 // ------------------------------------------------------------------ an old "Your pay" outgoing (18:22 answer 4)

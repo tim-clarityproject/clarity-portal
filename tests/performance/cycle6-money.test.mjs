@@ -90,8 +90,10 @@ test('5: while a check is open its own action is the one black button, and the a
   assert.match(flow, /<Button variant="primary" onClick=\{voidIt\}>Void this invoice<\/Button>/);
   assert.match(flow, /<span className="cc-amount-cur" aria-hidden="true">\{symbol\}<\/span>/);
   assert.match(read('src/pages/coach/money/money.css'), /\.ui-root \.cc-amount-cur \{ color: var\(--text-2\)/);
-  // The invoice page's own button steps aside while a check is open, so the check's is the only black one.
-  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /action=\{settled \|\| voided \|\| settling \|\| check \? null :/);
+  // The invoice page's own button steps aside while a refund's check is open, and is outlined while its own Mark as
+  // settled check is (B410, cycle 33: kept mounted so the check comes into view), so the check's is the only black one.
+  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /action=\{settled \|\| voided \|\| check \? null :/);
+  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /variant=\{settling \? 'outline' : 'primary'\} data-action="mark-settled"/);
   assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /<Button variant="primary" data-action="settle-yes"/);
 });
 
