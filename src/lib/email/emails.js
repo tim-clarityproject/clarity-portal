@@ -248,9 +248,18 @@ export function guestPlanCopyEmail({ origin, toolName = 'Get unstuck', coachName
  * @param {string} o.toolName
  * @param {string} [o.coachName]
  */
-export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = '', attached = false }) {
+export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = '', attached = false, account = false }) {
   const tool = oneLine(toolName) || 'Get unstuck';
   const coach = oneLine(coachName).slice(0, 60);
+  // B446 (NEXT.md 10 Dec 12:22 q): with no account yet, "Create my free account" as GuestLink's end and the guest plan
+  // copy email offer it. It opens the same one-time link with #create-account, which keeps the work in that browser
+  // and goes straight on to Create my account with this email (never in the address: fix list 4, w).
+  const offer = account === true ? [] : [{ type: 'section', blocks: [
+    { type: 'text', text: tool === 'Strategic Alignment Health Check' ? 'Keep all your work in The Clarity Portal, your personal performance tool.' : 'Keep your work and plan it into your week with The Clarity Portal, your personal performance tool.' },
+    { type: 'text', text: tool === 'Strategic Alignment Health Check' ? 'It’s free, and this Health Check moves into it.' : 'It’s free, and what you saved moves into it.', quiet: true },
+    // One button per email (emails.md rule 4): this is the quiet link, Open my … the button.
+    { type: 'link', label: 'Create my free account', href: `${link}#create-account` },
+  ] }];
   return {
     brand: 'portal',
     subject: `Your ${tool} link`,
@@ -260,6 +269,7 @@ export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = ''
       // A saved Health Check's email carries its results PDF (health-check.md rule 22; 186), and says so only when it does.
       ...(attached ? [{ type: 'text', text: 'Your results are attached as a PDF.' }] : []),
       { type: 'button', label: `Open my ${tool}`, href: link },
+      ...offer,
     ],
     footer: { lines: [`You’re getting this because you saved ${tool} from a link from ${coach || 'your coach'}.`, EMAIL_SIGN_OFF] },
   };

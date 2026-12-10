@@ -39,7 +39,9 @@ export async function toolReturnSend({ kind, secret, rpc, send, origin, makePdf 
     if (taken.tool === 'health-check' && taken.form_data && makePdf) {
       try { pdf = await makePdf(taken.form_data, taken.saved_at || null); } catch { pdf = null; /* the email still goes, and claims no PDF */ }
     }
-    const made = returnLinkEmail({ link: `${origin}${taken.link_path}`, toolLabel: taken.tool_label, coachName: taken.coach_name, attached: Boolean(pdf) });
+    // B446: "Create my free account" only for an email with no account (197's has_account; before 197 it isn't said, so
+    // it's offered, and the page it opens offers Sign in instead for an account).
+    const made = returnLinkEmail({ link: `${origin}${taken.link_path}`, toolLabel: taken.tool_label, coachName: taken.coach_name, attached: Boolean(pdf), account: taken.has_account === true });
     if (pdf) made.attachments = [...(made.attachments || []), { filename: pdf.fileName, content: Buffer.from(pdf.bytes).toString('base64'), content_type: 'application/pdf' }];
     try {
       await send({ to, ...made });

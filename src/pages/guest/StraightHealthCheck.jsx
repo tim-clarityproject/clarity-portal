@@ -16,7 +16,7 @@ import { healthCheckCoachLine } from '../../lib/guest/rules';
 import { sharingLine } from '../../lib/guest/sharing';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { loadWithReload } from '../../lib/loadWithReload';
-import { forgetCopy, keepCopy, saveProblem } from '../../lib/guest/straightIn';
+import { accountOfferFor, forgetCopy, keepCopy, offersAccount, saveProblem } from '../../lib/guest/straightIn';
 import TextBox from '../../components/design/TextBox';
 import CommitDay from '../toolFocus/CommitDay';
 import { clockText } from '../../components/design/clockTimes';
@@ -42,7 +42,7 @@ import '../../health-check/outside.css';
 const TITLE = 'Strategic Alignment Health Check';
 const SAVE_HELP = 'Saved.';
 
-export default function StraightHealthCheck({ token, copyId, kept, coachName, local, rpc, askToSend, onSignIn }) {
+export default function StraightHealthCheck({ token, copyId, kept, coachName, local, rpc, askToSend, onSignIn, onCreate }) {
   const toast = useToast();
   const [draft, setDraft] = useState(() => (kept?.plan ? draftFromData(kept.plan) : emptyDraft()));
   const [reached, setReached] = useState(() => kept?.reached === true);
@@ -252,7 +252,16 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
               <p>{sent ? `A link to come back to this is on its way to ${email}.` : SAVE_HELP}</p>
               {account && <Button variant="text" onClick={onSignIn}>Sign in to keep it with your other work</Button>}
             </div>
-          ) : (
+          ) : null}
+          {/* B446: saved with no account yet: the outside Health Check's own offer, the email carried over. */}
+          {offersAccount({ saved: isSaved, account }) ? (
+            <div className="hc-out-kp">
+              <p className="hc-out-kp-line">{accountOfferFor('health-check').line}</p>
+              <p className="hc-out-kp-sub">{accountOfferFor('health-check').sub}</p>
+              <Button variant="outline" onClick={() => onCreate?.(email)}>Create my free account</Button>
+            </div>
+          ) : null}
+          {isSaved ? null : (
             <form className="hc-out-kp" onSubmit={save} noValidate>
               <TextField
                 ref={boxRef}

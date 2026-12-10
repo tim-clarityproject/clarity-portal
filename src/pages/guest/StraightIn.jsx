@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
+  CalmCard,
   CoachContext,
   ErrorMessage,
   GuestFrame,
@@ -24,7 +25,8 @@ import {
   TOOL_NAME as PREP_NAME, emptyPrep, prepForm, prepFrom, prepTitle, tidyPrep,
 } from '../../lib/prepareConversation/model';
 import {
-  KEEP_PREFIX, TAB_PREFIX, forgetCopy, keepCopy, newCopyId, purgeOld, readCopy, saveProblem, standInSendUrl, tabCopyId, tokenOf,
+  CREATE_ACCOUNT_HASH, KEEP_PREFIX, TAB_PREFIX, accountOfferFor, forgetCopy, keepCopy, newCopyId, offersAccount, purgeOld, readCopy, saveProblem,
+  signUpWith, standInSendUrl, tabCopyId, tokenOf,
 } from '../../lib/guest/straightIn';
 import { loadWithReload } from '../../lib/loadWithReload';
 import { draftFromData, dataFromDraft } from '../alignment/alignmentFlow';
@@ -111,6 +113,8 @@ function Message({ title, line, children = null }) {
 // page shows it (the one-time address leaves the address bar).
 function ComeBack({ token }) {
   const navigate = useNavigate();
+  // B446: the return email's "Create my free account" (CREATE_ACCOUNT_HASH) goes on to Create my account.
+  const toAccount = useLocation().hash === CREATE_ACCOUNT_HASH;
   const [state, setState] = useState('opening'); // opening | used | sent | asked | problem
   const asked = useRef(false);
   useEffect(() => {
@@ -118,17 +122,23 @@ function ComeBack({ token }) {
     rpc('tool_link_return', { p_token: token }).then((r) => {
       if (!live) return;
       const a = adapterOf(r?.tool);
-      if (!r?.ok || !a || !tokenOf(r.token)) { setState(r?.error === 'used' ? 'used' : 'problem'); return; }
+      if (!r?.ok || !a || !tokenOf(r.token)) {
+        // A used link from the email's Create my free account still goes there, without the email (never a dead end).
+        if (r?.error === 'used' && toAccount) { navigate('/auth/sign-up', { replace: true }); return; }
+        setState(r?.error === 'used' ? 'used' : 'problem');
+        return;
+      }
       const copyId = newCopyId();
       keepCopy(local(), copyId, {
         tool: r.tool, plan: a.fromForm(r.form_data || {}), phase: 'saved', view: r.view, email: r.email || '', account: r.has_account === true,
         shared: r.shared !== false, reached: true,
       });
       try { session()?.setItem(TAB_PREFIX + r.token, copyId); } catch { /* this load only */ }
+      if (toAccount && r.has_account !== true) { navigate('/auth/sign-up', { replace: true, state: signUpWith(r.email) }); return; }
       navigate(`/t/${r.token}`, { replace: true });
     }).catch(() => { if (live) setState('problem'); });
     return () => { live = false; };
-  }, [token, navigate]);
+  }, [token, navigate, toAccount]);
   const sendNew = async () => {
     if (asked.current) return; // one request per press
     asked.current = true;
@@ -211,6 +221,7 @@ function OpenTool({ token }) {
           rpc={rpc}
           askToSend={askToSend}
           onSignIn={() => navigate('/auth/login')}
+          onCreate={(saved) => navigate('/auth/sign-up', { state: signUpWith(saved) })}
         />
       </Suspense>
     );
@@ -266,12 +277,13 @@ function OpenTool({ token }) {
       onSaved={(r, wasSent) => { setView(r.view); setAccount(r.has_account === true); setSent(wasSent); setPhase('saved'); }}
       onDeleted={() => { forgetCopy(local(), copyId); setPhase('deleted'); toast.show('Deleted'); }}
       onSignIn={() => navigate('/auth/login')}
+      onCreate={() => navigate('/auth/sign-up', { state: signUpWith(email) })}
     />
   );
 }
 
 // The last screen: the tool's own end, then Save (email only), the PDF and Delete.
-function SaveEnd({ tool, adapter, plan, token, view, email, saved, sent, account, onEmail, onEdit, onSaved, onDeleted, onSignIn }) {
+function SaveEnd({ tool, adapter, plan, token, view, email, saved, sent, account, onEmail, onEdit, onSaved, onDeleted, onSignIn, onCreate }) {
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
   const boxRef = useRef(null);
@@ -326,6 +338,12 @@ function SaveEnd({ tool, adapter, plan, token, view, email, saved, sent, account
               <p className="ds-guest-sub">
                 <Button variant="text" onClick={onSignIn}>Sign in to keep it with your other work</Button>
               </p>
+            )}
+            {/* B446: no account yet, so the way to make one is right here, the email carried over (as GuestLink's end). */}
+            {offersAccount({ saved, account }) && (
+              <CalmCard line={accountOfferFor(tool).line} sub={accountOfferFor(tool).sub}>
+                <Button onClick={onCreate}>Create my free account</Button>
+              </CalmCard>
             )}
           </div>
         ) : (
