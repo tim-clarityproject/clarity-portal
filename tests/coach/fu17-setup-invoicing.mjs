@@ -14,7 +14,7 @@
 //      Needs you once the month is over, sent; the invoice is the club's, the monthly price
 //   F  Noor's sessions this month join December's draft on Noor's page (one, then two), reviewed at 390
 //   G  New invoice in the client's own currency (SC1, 7 Dec): Maren in Toronto (engagement in CAD) opens in Canadian
-//      dollars; Idris with nothing set up opens in pounds and UAE dirhams is picked from all 15, at 390
+//      dollars; Idris in Dubai with nothing set up opens in UAE dirhams (where he is; 10 Dec 02:22), picked again from all 15, at 390
 //
 //   POSTGREST_BIN=… STANDIN_SENT=<file> node tests/scale/stack.mjs --snapshot <with 098 and 100, parts 5 and 6> --port 55120 &
 //   VITE_SUPABASE_URL=http://127.0.0.1:55120 VITE_SUPABASE_ANON_KEY=… npx vite --port 5121 --strictPort &
@@ -29,6 +29,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ANON_KEY, signJwt } from '../scale/local-keys.mjs';
 import { SENT_FILE } from './billing-standin.mjs';
+const CUR_NAME = { GBP: 'Pounds', CAD: 'Canadian dollars', AED: 'UAE dirhams', USD: 'US dollars', EUR: 'Euros', AUD: 'Australian dollars' };
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:55120';
 const APP = (process.env.APP_URL || 'http://localhost:5121').replace(/\/$/, '');
@@ -335,7 +336,7 @@ try {
 
   // ---------------------------------------------------------------- G  New invoice in the client's own currency (SC1)
   // Maren, in Toronto, priced in Canadian dollars: New invoice opens in CAD once she's chosen. Idris, with nothing set
-  // up yet, opens in pounds and UAE dirhams is picked from the full list. What Send asks of the server is read off the
+  // up yet, opens in UAE dirhams from where he is (NEXT.md 10 Dec 02:22 answer 3), and it is picked from the full list. What Send asks of the server is read off the
   // request (the server's own handling of the currency is tests/performance/invoice-currency.test.mjs).
   {
     const G = { name: `Maren Holt ${tag}`, email: `maren.${tag}@example.com` };
@@ -361,22 +362,25 @@ try {
       await dlg.waitFor();
       await dlg.getByLabel('Who is it for?').fill(who.name);
       await dlg.getByRole('option').filter({ hasText: who.name }).first().click();
-      const currency = dlg.getByRole('combobox', { name: 'Currency' });
-      return { ctx, page, dlg, currency, asked };
+      // NEXT.md 10 Dec 02:22 answer 3 (cycle 32): the currency is said on one line, "Currency: CAD · Edit", and Edit opens
+      // the list; `currency` reads the line's code (data-currency), `openList` presses Edit.
+      const line = dlg.locator('[data-field="invoice-currency"] [data-field="currency"]').first();
+      const currency = { innerText: async () => { const c = await line.getAttribute('data-currency').catch(() => ''); return `${CUR_NAME[c] || c}, ${c}`; } };
+      const openList = async () => { await dlg.locator('[data-field="invoice-currency"] [data-action="edit-currency"]').click(); await page.locator('.ds-listbox').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); };
+      return { ctx, page, dlg, currency, openList, asked };
     };
     {
-      const { ctx, page, dlg, currency, asked } = await newInvoice(G);
+      const { ctx, page, dlg, currency, openList, asked } = await newInvoice(G);
       await until(async () => /CAD/.test(await currency.innerText()), 5000);
       check('G Maren’s New invoice opens in Canadian dollars, nothing picked', /Canadian dollars, CAD/.test(await currency.innerText()), await currency.innerText());
       await dlg.getByLabel('What is it for?').fill('A team workshop');
       await dlg.locator('.fin-line').first().getByLabel('Unit price').fill('1,250');
       check('G the unit price and total are in Canadian dollars', (await dlg.locator('.fin-line').first().getByLabel('Unit price').getAttribute('placeholder')) === 'C$' && (await dlg.innerText()).includes('C$1,250'), await dlg.innerText());
-      await currency.click();
-      await page.locator('.ds-listbox').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      await openList();
       await page.waitForTimeout(150);
       const offered =(await page.locator('.ds-listbox [role="option"]').allInnerTexts()).map((t) => t.split('\n')[0].trim());
       check('G every currency an agreement may be in is offered (15)', offered.length === 15 && ['Pounds, GBP', 'Canadian dollars, CAD', 'Australian dollars, AUD', 'UAE dirhams, AED', 'Japanese yen, JPY'].every((x) => offered.includes(x)), offered.join(' | '));
-      await currency.click(); // closes the list only (Escape would close the panel too)
+      await page.locator('.ds-listbox [role="option"]', { hasText: 'Canadian dollars, CAD' }).click(); // picks CAD again, closing the list
       check('G CAD is still chosen', /Canadian dollars, CAD/.test(await currency.innerText()), await currency.innerText());
       await shot(page, '4-new-invoice-cad-1280-light');
       await dlg.getByRole('button', { name: 'Send in Stripe' }).click();
@@ -385,10 +389,11 @@ try {
       await ctx.close();
     }
     {
-      const { ctx, page, dlg, currency, asked } = await newInvoice(H, { width: 390, height: 844, phone: true });
+      const { ctx, page, dlg, currency, openList, asked } = await newInvoice(H, { width: 390, height: 844, phone: true });
       await page.waitForTimeout(300);
-      check('G Idris, with nothing set up, opens in pounds', /Pounds, GBP/.test(await currency.innerText()), await currency.innerText());
-      await currency.click();
+      // NEXT.md 10 Dec 02:22 answer 3 (and 9 Dec 18:22 answer 5): with nothing set up, the currency where he is (Dubai).
+      check('G Idris, in Dubai with nothing set up, opens in UAE dirhams', /UAE dirhams, AED/.test(await currency.innerText()), await currency.innerText());
+      await openList();
       await page.locator('.ds-listbox [role="option"]', { hasText: 'UAE dirhams, AED' }).click();
       check('G UAE dirhams is picked from the list', /UAE dirhams, AED/.test(await currency.innerText()), await currency.innerText());
       await dlg.getByLabel('What is it for?').fill('Coaching, deposit');
