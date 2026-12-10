@@ -346,6 +346,25 @@ export function wantedTodo(thought) {
   return { text: clean(thought.step), where: thought.where, strategyId: thought.strategyId || null, when, time: timeOf(thought.time, when) || null };
 }
 
+/**
+ * Where a step's to-do goes and which Strategy it serves, as the commit screen shows them: what was chosen, else the
+ * usual start (this week while a sprint runs, else the Backlog); a Strategy only when the person picked one (never
+ * pre-picked, one included: B378 follow-on (d)).
+ *   ownOnly  the person's rows are here and there is no Strategy (no plan, or none in it): B487 (NEXT.md 10 Dec 17:22
+ *            answer 3) files the step on its own day all the same (the Backlog's place with its day, `own`), never
+ *            nowhere, as Get unstuck and the Life balance review do (B161)
+ *   canAdd   there is a Strategy; without it and without ownOnly (the rows not here yet) nothing is filed
+ *   options  "Where should it go?" for the step's day (useToolTodo's whereOptionsFor)
+ */
+export function stepPlace(thought, { ownOnly = false, canAdd = false, options = [], strategies = [] } = {}) {
+  if (ownOnly) return { where: WHERE.backlog, strategyId: null };
+  if (!canAdd) return { where: WHERE.none, strategyId: null };
+  const th = thought || {};
+  const where = options.some((o) => o.value === th.where) ? th.where : options[0]?.value === WHERE.week ? WHERE.week : WHERE.backlog;
+  const strategyId = strategies.some((s) => s.value === th.strategyId) ? th.strategyId : null;
+  return { where, strategyId };
+}
+
 /** True when the to-do already made for a thought is the one wanted. */
 export function sameTodo(made, wanted) {
   // A to-do made before its day was kept (FK2) has no `when`: it stays as it is rather than being made again.

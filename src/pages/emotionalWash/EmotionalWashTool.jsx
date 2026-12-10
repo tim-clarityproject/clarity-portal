@@ -40,6 +40,7 @@ import {
   sameTodo,
   setChoice,
   setThought,
+  stepPlace,
   storyOf,
   strayTodos,
   strengthLine,
@@ -199,14 +200,9 @@ export default function EmotionalWashTool({
   // Where a step's to-do goes and which Strategy it serves, as the screen
   // shows them: what was chosen, else the usual start (this week while a
   // sprint runs), and the only Strategy when there is just one.
-  const placeOf = (th) => {
-    if (!todo.canAdd) return { where: WHERE.none, strategyId: null };
-    const options = todo.whereOptionsFor(th.when);
-    const where = options.some((o) => o.value === th.where) ? th.where : options[0]?.value === WHERE.week ? WHERE.week : WHERE.backlog;
-    // Never pre-picked, one Strategy included (B378 follow-on (d), NEXT.md 10 Dec 02:22 answer 6d).
-    const strategyId = todo.strategies.some((s) => s.value === th.strategyId) ? th.strategyId : null;
-    return { where, strategyId };
-  };
+  // No Strategy at all (B487, NEXT.md 10 Dec 17:22 answer 3): the step is still filed, on its own day (`own`), and the
+  // summary says "It’s on your list for Fri 11 Dec."; only rows not here yet (offline, a first open) keep nothing.
+  const placeOf = (th) => stepPlace(th, { ownOnly: todo.ownOnly, canAdd: todo.canAdd, options: todo.canAdd ? todo.whereOptionsFor(th.when) : [], strategies: todo.strategies });
   const adds = (th) => th.choice === 'act' && placeOf(th).where !== WHERE.none;
 
   const dropStrays = (now) => {
@@ -430,9 +426,10 @@ export default function EmotionalWashTool({
                 )}
               </>
             ) : (
-              // No Strategy yet: "Add a Strategy" in place, never a dead end (B47, cycle 5, as every tool's to-do panel).
+              // No Strategy yet: the step goes on its day all the same (B487), and "Add a Strategy" in place stays an
+              // optional link (B47, cycle 5), with no line saying a to-do needs one.
               !todo.loading && (todo.ready
-                ? <StrategyInPlace onAdd={todo.addStrategy} onAdded={(s) => onWash((w) => setThought(w, th.id, { strategyId: s.value }))} />
+                ? <StrategyInPlace line={null} onAdd={todo.addStrategy} onAdded={(s) => onWash((w) => setThought(w, th.id, { strategyId: s.value }))} />
                 : <p className="ds-follow-note">{needsConnection('Adding a to-do')}</p>)
             )}
           </div>

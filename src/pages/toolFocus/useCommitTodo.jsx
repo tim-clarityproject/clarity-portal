@@ -47,7 +47,10 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
 
   // The picker shows only while ticked, so a pick keeps the tick too: a kept to-do with neither is dropped by cleanTodo,
   // and a Strategy picked before the tick was ever touched was lost (cycle 26, found walking B272).
-  const tick = todos.canAdd ? (
+  // B487 (NEXT.md 10 Dec 17:22 answer 3): the tick shows with no Strategy too (no plan, or a plan with none), with no
+  // picker, and the step is filed on its day (`own`). It used to wait for a Strategy, so a no-plan person's step was
+  // promised on the summary and never saved.
+  const tick = todos.canFile ? (
     <div className="d6-commit-todo">
       <Checkbox checked={ticked} onChange={(add) => keep({ add })}>{tickLabel}</Checkbox>
       {ticked && (
@@ -60,7 +63,7 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
   const check = () => false;
 
   const onNext = async () => {
-    if (busy.current || !todos.canAdd || !todos.ready) return;
+    if (busy.current || !todos.canFile) return;
     const a = answersRef.current;
     const now = commitOf(tool, a);
     const had0 = cleanTodo(a.todo);

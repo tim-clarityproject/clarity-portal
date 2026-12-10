@@ -23,6 +23,10 @@ import { supabase } from '../../lib/supabase';
 //   running       a sprint is running, so "This week" can be offered
 //   strategies    [{ value, label }]: the running sprint's, else the plan's
 //   canAdd        there is a Strategy for a to-do to serve
+//   ownOnly       the rows are here and there is no Strategy (no plan, or a plan with none): every step a tool files
+//                 goes on its picked day and time as a step of the person's own (`own`; B487, NEXT.md 10 Dec 17:22
+//                 answer 3, B161 and B378), never dropped. "Add a Strategy" stays an optional link.
+//   canFile       a step can be filed now (the rows are here): with a Strategy into the sprint, without one on its day
 //   addStrategy(name)  "Add a Strategy" in place when there is none (B47): saved to the plan (or a plan still
 //                 being built), and offered at once; resolves { value, label } or null
 //   ready         the person's rows are here (the device's copy, or loaded)
@@ -269,6 +273,8 @@ export default function useToolTodo() {
     remove,
     strategies,
     canAdd: strategies.length > 0,
+    ownOnly: Boolean(data) && strategies.length === 0,
+    canFile: Boolean(data),
     ready: Boolean(data),
     loading,
     whereOptions,
