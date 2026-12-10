@@ -136,6 +136,11 @@ async function walk(p, width) {
     const tick = card.getByRole('checkbox', { name: 'Add it to my week' });
     await tick.waitFor({ timeout: 8000 }).catch(() => {});
     check(`${t}: "Add it to my week" is ticked once a day is picked`, (await tick.count()) === 1 && await tick.isChecked().catch(() => false));
+    // The Strategy is picked by hand (B378 follow-on (d), NEXT.md 10 Dec 02:22 answer 6d: never pre-picked, one
+    // Strategy included; with none the step stays on its own day off the sprint, 6b). This check is the sprint path.
+    const dd = card.getByRole('combobox', { name: /Which Strategy/ }).first();
+    check(`${t}: the Strategy question says it's optional, nothing picked`, (await dd.count()) === 1 && (await words(card)).includes('Which Strategy does it serve? (optional)'));
+    if (await dd.count()) { await dd.click(); await page.waitForTimeout(250); await page.getByRole('option', { name: 'Get the leadership team pulling one way' }).first().click().catch(() => {}); await page.waitForTimeout(250); }
     await shot(page, `${t}-2-next-step`);
     await card.getByRole('button', { name: 'Save my next step' }).click();
     const toast = await until(async () => { const w = await words(page.locator('.ds-toast').last()); return /Added to|Saved/.test(w) ? w : null; }, 8000);

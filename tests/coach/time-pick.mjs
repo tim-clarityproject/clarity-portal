@@ -322,6 +322,14 @@ try {
           await p.waitForTimeout(300);
           check(`R3 ${at}: the box shows 09:30 ${phone ? '(typed "930", Enter)' : '(picked)'}`, (await time.inputValue()) === '09:30', await time.inputValue());
           check(`R3 ${at}: "Add to my to-dos" is ticked`, (await tick.getAttribute('aria-checked')) === 'true');
+          // The Strategy is picked by hand: never pre-picked, one Strategy included (B378 follow-on (d), NEXT.md 10 Dec
+          // 02:22 answer 6d); with none the step stays on its own day off the sprint (6b). R3 checks the sprint week.
+          const strat = p.getByRole('combobox', { name: /Which Strategy/ }).last();
+          if (await strat.count()) {
+            await strat.click(); await p.waitForTimeout(250);
+            await p.getByRole('option', { name: 'Protect time for deep work' }).first().click().catch(() => {});
+            await p.waitForTimeout(250);
+          }
           await shot(p, `R3-meeting-last-step-day-and-time-${at}-${phone ? 'dark' : 'light'}`);
           return false;
         },

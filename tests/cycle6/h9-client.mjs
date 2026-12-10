@@ -136,6 +136,14 @@ async function b92(p, width, run, untick) {
     await pickDay(page, 'Which day?', 9);
     await tick.waitFor({ timeout: 8000 }).catch(() => {});
     check(`${tag}: "Add to my to-dos" is ticked once the day is picked`, (await tick.count()) === 1 && (await tick.isChecked()));
+    // The Strategy is picked by hand: never pre-picked, one Strategy included (B378 follow-on (d), NEXT.md 10 Dec 02:22
+    // answer 6d); with none the step stays on its own day off the sprint (6b). b92 checks the sprint week.
+    const strat = page.getByRole('combobox', { name: /Which Strategy/ }).last();
+    if (await strat.count()) {
+      await strat.click(); await page.waitForTimeout(250);
+      await page.getByRole('option', { name: 'Prepare like it matters' }).first().click().catch(() => {});
+      await page.waitForTimeout(250);
+    }
     if (untick) {
       await tick.click();
       await page.waitForTimeout(200);

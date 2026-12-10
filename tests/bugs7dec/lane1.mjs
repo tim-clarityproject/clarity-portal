@@ -269,6 +269,15 @@ try {
           await clock.nth(k).fill('07:30').catch(() => {});
           if (await clock.nth(k).evaluate((el) => el.classList.contains('ds-tp-box')).catch(() => false)) await clock.nth(k).press('Enter').catch(() => {});
         }
+        // The commit's Strategy, picked by hand: it is never pre-picked, one Strategy included (B378 follow-on (d), NEXT.md
+        // 10 Dec 02:22 answer 6d), and with none the step stays on its own day off the sprint (6b). Item 57 checks the
+        // sprint week, so the walk picks Samir's Strategy as he would.
+        const strat = page.getByRole('combobox', { name: /Which Strategy/ }).last();
+        if (await strat.isVisible().catch(() => false) && /Choose/.test(await strat.innerText().catch(() => ''))) {
+          await strat.click().catch(() => {}); await page.waitForTimeout(250);
+          await page.getByRole('option').filter({ hasNotText: 'None of these' }).first().click().catch(() => {});
+          await page.waitForTimeout(250);
+        }
         const groups = page.locator('[role=radiogroup]:visible');
         for (let g = 0; g < await groups.count(); g += 1) { const grp = groups.nth(g); if (!(await grp.locator('[aria-checked=true]').count())) await grp.getByRole('radio').first().click().catch(() => {}); }
         const next = page.getByRole('button', { name: /^(Next|Finish my wash|Save my review|Save my plan|Save my pre-mortem|See my plan|Finish)$/ }).last();

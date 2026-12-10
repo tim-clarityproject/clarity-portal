@@ -268,8 +268,10 @@ try {
         if (who.plan) {
           check(`B162 ${width}: nothing is pre-filled`, (await dd.innerText()).includes('Choose one'), await dd.innerText());
           check(`B162 ${width}: Add a Strategy is there in place`, (await page.getByRole('button', { name: 'Add a Strategy' }).count()) === 1);
-          await sleep(450); await foot.click(); await sleep(500);
-          check(`B162 ${width}: Next with no Strategy says what's missing`, (await words(page)).includes('Choose a Strategy, or None of these, to carry on.'));
+          // B378 follow-ons (NEXT.md 10 Dec 02:22 answer 6a and 6c): the Strategy is optional everywhere, so the question
+          // says "(optional)" and Next never stops for it (the old "Choose a Strategy, or None of these" is gone).
+          check(`B162 ${width}: the Strategy question says it's optional`, (await page.getByText('Which Strategy does it serve? (optional)').count()) >= 1);
+          check(`B162 ${width}: no "Choose a Strategy" stop`, !(await words(page)).includes('Choose a Strategy, or None of these, to carry on.'));
           await dd.click();
           await page.getByRole('option', { name: 'None of these' }).waitFor();
           await sleep(300);

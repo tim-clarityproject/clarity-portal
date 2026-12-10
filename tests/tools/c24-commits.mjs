@@ -81,6 +81,18 @@ async function person(p) {
   return { email, uid, today };
 }
 
+// The commit's Strategy, picked by hand (B378 follow-on (d), NEXT.md 10 Dec 02:22 answer 6d: never pre-picked, one
+// Strategy included; with none picked the step is kept on its own day off the sprint, 6b). This suite checks the
+// sprint path, so it picks the person's one Strategy as a person would.
+const STRATEGY = 'Hold people to the standard, kindly';
+async function chooseStrategy(page) {
+  const dd = page.getByRole('combobox', { name: /Which Strategy/ }).last();
+  if (!(await dd.count()) || !(await dd.isVisible().catch(() => false))) return;
+  await dd.click(); await page.waitForTimeout(250);
+  await page.getByRole('option', { name: STRATEGY }).first().click().catch(() => {});
+  await page.waitForTimeout(250);
+}
+
 // The month grid: the day `n` days on from today, in the person's own calendar.
 async function pickDay(page, scope, today, n) {
   // The one commit-day control (cycle 28): Today, Tomorrow, Next Monday and "Another day", which opens the month picker.
@@ -137,6 +149,7 @@ async function walk(page, key, today, t) {
           const time = page.getByRole('combobox', { name: /time/i }).last();
           if (await time.count()) { await time.click(); await time.fill(tool.time); await time.press('Enter'); await page.waitForTimeout(200); }
         }
+        await chooseStrategy(page);
         await page.waitForTimeout(300);
         commitSeen = true;
         check(`${t}: the commit step has "Add to my to-dos", ticked once a day is picked`, (await tick.count()) === 1 && await tick.isChecked().catch(() => false));
@@ -217,6 +230,7 @@ async function feedback(page, me, t) {
   const day = await pickDay(page, page.locator('.ds-choice', { hasText: 'Which day?' }), me.today, 2);
   const tick = page.getByRole('checkbox', { name: 'Add to my to-dos' });
   await tick.waitFor({ timeout: 8000 }).catch(() => {});
+  await chooseStrategy(page);
   check(`${t}: the commit step has "Add to my to-dos", ticked once a day is picked`, (await tick.count()) === 1 && await tick.isChecked());
   await shot(page, `${t}-commit`);
   await nextIn();

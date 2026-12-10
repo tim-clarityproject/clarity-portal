@@ -160,7 +160,9 @@ async function audit(p, width, run, withPlan) {
     const when = await text(page.locator('[data-field="ta-when"]'));
     const want = addDays(3);
     const dayWords = `${want.getDate()} ${want.toLocaleString('en-GB', { month: 'short' })}`;
-    check(`${tag}: the summary says the day${withPlan ? ' and that it’s in the to-dos' : ''}`, when.includes(dayWords) && (withPlan ? /It’s in your (to-dos|backlog)\./.test(when) : !/It’s in/.test(when)), when);
+    // Nothing is pre-picked, so the step has no Strategy and is on its own day's list (B378 follow-ons (b) and (d),
+    // NEXT.md 10 Dec 02:22 answers 6b and 6d: "It's on your list for Sat 12 Dec.", never "It's in your backlog.").
+    check(`${tag}: the summary says the day${withPlan ? ' and that it’s on that day’s list' : ''}`, when.includes(dayWords) && (withPlan ? /It’s on your list for /.test(when) && !/backlog/.test(when) : !/It’s (in|on)/.test(when)), when);
     const title = await text(page.locator('.plan-summary-head h1, .plan-summary-head .ds-title').first());
     check(`${tag}: named from the activity acted on first`, title.toLowerCase() === acts[0][0].toLowerCase(), title);
     await shot(page, `${tag}-2-summary`);
