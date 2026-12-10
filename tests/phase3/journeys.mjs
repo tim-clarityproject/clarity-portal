@@ -313,7 +313,9 @@ async function reviewDay(day, i, { ticks, win = false, tomorrow = [] }) {
   pass(`${tag}: opens on today's to-dos`, (await heading()) === 'Which of today’s to‑dos did you do?', await heading());
   for (const name of ticks) pass(`${tag}: ticked "${name}"`, Boolean(await tick(name)));
   await next();
-  pass(`${tag}: Be`, (await heading()) === 'How decisive were you today?', await heading());
+  // B76 (BUILD-LIST, cycle 6, NEXT.md 04:25 answer 11): one fixed question, the person's own words under it in the soft
+  // panel (cycle 32, C31-SUITES: stale words).
+  pass(`${tag}: Be`, (await heading()) === 'How well did you live this today?' && /decisive/i.test(await body().innerText()), await heading());
   // The way of being is rated in the five words (Tim, 10 Nov): "Very good" saves 8 on the saved 1 to 10.
   await page.getByRole('radio', { name: 'Very good', exact: true }).click();
   await next();
