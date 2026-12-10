@@ -102,7 +102,7 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
   const invWords = inv ? invoiceShareText(inv, { firstName: first, coachFirst }) : null;
   if (inv && invWords) {
     rows.push(
-      <Line key="invoice" title={shownInvoiceNumber(inv) ? `Invoice ${shownInvoiceNumber(inv)}` : 'Invoice'} small={inv.status === 'paid' && inv.paid_at ? `Settled ${when(inv.paid_at, zone)}` : inv.due_on ? `Due ${dayKeyWords(String(inv.due_on).slice(0, 10))}` : 'Sent'}>
+      <Line key="invoice" title={shownInvoiceNumber(inv) ? `Invoice ${shownInvoiceNumber(inv)}` : 'Invoice'} small={inv.status === 'paid' && inv.paid_at ? `Settled ${when(inv.paid_at, zone)}` : inv.status === 'void' || inv.voided_at ? 'Voided' : inv.due_on ? `Due ${dayKeyWords(String(inv.due_on).slice(0, 10))}` : 'Sent'}>
         <TextLink aria-label={`Copy the link to invoice ${shownInvoiceNumber(inv)}`} onClick={() => copyWords(invWords, inv.status === 'paid' ? 'Stripe’s link copied. It shows the invoice settled.' : 'Stripe’s link copied, ready to paste.')}>Copy link</TextLink>
       </Line>,
     );

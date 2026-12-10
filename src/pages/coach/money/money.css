@@ -75,6 +75,10 @@
 .ui-root .cc-money-check [role="group"] { display: flex; flex-direction: column; gap: var(--space-3); }
 .ui-root .cc-money-check [role="group"] > p { margin: 0; }
 .ui-root .cc-money-check-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+/* B410 (cycle 33): Mark as settled pressed again moves the keyboard to its open check (a container, never a control). */
+.ui-root .cc-money-check[tabindex="-1"]:focus { outline: none; }
+/* ...and it stops clear of the phone's bottom bar, whichever box scrolls it into view. */
+.ui-root.cc-app:has(.cc-tabbar) .cc-money-check { scroll-margin-bottom: calc(var(--cc-phone-bar-h) + env(safe-area-inset-bottom, 0px) + var(--space-3)); }
 
 /* Cycle 5, B72: brought to the top after a refund, a lowering or a void, clear of the phone's header. */
 .ui-root .cc-money-facts { scroll-margin-top: var(--space-7); }

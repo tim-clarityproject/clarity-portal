@@ -304,8 +304,9 @@ export function stripeHistoryRows({ invoice, creditNotes = [], today }) {
     { label: 'What it was for', value: what },
     { label: 'Amount', value: moneyText(Number(invoice.total_minor || 0), c) },
     { label: 'Issued', value: words(invoice.issued_on || day(invoice.sent_at)) },
-    { label: 'Due', value: invoice.status === 'paid' ? '' : words(invoice.due_on) },
-    { label: 'Settled', value: invoice.status === 'paid' ? (words(day(invoice.paid_at)) || 'Settled') : 'Not yet', done: invoice.status === 'paid' },
+    // B435 (cycle 33): a void has no due day, as Stripe shows none on a void.
+    { label: 'Due', value: invoice.status === 'paid' || invoice.status === 'void' || invoice.voided_at ? '' : words(invoice.due_on) },
+    { label: 'Settled', value: invoice.status === 'paid' ? (words(day(invoice.paid_at)) || 'Settled') : invoice.status === 'void' || invoice.voided_at ? 'Voided, nothing is owed' : 'Not yet', done: invoice.status === 'paid' },
     { label: 'Refunded', value: refunded ? moneyText(refunded, c) : '' },
   ].filter((r) => r.value).map((r) => ({ ...r, done: r.done ?? true }));
 }

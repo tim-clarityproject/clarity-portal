@@ -45,8 +45,10 @@ test('55 / FM11: Chloe\'s overdue invoice reaches Who needs attention, Needs you
   const reminders = [{ id: 'r1', invoice_id: chloe.id, stage: 3, drafted_at: '2026-12-06T02:00:00Z', sent_at: null, sending_at: null }];
   assert.equal(overdueInNeedsYou(chloe, { reminders, coachId: ME, today: '2026-12-07' }), true, 'Needs you, once its reminder is drafted');
   assert.equal(overdueWords(chloe, '2026-12-07'), '4 days overdue');
-  const settled = sentRows({ invoice: chloe, profile: null, today: '2026-12-07' }).find((r) => r.label === 'Settled');
-  assert.equal(settled.value, '4 days overdue', 'the invoice page says so');
+  // B436 (cycle 33): the invoice page says so on its Due row; its Settled row never says overdue.
+  const pageRows = sentRows({ invoice: chloe, profile: null, today: '2026-12-07' });
+  assert.match(pageRows.find((r) => r.label === 'Due').value, /, 4 days overdue$/, 'the invoice page says so');
+  assert.equal(pageRows.find((r) => r.label === 'Settled').value, 'Not yet');
   assert.equal(overdueWords({ ...chloe, due_on: '2026-12-08' }, '2026-12-07'), null, 'not due yet');
   assert.equal(overdueWords({ ...chloe, status: 'paid' }, '2026-12-07'), null);
 });
