@@ -190,6 +190,7 @@ export function sponsorSignEmail({ sponsorFirst, orgName, names = [], coachFirst
 /**
  * B304 (cycle 30; DocuSign's Resend for any signer): Send a reminder now on an organisation's agreement, to its sponsor,
  * with the same link they were sent (180). `lines`: the coach's own words after Edit, as signReminderEmail's.
+ * Subject "Reminder: coaching agreement for {org}" (DocuSign's form; NEXT.md 10 Dec 00:22 answer 11).
  */
 export function sponsorSignReminderEmail({ sponsorFirst, orgName, coachFirst, link: href, lines = null }) {
   const coach = coachLine(coachFirst);
@@ -197,7 +198,7 @@ export function sponsorSignReminderEmail({ sponsorFirst, orgName, coachFirst, li
   if (!org) throw new Error('A sponsor agreement names its organisation.');
   return {
     brand: 'portal',
-    subject: `Coaching agreement for ${org}`,
+    subject: `Reminder: coaching agreement for ${org}`,
     blocks: [
       { type: 'heading', text: greeting(sponsorFirst) },
       ...(editedBlocks(lines) || [
