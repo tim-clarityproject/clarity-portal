@@ -6,6 +6,7 @@ import {
   hiddenHelpCount, isHelpHidden, migrateHidden, withHelpHidden, withHelpShown,
 } from '../../lib/hiddenHelp';
 import { ToastContext } from './toastContext';
+import { HiddenHelpContext } from './hiddenHelpContext';
 
 // The client portal's hidden help (src/lib/hiddenHelp.js has the rules):
 //
@@ -15,6 +16,7 @@ import { ToastContext } from './toastContext';
 // A signed-in person's choice is kept in the account
 // (person_settings.page_preferences.hidden_help), this device's copy first,
 // through the offline queue; with nobody signed in, on this device only.
+// Inside the coach portal the coach's own store is used instead (HiddenHelpContext, B455): coach_settings.hidden_help.
 
 const EVENT = 'clarity-hidden-help';
 let deviceRaw;
@@ -48,6 +50,7 @@ function watchDevice(onChange) {
 const noDevice = () => ({});
 
 export default function useHiddenHelp() {
+  const own = useContext(HiddenHelpContext);
   const userId = useContext(AuthContext)?.user?.id || null;
   const toast = useContext(ToastContext);
   const prefs = usePreferences(userId);
@@ -56,7 +59,7 @@ export default function useHiddenHelp() {
   // saved that way with the next change.
   const hidden = userId ? migrateHidden(prefs?.[HIDDEN_HELP_PREFERENCE]) : device;
   // The account's copy, read quietly (at most every half a minute).
-  useEffect(() => { if (userId) refreshPins(userId); }, [userId]);
+  useEffect(() => { if (userId && !own) refreshPins(userId); }, [userId, own]);
 
   // One change, made from the latest copy (another tab's or device's
   // change is never undone by this one).
@@ -84,6 +87,8 @@ export default function useHiddenHelp() {
     toast?.saved({ message: SHOWN_AGAIN_TOAST, long: true, onUndo: () => change((h) => ({ ...h, ...before })) });
   }, [change, toast, hidden]);
 
+  // The coach portal's own (every hook above still runs, so the order of hooks never changes).
+  if (own) return own;
   return {
     hidden,
     count: hiddenHelpCount(hidden),
