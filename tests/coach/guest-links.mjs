@@ -82,6 +82,13 @@ try {
   await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(owner) });
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 120)));
+  // A navigation the page's own (a panel closing steps Back, a redirect) may cut short: asked again once it settles
+  // (as h6-todos-contacts' go; the full suite of cycle 31 crashed here on net::ERR_ABORTED before its first check).
+  const go = async (url) => {
+    for (let i = 0; i < 3; i += 1) {
+      try { await page.goto(url, { waitUntil: 'networkidle' }); return; } catch (e) { if (!/ERR_ABORTED|interrupted/i.test(String(e?.message)) || i === 2) throw e; await page.waitForTimeout(600); }
+    }
+  };
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   const panel = () => page.locator('.ds-modal--shown, [role="dialog"]').last();
   const openSearchSend = async () => {
@@ -110,10 +117,14 @@ try {
     const words = await clipboard();
     check(`Send a tool (${tool}): Copy link and code copies the tool, the link and the code`, words.startsWith(`${tool}, from `) && words.includes(shown) && /Your access code: [A-Z2-9]{6}$/.test(words));
     await panel().getByRole('button', { name: 'Done' }).click();
+    // Done steps the browser Back over the history entry the panel added (panelHistory.js); a page.goto in that moment is
+    // aborted by it (net::ERR_ABORTED, the full suite of cycle 31), so wait for the panel to have gone (as cm-send-tool).
+    await page.waitForFunction(() => !document.querySelector('.ds-modal--shown') && !Number(window.history.state?.dsPanelDepth), null, { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle').catch(() => {});
   };
 
   // A client's page.
-  await page.goto(`${APP}/coach/clients/${CLIENT}`, { waitUntil: 'networkidle' });
+  await go(`${APP}/coach/clients/${CLIENT}`);
   const card = page.locator('.cc-tools-sent');
   await card.waitFor({ timeout: 20000 });
   check('a client’s page: Tools sent shows', /tools sent/i.test(await card.innerText()));
@@ -138,7 +149,7 @@ try {
   check('End this link: the database ended it and forgot its copy', ended === 1, String(ended));
 
   // A lead's page.
-  await page.goto(`${APP}/coach/leads/${lead}`, { waitUntil: 'networkidle' });
+  await go(`${APP}/coach/leads/${lead}`);
   const leadCard = page.locator('.cc-tools-sent');
   await leadCard.waitFor({ timeout: 20000 });
   // Cycle 7, h3 (12:40 item 4): a lead's page sends a tool from its one row of actions (the card keeps no add of its own).
@@ -149,7 +160,7 @@ try {
   check('a lead’s page: the link is the lead’s', leadRow === 1, String(leadRow));
 
   // Guests' old address (CM): Leads narrowed to "Sent a tool"; search's Send a tool sends to someone new, a lead now.
-  await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
+  await go(`${APP}/coach/guests`);
   await page.waitForURL(/\/coach\/leads/, { timeout: 15000 }).catch(() => {});
   check('Guests’ old address opens Leads', new URL(page.url()).pathname === '/coach/leads', page.url());
   const menu = (await page.locator('nav a, nav button').allInnerTexts()).map((t) => t.trim());
@@ -157,7 +168,7 @@ try {
   await sendFrom({ tool: 'Individual Performance Plan', email: `guest@${DOMAIN}`, name: 'Gwen Avery', opener: 'search' });
   const gwen = (await sql(`select l.id, l.source, l.name from public.coach_leads l where l.email = 'guest@${DOMAIN}'`))[0];
   check('someone new sent a tool joins Leads, Sent a tool', gwen?.source === 'tool' && gwen?.name === 'Gwen Avery', JSON.stringify(gwen || {}));
-  await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
+  await go(`${APP}/coach/guests`);
   await page.getByText('Gwen Avery').first().waitFor({ timeout: 15000 }).catch(() => {});
   const leadsWords = await page.locator('main').innerText();
   check('Leads, Sent a tool: lists Gwen, narrowed', leadsWords.includes('Gwen Avery') && leadsWords.includes('Sent a tool:'), leadsWords.slice(0, 200));
@@ -192,13 +203,13 @@ try {
     const hana = (await sql(`select id, source from public.coach_leads where email = 'hc@${DOMAIN}'`))[0];
     check('Health Check to someone new: they join Leads too', hana?.source === 'tool', JSON.stringify(hana || {}));
     if (hana) {
-      await page.goto(`${APP}/coach/leads/${hana.id}`, { waitUntil: 'networkidle' });
+      await go(`${APP}/coach/leads/${hana.id}`);
       await page.locator('.cc-tools-sent').getByText('Harbour Rowing').first().waitFor({ timeout: 15000 }).catch(() => {});
       const hcList = await page.locator('.cc-tools-sent').innerText();
       check('Health Check: listed on their page with the organisation and where it stands', hcList.includes('For Harbour Rowing.') && hcList.includes('Not opened yet.'), hcList.slice(0, 200));
     }
     // A client's page offers the Health Check too now (Guests is gone, so it's offered wherever a tool is sent).
-    await page.goto(`${APP}/coach/clients/${CLIENT}`, { waitUntil: 'networkidle' });
+    await go(`${APP}/coach/clients/${CLIENT}`);
     await page.locator('.cc-tools-sent').waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Add a tool to send', exact: true }).first().click();
     await panel().getByRole('button', { name: 'Make the link' }).waitFor();
