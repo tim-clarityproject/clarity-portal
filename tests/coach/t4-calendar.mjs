@@ -225,11 +225,18 @@ try {
       const tag = String(width);
       const { ctx, page } = await pageAs(OWNER, { width });
       // F1: Edit the call. Open a coming call's panel through its brief.
-      const [c] = await comingCalls(6).then((r) => r.slice(5));
-      if (c) {
-        const day = keyOf(new Date(c.starts_at));
-        await page.goto(`${APP}/coach/calendar?view=${width < 600 ? 'day' : 'week'}&day=${day}`);
+      // A coming call drawn as its own tile: a busy day folds what won't fit into "+N more" (3 Dec, part 4:
+      // columnsThatFit), and the seed is dated from the day it is made, so the sixth call can be one of them (cycle 32
+      // triage: on 10 Dec, Priya Shah's Thursday 08:30 sat beside the 06:30 train and was in "+2"). The first one from the
+      // sixth on that is drawn is used.
+      let c = null;
+      for (const cand of (await comingCalls(12)).slice(5)) {
+        await page.goto(`${APP}/coach/calendar?view=${width < 600 ? 'day' : 'week'}&day=${keyOf(new Date(cand.starts_at))}`);
         await page.locator('.cc-cal').first().waitFor(); await settle(page, 900);
+        if (await tileOf(page, cand.id).isVisible().catch(() => false)) { c = cand; break; }
+      }
+      check(`F1 ${tag}: a coming call is drawn as its own tile`, Boolean(c));
+      if (c) {
         await tileOf(page, c.id).click(); await settle(page, 800);
         const edit = page.getByRole('button', { name: 'Edit the call' }).or(page.getByRole('link', { name: 'Edit the call' })).first();
         if (await edit.count()) { await edit.click(); await settle(page, 600); }

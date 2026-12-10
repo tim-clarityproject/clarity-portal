@@ -176,7 +176,9 @@ async function b91(p, width, run) {
   const uid = await uidOf(email);
   // The app's yesterday (its day runs 04:00 to 03:59 London, time-zones.md rule 13): at 02:00 the calendar's yesterday
   // is still the app's today, and a moment that ends today has nothing to review yet.
-  const yesterday = addAppDays(getAppDay(), -1);
+  // On the person's own clock (163: the app's day is the person's own zone's; cycle 32 triage: at 08:20 London it is
+  // 02:20 in Dubuque, so London's yesterday was still Dubuque's app today, with nothing to review yet).
+  const yesterday = addAppDays(getAppDay(new Date(), p.timeZone || 'Europe/London'), -1);
   const name = p.id.startsWith('p03') ? 'Conference opener against Loras' : 'Quarter-end board pack review';
   await exec(`insert into public.peak_moments (user_id, name, area, kind, starts_on, ends_on) values (${q(uid)}, ${q(name)}, 'work', 'perform', '${yesterday}', '${yesterday}')`);
   const { ctx, page } = await pageAs(email, width, p.timeZone);
