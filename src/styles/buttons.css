@@ -87,6 +87,10 @@
     background: var(--main-bg);
     opacity: var(--main-hover-opacity);
   }
+  /* B405 (cycle 32): a main button that is off stays faded under the mouse (its hover drew it back to near black). */
+  .ui-root :is(.ds-btn--primary, .ui-btn-primary, .auth-btn-primary, .si-btn):is(button, a, label, span):is(:disabled, [aria-disabled='true']):hover {
+    opacity: var(--disabled-opacity);
+  }
 }
 
 /* Every other button. */

@@ -233,8 +233,11 @@ async function tabs(width) {
     const reloadBtn = panelB.getByRole('button', { name: 'Reload', exact: true });
     const inView = await reloadBtn.evaluate((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && Boolean(hit && (hit === el || el.contains(hit))); }).catch(() => false);
     check(`${t}: Reload is in view and pressable`, inView);
-    const saveOff = await panelB.getByRole('button', { name: 'Save', exact: true }).isDisabled();
-    check(`${t}: Save is off until the sheet is reloaded`, saveOff);
+    const saveBtn = panelB.getByRole('button', { name: 'Save', exact: true });
+    await saveBtn.hover().catch(() => {});
+    const saveOff = await saveBtn.isDisabled();
+    const faded = Number(await saveBtn.evaluate((el) => getComputedStyle(el).opacity).catch(() => '1'));
+    check(`${t}: Save is off until the sheet is reloaded, and looks it under the mouse too`, saveOff && faded < 0.5, `disabled ${saveOff}, opacity ${faded}`);
     await b.waitForTimeout(1500);
     const [kept] = await db.sql(`select starts_at from public.coach_cal_items where id = ${q(s.item_id)}`);
     const [sess] = await db.sql(`select starts_at from public.coach_sessions where id = ${q(s.id)}`);

@@ -16,7 +16,7 @@ import {
 } from '../../lib/email/billingEmails.js';
 import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignedCopyEmail,
-  teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
+  teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, earlyEndCancelledEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
 } from '../../lib/email/agreementEmails.js';
 import { invoiceEmail, invoiceForWords, newLinkEmail, toolLinkEmail } from '../../lib/email/linkEmails.js';
 import { planCardEmail, planEndingEmail, planRefundedEmail, planStartedEmail } from '../../lib/email/planEmails.js';
@@ -527,6 +527,13 @@ export const EMAIL_EXAMPLES = [
     from: 'From Tim (The Clarity Portal, Reply-To Tim), to Sam',
     sends: 'Sent when the coach records the agreement ending early.',
     doc: () => endingEmail({ firstName: 'Sam', coachFirst: 'Tim', endWords: 'Fri 26 Feb 2027', by: 'client' }),
+  },
+  {
+    key: 'agreement-early-end-cancelled',
+    name: 'Early end cancelled (Keep as a client)',
+    from: 'From Tim (The Clarity Portal, Reply-To Tim), to Sam',
+    sends: 'Sent when the coach keeps a client whose close had ended the agreement early, only if Sam was told of the early end and "Let Sam know" stays ticked (B391).',
+    doc: () => earlyEndCancelledEmail({ firstName: 'Sam', coachFirst: 'Tim', endWords: 'Fri 26 Feb 2027' }),
   },
   {
     key: 'agreement-cancelled-14',
