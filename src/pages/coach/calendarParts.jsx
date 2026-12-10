@@ -10,10 +10,11 @@ import { keptHolidays, onHolidays } from '../../lib/coach/holidayMarks';
 import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
-  activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
-  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS, zoneMenuSaves,
+  activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleShown, hoursTimeShown, layoutDay, monthCell, monthGrid,
+  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, shownToHoursMinutes, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS, zoneMenuSaves,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
+import { hoursZoneOf } from '../../lib/time/travelZone';
 import { useCalSync } from './calSync';
 import './calendar.css';
 import { countFigure } from '../../lib/coach/numbers';
@@ -262,6 +263,9 @@ export function CalGrid({
   const lanes = banners.reduce((n, b) => Math.max(n, b.lane + 1), 0);
   const line = nowLine(now, coachZone, days);
   const editing = Boolean(hours);
+  // The zone the working hours are written in (Settings' own; 185): while travelling with them left at home, the
+  // handles and the hatching are turned onto the shown clock and back (NEXT.md 10 Dec 00:22, answer 5).
+  const hoursZone = hoursZoneOf(settings, coachZone);
   const shownSettings = editing ? { ...settings, ...hoursToSave(hours) } : settings;
 
   // ---- where the pointer is
@@ -275,7 +279,7 @@ export function CalGrid({
 
   // ---- one gesture at a time, followed on the window so it never gets lost
   const latest = useRef({});
-  latest.current = { onCreate, onOpen, onMove, onResize, onUnplace, onHours, onOverPanel, hours, days, win, coachZone };
+  latest.current = { onCreate, onOpen, onMove, onResize, onUnplace, onHours, onOverPanel, hours, days, win, coachZone, hoursZone };
   const end = useCallback(() => {
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel);
     clearTimeout(gesture.current?.timer);
@@ -295,7 +299,8 @@ export function CalGrid({
       return { mode: 'resize', key: g.entry.key, day: g.day, startMin: g.startMin, endMin };
     }
     if (g.mode === 'hours') {
-      return { mode: 'hours', day: g.day, edge: g.edge, minutes: minAt(g.day, e.clientY) };
+      // The pointer is on the shown clock; the hours are saved on their own zone (00:22 answer 5: what's dragged is what's saved).
+      return { mode: 'hours', day: g.day, edge: g.edge, minutes: shownToHoursMinutes(g.day, minAt(g.day, e.clientY), L.hoursZone, L.coachZone) };
     }
     const day = dayAt(e.clientX);
     const shift = L.days.indexOf(day) - L.days.indexOf(g.day);
@@ -460,8 +465,9 @@ export function CalGrid({
     const h = hours[key];
     if (!h) return null;
     const time = h[edge === 'from' ? 'from' : 'to'];
-    const min = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-    const words = hoursHandleWords(edge, time);
+    // On the shown clock (the same as the hours' own at home); a time past this day's edges stands at the edge.
+    const min = Math.max(0, Math.min(DAY_MIN - DRAG_STEP, hoursTimeShown(day, time, hoursZone, coachZone)));
+    const words = hoursHandleShown(edge, hoursTimeShown(day, time, hoursZone, coachZone));
     return (
       <div
         key={edge}
@@ -515,7 +521,7 @@ export function CalGrid({
         {days.map((day) => {
           const lay = layoutDay(entries, day, coachZone);
           const crowd = crowdedTiles(lay.tiles, sideBySide);
-          const off = outOfHours(shownSettings, day, editing ? null : coachZone).filter((s) => s.toMin > win.fromMin && s.fromMin < win.toMin);
+          const off = outOfHours(shownSettings, day, coachZone).filter((s) => s.toMin > win.fromMin && s.fromMin < win.toMin);
           return (
             <div
               key={day}

@@ -593,6 +593,11 @@ const SUITES = [
   { name: 'c31-booking', file: 'tests/coach/c31-booking.mjs', sent: true, runs: [
     { tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
     { tag: 'devices', env: { SIZES: '1280,390', PARTS: 'tabs', TWO: 'devices', DEVICE: 'America/Chicago' } }] },
+  // Cycle 32, zone (NEXT.md 10 Dec 00:22, answer 5, J10): dragging working hours while travelling with the hours left at
+  // home saves what's dragged (c01 London in Chicago, c04 Chicago in London), at 1280 and 390; 188 run again with its
+  // test on the snapshot (a zoneless client is never put on the coach's travel zone).
+  { name: 'c32-zone', file: 'tests/coach/c32-zone.mjs', sql: ['supabase/migrations/188_client_zone_fallback.sql', 'supabase/188_client_zone_fallback_test.sql'], runs: [
+    { tag: 'c01', env: { PERSONA: 'c01', SIZES: '1280,390' } }, { tag: 'c04', env: { PERSONA: 'c04', SIZES: '1280,390' } }] },
 ];
 
 if (flag('list')) {

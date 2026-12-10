@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, TimePick, useIsPhone, useToast } from '../../components/design';
 import { OPEN_FOR_CALLS_LINE } from '../../content/pageLines/coach';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
+import { hoursZoneOf } from '../../lib/time/travelZone';
 import {
   COPY_LAST_WEEK, copyLastWeek, daysTitle, dragOpen, endFollowsStart, hoursWindow, OPEN_TITLE, openLine, openPageEntries, openTyped, openWeeks, placeOpen, removeOpenPlan, timesAt, viewRange,
 } from '../../lib/coach/calendar';
@@ -158,7 +159,7 @@ export default function OpenForCalls() {
             title="Open for calls every week"
             hours={booking.open_hours || {}}
             off="Not open"
-            zoneLabel={zoneLabel(coachZone)}
+            zoneLabel={zoneLabel(hoursZoneOf(cal.settings, coachZone))}
             note="Your booking pages offer these times every week, less anything busy, as well as any times you add on the week."
             onSave={saveWeek}
           />

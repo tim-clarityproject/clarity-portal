@@ -915,14 +915,15 @@ export function nowLine(now, coachZone, days) {
  * @param {{ days: string[], coachZone: string, hours?: object, whole?: boolean }} view `hours`: workingHours()'s shape (the editing mode's own, while it is open)
  * @returns {{ fromHour: number, toHour: number, fromMin: number, toMin: number }}
  */
-export function hoursWindow(entries, { days = [], coachZone, hours = null, whole = false }) {
+export function hoursWindow(entries, { days = [], coachZone, hours = null, whole = false, hoursZone = null }) {
   let from = whole ? 0 : 8 * 60;
   let to = whole ? DAY_MINUTES : 21 * 60;
   if (!whole) {
     for (const day of days) {
       for (const t of layoutDay(entries, day, coachZone).tiles) { from = Math.min(from, t.startMin); to = Math.max(to, t.endMin); }
       const h = hours?.[weekKeyOf(day)];
-      if (h) { from = Math.min(from, minutesOfTime(h.from) - 60); to = Math.max(to, minutesOfTime(h.to) + 60); }
+      // The handles stand on the shown clock (hoursTimeShown), so the window opens round them there.
+      if (h) { from = Math.min(from, hoursTimeShown(day, h.from, hoursZone, coachZone) - 60); to = Math.max(to, hoursTimeShown(day, h.to, hoursZone, coachZone) + 60); }
     }
   }
   const fromHour = Math.max(0, Math.floor(from / 60));
@@ -1067,6 +1068,33 @@ export const hoursToSave = (hours, settings = null) => ({ working_hours: {
 
 /** "Start 09:00", "Finish 18:30": a handle's words. */
 export const hoursHandleWords = (edge, time) => `${edge === 'from' ? 'Start' : 'Finish'} ${time}`;
+
+// NEXT.md 10 Dec 00:22, answer 5 (J10): travelling with the booking hours left at home ("Move my booking hours" unticked),
+// the calendar is drawn on the shown (travel) clock while the hours are written on Settings' own zone (185). The
+// handles stand at the hours' shown times, and a drag is turned back into the hours' own time before it is saved, so
+// what's dragged is what's saved (UK 09:00 to 17:00 stands at 03:00 to 11:00 in Chicago; dragging the finish to 12:00
+// Chicago saves 18:00 UK). With the two on the same clock nothing changes.
+const twoClocks = (hoursZone, shownZone) => Boolean(hoursZone && shownZone && isZone(hoursZone) && isZone(shownZone) && !sameClock(hoursZone, shownZone));
+
+/** Minutes from the shown day's midnight on the shown clock for an hours time ('HH:MM' on the hours' zone) of that day; past midnight runs on. */
+export function hoursTimeShown(day, time, hoursZone, shownZone) {
+  if (!twoClocks(hoursZone, shownZone)) return minutesOfTime(time);
+  const there = wallClock(instantAt(day, time, hoursZone), shownZone);
+  return daysBetween(day, there.date) * DAY_MINUTES + there.hour * 60 + there.minute;
+}
+
+/** The other way: minutes on the shown day's clock back to minutes from that day's midnight on the hours' zone. */
+export function shownToHoursMinutes(day, minutes, hoursZone, shownZone) {
+  if (!twoClocks(hoursZone, shownZone)) return minutes;
+  const m = Math.round(minutes);
+  const shift = Math.floor(m / DAY_MINUTES);
+  const at = instantAt(addDays(day, shift), hhmm(m - shift * DAY_MINUTES), shownZone);
+  const here = wallClock(at, hoursZone);
+  return daysBetween(day, here.date) * DAY_MINUTES + here.hour * 60 + here.minute;
+}
+
+/** "Finish 11:00": a handle's words on the shown clock (a time past midnight reads as the clock does). */
+export const hoursHandleShown = (edge, minutes) => hoursHandleWords(edge, hhmm(((Math.round(minutes) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES));
 
 /** The softly hatched spans of a day, outside the working hours: minutes from midnight. A day off is hatched whole. */
 export function outOfHours(settings, day, coachZone = null) {

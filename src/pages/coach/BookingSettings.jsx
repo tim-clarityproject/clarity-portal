@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AddButton, Button, Dropdown, IconButton, SlidePanel, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { zoneLabel } from '../../lib/time/index.js';
+import { hoursZoneOf } from '../../lib/time/travelZone';
 import { newId, saveRow } from '../../lib/coach/store';
 import {
   BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
@@ -130,7 +131,7 @@ export default function BookingSettings() {
         title="Open for calls every week"
         hours={booking.open_hours || {}}
         off="Not open"
-        zoneLabel={zoneLabel(coachZone)}
+        zoneLabel={zoneLabel(hoursZoneOf(cal.settings, coachZone))}
         note={hasOpenWeek(settings) ? 'Your booking pages offer these times every week, less anything busy, as well as any times you add on the week.' : 'Set the times your booking pages offer every week, or add one-off times on the week.'}
         onSave={(next) => set({ ...booking, open_hours: next })}
       />

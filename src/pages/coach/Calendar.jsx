@@ -8,6 +8,7 @@ import {
 } from '../../lib/coach/calendar';
 import { firstName } from '../../lib/coach/model';
 import { addDays, instantAt } from '../../lib/time/index.js';
+import { hoursZoneOf } from '../../lib/time/travelZone';
 import { ensureCalRange, takeScreenAssociates } from '../../lib/coach/store';
 import { associateSessionsKept, keepAssociateSessions, keptAssociateSessions, loadAssociateSessions } from '../../lib/coach/associateSessions';
 import { TextLink, useCoachPortal, useNarrowerThan } from './parts';
@@ -111,7 +112,7 @@ export default function Calendar({ side = null }) {
 
   const [hours, setHours] = useState(null); // the working hours while they are being edited
   const [whole, setWhole] = useState(false);
-  const win = useMemo(() => hoursWindow(entries, { days: range.days, coachZone: cal.coachZone, hours, whole }), [entries, range, cal.coachZone, hours, whole]);
+  const win = useMemo(() => hoursWindow(entries, { days: range.days, coachZone: cal.coachZone, hours, whole, hoursZone: hoursZoneOf(cal.settings, cal.coachZone) }), [entries, range, cal.coachZone, cal.settings, hours, whole]);
   const [zone, setZone] = useSecondZone(cal);
   const [todosOpen, setTodosOpen] = useState(false);
   const [calsOpen, setCalsOpen] = useState(false);
