@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useRefusalInView } from '../refusalInView.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Checkbox, Loading, PageHeader, TextField, useToast } from '../../../components/design';
 import { AddLink, Card, Empty, PageOpening, Row, Rows } from '../../../components/design/Blocks';
@@ -53,6 +54,7 @@ export default function NewInvoice() {
   const [reference, setReference] = useState(null);
   const [typedRate, setTypedRate] = useState(null);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const [preview, setPreview] = useState(false);
   const [editing, setEditing] = useState(null);
   const fileRef = useRef(null);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { bringRefusalIntoView, useRefusalInView } from './refusalInView.js';
 import { useNavigate } from 'react-router-dom';
 import { Button, Chip, ChipRow, DatePicker, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, TimePick, useToast } from '../../components/design';
 import { dayKeyWords, deviceZone, instantAt, zonePlace } from '../../lib/time';
@@ -80,16 +81,9 @@ async function organisationFor(userId, value, newName, organisations) {
 
 /**
  * B172 (cycle 23): the first mistake line inside `scope` scrolled to the middle of its panel, and the box it's about
- * focused (its input, a drop-down's button or its first choice). Exported for the engagement panel too.
+ * focused. Exported for the engagement panel too. B371 (cycle 31): the one shared helper (refusalInView.js).
  */
-export function bringProblemIntoView(scope = '.ds-panel') {
-  const line = document.querySelector(`${scope} .cc-problem`);
-  if (!line) return;
-  line.scrollIntoView?.({ block: 'center', behavior: 'auto' });
-  const field = line.closest('.cc-field') || line.parentElement;
-  const box = field?.querySelector('input:not([type="hidden"]), [role="combobox"], button[aria-haspopup], [role="radio"][aria-checked="true"], [role="radio"], button');
-  box?.focus?.({ preventScroll: true });
-}
+export const bringProblemIntoView = (scope = '.ds-panel') => { bringRefusalIntoView(scope); };
 
 // ---------------------------------------------------------------- Add client
 /**
@@ -148,6 +142,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
   const [eng, setEng] = useState(null);
   const [newOrg, setNewOrg] = useState(NO_ORG);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   // Whether the coach has answered anything on the coaching step (Done then checks it; untouched, Done just finishes).
   const [touched, setTouched] = useState(false);
   const busy = useRef(false);
@@ -385,6 +380,7 @@ export function AddTeamPanel({ open, onClose }) {
   const [org, setOrg] = useState(null);
   const [orgName, setOrgName] = useState('');
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const fileRef = useRef(null);
   const busy = useRef(false);
   useEffect(() => { if (open) { setText(''); setOrg(null); setOrgName(''); setProblem(null); } }, [open]);
@@ -702,6 +698,7 @@ export function AddWorkshopPanel({ open, onClose, onAdded }) {
   const start = { title: '', org: null, orgName: '', day: '', from: '09:30', to: '12:30', zone: settings.time_zone || 'Europe/London', zonePlace: settings.time_zone_place || null, place: '', capacity: '20' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   useEffect(() => { if (open) { setF(start); setProblem(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
   const add = async () => {
