@@ -136,6 +136,10 @@ const SUITES = [
   // Cycle 33 alerts (B430; NEXT.md 10 Dec 06:22 answer 2): the Stripe history import of 96 paid invoices adds nothing to
   // the bell or What's happened (192); a real payment afterwards (the webhook's handleEvent) raises exactly one.
   { name: 'c33-alerts', file: 'tests/coach/c33-alerts.mjs', sql: ['supabase/migrations/192_paid_alert_new_money_only.sql', 'supabase/192_paid_alert_new_money_only_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
+  // Cycle 33 (moneya; NEXT.md 10 Dec 06:22 answers 1 and 7): B427 Elena on a set number of sessions at £150 billed to
+  // Harbour Rowing reads "1 session, £150" and sends, and a missing price is said on its row with its box there; B428
+  // Money › By client names Freya Lund's own instalments by her; c04 and c01 at 1280 and 390.
+  { name: 'c33-moneya', file: 'tests/coach/c33-moneya.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c31-money', file: 'tests/coach/c31-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.

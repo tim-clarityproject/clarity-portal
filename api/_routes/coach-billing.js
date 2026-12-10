@@ -14,7 +14,7 @@
 // Phase 6b run 3 (065; src/lib/agreements/asks.js's ASKS.billing, the same shapes):
 //   delivered_invoice { agreementId, sessionIds }   invoice from what's delivered (each session once: invoice_sources)
 //   top_up { agreementId }                          another block of hours at the same rate (Needs you at 80%)
-//   org_invoice_preview / org_invoice_send { organisationId, sessionIds, entryIds, poNumber, rateMinor, evidenceIds }
+//   org_invoice_preview / org_invoice_send { organisationId, sessionIds, entryIds, poNumber, rateMinor, sessionPriceMinor, evidenceIds }
 //                                                   an organisation's one PDF (invoice, timesheet, evidence); Send numbers it,
 //                                                   finalises it in Stripe with its own bank transfer details, and emails it
 //                                                   from the coach with Reply-To the coach (live site only)
@@ -57,7 +57,7 @@ import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
 import { lines as deliveredLines } from '../../src/lib/agreements/delivered.js';
 import { topUp as topUpInvoice } from '../../src/lib/agreements/hours.js';
-import { dueOn as orgDueOn, pricedLines, problems as orgProblems, rate as orgRate } from '../../src/lib/agreements/orgInvoice.js';
+import { UNPRICED, dueOn as orgDueOn, pricedLines, problems as orgProblems, rate as orgRate } from '../../src/lib/agreements/orgInvoice.js';
 import { planTotal } from '../../src/lib/agreements/pricing.js';
 import { counts, isOver } from '../../src/lib/agreements/sessionOutcome.js';
 import { agreementSchedule } from '../../src/lib/agreements/settling.js';
@@ -207,9 +207,13 @@ export function askedFor(body, now = new Date()) {
     const noRate = b.rateMinor == null || b.rateMinor === '' || b.rateMinor === 0;
     const rateMinor = noRate ? null : strictMinor(b.rateMinor);
     if (!noRate && rateMinor == null) return null;
+    // B427 (cycle 33): the price of a session typed on this invoice, for sessions whose engagement has none; none is none.
+    const noSessionPrice = b.sessionPriceMinor == null || b.sessionPriceMinor === '' || b.sessionPriceMinor === 0;
+    const sessionPriceMinor = noSessionPrice ? null : strictMinor(b.sessionPriceMinor);
+    if (!noSessionPrice && sessionPriceMinor == null) return null;
     const poNumber = typeof b.poNumber === 'string' ? b.poNumber.trim().slice(0, 80) : '';
     if (/[<>{}]/.test(poNumber)) return null;
-    return { kind: b.kind, organisationId: String(b.organisationId).toLowerCase(), sessionIds, entryIds, evidenceIds, rateMinor, poNumber,
+    return { kind: b.kind, organisationId: String(b.organisationId).toLowerCase(), sessionIds, entryIds, evidenceIds, rateMinor, sessionPriceMinor, poNumber,
       supplierNumber: text(b.supplierNumber, 80), reference: text(b.reference, 160) };
   }
   if (b.kind === 'funding_details') return UUID.test(String(b.organisationId || '')) ? { kind: b.kind, organisationId: String(b.organisationId).toLowerCase() } : null;
@@ -1460,12 +1464,14 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         evidence = [...ev].sort((x, y) => x.position - y.position);
       }
       const problems = orgProblems({ orgName: org.name, profile, rows, poNumber, evidence });
-      // B89 (cycle 6): a session whose client has a per-session engagement this organisation funds is invoiced at the
-      // engagement's price and currency ("US$150 a session"); the hourly rate is only for the rest. One currency an invoice.
-      const { data: engs } = await server.from('engagements').select('id, profile_id, organisation_id, kind, price_minor, currency, status').eq('coach_id', coach.id).eq('organisation_id', org.id);
-      const priced = pricedLines({ orgName: org.name, rows, engagements: engs || [], organisationId: org.id, rateMinor, profileCurrency: profile.currency || 'GBP', timesheet: profile.timesheet });
+      // B89 (cycle 6) and B427 (cycle 33): a session whose client has an engagement this organisation funds, of any kind,
+      // with a price of a session is invoiced at that price and currency ("£150 a session"); a price typed on this
+      // invoice is for sessions with none, the hourly rate only for the rest. One currency an invoice; never a £0 line.
+      // Every column (select *), so a database before 131, 149 or 152 still answers (price_per, length_prices, pro_bono).
+      const { data: engs } = await server.from('engagements').select('*').eq('coach_id', coach.id).eq('organisation_id', org.id);
+      const priced = pricedLines({ orgName: org.name, rows, engagements: engs || [], organisationId: org.id, rateMinor, sessionPriceMinor: asked.sessionPriceMinor || 0, profileCurrency: profile.currency || 'GBP', timesheet: profile.timesheet });
       if (priced.problem) problems.unshift(priced.problem);
-      if (priced.hourly.length && !(rateMinor > 0)) problems.push('Add your hourly rate for them first.');
+      if (priced.unpriced.length) problems.push(priced.unpriced.some((r) => r.sessionId) ? UNPRICED : 'Add your hourly rate for them first.');
       const { currency, total, lines } = priced;
       return { org, profile, rows, rateMinor, poNumber, evidence, problems, currency, total, lines };
     },
@@ -1513,6 +1519,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async orgInvoicePreview(asked) {
       const o = await this._orgInvoice(asked);
       if (!o.rows.length) throw calm(409, o.problems[0]);
+      // B427: never a PDF with a session left off or at £0 for want of its price.
+      const unpriced = o.problems.find((x) => x === UNPRICED || x === 'Add your hourly rate for them first.');
+      if (unpriced) throw calm(409, unpriced);
       const pdf = await this._orgPdf(o, { issuedOn: today('Europe/London') });
       return { pdf: Buffer.from(pdf.bytes).toString('base64'), fileName: pdf.fileName, pages: pdf.pages };
     },

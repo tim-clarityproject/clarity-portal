@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useRefusalInView } from '../refusalInView.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Checkbox, Loading, PageHeader, TextField, useToast } from '../../../components/design';
@@ -6,8 +6,8 @@ import { AddLink, Card, Empty, PageOpening, Row, Rows } from '../../../component
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
-import { dueOn, evidenceHint, pageCount, pageWords, pricedLines, problems, rate as rateFor } from '../../../lib/agreements/orgInvoice';
-import { scheduledProfiles, billTo, invoicePeriod, olderWords, openPo, orgInvoiceRows, penceFrom, rowDay, rowHours } from '../../../lib/agreements/duringAgreement';
+import { dueOn, evidenceHint, missingPriceWords, pageCount, pageWords, pricedLines, problems, rate as rateFor, totalWords } from '../../../lib/agreements/orgInvoice';
+import { scheduledProfiles, billTo, invoicePeriod, olderWords, openPo, orgInvoiceRows, rowDay, rowHours } from '../../../lib/agreements/duringAgreement';
 import { uploadReceipt } from '../../../lib/coach/financeActions';
 import { coachZoneOf } from '../../../lib/coach/calendar';
 import { loadCoach, newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
@@ -15,6 +15,7 @@ import { deviceZone } from '../../../lib/time/index.js';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { Problem } from '../needsYou/panels';
 import InvoicePreview from './InvoicePreview';
+import { PriceField } from '../engagementParts';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
 
@@ -27,6 +28,21 @@ import '../money/money.css';
 // (064's one CLARITY- run), so the page doesn't promise one beforehand (M28 shows CLARITY-1251).
 
 const EVIDENCE_TYPES = ['image/png', 'image/jpeg', 'application/pdf'];
+
+/**
+ * B427 (cycle 33; NEXT.md 10 Dec 06:22 answer 1, in-place editing rule of 8 Dec): a price box opened where it's needed,
+ * on the row it prices (a session's price, the hourly rate), focused at once and closed when the box is left.
+ */
+function PriceInPlace({ label, field, value, currency, onChange, onDone }) {
+  const box = useRef(null);
+  useEffect(() => { box.current?.querySelector('input')?.focus(); }, []);
+  return (
+    <div ref={box} className="cc-money-field cc-money-field--row" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) onDone(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); onDone(); } }}>
+      <PriceField label={label} field={field} value={value} currency={currency} optional={false} currencyShown={false} onChange={(v) => onChange(Number.isInteger(v) && v > 0 ? v : null)} />
+    </div>
+  );
+}
 
 export default function NewInvoice() {
   const { id } = useParams();
@@ -52,7 +68,8 @@ export default function NewInvoice() {
   const [poNumber, setPoNumber] = useState(null);
   const [supplier, setSupplier] = useState(null);
   const [reference, setReference] = useState(null);
-  const [typedRate, setTypedRate] = useState(null);
+  const [typedRate, setTypedRate] = useState(null); // minor units, this invoice only
+  const [typedSessionPrice, setTypedSessionPrice] = useState(null); // B427: a session's price, this invoice only
   const [problem, setProblem] = useState(null);
   useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const [preview, setPreview] = useState(false);
@@ -68,28 +85,41 @@ export default function NewInvoice() {
   const pon = poNumber ?? po?.number ?? '';
   const sup = supplier ?? profile?.supplier_number ?? '';
   const ref = reference ?? profile?.their_reference ?? '';
-  const typedPence = typedRate == null ? null : penceFrom(typedRate);
-  const rateMinor = rateFor(profile, sponsor?.terms, Number.isNaN(typedPence) ? null : typedPence);
+  const rateMinor = rateFor(profile, sponsor?.terms, typedRate);
+  const sessionPriceMinor = Number(typedSessionPrice) > 0 ? Number(typedSessionPrice) : 0;
   const rows = all.filter((r) => isTicked(r.key));
-  // B89 (cycle 6): the engagement's price wins for a per-session client this organisation funds ("US$150 a session");
-  // the hourly rate is only for the rest, and an invoice is in one currency (orgInvoice.js's pricedLines, as the server).
-  const priced = pricedLines({ orgName: org.name, rows, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor, profileCurrency, timesheet: Boolean(profile?.timesheet) });
+  // B89 (cycle 6) and B427 (cycle 33): the engagement's price of a session wins, whatever its kind ("£150 a session"),
+  // then a price typed for a session here, then the hourly rate; an invoice is in one currency (orgInvoice.js's
+  // pricedLines, as the server). A row with no price says so on itself, with its price box there; never a £0 total.
+  const priced = pricedLines({ orgName: org.name, rows, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor, sessionPriceMinor, profileCurrency, timesheet: Boolean(profile?.timesheet) });
   const c = priced.currency;
-  const pricedAll = pricedLines({ orgName: org.name, rows: all, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor, profileCurrency });
-  const needsRate = priced.hourly.length > 0 || (rows.length === 0 && pricedAll.hourly.length > 0);
+  const pricedAll = pricedLines({ orgName: org.name, rows: all, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor, sessionPriceMinor, profileCurrency });
+  const needsRate = priced.hourly.some((r) => r.kind !== 'session') || (rows.length === 0 && pricedAll.hourly.some((r) => r.kind !== 'session'));
+  const unpricedKeys = new Set(priced.unpriced.map((r) => r.key));
+  // The rows that only have a price because one was typed here: each says so, with Edit, so the typed price stays in view.
+  const typedKeys = new Set(pricedLines({ rows, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor: 0, profileCurrency }).unpriced.map((r) => r.key));
+  // The first row still without a price: Preview and Send open its price box there, never a red line above the card.
+  const askPrice = () => {
+    const first = priced.unpriced[0];
+    if (!first) return false;
+    setProblem(null);
+    setPreview(false);
+    setEditing(`price:${first.key}`);
+    return true;
+  };
   const pages = pageCount({ timesheet: Boolean(profile?.timesheet), attachments: evidence.length });
   const body = {
     organisationId: id, sessionIds: rows.filter((r) => r.kind === 'session').map((r) => r.id), entryIds: rows.filter((r) => r.kind === 'entry').map((r) => r.id),
     // B222 (cycle 25): with no hourly rate, no rate is sent at all (null, never 0, which the server refuses); a rate is
-    // asked only when an hourly line needs one (send's "Add your hourly rate for them first.").
-    poNumber: pon.trim() || null, rateMinor: rateMinor > 0 ? rateMinor : null, evidenceIds: evidence.map((e) => e.id), supplierNumber: sup.trim() || null, reference: ref.trim() || null,
+    // asked only when an hourly line needs one, on that line (B427).
+    poNumber: pon.trim() || null, rateMinor: rateMinor > 0 ? rateMinor : null, sessionPriceMinor: sessionPriceMinor || null, evidenceIds: evidence.map((e) => e.id), supplierNumber: sup.trim() || null, reference: ref.trim() || null,
   };
   const send = async () => {
     const list = problems({ orgName: org.name, profile: profile || {}, rows, poNumber: pon, evidence });
     if (!profile) list.unshift('Add their billing details first, so the invoice knows where to go.');
     else if (!profile.invoices_email) list.unshift('Add where their invoices go first, in their billing details.');
     if (priced.problem) list.unshift(priced.problem);
-    if (priced.hourly.length && !(rateMinor > 0)) list.push('Add your hourly rate for them first.');
+    if (!list.length && askPrice()) return;
     if (list.length) { setProblem(list[0]); setPreview(false); return; }
     if (busy.current) return;
     busy.current = true;
@@ -133,12 +163,36 @@ export default function NewInvoice() {
       currency: c, timesheet: profile?.timesheet ? sorted.map((r) => ({ day: r.day, what: r.what, who: r.who || (r.kind === 'session' ? String(r.what).replace(/^Coaching session with /, '') : ''), minutes: r.minutes })) : null,
     };
   };
-  const line = (r) => (
-    <div key={r.key} className="ny-qrow cc-money-tick">
-      <Checkbox checked={isTicked(r.key)} onChange={(on) => { setTicked((was) => ({ ...was, [r.key]: on })); setProblem(null); }}>{`${rowDay(r.day, p.todayKey)}, ${r.what}`}</Checkbox>
-      <span className="ny-qrow-h">{rowHours(r.minutes)}</span>
-    </div>
-  );
+  const line = (r) => {
+    const missing = isTicked(r.key) && unpricedKeys.has(r.key);
+    const isSession = r.kind === 'session';
+    return (
+      <Fragment key={r.key}>
+        <div className="ny-qrow cc-money-tick">
+          <Checkbox checked={isTicked(r.key)} onChange={(on) => { setTicked((was) => ({ ...was, [r.key]: on })); setProblem(null); }}>{`${rowDay(r.day, p.todayKey)}, ${r.what}`}</Checkbox>
+          <span className="ny-qrow-h">{rowHours(r.minutes)}</span>
+        </div>
+        {/* B427: a row with no price says so on itself, with its price box right there (never £0, never red above the card). */}
+        {/* The box stays open while it's being typed in, even once the price makes the row priced. */}
+        {!missing && editing !== `price:${r.key}` && isTicked(r.key) && typedKeys.has(r.key) && (isSession ? sessionPriceMinor > 0 : rateMinor > 0) && (
+          <p className="cc-money-missing" data-typed-price={r.key}>
+            {isSession ? `${moneyText(sessionPriceMinor, c)} a session, on this invoice. ` : `${moneyText(rateMinor, c)} an hour, on this invoice. `}
+            <TextLink onClick={() => setEditing(`price:${r.key}`)} aria-label={`Edit the price for ${rowDay(r.day, p.todayKey)}, ${r.what}`}>Edit</TextLink>
+          </p>
+        )}
+        {(missing || editing === `price:${r.key}`) && (editing === `price:${r.key}` ? (
+          isSession
+            ? <PriceInPlace label="Price of a session" field="session-price" value={typedSessionPrice} currency={c} onChange={setTypedSessionPrice} onDone={() => setEditing(null)} />
+            : <PriceInPlace label="Hourly rate for this invoice" field="hourly-rate" value={typedRate} currency={c} onChange={setTypedRate} onDone={() => setEditing(null)} />
+        ) : (
+          <p className="cc-money-missing" data-missing-price={r.key}>
+            {`${missingPriceWords(r)} `}
+            <TextLink onClick={() => setEditing(`price:${r.key}`)} aria-label={`Add a price for ${rowDay(r.day, p.todayKey)}, ${r.what}`}>Add one</TextLink>
+          </p>
+        ))}
+      </Fragment>
+    );
+  };
   // Nothing to invoice: refused at Preview (F7), with no PDF made and no Send offered.
   const openPreview = () => {
     if (!rows.length) {
@@ -146,11 +200,10 @@ export default function NewInvoice() {
         : 'There’s nothing to invoice yet: no coaching sessions or time logged with them since their last invoice.');
       return;
     }
+    if (askPrice()) return;
     setProblem(null);
     setPreview(true);
   };
-  const minutes = rows.reduce((a, r) => a + r.minutes, 0);
-  const totalMinor = priced.total;
   // A value that may run long (their reference, the address, the email) sits under its name, so the name never squashes.
   const long = (v) => String(v || '').length > 20;
   const editRow = (key, label, value, field) => (editing === key ? field : (
@@ -178,7 +231,7 @@ export default function NewInvoice() {
                       <div id="ny-older" hidden={!showOlder}>{showOlder && period.older.map(line)}</div>
                     </>
                   )}
-                  <Row name="Total" value={rows.length ? `${rowHours(minutes)}, ${moneyText(totalMinor, c)}` : 'Nothing ticked'} className="cc-money-total" />
+                  <Row name="Total" value={rows.length ? totalWords(priced, c) : 'Nothing ticked'} className="cc-money-total" />
                 </div>
               )}
             </Card>
@@ -207,9 +260,10 @@ export default function NewInvoice() {
                 {editRow('reference', 'Their reference', ref, (
                   <div key="reference" className="cc-money-field cc-money-field--row"><TextField label="Do they have a reference?" value={ref} maxLength={160} autoComplete="off" autoFocus onChange={(e) => setReference(e.target.value)} onBlur={() => setEditing(null)} /></div>
                 ))}
-                {needsRate && editRow('rate', 'Hourly rate', rateMinor ? `${moneyText(rateMinor, c)}/hour` : '', (
-                  <div key="rate" className="cc-money-field cc-money-field--row"><TextField label="What’s your hourly rate for this invoice?" inputMode="decimal" value={typedRate ?? (rateMinor ? moneyText(rateMinor, c) : '')} placeholder="e.g. £300" autoComplete="off" autoFocus onChange={(e) => setTypedRate(e.target.value)} onBlur={() => setEditing(null)} /></div>
-                ))}
+                {/* B427: the hourly rate opens its box in place, on its own row ("Add" while there's none). */}
+                {needsRate && (editing === 'rate'
+                  ? <PriceInPlace key="rate" label="Hourly rate for this invoice" field="hourly-rate" value={rateMinor || null} currency={c} onChange={setTypedRate} onDone={() => setEditing(null)} />
+                  : <Row key="rate" name="Hourly rate" value={rateMinor ? `${moneyText(rateMinor, c)}/hour` : 'Add'} onClick={() => setEditing('rate')} label={rateMinor ? `Hourly rate, ${moneyText(rateMinor, c)} an hour. Edit` : 'Add an hourly rate'} />)}
                 <Row name="Payment terms" value={`${profile?.terms_days || 30} days`} />
                 <Row name="Timesheet page" value={profile?.timesheet ? 'Included' : 'Not included'} />
                 <Row name="Addressed to" sub={profile ? billTo(profile, org.name).join(', ') : 'No billing details yet'} onClick={() => navigate(`/coach/organisations/${org.id}/billing`)} label={profile ? 'Edit their billing details' : 'Add their billing details'} />
