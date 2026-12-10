@@ -157,6 +157,17 @@ async function walk(page, key, today, t, me) {
         }
         await page.waitForTimeout(300);
         commitSeen = true;
+        // B395 (cycle 32, BUILD-LIST (a)): the After-action review's Time is picked from the list, never typed, as the
+        // Time audit's.
+        if (key === 'aar') {
+          const tb = page.getByRole('combobox', { name: /time/i }).last();
+          check(`${t}: B395 the Time box takes no typing (picked only)`, (await tb.getAttribute('readonly')) !== null && (await tb.getAttribute('inputmode')) === 'none', `${await tb.getAttribute('readonly')} ${await tb.getAttribute('inputmode')}`);
+          await tb.click(); await page.waitForTimeout(250);
+          await page.locator('.ds-tp-option[data-value="10:15"]').first().dispatchEvent('mousedown').catch(() => {});
+          await page.waitForTimeout(250);
+          check(`${t}: B395 and 10:15 is picked from the list`, (await tb.inputValue().catch(() => '')) === '10:15', await tb.inputValue().catch(() => ''));
+          await shot(page, `${t}-b395-time`);
+        }
         check(`${t}: the commit step has "Add to my to-dos", ticked once a day is picked`, (await tick.count()) === 1 && await tick.isChecked().catch(() => false));
         await strategyFirst(page, me, t, key);
         await shot(page, `${t}-commit`);
