@@ -420,6 +420,15 @@ const SUITES = [
     { tag: 'tools-1280', env: { PARTS: 'tools', SIZES: '1280' } },
     { tag: 'reviews', env: { PARTS: 'debrief,review', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'guest,peak,dash,weekof,debrief', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 36, helper tools (NEXT.md 10 Dec 18:22 and 17:22, answers 3, 4 and 8): B487 (a no-plan client's tool step is
+  // a to-do on its day and time: the Emotional wash, the Time audit, the Pressure plan and Pre-mortem, shown on Home),
+  // B488 (no habits, no "Log today" on Home after 12:00), B499 (the Dashboard's empty "What's behind your performance"
+  // left out) and B494 (Home's cards 20px apart, B442's order kept), at 390 and 1280. The real date (an afternoon zone).
+  { name: 'c36-tools', file: 'tests/c36/tools.mjs', setWeek: false, runs: [
+    { tag: 'wash-audit', env: { PARTS: 'wash,audit', SIZES: '390,1280' } },
+    { tag: 'commit', env: { PARTS: 'commit', SIZES: '390,1280' } },
+    { tag: 'home', env: { PARTS: 'home,dash,gaps', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'wash,audit,commit,home,dash,gaps', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
