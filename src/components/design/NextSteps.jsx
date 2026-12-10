@@ -23,10 +23,13 @@ export function NextSteps({ children }) {
 }
 
 // `children` sits under the box (Get unstuck's Which day? and Time, B234).
-export function NextStepRow({ label, value, onChange, maxLength, line, good = false, link, linkLabel, onLink, linkRef, children = null }) {
+// from: the chosen option's words, one small grey line above the box, which starts empty so the step is the person's
+// own (Get unstuck; NEXT.md 10 Dec 00:22 answer 7). Screen readers hear it as the box's description.
+export function NextStepRow({ label, value, onChange, maxLength, line, good = false, link, linkLabel, onLink, linkRef, from = '', fromId, children = null }) {
   return (
     <div className="ds-nextstep">
-      <TextBox ariaLabel={label} lines="one" value={value} onChange={onChange} maxLength={maxLength} />
+      {from && <p className="ds-nextstep-from" id={fromId}>{from}</p>}
+      <TextBox ariaLabel={label} lines="one" value={value} onChange={onChange} maxLength={maxLength} aria-describedby={from ? fromId : undefined} />
       {children}
       {line && (
         <div className="ds-nextstep-meta">

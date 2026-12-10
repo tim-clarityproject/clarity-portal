@@ -4113,6 +4113,16 @@
   color: var(--text-2);
 }
 
+/* The chosen option's words, one small grey line above the step's own box (NEXT.md 10 Dec 00:22 answer 7). */
+.ui-root .ds-nextstep-from {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-note);
+  line-height: var(--lh-text);
+  letter-spacing: normal;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
 .ui-root .ds-nextstep-meta .ds-nextstep-good {
   color: var(--good);
 }

@@ -42,7 +42,9 @@ const until = async (fn, ms = 12000) => { const t = Date.now(); for (;;) { const
 const q = (s) => `'${String(s ?? '').replace(/'/g, "''")}'`;
 const sql = (s) => db.sql(s);
 const exec = (s) => db.exec(s);
-const dayIn = (zone, d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
+// The app's day (time-zones rule 13: 04:00 to 03:59), as the page reads "today": the calendar day four hours ago in the
+// zone, so a run between midnight and 04:00 expects what the portal shows (cycle 32: a test clock, never "run in daytime").
+const dayIn = (zone, d = new Date(Date.now() - 4 * 3600000)) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
 const addDay = (key, n) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const mondayOf = (key) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 const nextMonday = (key) => { const wd = new Date(`${key}T12:00:00Z`).getUTCDay(); return addDay(key, ((8 - wd) % 7) || 7); };
@@ -368,6 +370,8 @@ async function unstuck(p, width) {
     await page.locator('.ds-guide-body .ds-answer').first().click();
     await pressNext();
     await until(async () => ((await question(page)) === 'What will you do?' ? 1 : null));
+    // The step's box starts empty (NEXT.md 10 Dec 00:22 answer 7, cycle 32): the person writes it.
+    await typeInto(page, page.locator('.ds-guide-body .ds-nextstep .ds-text').first(), 'Walk the drills with the new assistant on Tuesday');
     const day = await commitDay(page, page.locator('.ds-guide-body').first(), today, 'another', t);
     await shot(page, `${t}-commit`);
     await pressNext();

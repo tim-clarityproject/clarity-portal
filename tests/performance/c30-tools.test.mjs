@@ -73,14 +73,17 @@ test('B349: the time is saved and read back, and a damaged one reads as none', (
   assert.equal(savedAnswers(tidyWash({ thoughts: [{ ...act, choice: 'park' }] })).thoughts.find((x) => x.id === 't1').time, null);
 });
 
-test('B349: the summary says the day and the time ("By Thu 10 Dec, 09:30.")', () => {
+test('B349: the summary says the day and the time ("On Thu 10 Dec at 09:30.", 00:22 answer 7)', () => {
   const today = new Date(2026, 11, 9);
   assert.equal(whenWords('2026-12-10', today, '09:30'), 'Thu 10 Dec, 09:30');
   assert.equal(whenWords('2026-12-10', today, ''), 'Thu 10 Dec');
   assert.equal(whenWords('2026-12-10', today, '21:00', (t) => (t === '21:00' ? '9:00 pm' : t)), 'Thu 10 Dec, 9:00 pm');
   const rows = summaryRows(tidyWash({ thoughts: [{ id: 'story', text: 'x' }, act] }), today);
   const row = rows.find((r) => r.key === 'act:t1');
-  assert.match(row.lines[0].sub, /^By Thu 10 Dec, 09:30\./);
+  // NEXT.md 10 Dec 00:22 answer 7: "On … at …" with a time, "By …" for a day alone, never "By Thu 10 Dec, 09:30.".
+  assert.match(row.lines[0].sub, /^On Thu 10 Dec at 09:30\./);
+  const dayOnly = summaryRows(tidyWash({ thoughts: [{ id: 'story', text: 'x' }, { ...act, time: '' }] }), today).find((r) => r.key === 'act:t1');
+  assert.match(dayOnly.lines[0].sub, /^By Thu 10 Dec\./);
 });
 
 test('B349: the wash’s commit is the one commit-day control, never the old date box', () => {

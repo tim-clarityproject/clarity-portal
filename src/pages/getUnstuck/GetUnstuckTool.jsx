@@ -33,6 +33,7 @@ import {
   WHEN_LABELS,
   WHERE,
   optionChoices,
+  optionWords,
   placeKey,
   pickedOptions,
   question,
@@ -307,7 +308,7 @@ export default function GetUnstuckTool({
       render: () => (
         <NextSteps>
           {plan.acts.map((a, j) => {
-            const w = guest ? null : whereLine(a, j + 1);
+            const w = guest ? null : whereLine(a, j + 1, { clock: clockText });
             return (
               <NextStepRow
                 key={a.id}
@@ -315,6 +316,8 @@ export default function GetUnstuckTool({
                 maxLength={ROW_MAX}
                 value={a.text}
                 onChange={(text) => { onPlan((p) => setAct(p, a.id, { text })); followWords(a, text); }}
+                from={optionWords(plan, a)}
+                fromId={`gu-from-${a.id}`}
                 line={w?.line}
                 good={w?.good}
                 link={w?.link}

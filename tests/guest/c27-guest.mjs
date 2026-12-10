@@ -44,7 +44,9 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // A day `days` after today in a zone: its key, the picker's label, its weekday and "Fri 11 Dec" as the screens write it.
 const ahead = (days, zone) => {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  // The app's day (time-zones rule 13: 04:00 to 03:59), as the page reads "today": the calendar day four hours ago in the
+  // zone, so a run between midnight and 04:00 expects what the portal shows (cycle 32: a test clock, never "run in daytime").
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - 4 * 3600000));
   const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days);
   const key = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   const short = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
@@ -144,13 +146,16 @@ async function claim(p, width) {
     await pressNext(page);
     await until(async () => ((await question(page)) === 'What will you do?' ? 1 : null));
     const body = page.locator('.ds-guide-body');
+    // The step's box starts empty (NEXT.md 10 Dec 00:22 answer 7, cycle 32): the guest writes it.
+    await typeInto(page, body.locator('.ds-nextstep .ds-text').first(), a.opt);
     // The one commit-day control (cycle 29): "Another day" opens the month picker.
     await pickDay(page, body.getByRole('button', { name: 'Another day' }).first(), day);
     await pickTime(page, body.getByRole('combobox', { name: 'Time' }).first(), time);
     await shot(page, `${t}-2-commit`);
     await pressNext(page);
     const sum = await until(async () => { const w = await words(page.locator('.ds-guide-page')); return w.includes(day.short) ? w : null; });
-    check(`${t}: the guest's summary says the step's day and time`, Boolean(sum) && sum.includes(`${day.short}, ${time}`), (sum || '').slice(0, 300));
+    // NEXT.md 10 Dec 00:22 answer 7 (cycle 32): "On Sun 13 Dec at 18:30." for a step with a time.
+    check(`${t}: the guest's summary says the step's day and time`, Boolean(sum) && sum.includes(`On ${day.short} at ${time}.`), (sum || '').slice(0, 300));
     await shot(page, `${t}-3-summary`, true);
     await page.waitForTimeout(450);
     await page.getByRole('button', { name: 'Finish my plan' }).click();
