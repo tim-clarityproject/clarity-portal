@@ -144,3 +144,33 @@ export const MAP_ORGS = { pairs: { ...MAP.pairs, cus_SbxTessa06: { organisation:
 export const standInStripeWithOrganisations = () => standInStripe({
   customers: [...CUSTOMERS, ...ORG_CUSTOMERS], invoices: [...INVOICES, ...ORG_INVOICES], charges: [...CHARGES, ...ORG_CHARGES], creditNotes: CREDIT_NOTES,
 });
+
+// ---------------------------------------------------------------- many paid invoices (B430, cycle 33)
+// A busy practice's history: `n` paid invoices (96 by default) across four seeded clients, one a month or so back over
+// two years, each with its charge, the newest paid three hours ago (still history: the import's rows are never news,
+// 192). For the paid alert's lasting checks: after the import the bell and What's happened gain nothing.
+export const MANY_CUSTOMERS = [
+  { id: 'cus_SbxManyGrace', object: 'customer', email: 'polish-client-05@example.com', name: 'Grace Adeyemi', created: T('2024-11-01T10:00:00Z') },
+  { id: 'cus_SbxManyMarcus', object: 'customer', email: 'polish-client-07@example.com', name: 'Marcus Bell', created: T('2024-11-01T10:00:00Z') },
+  { id: 'cus_SbxManyPriya', object: 'customer', email: 'polish-client-03@example.com', name: 'Priya Shah', created: T('2024-11-01T10:00:00Z') },
+  { id: 'cus_SbxManyElena', object: 'customer', email: 'polish-client-06@example.com', name: 'Elena Vasquez', created: T('2024-11-01T10:00:00Z') },
+];
+
+/** The sandbox with `n` paid invoices, paid between three hours and about two years before `now` (ms). */
+export function standInStripeManyPaid({ n = 96, now = Date.now() } = {}) {
+  const invoices = [];
+  const charges = [];
+  for (let k = 0; k < n; k += 1) {
+    const customer = MANY_CUSTOMERS[k % MANY_CUSTOMERS.length];
+    const paidMs = k === 0 ? now - 3 * 3600 * 1000 : now - (k * 7 + 1) * 86400 * 1000;
+    const paid = Math.floor(paidMs / 1000);
+    const made = paid - 2 * 86400;
+    const id = `in_SbxMany${String(k + 1).padStart(3, '0')}`;
+    const amount = 15000 + (k % 5) * 2500;
+    invoices.push(inv({ id, customer: customer.id, number: `MANY0000-${String(k + 1).padStart(4, '0')}`, status: 'paid', total: amount, amount_paid: amount, created: made,
+      due_date: made + 14 * 86400, status_transitions: { finalized_at: made + 60, paid_at: paid }, charge: `ch_SbxMany${k + 1}`, payment_intent: `pi_SbxMany${k + 1}`,
+      lines: [['Coaching session', amount]] }));
+    charges.push(charge({ id: `ch_SbxMany${k + 1}`, customer: customer.id, invoice: id, payment_intent: `pi_SbxMany${k + 1}`, amount, created: paid, balance_transaction: bt(amount, Math.round(amount * 0.015)) }));
+  }
+  return standInStripe({ customers: MANY_CUSTOMERS, invoices, charges, creditNotes: [] });
+}

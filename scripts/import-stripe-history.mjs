@@ -10,6 +10,11 @@
 //   node scripts/import-stripe-history.mjs --standin <snap.tar>   a dry run with a test key on a local stand-in snapshot
 //        (add --apply --dump <out.tar> to write into a copy of it; nothing hosted is touched)
 //
+// Before --live --apply (the import's "before live" list): the branch carrying B12org (organisations' customers) and
+// FM9 and FM11 (Stripe-numbered invoices refunded, credited and overdue) merged to main, and migrations 105
+// (invoiced_from) and 192 (B430: the paid alert skips history rows, so the import adds nothing to the bell or What's
+// happened) run on live (docs/rules/go-live.md).
+//
 // What it does: lists every Stripe customer and matches each to one of the owner coach's clients by email (the
 // client's email or their portal account's, case-insensitive and trimmed). A customer it can't match is listed by
 // name with its invoice totals; scripts/stripe-history-map.json (git-ignored; see the .example.json beside it) pairs

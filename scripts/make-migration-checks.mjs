@@ -32,6 +32,7 @@ const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 // A change made only inside a function's body: the body says so.
 export const OVERRIDES = {
   188: { what: '_link_row falls back to _cal_hours_zone', query: "select coalesce(pg_get_functiondef(to_regprocedure('public._link_row(text)')) like '%_cal_hours_zone%', false)::int as n" },
+  192: { what: 'the paid alert skips stripe_history rows', query: "select coalesce(pg_get_functiondef(to_regprocedure('public._invoice_paid_note_099()')) like '%stripe_history%', false)::int as n" },
 };
 
 const TABLE = /create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_0-9]+)/gi;

@@ -1,16 +1,18 @@
 // The Stripe history import end to end on the local stand-in (never anything hosted): the stood-in sandbox
 // (sandbox.mjs) against a stand-in snapshot with 097 run, a dry run, then --apply with the map pairing Nina, then a
 // second --apply that must add nothing; then the organisations' customers (B12): Harbour Rowing by its invoices email,
-// Tessaline Partners (under a client's email) only through the map, both landing on the organisation. Keeps the result for the browser checks with --dump.
+// Tessaline Partners (under a client's email) only through the map, both landing on the organisation; then B430 (192):
+// 96 more paid invoices from the history add no paid alert, 192 run again clears one left on a history row, and a real
+// payment afterwards (a sent invoice turned paid, as the webhook does) still raises exactly one. Keeps the result for the browser checks with --dump.
 //
 //   node tests/stripe-history/run-standin.mjs --from <snapshot-with-097.tar> [--dump <out.tar>]
 //
 // Prints what the script printed, then STRIPE HISTORY STAND-IN PASSED, or stops with FAILED.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { openDb } from '../scale/db.mjs';
 import { run, pgliteDb } from '../../scripts/import-stripe-history.mjs';
-import { standInStripe, standInStripeWithOrganisations, MAP, MAP_ORGS } from './sandbox.mjs';
+import { standInStripe, standInStripeWithOrganisations, standInStripeManyPaid, MAP, MAP_ORGS } from './sandbox.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
@@ -104,6 +106,44 @@ try {
   assert.deepEqual(orgAgain.added, { invoices: 0, payments: 0, notes: 0, customers: 0 });
   const noMap = await run({ stripe: orgStripe, db, apply: false, target });
   assert.equal(noMap.matched.find((m) => m.customer.id === 'cus_SbxTessa06')?.by, 'its Stripe customer', 'kept on the billing profile, so known next time');
+
+  // B430 (cycle 33; NEXT.md 10 Dec 06:22 answer 2): the "settled" alert is for money that has just come in. 192 runs
+  // twice here (the snapshot already has it from the migrations): its clear-up takes away a paid alert left on a
+  // history row, then 96 paid invoices imported add none, and a real payment afterwards adds exactly one.
+  const M192 = readFileSync(new URL('../../supabase/migrations/192_paid_alert_new_money_only.sql', import.meta.url), 'utf8');
+  const payNotes = async () => (await one(`select count(*)::int as n from public.coach_notifications where kind = 'payment' and item_kind = 'invoice'`)).n;
+  const onHistory = async () => (await one(`select count(*)::int as n from public.coach_notifications cn join public.invoices i on i.id = cn.item_id
+    where cn.kind = 'payment' and cn.item_kind = 'invoice' and i.source = 'stripe_history'`)).n;
+  say('B430: 192 again clears a paid alert left on a history row');
+  const anyHistory = await one(`select id, coach_id from public.invoices where source = 'stripe_history' and status = 'paid' limit 1`);
+  await pg.query(`insert into public.coach_notifications (coach_id, kind, title, item_kind, item_id) values ('${anyHistory.coach_id}', 'payment', 'Grace Adeyemi settled invoice FZ9CD6XV-0091', 'invoice', '${anyHistory.id}')`);
+  assert.equal(await onHistory(), 1);
+  await pg.exec(M192);
+  await pg.exec(M192);
+  assert.equal(await onHistory(), 0, '192 clears paid alerts on history rows, run twice');
+
+  say('B430: 96 paid invoices from the history add no paid alert');
+  const notesBefore = await payNotes();
+  const unreadBefore = (await one(`select count(*)::int as n from public.coach_notifications where read_at is null`)).n;
+  const many = await run({ stripe: standInStripeManyPaid({ n: 96 }), db, apply: true, target, confirm: async () => true, log: () => {} });
+  assert.equal(many.added.invoices, 96, '96 paid invoices imported');
+  assert.equal((await one(`select count(*)::int as n from public.invoices where stripe_invoice_id like 'in_SbxMany%' and status = 'paid' and source = 'stripe_history'`)).n, 96);
+  assert.equal(await payNotes(), notesBefore, 'the bell and What’s happened gain no paid alert');
+  assert.equal((await one(`select count(*)::int as n from public.coach_notifications where read_at is null`)).n, unreadBefore, 'nothing new at all');
+
+  say('B430: a real payment afterwards raises exactly one');
+  const graceRow = await one(`select id, coach_id from public.client_profiles where email = 'polish-client-05@example.com'`);
+  const sent = await one(`insert into public.invoices (coach_id, profile_id, kind, status, currency, total_minor, paid_minor, stripe_invoice_id, stripe_number, sent_at)
+    values ('${graceRow.coach_id}', '${graceRow.id}', 'one_off', 'sent', 'GBP', 22000, 0, 'in_SbxLive01', 'FZ9CD6XV-0201', now()) returning id`);
+  assert.equal(await payNotes(), notesBefore, 'sending it says nothing');
+  // As the webhook writes invoice.paid (invoiceChange's patch): paid, its amount, Stripe's paid time.
+  await pg.query(`update public.invoices set status = 'paid', paid_minor = 22000, paid_at = now(), updated_at = now() where id = '${sent.id}'`);
+  await pg.query(`update public.invoices set status = 'paid', updated_at = now() where id = '${sent.id}'`);
+  assert.equal(await payNotes(), notesBefore + 1, 'exactly one paid alert');
+  const note = await one(`select title, read_at from public.coach_notifications where item_id = '${sent.id}' and kind = 'payment'`);
+  assert.deepEqual(note, { title: 'Grace Adeyemi settled invoice FZ9CD6XV-0201', read_at: null });
+  await pg.exec(M192);
+  assert.equal(await payNotes(), notesBefore + 1, '192 again keeps a real payment’s alert');
 
   if (dump) {
     const blob = await pg.dumpDataDir('none');
