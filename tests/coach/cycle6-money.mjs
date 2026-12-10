@@ -129,7 +129,7 @@ try {
       const pending = await until(async () => { const r = await row(inv); return r?.settle_due_at ? r : null; }, 4000);
       check(`A ${tag}: the server keeps the pending mark at once (127)`, Boolean(pending) && pending.status === 'sent' && pending.settle_pending?.method === 'cheque', JSON.stringify([pending?.status, pending?.settle_pending]));
       const words = await pageText(page);
-      check(`A ${tag}: the page reads settled at once, "Settled" said once`, (words.match(/\bSettled\b/g) || []).length === 1 && /by cheque/.test(words), words.slice(0, 500));
+      check(`A ${tag}: the page reads settled at once, "Settled" said once`, (words.match(/\bSettled\b/g) || []).length === 1 && / · Cheque\b/.test(words), words.slice(0, 500)); // B468 (cycle 35)
       check(`A ${tag}: while it waits, no bank-transfer line and no second card of actions`, !/matched to this invoice by Stripe/.test(words) && !/WHAT YOU CAN DO|What you can do/.test(words), words.slice(0, 500));
       await shot(page, `A-pending-${tag}`);
       // The coach closes the tab straight away, inside the 12 seconds.
@@ -141,7 +141,7 @@ try {
       const again = await pageAs(OWNER, width);
       await openInvoice(again.page, inv.id);
       const after = await until(async () => { const x = await pageText(again.page); return /Refund/.test(x) ? x : null; }, 12000) || await pageText(again.page);
-      check(`A ${tag}: "Settled" once, with its day and way`, (after.match(/\bSettled\b/g) || []).length === 1 && /Today, by cheque/.test(after), after.slice(0, 600));
+      check(`A ${tag}: "Settled" once, with its day and way`, (after.match(/\bSettled\b/g) || []).length === 1 && /\b\d{1,2} [A-Z][a-z]{2}( \d{4})? · Cheque\b/.test(after), after.slice(0, 600)); // B468 (cycle 35): a date and the way
       check(`A ${tag}: What you can do offers Refund and Download the PDF`, /Refund/.test(after) && /Download the PDF/.test(after), after.slice(0, 600));
       check(`A ${tag}: no bank-transfer line after a cheque`, !/matched to this invoice by Stripe/.test(after));
       check(`A ${tag}: nothing emailed`, sent().filter((m) => String(m.subject || '').includes(numberOf(inv))).length === 0);

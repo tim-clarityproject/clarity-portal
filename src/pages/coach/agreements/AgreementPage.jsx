@@ -93,7 +93,7 @@ export default function AgreementPage() {
   const shownTerms = end && end !== t.endsOn ? { ...t, endsOn: end } : t;
   // The coach is reading: "Investment" and "Coach", never "Your …" (Stage E, item 4; clauses.forCoach).
   const points = forCoach(k === 'team' ? teamPoints(shownTerms) : k === 'hours' ? hoursPoints(shownTerms)
-    : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a), today: p.todayKey }));
+    : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a), today: p.todayKey, signedDay: signed ? signedDay(v) : null }));
   const today = p.todayKey;
   // C27-ELENA (176): the people of a team agreement who have left it since, each with the day and how they're billed now.
   const leftPeople = k === 'team' ? exclusionsOf(rowsOf(p.state, 'engagements')).filter((x) => x.agreementId === a.id)

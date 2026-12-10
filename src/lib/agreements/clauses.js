@@ -140,7 +140,7 @@ const commitment = (t) => (isPerSession(t) ? { label: 'Ending', value: '30 daysâ
  * Main points, at a glance (M28's points(), teamPoints(), hoursPoints()). A client funded by an organisation sees
  * Funded by in place of the money. `rearrangingEdited` adds ", as clause N sets out".
  */
-export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = selfFunded(t), clauses = null, paused = null, endingOn = null, today = null } = {}) {
+export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = selfFunded(t), clauses = null, paused = null, endingOn = null, today = null, signedDay = null } = {}) {
   const k = kindOf(t);
   // Before the client chooses (Q1): both ways, up front first.
   const invest = () => (choice === 'either'
@@ -170,7 +170,8 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
       { label: 'When', value: t.oneoff?.on ? dayKeyWords(t.oneoff.on, { year: true }) : '' },
       { label: 'Where', value: t.oneoff?.place === 'inperson' ? 'In person' : 'On Zoom' },
       // B452: how it's settled in the one set of words (a deposit then the rest says both and the rest's day).
-      moneyRow(t, seesMoney, () => oneoffSettleWords(t)),
+      // B461: once signed, the instalments' own days (the first the signing day, then one a month).
+      moneyRow(t, seesMoney, () => oneoffSettleWords(t, { signedDay })),
     ].filter((r) => r.value);
   }
   const inc = [];

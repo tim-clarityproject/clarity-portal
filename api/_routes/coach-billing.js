@@ -50,6 +50,7 @@ import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
+import { splitPercentOf } from '../../src/lib/coach/engagementInvoice.js';
 import { ownSettleNote } from '../../src/lib/coach/events.js';
 import { invoicePaymentIntent, isBankTransfer, lowerReasonCode, lowerReasonForClient, lowerReasonWords, lowerState, reasonCode, reasonForClient, greetName, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeLowerReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
@@ -575,6 +576,8 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (!who.profile && who.organisationId && e.organisation_id !== who.organisationId) throw notYours('engagement');
       // 114: a split's share only for an engagement the organisation and the client share; its organisation the payer.
       if (asked.share && !(Number(e.split_percent) >= 1 && e.organisation_id && (asked.share !== 'organisation' || e.organisation_id === who.organisationId))) throw notYours('engagement');
+      // B462 (cycle 35): a split engagement is invoiced share by share, never its whole to one payer.
+      if (!asked.share && splitPercentOf(e)) throw calm(409, 'This client is funded with an organisation, so each share is invoiced on its own. Open the client to see both.');
       if (!asked.sessionIds.length) {
         // A part (114) is invoiced once for each payer; an older ask with no part is the package, invoiced once.
         let q = server.from('invoices').select('id, status, engagement_part, settles_to').eq('engagement_id', e.id).neq('status', 'void');
@@ -1487,7 +1490,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (priced.problem) problems.unshift(priced.problem);
       if (priced.unpriced.length) problems.push(priced.unpriced.some((r) => r.sessionId) ? UNPRICED : 'Add your hourly rate for them first.');
       const { currency, total, lines } = priced;
-      return { org, profile, rows, rateMinor, poNumber, evidence, problems, currency, total, lines };
+      // B462: the sessions charged at the organisation's share of a split, claimed for that share only.
+      const orgShare = new Set((priced.orgShare || []).map((r) => r.key));
+      return { org, profile, rows, rateMinor, poNumber, evidence, problems, currency, total, lines, orgShare };
     },
 
     /** The evidence's bytes from coach-files, each only from the coach's own folder. */
@@ -1599,7 +1604,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         timesheet: Boolean(o.profile.timesheet), settles_to: 'organisation', payer_name: o.profile.legal_name || o.org.name, payer_email: o.profile.invoices_email,
       }).select('id').maybeSingle();
       if (error || !row) throw error || new Error('invoice');
-      const claimed = await server.from('invoice_sources').insert(o.rows.map((r) => ({ coach_id: coach.id, invoice_id: row.id, session_id: r.sessionId || null, time_entry_id: r.entryId || null, minutes: r.minutes })));
+      const claimed = await server.from('invoice_sources').insert(o.rows.map((r) => ({ coach_id: coach.id, invoice_id: row.id, session_id: r.sessionId || null, time_entry_id: r.entryId || null, minutes: r.minutes, ...(o.orgShare?.has(r.key) ? { share: 'organisation' } : {}) })));
       if (claimed.error) {
         await server.from('invoice_sources').delete().eq('invoice_id', row.id);
         await server.from('invoices').delete().eq('id', row.id);

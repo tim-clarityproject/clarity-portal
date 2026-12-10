@@ -23,6 +23,7 @@ import { dayIn, dayKeyWords } from '../time/index.js';
 import { moneyText } from '../agreements/currency.js';
 import { possessive } from '../possessive.js';
 import { shownInvoiceNumber } from '../billing/money.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 
 export const INVOICING = Object.freeze([
   { value: 'up_front', label: 'A package up front' },
@@ -56,7 +57,7 @@ export function invoicingLine(way, unit = 'session', kind = null) {
   }
   // A workshop (B438, cycle 33): its price, never "the package"; in instalments the first is drafted now (packageDrafts).
   if (kind === 'workshop') {
-    return { up_front: 'One invoice for the workshop, drafted for you to send.', instalments: 'The workshop’s price in equal parts, the first drafted now and one a month after the day, each drafted for you to send.' }[way] || INVOICING_LINES[way] || null;
+    return { up_front: 'One invoice for the workshop, drafted for you to send.', instalments: 'The workshop’s price in equal parts, the first drafted now and one a month after it, each drafted for you to send.' }[way] || INVOICING_LINES[way] || null;
   }
   if (unit === 'month') {
     return {
@@ -424,6 +425,17 @@ export function monthsToBill({ engagement, invoices = [], engagements = [], toda
   return { first, billedElsewhere: (m) => Boolean(covered) && covered >= lastDayOf(m) };
 }
 
+/**
+ * B461 (cycle 35): the day an engagement's first instalment was invoiced (its issue day, else the day it was drafted, in
+ * the coach's zone), or null while it isn't. The rest of the instalments follow it a month apart.
+ */
+export function firstInstalmentDay(invoices, e, zone = 'Europe/London') {
+  const days = (invoices || []).filter((i) => i && i.engagement_id === e?.id && i.status !== 'void' && i.engagement_part === 'instalment:1')
+    .map((i) => (i.issued_on ? String(i.issued_on).slice(0, 10) : i.created_at ? dayIn(zone, parseDbTimestamp(i.created_at)) : null))
+    .filter(Boolean).sort();
+  return days[0] || null;
+}
+
 /** The parts of an engagement invoiced already (114): part → the set of payers ('organisation', 'client') billed for it. */
 function partsBilled(invoices, e) {
   const out = new Map();
@@ -500,7 +512,12 @@ export function engagementDrafts(input) {
 export function extraSessions({ engagement, sessions = [], sources = [], invoices = [], engagements = [], zone = 'Europe/London' }) {
   const e = engagement;
   if (!e || !(Number(e.extra_price_minor) > 0) || isProBono(e)) return [];
-  const taken = new Set((sources || []).filter((x) => x.session_id && !x.released_at).map((x) => x.session_id));
+  // B462: for a split, a session is taken once both payers' shares are on invoices (or one with no share, the whole).
+  const live = (sources || []).filter((x) => x.session_id && !x.released_at);
+  const split = splitPercentOf(e);
+  const taken = new Set(split
+    ? live.filter((x) => !x.share || ['organisation', 'client'].every((sh) => live.some((y) => y.session_id === x.session_id && y.share === sh))).map((x) => x.session_id)
+    : live.map((x) => x.session_id));
   // A fixed period with a number of sessions a month (cycle 25; NEXT.md 9 Dec 08:22 answer 2): an extra is a session
   // beyond that month's number, month by month in the coach's zone.
   const perMonth = Number(e.sessions_a_month);
@@ -525,17 +542,27 @@ function extraDrafts({ engagement, sessions = [], sources = [], invoices = [], a
   if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return [];
   const price = Number(e.extra_price_minor);
   const currency = e.currency || 'GBP';
-  const toOrg = Boolean(e.organisation_id) && !(Number(e.split_percent) >= 1);
-  const who = toOrg && String(clientName || '').trim() ? `${String(clientName).trim()}: ` : '';
-  return extraSessions({ engagement: e, sessions, sources, invoices, engagements, zone }).map((x) => {
+  // B462 (cycle 35): a split's extras are drafted to each payer at its share, as every other draft is ("(60% of £150)").
+  const split = splitPercentOf(e);
+  const toOrg = Boolean(e.organisation_id) && !split;
+  const who = (toOrg || split) && String(clientName || '').trim() ? `${String(clientName).trim()}: ` : '';
+  const claimed = (id, share) => (sources || []).some((y) => y.session_id === id && !y.released_at && y.share === share);
+  return extraSessions({ engagement: e, sessions, sources, invoices, engagements, zone }).flatMap((x) => {
     const day = dayIn(zone, new Date(x.starts_at));
     const when = dayKeyWords(day, { year: true, today });
-    return { invoicing: 'per_session', part: null, engagementId: e.id, profileId: e.profile_id || null, organisationId: toOrg ? e.organisation_id : null,
-      payer: toOrg ? 'organisation' : 'client', share: null, currency, unitMinor: price, splitOrgId: null, later: false, extra: true,
+    const d = { invoicing: 'per_session', part: null, engagementId: e.id, profileId: e.profile_id || null, organisationId: toOrg ? e.organisation_id : null,
+      payer: toOrg ? 'organisation' : 'client', share: null, currency, unitMinor: price, splitOrgId: split ? e.organisation_id : null, later: false, extra: true,
       key: `eng:${e.id}:extra:${x.id}`, lines: [{ description: `${who}Extra coaching session, ${when}`, quantity: 1, unitMinor: price }],
       whatFor: `your extra coaching session on ${when}`, sessionIds: [x.id], totalMinor: price, day, month: null, over: true };
+    return split ? splitDraft(d, split, { orgName }).filter((y) => !claimed(x.id, y.share)) : [d];
   });
 }
+
+/** B462: the organisation's share of a split engagement (114's split_percent, 1 to 99), or null when one payer pays all. */
+export const splitPercentOf = (e) => {
+  const pct = Number(e?.split_percent);
+  return e?.organisation_id && Number.isInteger(pct) && pct >= 1 && pct <= 99 ? pct : null;
+};
 
 function packageDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '', orgName = '' }) {
   const e = engagement;
@@ -611,10 +638,15 @@ function packageDrafts({ engagement, sessions = [], sources = [], invoices = [],
     const count = Number(e.instalments);
     if (!INSTALMENT_COUNTS.includes(count)) return [];
     const amounts = equalParts(total, count);
+    // B461 (cycle 35; NEXT.md 10 Dec 12:22 e): the first payment, then one a month from it, as the agreement says ("the
+    // first at signing, then one a month") and Stripe's payment schedule runs. The first is drafted today while the start
+    // is still to come (a workshop three months out); once it's invoiced the rest follow its day, never the start's.
+    const first = firstInstalmentDay(invoices, e, zone);
+    const anchor = first && first < start ? first : start > todayKey && todayKey ? todayKey : start;
     for (let k = 1; k <= count; k += 1) {
       const key = `instalment:${k}`;
-      const day = addMonthsToDay(start, k - 1);
-      const next = shared(part(key, { description: `${named}: instalment ${k} of ${count}`, quantity: 1, unitMinor: amounts[k - 1] }, `instalment ${k} of ${count} for your ${words}`, amounts[k - 1], k === 1 && day > todayKey ? todayKey : day));
+      const day = addMonthsToDay(anchor, k - 1);
+      const next = shared(part(key, { description: `${named}: instalment ${k} of ${count}`, quantity: 1, unitMinor: amounts[k - 1] }, `instalment ${k} of ${count} for your ${words}`, amounts[k - 1], day));
       if (next.length) return next;
     }
     return [];

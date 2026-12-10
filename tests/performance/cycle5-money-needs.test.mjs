@@ -63,8 +63,8 @@ test('22a: the server takes the day and the way; nothing else, and nothing typed
 test('22a: the Settled row says the way it came; with no way and no payment it names none (B70 merged)', () => {
   const inv = { id: 'x', status: 'paid', paid_at: '2026-12-04T12:00:00Z', payer_email: 'noor@example.invalid', stripe_number: 'CLARITY-0170', total_minor: 30000, paid_minor: 30000, currency: 'GBP' };
   const settled = (method) => sentRows({ invoice: inv, profile: null, today: '2026-12-08', method }).find((r) => r.label === 'Settled').value;
-  assert.match(settled('cheque'), /^Fri 4 Dec, by cheque$/);
-  assert.match(settled('cash'), /^Fri 4 Dec, in cash$/);
+  assert.match(settled('cheque'), /^Fri 4 Dec · Cheque$/); // B468 (cycle 35): "Thu 10 Dec · Bank transfer"
+  assert.match(settled('cash'), /^Fri 4 Dec · Cash$/);
   // Merged with B70 (cycle 5): the payments say how; with neither a way nor a payment, nothing is claimed.
   assert.match(settled(undefined), /^Fri 4 Dec$/);
   assert.match(settled(null), /^Fri 4 Dec$/, 'not known: no way named');
@@ -203,7 +203,7 @@ test('22a: every coach page reads a pending mark as settled on its day and way',
   assert.deepEqual(shown.settling, { day: '2026-12-04', way: 'cheque', dueAt: '2026-12-08T10:00:12Z' });
   assert.equal(shownWithPending({ ...inv, settle_pending: null, settle_due_at: null }).status, 'sent');
   const rows = sentRows({ invoice: shown, profile: null, orgName: '', today: '2026-12-08', method: 'cheque' });
-  assert.deepEqual(rows.filter((r) => /Settled/.test(r.label)).map((r) => r.value), ['Fri 4 Dec, by cheque'], '"Settled" once, with its day and way');
+  assert.deepEqual(rows.filter((r) => /Settled/.test(r.label)).map((r) => r.value), ['Fri 4 Dec · Cheque'], '"Settled" once, with its day and way');
   assert.match(read('src/pages/coach/CoachApp.jsx'), /invoices: all\('invoices', \(rows\) => rows\.map\(\(r\) => shownWithPending\(r\)\)/);
   const page = read('src/pages/coach/orgBilling/InvoiceSent.jsx');
   assert.match(page, /ask\('billing', 'paid_by_hand'/);

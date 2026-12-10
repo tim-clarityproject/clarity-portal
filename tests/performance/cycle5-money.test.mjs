@@ -141,13 +141,15 @@ test('B70: how a payment was made, in words', () => {
 test('B70: the Settled line follows the payment, never "by bank transfer" for every invoice', () => {
   const inv = { id: 'i1', number: 1301, status: 'paid', paid_at: '2026-12-01T10:00:00Z', total_minor: 45000, paid_minor: 45000, currency: 'GBP', due_on: '2026-12-10', profile_id: 'p1', settles_to: 'client', payer_email: 'sam@example.invalid' };
   const settled = (payments) => d.sentRows({ invoice: inv, profile: null, today: '2026-12-08', payments }).find((r) => r.label === 'Settled').value;
-  assert.equal(settled([{ invoice_id: 'i1', method: 'card', paid_at: '2026-12-01T10:00:00Z' }]), 'Tue 1 Dec, by card');
-  assert.equal(settled([{ invoice_id: 'i1', method: 'customer_balance', paid_at: '2026-12-01T10:00:00Z' }]), 'Tue 1 Dec, by bank transfer');
-  assert.equal(settled([{ invoice_id: 'i1', added_by_coach: true, paid_at: '2026-12-01T10:00:00Z' }]), 'Tue 1 Dec, marked as settled');
+  assert.equal(settled([{ invoice_id: 'i1', method: 'card', paid_at: '2026-12-01T10:00:00Z' }]), 'Tue 1 Dec · Card'); // B468 (cycle 35)
+  assert.equal(settled([{ invoice_id: 'i1', method: 'customer_balance', paid_at: '2026-12-01T10:00:00Z' }]), 'Tue 1 Dec · Bank transfer');
+  assert.equal(settled([{ invoice_id: 'i1', added_by_coach: true, paid_at: '2026-12-01T10:00:00Z' }]), 'Tue 1 Dec · Marked as settled');
   assert.equal(settled([{ invoice_id: 'other', method: 'card' }]), 'Tue 1 Dec', 'another invoice\'s payment says nothing here');
   // A client's invoice offers card and bank transfer, so its Due line names neither; an organisation's says bank transfer.
-  assert.equal(d.sentRows({ invoice: inv, profile: null, today: '2026-12-08' }).find((r) => r.label === 'Due').value, 'Thu 10 Dec');
-  assert.equal(d.sentRows({ invoice: { ...inv, settles_to: 'organisation', organisation_id: 'o1' }, profile: null, today: '2026-12-08' }).find((r) => r.label === 'Due').value, 'Thu 10 Dec, by bank transfer');
+  // (B468, cycle 35: read while still owed, as a settled invoice has no Due row.)
+  const owed = { ...inv, status: 'sent', paid_minor: 0, paid_at: null };
+  assert.equal(d.sentRows({ invoice: owed, profile: null, today: '2026-12-08' }).find((r) => r.label === 'Due').value, 'Thu 10 Dec');
+  assert.equal(d.sentRows({ invoice: { ...owed, settles_to: 'organisation', organisation_id: 'o1' }, profile: null, today: '2026-12-08' }).find((r) => r.label === 'Due').value, 'Thu 10 Dec, by bank transfer');
   assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /sentRows\(\{ invoice: shown, profile, orgName: org\?\.name \|\| '', clientName: client\?\.name \|\| '', today: p\.todayKey, payments: rowsOf\(p\.state, 'payments'\), method: way \}\)/);
 });
 

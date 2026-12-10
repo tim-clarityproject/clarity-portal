@@ -9,7 +9,7 @@ import { isNewClause, signingWords } from '../../lib/billing/agreementText';
 import { mainPoints, resolveChoice } from '../../lib/agreements/clauses';
 import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/coolingOff';
 import { selfFunded } from '../../lib/agreements/terms';
-import { agreementNow } from '../../lib/agreements/duringAgreement';
+import { agreementNow, signedDay } from '../../lib/agreements/duringAgreement';
 import { earlyEndLine } from '../../lib/coaching/coachingCard';
 import {
   ALREADY_SIGNED, agreementSections, askForChange, glanceRows, loadSigning, markOpened, canSignVersion, signAgreementV2, signedCopyLine, tidyAgreements,
@@ -26,6 +26,8 @@ import './coaching.css';
 import './clientAgreement.css';
 import MistakeLine from '../../components/agreements/MistakeLine';
 import SigningChoices from '../../components/agreements/SigningChoices';
+// B461: the day it was signed, so a one-off's instalments name their own days.
+const signedDayOf = (v) => (v?.signedAt ? signedDay({ client_signed_at: v.signedAt }) : null);
 
 // Read and sign (Phase 6b run 3, Group C; Polish 1, Stage C, C3: M28 v6 "sign"): /coaching/agreement/:versionId, steps
 // 1 and 2 of the client's Read, Sign and Settle, in focus mode (ToolFrame: × "Close and save my place", "Step 1 of 3",
@@ -61,7 +63,7 @@ function readerPoints(version, choice, clauses) {
     // the coach's page and See it as [name] sees it show them. The clauses keep the wording as signed.
     const now = version.signedAt ? agreementNow(version.now || {}, t) : null;
     const shown = now?.end && now.end !== t.endsOn ? { ...t, endsOn: now.end } : t;
-    try { return mainPoints(shown, { choice, seesMoney: !version.fundedBy, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today: getLocalDateKey() }); } catch { /* the older rows below */ }
+    try { return mainPoints(shown, { choice, seesMoney: !version.fundedBy, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today: getLocalDateKey(), signedDay: signedDayOf(version) }); } catch { /* the older rows below */ }
   }
   return glanceRows(version);
 }

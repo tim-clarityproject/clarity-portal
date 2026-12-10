@@ -327,6 +327,9 @@ export const MONEY_LINES = Object.freeze({
   // Who sees the balance is the eye's to say, never the line's (5e rule 10; FX7): the line says what the page is for.
   hours: () => 'Each entry here comes off the block, and the balance shows what’s left.',
   invoiceSent: 'Here’s where it went, when it’s due and whether it’s settled.',
+  // B468 (cycle 35; NEXT.md 10 Dec 12:22 h): once settled there's no due day to tell, and a void owes nothing.
+  invoiceSettled: 'Here’s where it went and when it was settled.',
+  invoiceVoided: 'Here’s where it went and that nothing is owed.',
   // An invoice from before the portal, brought in by the Stripe history import (097).
   invoiceFromStripe: 'Here’s what it was for, when it was issued and whether it’s settled.',
   // A draft's own page (cycle 2, B5): nothing has gone yet, as Stripe Invoicing's draft says.

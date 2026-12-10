@@ -58,10 +58,16 @@ export function oneoffDeposit(t) {
  * and the PDF (B452): "£4,000, in 3 monthly payments of …", "£4,000: a deposit of £1,200 at signing, then the rest,
  * £2,800, on Fri 15 Jan 2027", "£4,000, in full, after the work" or "£4,000, in full, up front".
  */
-export function oneoffSettleWords(t, { today = null } = {}) {
+export function oneoffSettleWords(t, { today = null, signedDay = null } = {}) {
   const c = cur(t);
   const total = Number(t?.oneoff?.totalMinor) || 0;
-  if (oneoffInstalments(t)) return `${moneyText(total, c)}, in ${paymentsWords(total, oneoffInstalments(t), c)}`;
+  // B461 (cycle 35; NEXT.md 10 Dec 12:22 e): the first at signing, then one a month from it, as Stripe's payment
+  // schedule runs and the engagement drafts them; once signed, the days themselves (schedule's, the invoices' own).
+  if (oneoffInstalments(t)) {
+    const days = /^\d{4}-\d{2}-\d{2}$/.test(String(signedDay || '')) ? schedule(t, { signedDay }).map((x) => dayKeyWords(x.day, { year: true, today })) : [];
+    const when = days.length > 1 ? `on ${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : 'starting at signing';
+    return `${moneyText(total, c)}, in ${paymentsWords(total, oneoffInstalments(t), c)}, ${when}`;
+  }
   const d = oneoffDeposit(t);
   if (d) return `${moneyText(total, c)}: a deposit of ${moneyText(d.deposit, c)} at signing, then the rest, ${moneyText(d.rest, c)}, ${d.restOn ? `on ${dayKeyWords(d.restOn, { year: true, today })}` : 'on the day of the work'}`;
   return `${moneyText(total, c)}, in full, ${t?.oneoff?.settle === 'after' ? 'after the work' : 'up front'}`;

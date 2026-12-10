@@ -95,7 +95,7 @@ test('B210: a one-off cost paid in US dollars keeps what was paid and counts its
   assert.equal(paidLine(4500, 'USD', old, { today }), 'US$45 is £36 at the rate of Tue 1 Dec.');
   // In pounds nothing changes, and with no rate it says so rather than guessing.
   assert.deepEqual(paidColumns(4500, 'GBP', paidInPounds(4500, 'GBP', null)), { paid_minor: null, paid_currency: null, fx_units_per_gbp: null, fx_day: null });
-  assert.match(paidInPounds(4500, 'AED', { rates: {} }, { today }).problem, /no saved rate for/);
+  assert.equal(paidInPounds(4500, 'AED', { rates: {} }, { today }).noRate, true); // B482 s: the builder's "Type today's rate" in place
 });
 
 test('one session billed each month in advance is one a month, never the rhythm’s default 2', async () => {

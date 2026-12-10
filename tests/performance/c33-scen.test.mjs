@@ -30,7 +30,7 @@ test('B438: a workshop is offered "A package in instalments", for itself and wit
     const ways = inv.invoicingOptions('workshop', who).map((o) => o.label);
     assert.ok(ways.includes('A package in instalments'), `${who}: ${ways.join(', ')}`);
   }
-  assert.equal(inv.invoicingLine('instalments', 'package', 'workshop'), 'The workshop’s price in equal parts, the first drafted now and one a month after the day, each drafted for you to send.');
+  assert.equal(inv.invoicingLine('instalments', 'package', 'workshop'), 'The workshop’s price in equal parts, the first drafted now and one a month after it, each drafted for you to send.');
   // How many is picked (2, 3, 4, 6 or 12), never typed; without it the form says so.
   const d = draft({ kind: 'workshop', starts: '2027-02-12', placeKind: 'in_person', place: 'Calgary', invoicing: 'instalments', price: 430000, currency: 'CAD' });
   assert.equal(form.draftProblem(d)?.line, 'Choose how many instalments to carry on.');
@@ -51,11 +51,11 @@ test('B438: addClient-0057, a C$4,300 workshop in 3 instalments: the first is dr
   assert.equal(one.later, false);
   assert.match(one.lines[0].description, /^Workshop on Fri 12 Feb 2027: instalment 1 of 3$/);
   assert.match(inv.draftWords(one, 'Ulric Underhill').line, /^Instalment 1 of 3 for workshop on Fri 12 Feb 2027, C\$1,433\.34$/);
-  // Once the first is invoiced, the second is for a month after the day.
+  // Once the first is invoiced, the second is a month after the first payment (B461, cycle 35), never after the day.
   const after = inv.engagementDrafts({ engagement: { ...r, id: 'e1' }, today: TODAY, zone: 'America/Edmonton',
     invoices: [{ id: 'i1', engagement_id: 'e1', engagement_part: 'instalment:1', status: 'sent', total_minor: 143334 }] });
   assert.equal(after[0]?.part, 'instalment:2');
-  assert.equal(after[0]?.day, '2027-03-12');
+  assert.equal(after[0]?.day, '2027-01-10');
   assert.equal(after[0]?.totalMinor, 143333);
 });
 
@@ -66,7 +66,7 @@ test('B438: its agreement is settled the same way, in 3 monthly instalments, nev
   assert.equal(t.oneoff.instalments, 3);
   assert.equal(fe.openingQuestion(t, q.questionKeys(t)).q, 'check');
   const words = investmentWords(t);
-  assert.equal(words, 'C$4,300, in 3 monthly payments of C$1,433.33, with C$1,433.34 for the first');
+  assert.equal(words, 'C$4,300, in 3 monthly payments of C$1,433.33, with C$1,433.34 for the first, starting at signing');
   assert.doesNotMatch(words, /up front/);
   assert.equal(payTitle(t), 'First instalment');
   assert.equal(firstPayment(t), 143334);
