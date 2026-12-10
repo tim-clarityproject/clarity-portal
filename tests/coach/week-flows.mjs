@@ -245,7 +245,7 @@ async function run() {
       await t.go(`/coach/calendar?view=week&day=${day}`);
       const mia = tile(page, day, '7:30 am New York');
       const words = (await mia.textContent().catch(() => '')) || '';
-      pass(`${tag}: Mon ${day.slice(8)}: the tile says ${time} and "7:30 am New York" inside its block`, words.includes('Mia Torres') && words.includes(`${time}, 7:30 am New York`), words);
+      pass(`${tag}: Mon ${day.slice(8)}: the tile says ${time} UK and "7:30 am New York" inside its block (B466: both places named)`, words.includes('Mia Torres') && words.includes(`${time} UK · 7:30 am New York`), words);
       const box = await mia.boundingBox().catch(() => null);
       const y = (await point(page, day, minutes)).y;
       pass(`${tag}: Mon ${day.slice(8)}: and is drawn at ${time} on the UK column`, Boolean(box) && Math.abs(box.y - y) <= 2, box ? `${Math.round(box.y)} for ${Math.round(y)}` : 'no tile');
@@ -635,7 +635,7 @@ async function run() {
       // (A 30-minute call sits on one line, so her own time is in its spoken name and its panel, not in the block.)
       pass(`${tag}: Tim's calendar shows the booked call in mint, at the time she moved it to, with her own clock in its spoken name`, (await grace.count()) === 1 && (await grace.textContent()).includes(uk(booking.starts_at).time) && /\d{1,2}:\d\d (am|pm) Los Angeles/.test((await grace.getAttribute('aria-label')) || ''), `${await grace.textContent().catch(() => 'no tile')} / ${await grace.getAttribute('aria-label').catch(() => '')}`);
       await grace.click(); await settle(page, 900);
-      pass(`${tag}: and its panel says "Grace’s time" in Los Angeles, 12-hour`, /Grace’s time: \d{1,2}:\d\d (am|pm) Los Angeles\./.test(await dialog(page).textContent()), (await dialog(page).textContent()).slice(0, 160));
+      pass(`${tag}: and its panel says "Grace’s time" in Los Angeles, 12-hour`, /Grace’s time: \d{1,2}:\d\d (am|pm) Los Angeles · your time: \d\d:\d\d UK\./.test(await dialog(page).textContent()), (await dialog(page).textContent()).slice(0, 160));
       await closePanel(page);
       await t.done({ api: ['/api/booking-email'] });
       return;

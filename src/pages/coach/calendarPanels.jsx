@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, Stepper, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
+  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, FieldLabel, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, Stepper, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { loadCoach, newId, rowsOf } from '../../lib/coach/store';
@@ -408,7 +408,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
             <>
               {/* B477 (cycle 35; rule 2): Every is picked, never typed, as Google Calendar's custom recurrence counts it up and
                   down, on its own line above the unit (B415's side-by-side boxes needed a typed box to line up with). */}
-              <div className="cc-field" data-field="every"><span className="cc-field-label" aria-hidden="true">Every</span><Stepper label="Every" value={Math.min(52, Math.max(1, Number(d.interval) || 1))} min={1} max={52} onChange={(n) => set({ interval: String(n) })} lessLabel="Repeat less often" moreLabel="Repeat more often" /></div>
+              <div className="cc-field" data-field="every"><div aria-hidden="true"><FieldLabel label="Every" /></div><Stepper label="Every" value={Math.min(52, Math.max(1, Number(d.interval) || 1))} min={1} max={52} onChange={(n) => set({ interval: String(n) })} lessLabel="Repeat less often" moreLabel="Repeat more often" /></div>
               <div className="cc-field"><Dropdown label="Days, weeks, months or years" options={EVERY} value={d.every} onChange={(v) => set({ every: v })} /></div>
               {d.every === 'week' && (
                 <div className="cc-field">
