@@ -377,12 +377,14 @@ export function answer(t, key, value, ctx = {}) {
     case 'fee': {
       const v = Math.max(0, Math.round(Number(value) || 0));
       // In their currency: the figure typed is what they see; its £ value is kept for the £ side of the limit.
-      if (feeInTheirs(t)) return { ...withMain(t, v), localMode: 'own', gbpMinor: gbpValue(v, t.currency, ctx.rate) ?? v };
+      // B375 (cycle 31): no pound figure until there's a rate: never the typed figure taken as pounds (C$265 is not
+      // £265). It's filled once today's rate is read (Builder.jsx), and the check says no "(your £…)" meanwhile.
+      if (feeInTheirs(t)) return { ...withMain(t, v), localMode: 'own', gbpMinor: gbpValue(v, t.currency, ctx.rate) ?? null };
       return relocal({ ...t, gbpMinor: v }, ctx.rate);
     }
     case 'rate': {
       const v = Math.max(0, Math.round(Number(value) || 0));
-      if (feeInTheirs(t)) return { ...t, localMode: 'own', hours: { ...(t.hours || {}), rateMinor: v }, gbpRateMinor: gbpValue(v, t.currency, ctx.rate) ?? v };
+      if (feeInTheirs(t)) return { ...t, localMode: 'own', hours: { ...(t.hours || {}), rateMinor: v }, gbpRateMinor: gbpValue(v, t.currency, ctx.rate) ?? null }; // B375
       return relocal({ ...t, gbpRateMinor: v }, ctx.rate);
     }
     case 'cur': {
@@ -756,6 +758,9 @@ const inPounds = (t) => relocal({ ...t, currency: 'GBP', localMode: null }, null
 /** Whether the version's total fits the database (061: total_minor at most MAX_MINOR), in its currency and in pounds. */
 export function totalFits(t) {
   if (!(agreementTotal(t, 'plan') <= MAX_MINOR)) return false;
+  // B375 (cycle 31): with no pound figure yet (no rate for their currency), the pound side isn't checked against the
+  // client's figure taken as pounds; only their own currency's total is, until the rate fills it.
+  if ((t.currency || 'GBP') !== 'GBP' && feeInTheirs(t) && (t.gbpMinor == null || (kindOf(t) === 'hours' && t.gbpRateMinor == null))) return true;
   return (t.currency || 'GBP') === 'GBP' || agreementTotal(inPounds(t), 'plan') <= MAX_MINOR;
 }
 /** The largest whole amount `make(n)` still fits for (n from 0 to MAX_MINOR, in steps of `step`). */
