@@ -63,8 +63,11 @@ export function bestSteps(part, s) {
     }
     case 'setup': {
       const b = BEST.setup;
-      if (v(s, 'payer') === 'pro_bono') return b.docusign;
-      return b.docusign + b.stripe + (v(s, 'lifecycle') === 'mid_month_start' ? b.startDate : 0) + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
+      // B453 (cycle 34): a workshop's day is never today by default, so it is a start date that isn't today (+2: the
+      // picker opened, the day), as Google Calendar and Calendly ask an event's day; pro bono too, as its day is asked.
+      const day = v(s, 'lifecycle') === 'mid_month_start' || v(s, 'engagement') === 'team_workshop' ? b.startDate : 0;
+      if (v(s, 'payer') === 'pro_bono') return b.docusign + (v(s, 'engagement') === 'team_workshop' ? b.startDate : 0);
+      return b.docusign + b.stripe + day + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
     }
     case 'book': {
       const b = BEST.book;

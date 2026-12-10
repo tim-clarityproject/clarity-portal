@@ -244,7 +244,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
       {need('price') && <div className="cc-field"><PriceField currencyPick value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
       {(need('starts') || need('ends')) && (
         <div className="cc-field cc-two">
-          {need('starts') && <div data-field="starts"><DatePicker label={draft.kind === 'workshop' ? 'When is it?' : 'Starts'} value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
+          {need('starts') && <div data-field="starts"><DatePicker label={draft.kind === 'workshop' ? 'When is it?' : 'Starts'} value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k, startsPicked: true })} />{at('starts')}</div>}
           {need('ends') && <div data-field="ends"><DatePicker label="Ends" value={draft.ends || null} min={draft.starts || '2000-01-01'} onChange={(k) => set({ ends: k })} />{at('ends')}</div>}
         </div>
       )}

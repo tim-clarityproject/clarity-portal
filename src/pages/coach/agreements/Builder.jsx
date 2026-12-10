@@ -1054,7 +1054,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
             // c27-agree (NEXT.md 10 Dec 09:22 answer 4a; in-place editing, 8 Dec): with no price of a session the fee row
             // says "Add the price of a session." with the price box open right there; it stays open while it's typed in.
             <div key={l.key} className="ds-row ab-check-fee" data-part="check-fee" data-missing={l.missing || undefined}>
-              <p className="ab-check-fee-line">{l.missing ? l.text : feeLine(t, ctx.first)}</p>
+              <p className="ab-check-fee-line">{l.missing ? l.text : feeLine(t, ctx.first, { today: ctx.today })}</p>
               <MoneyBox label="Price of a session" value={feeInTheirs(t) ? mainPrice(t) : t.gbpMinor} currency={feeInTheirs(t) ? (t.currency || 'GBP') : 'GBP'} words={feeInTheirs(t) ? currencyWords(t.currency || 'GBP') : 'pounds'}
                 onEnter={() => setFeeOpen(false)}
                 onChange={(v) => { setFeeOpen(true); onTerms(answer(t, 'fee', v, ctx)); }} />

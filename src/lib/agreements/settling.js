@@ -1,4 +1,4 @@
-import { addDays, dayIn } from '../time/index.js';
+import { addDays, dayIn, dayKeyWords } from '../time/index.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
 import { instalments } from '../billing/money.js';
 import { moneyText, rateText, lowerFirst, roundDeposit } from './currency.js';
@@ -38,6 +38,34 @@ export const TEAM_THEN = 3;
 export const oneoffInstalments = (t) => (kindOf(t) === 'oneoff' && t?.oneoff?.settle === 'equal' && [2, 3, 4, 6, 12].includes(Number(t.oneoff?.instalments)) ? Number(t.oneoff.instalments) : null);
 
 const cur = (t) => t?.currency || 'GBP';
+
+/**
+ * B452 (cycle 34): a one-off settled `after` with the deposit its engagement drafts ("A deposit, then the rest": the
+ * workshop's deposit and the day the rest is due, carried by fromEngagement.js): { deposit, rest, restOn } in minor units
+ * and a day key, or null (the builder's own "In full, after the work", 30% at signing and the rest on the day). Extras
+ * ticked are settled with the deposit, as every first payment carries them.
+ */
+export function oneoffDeposit(t) {
+  if (kindOf(t) !== 'oneoff' || t?.oneoff?.settle !== 'after') return null;
+  const dep = Number(t.oneoff?.depositMinor);
+  const total = Number(t.oneoff?.totalMinor) || 0;
+  if (!Number.isInteger(dep) || dep <= 0 || dep >= total) return null;
+  return { deposit: dep, rest: total - dep, restOn: /^\d{4}-\d{2}-\d{2}$/.test(String(t.oneoff?.restOn || '')) ? t.oneoff.restOn : (t.oneoff?.on || null) };
+}
+
+/**
+ * How a one-off is settled, in one set of words for the check, Main points, the investment clause, the client's Read
+ * and the PDF (B452): "£4,000, in 3 monthly payments of …", "£4,000: a deposit of £1,200 at signing, then the rest,
+ * £2,800, on Fri 15 Jan 2027", "£4,000, in full, after the work" or "£4,000, in full, up front".
+ */
+export function oneoffSettleWords(t, { today = null } = {}) {
+  const c = cur(t);
+  const total = Number(t?.oneoff?.totalMinor) || 0;
+  if (oneoffInstalments(t)) return `${moneyText(total, c)}, in ${paymentsWords(total, oneoffInstalments(t), c)}`;
+  const d = oneoffDeposit(t);
+  if (d) return `${moneyText(total, c)}: a deposit of ${moneyText(d.deposit, c)} at signing, then the rest, ${moneyText(d.rest, c)}, ${d.restOn ? `on ${dayKeyWords(d.restOn, { year: true, today })}` : 'on the day of the work'}`;
+  return `${moneyText(total, c)}, in full, ${t?.oneoff?.settle === 'after' ? 'after the work' : 'up front'}`;
+}
 /** A total in `count` equal parts of whole minor units, the first carrying what doesn't divide (£17,480 over 12: £1,456.74, then £1,456.66). */
 export const splitEqual = (total, count) => split(total, count);
 const split = (total, count) => {
@@ -113,6 +141,8 @@ export function firstAmount(t, choice = t?.choice ?? 'upfront', chosen) {
     const total = Number(t.oneoff?.totalMinor) || 0;
     const parts = oneoffInstalments(t);
     if (parts) return split(total + ex, parts)[0];
+    const own = oneoffDeposit(t);
+    if (own) return own.deposit + ex;
     return (t.oneoff?.settle === 'after' ? roundDeposit(total * DEPOSIT_SHARE, cur(t)) : total) + ex;
   }
   if (k === 'hours') return (Number(t.hours?.blockMinor) || 0) + ex;
@@ -183,6 +213,10 @@ export function restLine(t, choice = t?.choice ?? 'upfront', chosen) {
     const parts = split((Number(t.oneoff?.totalMinor) || 0) + extrasTotal(t, chosen), n);
     return `Then ${n - 1} more monthly ${n - 1 === 1 ? 'instalment' : 'instalments'} of ${moneyText(parts[n - 1], c)}, ${LATER_WAY}.`;
   }
+  if (k === 'oneoff' && oneoffDeposit(t)) {
+    const d = oneoffDeposit(t);
+    return `Then the rest, ${moneyText(d.rest, c)}, ${d.restOn ? `on ${dayKeyWords(d.restOn, { year: true })}` : 'on the day of the work'}, ${LATER_WAY.replace(/^each /, '')}.`;
+  }
   if (k === 'oneoff') return t.oneoff?.settle === 'after' ? 'The rest is invoiced as agreed.' : '';
   if (k === 'hours') return '';
   if (k === 'team') return 'The rest is invoiced as agreed.';
@@ -218,7 +252,7 @@ export function investmentWords(t, choice = t?.choice ?? 'upfront', chosen) {
   }
   if (k === 'oneoff') {
     const total = Number(t.oneoff?.totalMinor) || 0;
-    if (oneoffInstalments(t)) return `${moneyText(total, c)}, in ${paymentsWords(total, oneoffInstalments(t), c)}`;
+    if (oneoffInstalments(t) || oneoffDeposit(t)) return oneoffSettleWords(t);
     return t.oneoff?.settle === 'after'
       ? `${moneyText(total, c)}, in full, after the work, with a deposit of ${moneyText(firstPayment(t, choice), c)} when you sign`
       : `${moneyText(total, c)}, in full, up front`;
@@ -258,7 +292,9 @@ export function schedule(t, { signedDay, choice = t?.choice ?? 'upfront', chosen
     const total = (Number(t.oneoff?.totalMinor) || 0) + extrasTotal(t, chosen);
     if (oneoffInstalments(t)) return monthly(total, oneoffInstalments(t), signedDay, 1, oneoffInstalments(t), 'instalment');
     if (t.oneoff?.settle !== 'after') return [{ n: 1, of: 1, day: signedDay, amount: first, kind: 'first_payment' }];
-    return [{ n: 1, of: 2, day: signedDay, amount: first, kind: 'deposit' }, { n: 2, of: 2, day: t.oneoff?.on && t.oneoff.on > signedDay ? t.oneoff.on : signedDay, amount: total - first, kind: 'instalment' }];
+    // B452: the rest on the day its engagement says (oneoffDeposit's restOn), else the day of the work; never before signing.
+    const restOn = oneoffDeposit(t)?.restOn || t.oneoff?.on;
+    return [{ n: 1, of: 2, day: signedDay, amount: first, kind: 'deposit' }, { n: 2, of: 2, day: restOn && restOn > signedDay ? restOn : signedDay, amount: total - first, kind: 'instalment' }];
   }
   // Per session (SU): each session is invoiced after it's held (delivered.js), so nothing here but ticked extras.
   if (isPerSession(t)) return first > 0 ? [{ n: 1, of: null, day: signedDay, amount: first, kind: 'first_payment' }] : [];
