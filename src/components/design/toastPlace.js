@@ -202,6 +202,9 @@ export function placeToast({ region, toast, layer, still = false }) {
         region.style.top = `${top}px`;
         region.style.height = `${th}px`;
         region.style.alignItems = 'center';
+        // Marked, so the design check's toast-clear knows the sheet's title under it is given up on purpose.
+        region.setAttribute('data-toast-place', 'sheet');
+        undo.push(() => region.removeAttribute('data-toast-place'));
         return done('sheet');
       }
     }
