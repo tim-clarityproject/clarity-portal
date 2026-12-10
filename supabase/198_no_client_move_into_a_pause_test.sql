@@ -166,7 +166,7 @@ begin
   values (v_coach, v_has, 'Tomas Reinholt', 'other@example.com', 'Europe/London', now() + interval '21 days', now() + interval '21 days 30 minutes', 'link');
   select email into v_got from public.coach_leads where id = v_has;
   if v_got is distinct from 'tomas.typed@example.com' then raise exception 'B485: a lead''s own email was replaced (%).', v_got; end if;
-  raise notice '198 B485 part: 2 checks passed';
+  raise notice '198 B485 PART CHECKS PASSED (2)';
 end;
 $$;
 rollback;
