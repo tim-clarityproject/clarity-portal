@@ -541,6 +541,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       }
       if (!asked.send) return { id: row.id, number: null, status: 'draft' };
       const sent = await this.send(row.id);
+      // NEXT.md 10 Dec 02:22 answer 3 (Stripe sets a customer's currency once): a client's first invoice to themselves
+      // saves its currency to them (189), so their next New invoice opens in it. Kept only when none is saved yet; before
+      // 189 runs the column isn't there and nothing changes.
+      if (!who.organisation && who.profile?.id && !who.profile.currency) {
+        await server.from('client_profiles').update({ currency: asked.currency }).eq('id', who.profile.id).is('currency', null).then(() => {}, () => {});
+      }
       return { id: row.id, number: sent.number || null, status: 'sent' };
     },
 

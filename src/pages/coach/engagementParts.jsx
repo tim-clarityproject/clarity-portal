@@ -66,13 +66,20 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
  * then the pick), and however the list closes (a pick, the same pick again, Escape) the compact line comes back (B211).
  * `options`: the currencies offered (every money currency by default).
  */
-export function CurrencyEdit({ currency, onCurrency, options = MONEY_CURRENCIES }) {
+// `oneLine` (New invoice; NEXT.md 10 Dec 02:22 answer 3): the label and the code on one line, "Currency: CAD · Edit".
+export function CurrencyEdit({ currency, onCurrency, options = MONEY_CURRENCIES, oneLine = false }) {
   const [editCurrency, setEditCurrency] = useState(false);
   return (
     <div data-field="currency" data-currency={currency} className="cc-currency-pick">
       {editCurrency
         ? <Dropdown label="Currency" options={options} value={currency} startOpen onChange={(c) => { onCurrency(c); setEditCurrency(false); }} onClosed={() => setEditCurrency(false)} />
-        : (
+        : oneLine ? (
+          <p className="cc-currency-line" data-line="invoice-currency">
+            <span>Currency: <span data-line="currency-shown">{currency}</span></span>
+            <span aria-hidden="true"> · </span>
+            <TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink>
+          </p>
+        ) : (
           <>
             <span className="cc-field-label">Currency</span>
             <p className="cc-currency-line">

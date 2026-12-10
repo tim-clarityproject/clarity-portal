@@ -32,6 +32,12 @@ function agreementCurrency(agreements, versions) {
   return ok(newest(out, at)[0]?.currency) || ok(newest(mine, at)[0]?.currency);
 }
 
+/** The currency of the newest invoice made out to the client `profileId` themselves (never one an organisation settles). */
+function lastInvoiceCurrency(profileId, invoices) {
+  const mine = (invoices || []).filter((i) => i.profile_id === profileId && i.settles_to !== 'organisation' && !i.organisation_id && i.status !== 'void' && ok(i.currency));
+  return ok(newest(mine, (i) => i.sent_at || i.created_at)[0]?.currency);
+}
+
 /**
  * An organisation's own currency: its billing profile's, else its own agreement's. The coaching it funds is never read
  * for it: a club funding a client in Canada says nothing about the currency the club itself is invoiced in.
@@ -59,8 +65,14 @@ function knownCurrency(who, known = {}) {
   if (who.kind === 'org') return organisationCurrency(who.id, known) || null;
   if (who.kind !== 'person') return null;
   const theirs = (known.engagements || []).filter((e) => e.profile_id === who.id);
-  const own = engagementCurrency(theirs)
-    || agreementCurrency((known.agreements || []).filter((a) => a.profile_id === who.id), known.agreementVersions);
+  // NEXT.md 10 Dec 02:22 answer 3 (Stripe sets a customer's currency once): the client's own saved currency first
+  // (client_profiles.currency, 189, saved on their first invoice), then their engagement's or agreement's, then their
+  // last invoice's; the place comes last, in currencyChoice.
+  const profile = (known.clients || []).find((c) => c.id === who.id);
+  const own = ok(profile?.currency)
+    || engagementCurrency(theirs)
+    || agreementCurrency((known.agreements || []).filter((a) => a.profile_id === who.id), known.agreementVersions)
+    || lastInvoiceCurrency(who.id, known.invoices);
   if (own) return own;
   // Coaching funded by an organisation: the organisation's currency.
   const funder = newest(theirs.filter((e) => e.organisation_id && e.status !== 'ended'))[0]?.organisation_id;

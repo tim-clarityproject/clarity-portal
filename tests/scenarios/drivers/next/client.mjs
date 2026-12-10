@@ -63,7 +63,8 @@ export default async function client({ s, rest, coachId, state, api }) {
   const v = s.values;
   const coach = await coachOf(rest, coachId);
   state.coach = coach;
-  const billing = (name) => `accounts.${name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`;
+  // B396: an organisation of the scenario's own has a billing email of its own too (its number kept, "…s5").
+  const billing = (name) => `accounts.${name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')}@example.com`;
   const org = f.organisation ? await organisationId(rest, coachId, f.organisation, api, billing(f.organisation)) : null;
   const id = randomUUID();
   const [row] = await rest.post('client_profiles', {
@@ -73,6 +74,11 @@ export default async function client({ s, rest, coachId, state, api }) {
   state.clientId = row.id;
   state.profile = row;
   state.organisationId = org;
+
+  // B396 (cycle 32): a sponsor that funds the client is one of the coach's organisations, with its billing email, as an
+  // organisation that employs them is (the sponsor was shared by name before, so only the first scenario of each made it
+  // in New invoice). Its billing profile's currency is the invoicing driver's (invoice.mjs, as for an organisation).
+  if (s.job === 'invoicing' && v.payer === 'sponsor' && f.sponsor && !DRAFTED[v.pattern]) await organisationId(rest, coachId, f.sponsor, api, billing(f.sponsor));
 
   if (s.job === 'invoicing' && DRAFTED[v.pattern]) {
     const invoicing = DRAFTED[v.pattern];

@@ -6,7 +6,7 @@
 //            CLARITY-AG-0022 on …, billed per session."; her December sessions before today are never drafted to Harbour
 //   invoice  invoicing 0021/0048, 0035, 0014: New invoice's "Add “…” as a new organisation" (saved as a draft, the
 //            organisation made with its billing profile), an empty line always ready at the foot (no "Add a line"), and
-//            a currency suggested from where an organisation is, said under the box
+//            a currency suggested from where an organisation is, said on one line ("Currency: USD · Edit", 10 Dec 02:22)
 //   partrow  a part-settled invoice's row on a phone keeps its number; the amount wraps
 //   yourpay  an old Your pay outgoing opens with no group picked and "Your pay isn’t a group any more. Choose where this goes."
 //   payment  B334: Add bank payment closes with "Payment added. …" and Undo; Undo takes the payment back
@@ -164,9 +164,10 @@ for (const width of SIZES) {
     await until(async () => (await hit.count()) > 0, 4000);
     await hit.click();
     await page.waitForTimeout(300);
-    const cur = (await dlg.getByRole('combobox', { name: 'Currency' }).first().innerText().catch(() => '')).trim();
-    const why = (await dlg.locator('[data-line="currency-why"]').innerText().catch(() => '')).trim();
-    check(`${width} invoice: a US organisation with no billing currency opens in US dollars, and says why`, /USD|US dollars/.test(cur) && why === 'Suggested from where they are: US dollars.', `${cur} | ${why}`);
+    // NEXT.md 10 Dec 02:22 answer 3 (cycle 32): the currency is said on one line, "Currency: USD · Edit", which
+    // replaces 18:22's line under the box ("Suggested from where they are: …").
+    const line = (await dlg.locator('[data-line="invoice-currency"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+    check(`${width} invoice: a US organisation with no billing currency opens in US dollars, said on one line`, line === 'Currency: USD · Edit', line);
     await shot(page, 'invoice-currency-suggested', width);
     await page.keyboard.press('Escape');
     await ctx.close();

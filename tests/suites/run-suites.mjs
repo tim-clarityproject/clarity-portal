@@ -130,6 +130,9 @@ const SUITES = [
   // Cycle 31 money (NEXT.md 9 Dec 23:22): B371's refusal brought into view and focused (New invoice, a one-off cost, Add client, Book a call), B377's payer named and paused by Nina.
   // Cycle 32 (money): B392, a coach in Chicago marks an invoice settled today after London midnight, and a refund after.
   { name: 'c32-money', file: 'tests/coach/c32-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 32 (scen; NEXT.md 10 Dec 02:22 answer 3): a self-paying client's currency on New invoice, on one line, saved on
+  // the first send (189, run again with its test on the snapshot), a pick by hand winning; c01 and c04 at 1280 and 390.
+  { name: 'c32-client-currency', file: 'tests/coach/c32-client-currency.mjs', sql: ['supabase/migrations/189_client_currency.sql', 'supabase/189_client_currency_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
   { name: 'c31-money', file: 'tests/coach/c31-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.

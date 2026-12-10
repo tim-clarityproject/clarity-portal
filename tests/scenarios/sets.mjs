@@ -157,6 +157,14 @@ export const ruleWords = (set) => set.rules.map(([words]) => words);
 const amounts = { GBP: 250, USD: 320, EUR: 290, CAD: 430, AUD: 480, AED: 1170 };
 const BOOKING_PLACE = { uk: ['uk'], us_dst: ['us_eastern', 'us_central_dubuque', 'us_pacific'], us_no_dst: ['us_arizona'], gulf_india: ['dubai', 'india'], southern: ['new_zealand', 'australia'], traveller: ['traveller'] };
 
+// Cycle 32 (NEXT.md 10 Dec 02:22 answer 3; working rule 6, "a client abroad"): an invoicing scenario's client lives
+// where their currency is (a client paying in euros lives in France), so New invoice can open in it from their place,
+// as Stripe opens an invoice in its customer's currency. Before, every invoicing client lived in London whatever they
+// paid in, which no coach's records would say. A place of its own here, so Add client's and the time zones' places stay
+// exactly as they were.
+const INVOICE_PLACE = { GBP: 'uk', EUR: 'france', USD: 'us_eastern', CAD: 'canada', AUD: 'australia', AED: 'dubai' };
+const EXTRA_PLACES = { france: { label: 'Lyon, France', zone: 'Europe/Paris', search: 'Lyon', region: 'France', abbr: 'CET', dst: true } };
+
 function facts(set, row, n) {
   const rng = rngFrom(set.seed * 7919 + n);
   const out = { n };
@@ -171,10 +179,15 @@ function facts(set, row, n) {
     out.person = { name: who.name, first: who.first, oneName: Boolean(who.oneName), email: emailFor(who.name, n, set.job === 'addClient' ? '' : `${set.job.toLowerCase()}.`), mobile: contact === 'email_mobile' ? mobileFor(n) : null };
     if (contact === 'assistant_email') out.person.assistantEmail = emailFor(`assistant ${who.name}`, n);
   }
-  const placeKey = set.job === 'booking' ? rng.pick(BOOKING_PLACE[row.where]) : row.place || 'uk';
-  out.place = { key: placeKey, ...PLACES[placeKey] };
-  if (row.payer && row.payer !== 'themselves' && row.payer !== 'pro_bono') out.organisation = ORGS[n % ORGS.length];
-  if (row.payer === 'sponsor') out.sponsor = SPONSORS[n % SPONSORS.length];
+  const placeKey = set.job === 'booking' ? rng.pick(BOOKING_PLACE[row.where]) : set.job === 'invoicing' ? INVOICE_PLACE[row.currency || 'GBP'] : row.place || 'uk';
+  out.place = { key: placeKey, ...(PLACES[placeKey] || EXTRA_PLACES[placeKey]) };
+  // B396 (cycle 32; NEXT.md 10 Dec 02:22 answer 2): in the invoicing set each scenario has an organisation (and a
+  // sponsor) of its own, named with its number, so no scenario ever sees another's billing profile, currency or billing
+  // email (shared by name, "Quillon Analytics" was left in another scenario's currency: invoicing-0005's two extra
+  // steps). The number sits in brackets at the end, so one name is never the start of another ("(s5)", "(s50)").
+  const own = set.job === 'invoicing' ? ` (s${n})` : '';
+  if (row.payer && row.payer !== 'themselves' && row.payer !== 'pro_bono') out.organisation = `${ORGS[n % ORGS.length]}${own}`;
+  if (row.payer === 'sponsor') out.sponsor = `${SPONSORS[n % SPONSORS.length]}${own}`;
   const cur = row.currency || 'GBP';
   out.money = { currency: cur, sessionPrice: amounts[cur], monthly: amounts[cur] * 3, total: amounts[cur] * 10 };
   return out;
