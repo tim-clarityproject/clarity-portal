@@ -206,6 +206,8 @@ try {
 
       // ---------------------------------------------------------- 4. the coach sees it, and opens it
       await c.page.goto(`${APP}/coach/tools`, { waitUntil: 'networkidle' });
+      // B400 (NEXT.md 10 Dec 00:22 point 2): the saved work waits behind one line on Tools, opened by a tap.
+      await c.page.locator('.cc-tools-saved-open').click({ timeout: 10000 }).catch(() => {});
       const row = c.page.locator('.cc-tools-saved .ds-li', { hasText: email }).first();
       check(`${t}: the coach's Tools page lists it`, Boolean(await until(async () => ((await row.count()) ? 1 : null), 10000)));
       await row.click().catch(() => {});

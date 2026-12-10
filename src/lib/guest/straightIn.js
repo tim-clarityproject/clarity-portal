@@ -151,3 +151,6 @@ export function pickClients(clients, query) {
     .slice(0, 8)
     .map(({ c }) => c);
 }
+
+/** B400 (NEXT.md 10 Dec 00:22 point 2): the one line the Tools page shows for the saved work, its rows behind it. */
+export const savedLine = (n) => `Saved from your links (${n})`;
