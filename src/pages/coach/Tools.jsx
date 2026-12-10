@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loading, PageOpening, SearchField, useToast } from '../../components/design';
+import { DisclosureArrow, Loading, PageOpening, SearchField, useToast } from '../../components/design';
 import { Card, Empty, Row, Rows } from '../../components/design/Blocks';
 import { ToolSavedRows } from './toolSaves';
 import { supabase } from '../../lib/supabase';
 import { copyText } from '../../lib/copyText.js';
 import { TOOLS } from '../../lib/navigation';
-import { STRAIGHT_IN_TOOLS, linkLine, pickClients, searchTools } from '../../lib/guest/straightIn';
+import { STRAIGHT_IN_TOOLS, linkLine, pickClients, savedLine, searchTools } from '../../lib/guest/straightIn';
 import { TextLink, useCoachPortal } from './parts';
 
 // Tools (NEXT.md 9 Dec 17:55, Tim's Need; migration 175): every guest tool with Copy link beside it, found by typing,
@@ -33,6 +33,7 @@ export default function Tools() {
   const matches = useMemo(() => pickClients(clients, who), [clients, who]);
   const [links, setLinks] = useState(null); // [{ tool, link_path }] | 'problem'
   const [saves, setSaves] = useState(null);
+  const [savedOpen, setSavedOpen] = useState(false);
   const [find, setFind] = useState('');
   const [copied, setCopied] = useState(null); // { tool, line }
   const findRef = useRef(null);
@@ -111,13 +112,23 @@ export default function Tools() {
           )}
           {copied && <p className="cc-note cc-tools-line"><span className="ds-address">{copied.line}</span></p>}
         </Card>
-        <Card label="Saved from your links" className="cc-part cc-tools-saved">
-          {saves === null ? <Loading label="Loading saved work" /> : saves.length === 0 ? (
-            <Empty>Nothing has been saved from your links yet.</Empty>
-          ) : (
-            <ToolSavedRows saves={saves} />
-          )}
-        </Card>
+        {/* B400 (NEXT.md 10 Dec 00:22 point 2, called B391 there): the page is found on a shared screen, so the search
+            and Copy link sit alone and the saved work, with other people's objectives and emails, waits behind one
+            line, opened by a tap, as Calendly keeps its booked list off the link page. Its rows are drawn only open. */}
+        {Array.isArray(saves) && (
+          <div className="cc-tools-saved-fold" data-part="tools-saved">
+            {saves.length === 0 ? <p className="cc-quiet">Nothing has been saved from your links yet.</p> : (
+              <>
+                <button type="button" className="ds-more cc-tools-saved-open" aria-expanded={savedOpen} aria-controls="cc-tools-saved-rows" onClick={() => setSavedOpen((v) => !v)}>
+                  <span>{savedLine(saves.length)}</span><DisclosureArrow open={savedOpen} />
+                </button>
+                <div id="cc-tools-saved-rows">
+                  {savedOpen && <Card label="Saved from your links" className="cc-part cc-tools-saved"><ToolSavedRows saves={saves} /></Card>}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

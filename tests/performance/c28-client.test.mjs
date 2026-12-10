@@ -130,7 +130,7 @@ test('B244: a link works for 30 days from sending, else from when it was made', 
   assert.equal(worksUntil({ ...sent, status: 'in_progress' }), null, 'a started link carries on');
   assert.equal(worksUntil({ ...sent, status: 'complete' }), null);
   assert.equal(worksUntil({ ...sent, disabled: true }), null);
-  assert.match(partnerStatusLine(made, new Date('2026-12-09T12:00:00Z')), /^Sent .+, not started yet\. Works until Thu 31 Dec\.$/);
+  assert.match(partnerStatusLine(made, new Date('2026-12-09T12:00:00Z')), /^Link copied .+, not started yet\. Works until Thu 31 Dec\.$/); // NEXT.md 10 Dec 00:22, answer 5
 });
 
 test('B244: 169 ends an unstarted sent link after 30 days in every guest call, and the email\'s words are true', () => {

@@ -208,9 +208,13 @@ async function coachTrip(email, size, saved, away, moveHours, tag) {
   // Settings › Working hours: the hours say which zone they're in, and a line while they stay home.
   await page.goto(`${APP}/coach/settings/hours`);
   const zoneNote = page.locator('.cc-wh-zone').first();
-  const note = await zoneNote.waitFor({ timeout: 20000 }).then(() => zoneNote.innerText(), () => null);
-  pass(`${tag}: Settings' hours say "Times are in ${label(moveHours ? away : saved)}."`, note === `Times are in ${label(moveHours ? away : saved)}.`, note);
-  const awayLine = await page.locator('[data-hours-away]').first().innerText().catch(() => null);
+  await zoneNote.waitFor({ timeout: 20000 }).catch(() => null);
+  // B401 (NEXT.md 10 Dec 00:22 point 3): "Your working day", then the one away line; "Times are in …" only where the
+  // away line isn't (it no longer says the zone twice).
+  const zoneLines = (await page.locator('.cc-wh-zone:not([data-hours-away])').allInnerTexts().catch(() => []));
+  if (moveHours) pass(`${tag}: Settings' hours say "Times are in ${label(away)}."`, zoneLines[0] === `Times are in ${label(away)}.`, zoneLines.join(' | '));
+  else pass(`${tag}: no "Times are in" line while the away line says it`, zoneLines.length === 0, zoneLines.join(' | '));
+  const awayLine = await page.locator('[data-hours-away]').first().innerText({ timeout: 3000 }).catch(() => null);
   if (moveHours) pass(`${tag}: no "hours stay" line once they moved`, awayLine === null, awayLine);
   else pass(`${tag}: "You're using ${label(away)} while you're away. Your hours stay on ${label(saved)}."`, awayLine === `You're using ${label(away)} while you're away. Your hours stay on ${label(saved)}.`, awayLine);
   await page.locator('[data-hours-away], .cc-wh-zone').first().scrollIntoViewIfNeeded().catch(() => null);

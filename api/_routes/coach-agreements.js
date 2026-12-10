@@ -37,7 +37,7 @@ import { versionFields } from '../../src/lib/coach/agreementBuilder.js';
 import { emailWords } from '../../src/lib/agreements/questions.js';
 import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignReminderEmail, teamMemberAgreementEmail,
-  extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, changeReplyEmail,
+  extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, changeReplyEmail, earlyEndCancelledEmail,
 } from '../../src/lib/email/agreementEmails.js';
 
 export const config = { maxDuration: 60 };
@@ -149,7 +149,10 @@ export function askedFor(body) {
   }
   if (k === 'cancel_early_end' || k === 'cancel_pause' || k === 'end_pause') {
     const agreementId = id(b.agreementId);
-    return agreementId ? { kind: k, agreementId } : null;
+    // B391: "Keep as a client" on the close page cancels the early end the close set, telling the client only when
+    // the coach left "Let {first name} know" ticked (`keep`, `tell`).
+    const keep = k === 'cancel_early_end' && b.keep === true ? { keep: true, tell: b.tell === true } : {};
+    return agreementId ? { kind: k, agreementId, ...keep } : null;
   }
   if (k === 'end_early') {
     const agreementId = id(b.agreementId);
@@ -807,6 +810,13 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const cleared = await must(db.from('agreements').update({ ending_on: null, ending_by: null }).eq('id', a.id).eq('ending_on', a.ending_on).eq('ending_by', a.ending_by).select('id'));
       if (!cleared?.length) throw calm(409, NO_EARLY_END);
       const end = currentEnd({ ...a, ending_on: null, ending_by: null }, v);
+      // B391 (NEXT.md 10 Dec 02:22, answer 10): from Keep as a client, the client hears only when the coach left "Let
+      // {first name} know" ticked, in Tim's words ("Your coaching carries on as before. The early end on … is cancelled.").
+      if (asked.keep) {
+        const told = asked.tell && profile?.email ? await mail(profile.email, earlyEndCancelledEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
+          endWords: dayKeyWords(a.ending_on, { year: true }) }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'not asked';
+        return { endsOn: end || null, emailed: told === 'sent' };
+      }
       const outcome = profile?.email && end ? await mail(profile.email, extendedEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
         endWords: dayKeyWords(end, { year: true }) }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
       return { endsOn: end || null, emailed: outcome === 'sent' };

@@ -1010,3 +1010,14 @@ body:has(> #root .ui-root.cc-app) {
 /* Tools (NEXT.md 9 Dec 17:55): the search box 20px over the list's card, as cards are spaced. */
 .ui-root .cc-tools-find { margin-bottom: var(--space-px20); }
 .ui-root .cc-tools-copied { color: var(--text-2); }
+
+/* B405 (NEXT.md 10 Dec 02:22, rule 9 point 4): a save refused because the call was changed somewhere else, said at the
+   sheet's top as Google Calendar does: one line in the text colour (no tick, no coral: nothing went wrong on this
+   device), Reload beside it, wrapping under it on a narrow sheet. */
+.ui-root .cc-stale { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-4); padding: 0 0 var(--space-4); border-bottom: 1px solid var(--line); }
+.ui-root .cc-stale-line { margin: 0; flex: 1 1 16em; color: var(--text); }
+.ui-root .cc-stale-reload { flex: 0 0 auto; }
+
+/* B400: the saved work behind one line under the Tools card. */
+.ui-root .cc-tools-saved-fold { margin-top: var(--space-px20); }
+.ui-root .cc-tools-saved-fold .cc-tools-saved { margin-top: var(--space-3); }

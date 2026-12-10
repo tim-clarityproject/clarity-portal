@@ -91,7 +91,7 @@ test('B345: a coach with a password and no authenticator is neither "not set up 
   assert.equal(inviteStateWords(invited, day, '2026-12-09'), 'Invited Mon 7 Dec, not set up yet');
   assert.equal(invitePending(invited), true);
   const password = { ...invited, agreed_at: '2026-12-08T11:00:00Z' };
-  assert.equal(inviteStateWords(password, day, '2026-12-09'), 'Password set Tue 8 Dec, authenticator not on yet');
+  assert.equal(inviteStateWords(password, day, '2026-12-09'), 'Password set Tue 8 Dec. Authenticator not on yet.'); // NEXT.md 10 Dec 00:22, answer 11
   assert.equal(invitePending(password), false);
   const done = { ...password, set_up_at: '2026-12-08T12:00:00Z' };
   assert.equal(inviteStateWords(done, day, '2026-12-09'), 'Set up Tue 8 Dec');

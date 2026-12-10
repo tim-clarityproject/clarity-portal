@@ -243,7 +243,7 @@ async function invite(width) {
     await row.waitFor().catch(() => {});
     const body = await words(page.locator('main'));
     const line = (body.match(/Ellis[^.]{0,160}/) || [''])[0];
-    check(`${t}: Ellis reads "password set …, authenticator not on yet" (B345)`, /password set .*authenticator not on yet/i.test(body) && !/Ellis[^]*?not set up yet/.test(line), line);
+    check(`${t}: Ellis reads "Password set …. Authenticator not on yet." (B345; NEXT.md 10 Dec 00:22, answer 11)`, /[Pp]assword set [^.]+\. Authenticator not on yet\./.test(body) && !/Ellis[^]*?not set up yet/.test(line), line);
     check(`${t}: no Send the invite again for Ellis`, await page.getByRole('button', { name: /^Send the invite again to Ellis/ }).count() === 0);
     await shot(page, `${t}-1-coaches`);
   } finally {

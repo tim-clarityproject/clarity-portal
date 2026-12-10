@@ -104,3 +104,19 @@ export function closeDue({ clients = [], sessions = [], todayKey, now }) {
     return !(sessions || []).some((s) => s.profile_id === p.id && !s.outcome && endOf(s) > t);
   });
 }
+
+/**
+ * B391 (NEXT.md 10 Dec 02:22, answer 10): what "Keep as a client" undoes besides the planned move. A close planned for
+ * the last session ended the running agreement early on that day (End early's own server ask); Keep cancels that early
+ * end (`cancel_early_end`), so the agreement runs to the end it had. Only the early end the close set: the day it kept
+ * (`close.early_end_on`), or for a close planned before it was kept, the planned day itself. `told`: the client was
+ * emailed of the early end (End early's answer), so Keep offers "Let {first name} know", ticked; never otherwise.
+ * @returns {{ agreementId: string, endingOn: string, told: boolean } | null}
+ */
+export function keepUndoes({ running = null, close = {}, planned = null }) {
+  const a = running?.agreement || null;
+  if (!a || !a.ending_by || !a.ending_on || !planned) return null;
+  const day = close?.early_end_on || planned;
+  if (a.ending_on !== day) return null;
+  return { agreementId: a.id, endingOn: a.ending_on, told: close?.early_end_told === true };
+}

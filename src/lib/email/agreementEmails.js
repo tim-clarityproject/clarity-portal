@@ -309,6 +309,28 @@ export function pauseChangedEmail({ firstName, coachFirst, how, resumeWords = ''
   };
 }
 
+/**
+ * B391 (NEXT.md 10 Dec 02:22, answer 10): "Keep as a client" after a close that ended the agreement early cancels that
+ * early end; a client who was told of it is told it's cancelled, in Tim's words (the page shows the same two sentences
+ * beside "Let {first name} know", keepWords). Sent only when that tick is on.
+ */
+export const keepWords = (endWords) => `Your coaching carries on as before. The early end on ${oneLine(endWords)} is cancelled.`;
+export function earlyEndCancelledEmail({ firstName, coachFirst, endWords }) {
+  const coach = coachLine(coachFirst);
+  const end = oneLine(endWords);
+  if (!end) throw new Error('A cancelled early end names its day.');
+  return {
+    brand: 'portal',
+    subject: 'Your coaching carries on',
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: keepWords(end) },
+      { type: 'text', text: coach },
+    ],
+    footer: coachFooter(coach),
+  };
+}
+
 /** Ending early, as asked by the client or the coach. */
 export function endingEmail({ firstName, coachFirst, endWords, by = 'client', pauseFromWords = '' }) {
   const coach = coachLine(coachFirst);

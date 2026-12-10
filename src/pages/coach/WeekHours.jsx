@@ -16,7 +16,10 @@ import './weekHours.css';
  * @param {{ title: string, hours: object, off: string, zoneLabel: string, onSave: (saved: object) => Promise<unknown> }} props
  *   `hours`: what is saved now (or what it starts from), `off`: "Not working" or "No bookings"
  */
-export default function WeekHours({ title, hours, off, zoneLabel, onSave, note = null, today = null }) {
+// B401 (NEXT.md 10 Dec 00:22 point 3, called B392 there): while the coach is away with the hours left home, the first
+// block's heading is followed by the one away line ("You're using Chicago time while you're away. Your hours stay on UK
+// time."), and "Times are in UK time." shows only where the away line doesn't (`away`: the line, or '' for a later block).
+export default function WeekHours({ title, hours, off, zoneLabel, onSave, note = null, today = null, away = null }) {
   const [draft, setDraft] = useState(() => weekDraft(hours));
   // B194: "Add date-specific hours" opens the month picker; a date picked joins the list under the week.
   const [picking, setPicking] = useState(false);
@@ -39,7 +42,8 @@ export default function WeekHours({ title, hours, off, zoneLabel, onSave, note =
   return (
     <section className="cc-wh" aria-labelledby={headId}>
       <p id={headId} className="cc-small-label">{title}</p>
-      <p className="cc-note cc-wh-zone">{WEEK_WORDS.zone(zoneLabel)}</p>
+      {away ? <p className="cc-note cc-wh-zone" data-hours-away>{away}</p>
+        : away === '' ? null : <p className="cc-note cc-wh-zone">{WEEK_WORDS.zone(zoneLabel)}</p>}
       {WEEK.map(([day, name]) => {
         const d = draft[day];
         return (

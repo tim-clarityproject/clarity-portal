@@ -519,7 +519,7 @@ async function standIn(req, res, path) {
     // The changes to a running agreement, written as api/_routes/coach-agreements.js writes them (its pause, extend and
     // endEarly), so a pause can be followed on the dev server (the Stage D UI tester's fault 2): the same refusals, the
     // same columns, no email and no session touched.
-    const mine = await rest('GET', `/agreements?id=eq.${id}&select=id,status,current_version,ends_on,ending_on,ending_by,paused_from,paused_to`, undefined, tok);
+    const mine = await rest('GET', `/agreements?id=eq.${id}&select=id,status,current_version,ends_on,ending_on,ending_by,paused_from,paused_to,profile_id`, undefined, tok);
     const a = mine.json?.[0];
     if (!a) return send(res, 403, { ok: false, message: 'That agreement isn’t yours.' });
     if (a.status !== 'signed') return send(res, 409, { ok: false, message: 'Only a signed agreement can be changed this way.', calm: true });
@@ -577,6 +577,28 @@ async function standIn(req, res, path) {
     if (endClaim && !(Array.isArray(up.json) && up.json.length)) return send(res, 409, { ok: false, message: NO_PAUSE, calm: true });
     if (path === '/pause' && !(Array.isArray(up.json) && up.json.length)) {
       return send(res, 409, { ok: false, message: PAUSED_ALREADY, calm: true });
+    }
+    // B391 (cycle 32): the server's end-early and Keep-as-a-client emails, made by the same functions through the one
+    // template and written to STANDIN_SENT, never sent: End early tells the client (so the close page knows they were
+    // told), and Keep as a client tells them the early end is cancelled only when "Let … know" stayed ticked.
+    if (process.env.STANDIN_SENT && (path === '/end-early' || (path === '/cancel-early-end' && body.keep === true && body.tell === true))) {
+      const [p] = (await rest('GET', `/client_profiles?id=eq.${a.profile_id}&select=name,email`, undefined, SERVICE)).json || [];
+      const [me] = (await rest('GET', `/coaches?user_id=eq.${c.sub}&select=display_first_name`, undefined, SERVICE)).json || [];
+      if (p?.email) {
+        const { endingEmail, earlyEndCancelledEmail } = await import('../../src/lib/email/agreementEmails.js');
+        const { renderEmail } = await import('../../src/lib/email/template.js');
+        const { dayKeyWords } = await import('../../src/lib/time/index.js');
+        const first = String(p.name || '').trim().split(/\s+/)[0] || '';
+        const doc = path === '/end-early'
+          ? endingEmail({ firstName: first, coachFirst: me?.display_first_name || '', endWords: dayKeyWords(body.endsOn, { year: true }), by: body.by === 'coach' ? 'coach' : 'client' })
+          : earlyEndCancelledEmail({ firstName: first, coachFirst: me?.display_first_name || '', endWords: dayKeyWords(a.ending_on, { year: true }) });
+        const { subject, text } = renderEmail(doc);
+        let sent = [];
+        try { sent = JSON.parse(readFileSync(process.env.STANDIN_SENT, 'utf8')); } catch { /* a first email */ }
+        writeFileSync(process.env.STANDIN_SENT, JSON.stringify([...sent, { kind: path === '/end-early' ? 'early_end' : 'early_end_cancelled', to: p.email, subject,
+          words: doc.blocks.map((x) => x.text || '').filter(Boolean), text, at: new Date().toISOString() }], null, 1));
+        answer = { ...answer, emailed: true };
+      }
     }
     return send(res, 200, { ok: true, ...answer });
   }

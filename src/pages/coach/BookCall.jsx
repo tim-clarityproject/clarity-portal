@@ -47,6 +47,9 @@ const blank = (start, data) => {
   };
 };
 
+/** Book pressed with nobody chosen (NEXT.md 10 Dec 02:22, answer 11), under its own box. */
+export const WHO_MISSING = 'Choose who it’s with to carry on.';
+
 /**
  * Book a call, in the side panel.
  * `fromDay` is the day the calendar was on (?day=): suggestions start there and the month under them opens on its month (B17).
@@ -59,12 +62,16 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const [d, setD] = useState(() => blank(start, data));
   const [problem, setProblem] = useState(null);
   useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
+  // NEXT.md 10 Dec 02:22, answer 11: Book pressed with nobody chosen says so under Who is it with? itself, that box
+  // focused (B371's helper), as Google Calendar's guest box; a count, so a second press brings it back into view.
+  const [whoMissing, setWhoMissing] = useState(0);
+  useRefusalInView(whoMissing || null);
   const [holidays, setHolidays] = useState([]);
   const busy = useRef(false);
   const startKey = JSON.stringify(start || {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) { setD(blank(start, data)); setProblem(null); } }, [open, startKey]);
-  const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); };
+  useEffect(() => { if (open) { setD(blank(start, data)); setProblem(null); setWhoMissing(0); } }, [open, startKey]);
+  const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); if ('who' in patch) setWhoMissing(0); };
 
   const client = d.who.startsWith('c:') ? data.clients.find((c) => c.id === d.who.slice(2)) || null : null;
   const group = d.who.startsWith('g:') ? data.groups.find((g) => g.id === d.who.slice(2)) || null : null;
@@ -161,7 +168,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
 
   const save = async () => {
     if (busy.current) return;
-    if (!d.who) { setProblem('Choose who it’s with to carry on.'); return; }
+    if (!d.who) { setProblem(null); setWhoMissing((n) => n + 1); return; }
     if (other && !d.name.trim()) { setProblem('Type their name to carry on.'); return; }
     if (!first) { setProblem(BOOKING_WORDS.pick); return; }
     if (where === 'in_person' && !location.trim()) { setProblem('Choose or type where it is to carry on.'); return; }
@@ -204,7 +211,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         </div>
       )}
     >
-      <div className="cc-field"><Dropdown label="Who is it with?" placeholder="Choose" search="Search clients and groups" options={who} value={d.who || null} onChange={(v) => set({ who: v, at: d.own ? d.at : null, moved: {}, fixing: null })} /></div>
+      <div className="cc-field"><Dropdown label="Who is it with?" placeholder="Choose" search="Search clients and groups" options={who} value={d.who || null} onChange={(v) => set({ who: v, at: d.own ? d.at : null, moved: {}, fixing: null })} />
+        {whoMissing > 0 && !d.who && <p className="cc-problem" role="alert">{WHO_MISSING}</p>}</div>
       {other && <div className="cc-field"><TextBox lines="one" label="Their name" value={d.name} maxLength={120} onChange={(v) => set({ name: v })} /></div>}
       {/* Cycle 6 (NEXT.md 8 Dec 08:35, answer 2): six kinds are answer boxes, never a drop-down (four or more short options
           are answer boxes, polish 1 rule 7; one tap, as Calendly's event types). */}

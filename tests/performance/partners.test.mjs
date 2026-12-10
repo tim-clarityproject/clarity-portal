@@ -57,8 +57,9 @@ test('the list says how far each link has got, in a sentence', () => {
   const today = new Date().toISOString();
   // NEXT.md 9 Dec 20:22, answer 8: "Sent today, not started yet. Works until …" (replacing C5-10's "Link made today").
   // B244 (cycle 28): an unstarted link also says how long it works ("Works until …", 30 days from sending).
-  assert.match(partnerStatusLine({ status: 'invited', created_at: today }), /^Sent today, not started yet\. Works until .+\.$/);
-  assert.match(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: null }), /^Sent today, not started yet\. Works until /);
+  // NEXT.md 10 Dec 00:22, answer 5: a copied link wasn't sent: "Link copied …"; an emailed one keeps "Sent …".
+  assert.match(partnerStatusLine({ status: 'invited', created_at: today }), /^Link copied today, not started yet\. Works until .+\.$/);
+  assert.match(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: null }), /^Link copied today, not started yet\. Works until /);
   assert.match(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: today }), /^Sent today, not started yet\. Works until /);
   assert.equal(partnerStatusLine({ status: 'in_progress' }), 'Started, not finished yet.');
   assert.equal(partnerStatusLine({ status: 'complete', completed_at: today, shared: true }), 'Finished today.');

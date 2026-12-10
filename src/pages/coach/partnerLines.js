@@ -41,7 +41,10 @@ export function partnerStatusLine(link, now = new Date()) {
   if (link?.status === 'in_progress') return 'Started, not finished yet.';
   // C5-10 (cycle 6; 132) said "Link made …" until the email went; Tim's words (NEXT.md 9 Dec 20:22, answer 8) are
   // "Sent today, not started yet. Works until …" either way: the day is the email's once it went, else the link's own.
+  // NEXT.md 10 Dec 00:22, answer 5: a copied link wasn't sent, so it reads "Link copied Wed 9 Dec, not started yet.
+  // Works until …"; an emailed one keeps "Sent …" (132's rule stands).
   const until = worksUntilLine(link, now);
-  return `Sent ${when(link?.emailed_at || link?.created_at)}, not started yet.${until ? ` ${until}` : ''}`;
+  const how = link?.emailed_at ? `Sent ${when(link.emailed_at)}` : `Link copied ${when(link?.created_at)}`;
+  return `${how}, not started yet.${until ? ` ${until}` : ''}`;
 }
 
