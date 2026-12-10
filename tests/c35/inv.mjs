@@ -188,13 +188,13 @@ async function partW(width) {
     await shot(page, 'w1-instalment-1-review', at);
     await panel(page).locator('[data-action="keep-draft"]').click();
     const two = await until(async () => { const x = await readyLines(page); return /Instalment 2 of 3/.test(x) ? x : null; }, 15000);
-    check(`${t}: B461 the second is for Sat 9 Jan 2027, a month after the first payment (never 10 Apr)`, /Instalment 2 of 3 for workshop on Wed 10 Mar 2027, £1,500, for Sat 9 Jan 2027/.test(two || ''), two);
+    check(`${t}: B461 the second is for Sat 9 Jan 2027, a month after the first payment (never 10 Apr)`, /Instalment 2 of 3 for workshop on Wed 10 Mar 2027, £1,500, to send Sat 9 Jan 2027/.test(two || ''), two);
     await shot(page, 'w2-instalment-2-next', at);
     await page.locator('[data-part="engagement-invoicing"] .ds-li, [data-part="engagement-invoicing"] [role="button"], [data-part="engagement-invoicing"] button').filter({ hasText: 'Instalment 2 of 3' }).first().click();
     await panel(page).locator('[data-review="engagement-invoice"]').waitFor();
     await panel(page).locator('[data-action="keep-draft"]').click();
     const three = await until(async () => { const x = await readyLines(page); return /Instalment 3 of 3/.test(x) ? x : null; }, 15000);
-    check(`${t}: B461 the third is for Tue 9 Feb 2027`, /Instalment 3 of 3 for workshop on Wed 10 Mar 2027, £1,500, for Tue 9 Feb 2027/.test(three || ''), three);
+    check(`${t}: B461 the third is for Tue 9 Feb 2027`, /Instalment 3 of 3 for workshop on Wed 10 Mar 2027, £1,500, to send Tue 9 Feb 2027/.test(three || ''), three);
     const kept = await rest(`invoices?select=engagement_part,status,total_minor&profile_id=eq.${pid}&order=engagement_part`);
     check(`${t}: two drafts kept, one for each instalment`, (kept || []).map((r) => `${r.engagement_part}:${r.total_minor}`).join() === 'instalment:1:150000,instalment:2:150000', JSON.stringify(kept));
     await shot(page, 'w3-instalment-3-next', at);

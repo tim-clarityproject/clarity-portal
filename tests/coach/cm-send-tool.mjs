@@ -11,7 +11,7 @@
 //   person    Sam Carter's page › Tools sent › Add a tool to send: no email box (his is on his record); Get unstuck;
 //             Make the link; Copy link and code; "Email it to Sam" sends: the sent file holds one email to Sam's own
 //             address, "Get unstuck, from <coach's full name>", from the coach's full name, Reply-To the coach's email,
-//             with the same link and code as were copied; the row says Emailed and offers "Email it to Sam again"
+//             with the same link and code as were copied; the row says Emailed and offers "Send it again" (B489)
 //   search    Search › Send a tool › Someone new (a name and an email) › Give difficult feedback: they join Leads
 //             ("Sent a tool"), and Leads' Sent a tool lists them
 //   quick     Leads › Add a lead › a name › "Send them a tool": the name carried over, their email asked once
@@ -193,12 +193,12 @@ try {
     const emailedAns = await sql(`select count(*)::int as n from public.guest_links where profile_id = '${SAM}' and created_at >= '${STARTED}' and emailed_at is not null`);
     const emailedRow = Array.isArray(emailedAns) ? emailedAns[0]?.n : JSON.stringify(emailedAns).slice(0, 200);
     check(`${width} person: the link is marked emailed`, emailedRow >= 1, String(emailedRow));
-    check(`${width} person: the panel now offers Email it again`, await p1.getByRole('button', { name: 'Email it to Sam again' }).count() === 1);
+    check(`${width} person: the panel now offers Send it again (B489)`, await p1.getByRole('button', { name: 'Send it again' }).count() === 1);
     await page.screenshot({ path: join(SHOTS, `cm-person-emailed-${width}.png`) });
     await p1.getByRole('button', { name: 'Done' }).click();
     await card.getByText(/Emailed /).first().waitFor({ timeout: 10000 }).catch(() => {});
     const cardWords = await card.innerText();
-    check(`${width} person: Tools sent's row says Emailed, with Copy link and code and Email it to Sam again`, /Emailed \w{3} \d{1,2} \w{3}\./.test(cardWords) && await card.getByRole('button', { name: /^Email it to Sam again, Get unstuck/ }).count() >= 1 && await card.getByRole('button', { name: 'Copy the link and code to Get unstuck' }).count() >= 1, cardWords.slice(0, 200));
+    check(`${width} person: Tools sent's row says Emailed, with Copy link and code and Send it again (B489)`, /Emailed \w{3} \d{1,2} \w{3}\./.test(cardWords) && await card.getByRole('button', { name: /^Send it again, Get unstuck/ }).count() >= 1 && await card.getByRole('button', { name: 'Copy the link and code to Get unstuck' }).count() >= 1, cardWords.slice(0, 200));
     await page.screenshot({ path: join(SHOTS, `cm-person-card-${width}.png`) });
 
     // ---------------------------------------------------------------- search: someone new joins Leads

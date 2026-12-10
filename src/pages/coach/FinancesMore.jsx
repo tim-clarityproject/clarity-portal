@@ -6,7 +6,7 @@ import {
 import { newId, removeRow, saveRow, saveRows } from '../../lib/coach/store';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import {
-  addMonths, checkDiscount, EXPORT_COLUMNS, EXPORT_HELP, financialYear, monthKey, perHourWords, updateAllPrices, ukTaxableIncome, VAT_THRESHOLD_MINOR, vatStanding, yearExport, yearExportSheets, yearStarting,
+  addMonths, checkDiscount, EXPORT_COLUMNS, EXPORT_HELP, financialYear, monthKey, perHourWords, SWEEP_NOTE, updateAllPrices, ukTaxableIncome, VAT_THRESHOLD_MINOR, vatStanding, yearExport, yearExportSheets, yearStarting,
 } from '../../lib/finance/index.js';
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
@@ -157,7 +157,8 @@ function SweepPanel({ open, onClose, done }) {
         <>
           <p className="fin-small-head">Preview</p>
           {plan.preview.map((r) => <FigRow key={r.name} title={r.name} facts={[r.was]} value={r.now} />)}
-          <p className="cc-note">{plan.footnote}</p>
+          {/* B493: one help line, the rounding rule behind its ⓘ (M11's footnote, kept whole in the panel). */}
+          <p className="cc-note" data-help="price-rounding"><SentenceInfo explain={SWEEP_NOTE.explain} helpKey="finance-price-rounding">{SWEEP_NOTE.line}</SentenceInfo></p>
         </>
       )}
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
