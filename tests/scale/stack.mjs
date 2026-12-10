@@ -30,6 +30,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { JWT_SECRET, PASSWORD, signJwt, ANON_KEY } from './local-keys.mjs';
+import { realNow } from '../clock-shift.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
@@ -187,9 +188,14 @@ async function makeUser(email, meta, { invited }) {
 const linkOrigin = (redirect, fallback) => { try { return new URL(redirect).origin; } catch { return fallback; } };
 export function sessionFor(p, aal = p.has_code ? 'aal2' : 'aal1', sid = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
+  // iat on the machine's real clock and exp a day after the later of the two: PostgREST checks both against the real
+  // clock, the page reads expires_at on its own (moved) clock, when a suite runs in the set week (tests/clock-shift.mjs
+  // moves this process's Date; the sign-in time in amr stays on the database's clock).
+  const real = Math.floor(realNow() / 1000);
+  const latest = Math.max(real, now);
   const amr = [{ method: 'password', timestamp: now }];
   if (aal === 'aal2') amr.push({ method: 'totp', timestamp: now });
-  const access = signJwt({ sub: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, aal, amr, session_id: sid, iat: now, exp: now + 86400, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} });
+  const access = signJwt({ sub: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, aal, amr, session_id: sid, iat: real, exp: latest + 86400, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} });
   const refresh = `rt-${randomUUID()}`;
   sessions.set(refresh, { email: p.email, aal, sid });
   return { access_token: access, token_type: 'bearer', expires_in: 86400, expires_at: now + 86400, refresh_token: refresh, user: userFor(p) };

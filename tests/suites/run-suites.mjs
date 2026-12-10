@@ -17,6 +17,14 @@
 // The snapshot is the migrations (024 on), then tests/scale/seed parts 5 (the standing accounts) and 6 (Alex Morgan's
 // practice, dated to the day it is made), then any SQL a suite adds of its own (`sql` below). Each is cached by a key of
 // the migrations, the seed files and the suite's own SQL, and the day, as tests/scenarios/stand-in.mjs keys its own.
+//
+// The set week (NEXT.md 10 Dec 09:22, answer 4k; cycle 33): the coach suites (tests/coach/*, or `setWeek: true`) run with
+// every clock at Wednesday 9 Dec 2026, 09:30 London, in the week of Monday 7 Dec (tests/clock-shift.mjs): the stand-in's
+// database and sign-in, the suite's Node and its pages. Their snapshot is seeded at that moment too (seed part 6's BASE
+// moved by exactly two weeks), so every run sees the same week, whatever day it runs. A suite that sets its own clock
+// (clock.install, setSystemTime, setFixedTime) or says `setWeek: false` keeps the real date, on a snapshot of the day.
+// `--real-date` runs everything but `setWeek: true` (c33-set-week, the set week's own check) on the real date, as before; SUITES_SET_AT=2026-12-12T23:30 sets another moment (London),
+// to replay the day and time a flake was seen on.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,6 +32,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ANON_KEY } from '../scale/local-keys.mjs';
+import { SET_DAY, SET_TIME, offsetToSetWeek } from '../clock-shift.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const args = process.argv.slice(2);
@@ -42,6 +51,9 @@ const APP_PORT = portOf('app-port', 'SUITES_APP_PORT', DEFAULT_APP_PORT);
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
+// The set week (tests/clock-shift.mjs): the coach suites, unless they set their own clock or say `setWeek: false`.
+const OWN_CLOCK = /\bclock\.install\b|\bsetSystemTime\b|\bsetFixedTime\b/;
+const inSetWeek = (suite) => suite.setWeek === true || (!flag('real-date') && (suite.setWeek ?? (suite.file.startsWith('tests/coach/') && !OWN_CLOCK.test(readFileSync(join(ROOT, suite.file), 'utf8')))));
 
 // The suites. `app`: 'build' (a production build served as Vercel serves it) or 'dev' (Vite's dev server, for a suite
 // that plants a dev-server module). `runs`: each one command on its own fresh stand-in, with its own env (PARTS, SIZES,
@@ -653,10 +665,13 @@ const SUITES = [
   // c01 Rowan (London) and c04 Joaquín (working from Chicago, keeping UK time), each at 1280 and 390.
   { name: 'c33-scen', file: 'tests/coach/c33-scen.mjs', sql: ['tests/scenarios/seed-scenarios.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
     { tag: 'c01', env: { SIZES: '1280,390', WALKER: 'c01' } }, { tag: 'c04', env: { SIZES: '1280,390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 33 (answer 4k): the coach suites' set week itself (tests/clock-shift.mjs): the database, Node and the page on
+  // Wednesday 9 Dec 2026, 09:30 London, the seed's three sessions on Today and the week of Monday 7 Dec.
+  { name: 'c33-set-week', file: 'tests/coach/c33-set-week.mjs', setWeek: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {
-  for (const s of SUITES) console.log(`${s.name}  ${s.file}  ${(s.runs || [{ tag: 'all' }]).map((r) => r.tag).join(' | ')}${s.app === 'dev' ? '  (dev server)' : ''}`);
+  for (const s of SUITES) console.log(`${s.name}  ${s.file}  ${(s.runs || [{ tag: 'all' }]).map((r) => r.tag).join(' | ')}${s.app === 'dev' ? '  (dev server)' : ''}${inSetWeek(s) ? '  (set week)' : ''}`);
   process.exit(0);
 }
 
@@ -689,25 +704,41 @@ const migDir = join(ROOT, 'supabase/migrations');
 const migs = readdirSync(migDir).filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 24).sort();
 const hashOf = (files) => { const h = createHash('sha1'); for (const f of files) h.update(f).update(readFileSync(join(ROOT, f))); return h.digest('hex').slice(0, 10); };
 const migKey = hashOf(migs.map((f) => `supabase/migrations/${f}`));
+const CLOCK_SHIFT = join(ROOT, 'tests/clock-shift.mjs');
+// The env that moves a process's clock to the set week (worked out when it starts).
+const clockEnv = (set) => (set ? { CLARITY_CLOCK_OFFSET_MS: String(offsetToSetWeek()) } : {});
+const scaleRun = (set, a) => run('node', [...(set ? ['--import', CLOCK_SHIFT] : []), ...a], { ...scale, env: { ...process.env, ...clockEnv(set) } });
 const seedFiles = readdirSync(join(ROOT, 'tests/scale/seed')).filter((f) => /\.(sql|mjs)$/.test(f)).sort().map((f) => `tests/scale/seed/${f}`);
 const seedKey = hashOf(['tests/scale/seed.mjs', ...seedFiles]);
 const scale = { cwd: join(ROOT, 'tests/scale') };
-const base = join(WORK, `base-${migKey}.tar`);
-const seeded = join(WORK, `seeded-${localDay}-${migKey}-${seedKey}.tar`);
+// The day a snapshot is made for: the set week's Wednesday, or the real day.
+const dayFor = (set) => (set ? `set-${SET_DAY}-${SET_TIME.replace(':', '')}` : localDay);
 console.log(`suites: migrations ${migs[0]} to ${migs[migs.length - 1]} (${migs.length}); work in ${WORK}`);
-if (!existsSync(base)) { console.log('  making the base (migrations)…'); run('node', ['db.mjs', '--base', base], scale); }
-if (!existsSync(seeded)) {
-  console.log('  seeding parts 5 and 6…');
-  const counts = join(ROOT, 'tests/scale/seed-counts.json');
-  const keep = readFileSync(counts, 'utf8'); // seed.mjs rewrites it; the scale run's copy is put back
-  try { run('node', ['seed.mjs', '--from', base, '--to', seeded, '--only', '5,6'], scale); } finally { writeFileSync(counts, keep); }
+const madeSeeds = new Map();
+function seededFor(set) {
+  if (madeSeeds.has(set)) return madeSeeds.get(set);
+  // The set week's base is made in the set week too, so nothing the migrations write is dated after its "now".
+  const base = join(WORK, `base-${migKey}${set ? `-${dayFor(set)}` : ''}.tar`);
+  const seeded = join(WORK, `seeded-${dayFor(set)}-${migKey}-${seedKey}.tar`);
+  if (!existsSync(base)) { console.log(`  making the base (migrations)${set ? ' in the set week' : ''}…`); scaleRun(set, ['db.mjs', '--base', base]); }
+  if (!existsSync(seeded)) {
+    console.log(`  seeding parts 5 and 6${set ? ` as of ${SET_DAY} ${SET_TIME}` : ''}…`);
+    const counts = join(ROOT, 'tests/scale/seed-counts.json');
+    const keep = readFileSync(counts, 'utf8'); // seed.mjs rewrites it; the scale run's copy is put back
+    try { scaleRun(set, ['seed.mjs', '--from', base, '--to', seeded, '--only', '5,6']); } finally { writeFileSync(counts, keep); }
+  }
+  madeSeeds.set(set, seeded);
+  return seeded;
 }
 function snapshotFor(suite) {
+  const set = inSetWeek(suite);
+  const seeded = seededFor(set);
   if (!suite.sql?.length) return seeded;
-  const snap = join(WORK, `suite-${suite.name}-${localDay}-${migKey}-${seedKey}-${hashOf(suite.sql)}.tar`);
-  if (!existsSync(snap)) run('node', ['db.mjs', '--from', seeded, '--dump', snap, ...suite.sql.map((f) => join(ROOT, f))], scale);
+  const snap = join(WORK, `suite-${suite.name}-${dayFor(set)}-${migKey}-${seedKey}-${hashOf(suite.sql)}.tar`);
+  if (!existsSync(snap)) scaleRun(set, ['db.mjs', '--from', seeded, '--dump', snap, ...suite.sql.map((f) => join(ROOT, f))]);
   return snap;
 }
+for (const s of chosen) snapshotFor(s); // made before the app and the first run, as before
 
 // 2. The app: one production build against the stand-in's address (reused with --keep-build), or Vite's dev server.
 const dist = join(WORK, `dist-${API_PORT}`);
@@ -783,9 +814,12 @@ for (const suite of ordered) {
     let stack = null;
     try {
       await appFor(suite.app || 'build');
-      const stackEnv = { ...process.env, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile, STANDIN_SITE_URL: APP };
+      // One offset for the stand-in and the suite, the same to the millisecond, so the database's now() and the suite's
+      // Date never disagree (a suite comparing created_at with its own "since"); the run starts at the set moment.
+      const clock = clockEnv(inSetWeek(suite));
+      const stackEnv = { ...process.env, ...clock, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile, STANDIN_SITE_URL: APP };
       stack = await start('node', ['stack.mjs', '--snapshot', snapshotFor(suite), '--port', String(API_PORT)], /stand-in API ready/, { cwd: join(ROOT, 'tests/scale'), env: stackEnv }, stackLog);
-      const env = { ...process.env, ...r.env, LOCAL_SUPABASE_URL: API, APP_URL: APP, SHOTS: shots, STANDIN_SENT: sentFile };
+      const env = { ...process.env, ...r.env, ...clock, LOCAL_SUPABASE_URL: API, APP_URL: APP, SHOTS: shots, STANDIN_SENT: sentFile };
       delete env.HOSTED;
       const child = spawn('node', ['--import', './tests/scores/register.mjs', suite.file], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
       children.add(child);
@@ -805,7 +839,7 @@ for (const suite of ordered) {
       log.end(); stackLog.end();
     }
     const minutes = Math.round((Date.now() - t0) / 600) / 100;
-    results.push({ suite: suite.name, run: r.tag, file: suite.file, minutes, ...outcome, log: join(LOGS, `${safe}.log`), shots });
+    results.push({ suite: suite.name, run: r.tag, file: suite.file, setWeek: inSetWeek(suite), minutes, ...outcome, log: join(LOGS, `${safe}.log`), shots });
     console.log(`${outcome.ok ? 'PASS' : 'FAIL'}  ${label}: ${outcome.passed} passed, ${outcome.failed} failed${outcome.timedOut ? ' (stopped at 10 minutes)' : ''} (${minutes} min)`);
     for (const l of outcome.failLines.slice(0, 8)) console.log(`        ${l.trim()}`);
   }

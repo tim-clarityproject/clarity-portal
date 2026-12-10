@@ -25,6 +25,11 @@ const SILENT_PAGES = () => {
   });
 };
 
+import { browserClock, clockOffset } from './clock-shift.mjs';
+
+// The set week (tests/clock-shift.mjs): when the runner moved this process's clock, every page reads the same moment.
+const CLOCK = clockOffset();
+
 function silence(type, patch) {
   // The zone question (ZoneQuestion.jsx; NEXT.md 9 Dec 17:22, item 12) asks a browser on another clock than the
   // person's saved zone once a visit. Suites that put the browser in another zone are about other jobs, so it is
@@ -42,10 +47,11 @@ function silence(type, patch) {
       const quietZones = process.env.ZONE_ASK !== '1';
       if (name === 'launch') {
         const newContext = out.newContext.bind(out);
-        out.newContext = async (...a) => { const ctx = await newContext(...a); if (webkit) await ctx.addInitScript(SILENT_PAGES); if (quietZones) await ctx.addInitScript(QUIET_ZONES); return ctx; };
+        out.newContext = async (...a) => { const ctx = await newContext(...a); if (CLOCK) await ctx.addInitScript(browserClock, CLOCK); if (webkit) await ctx.addInitScript(SILENT_PAGES); if (quietZones) await ctx.addInitScript(QUIET_ZONES); return ctx; };
         const newPage = out.newPage.bind(out);
-        out.newPage = async (...a) => { const page = await newPage(...a); if (webkit) await page.addInitScript(SILENT_PAGES); if (quietZones) await page.addInitScript(QUIET_ZONES); return page; };
+        out.newPage = async (...a) => { const page = await newPage(...a); if (CLOCK) await page.addInitScript(browserClock, CLOCK); if (webkit) await page.addInitScript(SILENT_PAGES); if (quietZones) await page.addInitScript(QUIET_ZONES); return page; };
       } else {
+        if (CLOCK) await out.addInitScript(browserClock, CLOCK);
         if (webkit) await out.addInitScript(SILENT_PAGES);
         if (quietZones) await out.addInitScript(QUIET_ZONES);
       }
