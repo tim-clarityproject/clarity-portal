@@ -59,7 +59,8 @@ export default function GroupPage() {
   };
   const free = (pickClients || clients).filter((p) => p.status !== 'past' && !members.some((m) => m.profile_id === p.id));
   const add = async () => {
-    const made = membersToAdd({ picked: f.picked, name: f.name, email: f.email, counts: f.counts, clients, members, groupId: group.id, newId });
+    // B374 (cycle 31): with no group engagement there is nothing to count against, so clients count against their own.
+    const made = membersToAdd({ picked: f.picked, name: f.name, email: f.email, counts: engagement ? f.counts : 'own', clients, members, groupId: group.id, newId });
     if (made.problem) { setProblem(made.problem); return; }
     const pairs = made.rows.map((row) => ['coach_group_members', row]);
     const message = made.rows.length === 1 ? 'Member added' : `${made.rows.length} members added`;
@@ -97,11 +98,12 @@ export default function GroupPage() {
               <Line
                 key={m.id}
                 title={m.profile_id ? <a href={`/coach/clients/${m.profile_id}`} className="cc-past-name" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(`/coach/clients/${m.profile_id}`); }}>{m.name}</a> : m.name}
-                // B260 (cycle 26): with no group engagement there is nothing to count against, so no line.
-                small={own ? `Counts against ${possessive(first)} own engagement` : engagement ? 'Counts against the group’s engagement' : null}
+                // B260 (cycle 26), B374 (cycle 31): with no group engagement there is nothing to choose between, so no line
+                // and no "Use their own": every member counts against their own (sessionPeopleRows).
+                small={!engagement ? null : own ? `Counts against ${possessive(first)} own engagement` : 'Counts against the group’s engagement'}
               >
                 <span className="cc-line-actions">
-                  {m.profile_id && <TextLink aria-label={`Count ${m.name} against ${own ? 'the group’s engagement' : 'their own engagement'}`} onClick={() => done(() => saveRow(userId, 'coach_group_members', { ...m, counts_against: own ? 'group' : 'own' }), 'Saved', () => saveRow(userId, 'coach_group_members', m))}>{own ? 'Use the group’s' : 'Use their own'}</TextLink>}
+                  {m.profile_id && engagement && <TextLink aria-label={`Count ${m.name} against ${own ? 'the group’s engagement' : 'their own engagement'}`} onClick={() => done(() => saveRow(userId, 'coach_group_members', { ...m, counts_against: own ? 'group' : 'own' }), 'Saved', () => saveRow(userId, 'coach_group_members', m))}>{own ? 'Use the group’s' : 'Use their own'}</TextLink>}
                   <TextLink aria-label={`Remove ${m.name} from the group`} onClick={() => done(() => removeRow(userId, 'coach_group_members', m.id).then(() => 'saved'), 'Deleted', () => saveRow(userId, 'coach_group_members', m))}>Remove</TextLink>
                 </span>
               </Line>
@@ -129,7 +131,7 @@ export default function GroupPage() {
             <div className="cc-field"><TextField label="Their email" type="email" value={f.email} autoComplete="off" onChange={(e) => { setF({ ...f, email: e.target.value }); setProblem(null); }} /></div>
           </>
         )}
-        {pickedClients > 0 && <div className="cc-field"><InlineChoice label="A group session counts against" options={COUNTS} value={f.counts} onChange={(v) => setF({ ...f, counts: v })} /></div>}
+        {pickedClients > 0 && engagement && <div className="cc-field"><InlineChoice label="A group session counts against" options={COUNTS} value={f.counts} onChange={(v) => setF({ ...f, counts: v })} /></div>}
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
       </SlidePanel>
       <EngagementPanel draft={engDraft} setDraft={setEngDraft} group={group} />

@@ -64,7 +64,7 @@ test('B112: past the cut-off the coach’s email is a way to reach them, with th
 test('B113: the guided close books the final review in one tap and names the client once', () => {
   const page = src('src/pages/coach/ClosePage.jsx');
   assert.match(page, /navigate\('\/coach\/calendar\/book', \{ state: \{ clientId: profile\.id \} \}\)/);
-  assert.match(page, /meta=\{\[closeLine\(engagement, todayKey\)\]/);
+  assert.match(page, /meta=\{\[closeLine\(engagement, todayKey(, planned)?\)\]/); // B373 (cycle 31) adds the planned end
 });
 
 test('B114: a long list narrows as letters are typed, accents and case forgiven, Someone else kept last', () => {

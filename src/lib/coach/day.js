@@ -1726,11 +1726,14 @@ export function newSession({ id, coachId, profileId = null, groupId = null, enga
 
 /**
  * A group session's members whose session counts against their own
- * engagement (049's counts_against 'own'): one row each, naming their own
- * active engagement (the newest), or none when they have none running.
+ * engagement (049's counts_against 'own'; every client member when the group
+ * has no engagement, B374): one row each, naming their own active
+ * engagement (the newest), or none when they have none running.
  */
-export function sessionPeopleRows(sessionId, members = [], engagements = []) {
-  return members.filter((m) => m.counts_against === 'own' && m.profile_id).map((m) => {
+export function sessionPeopleRows(sessionId, members = [], engagements = [], { groupEngaged = true } = {}) {
+  // B374 (cycle 31): a group with no engagement of its own has nothing for 'group' to point at, so every client member
+  // counts against their own (a member saved as 'group' before then included).
+  return members.filter((m) => (m.counts_against === 'own' || !groupEngaged) && m.profile_id).map((m) => {
     const own = engagements.filter((e) => e.profile_id === m.profile_id && e.status !== 'ended')
       .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
     return { session_id: sessionId, profile_id: m.profile_id, engagement_id: own ? own.id : null };
@@ -1830,9 +1833,11 @@ export function sharedReview(reviews, moments, lastSessionAt, todayKey, name) {
 export const KEEPS = [{ value: 'individual', label: planName('individual') }, { value: 'free', label: planName('free') }];
 
 /** "6-month coaching, Mon 4 May to Fri 4 Dec": the engagement being closed. */
-export function closeLine(engagement, todayKey) {
+export function closeLine(engagement, todayKey, plannedEnd = null) {
   if (!engagement) return '';
-  const dates = engagement.starts_on && engagement.ends_on ? `${dayWords(engagement.starts_on, todayKey)} to ${dayWords(engagement.ends_on, todayKey)}`
+  // B373 (cycle 31): a close planned for the last session (ClosePage's `close.ends_on`) is the end that stands.
+  const endsOn = typeof plannedEnd === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(plannedEnd) ? plannedEnd : engagement.ends_on;
+  const dates = engagement.starts_on && endsOn ? `${dayWords(engagement.starts_on, todayKey)} to ${dayWords(endsOn, todayKey)}`
     : engagement.starts_on ? `from ${dayWords(engagement.starts_on, todayKey)}` : '';
   // Through shownEngagementName (cycle 2, B3): an older "Pay as you go" reads "Per session".
   return [shownEngagementName(clean(engagement.name)) || 'Coaching', dates].filter(Boolean).join(', ');

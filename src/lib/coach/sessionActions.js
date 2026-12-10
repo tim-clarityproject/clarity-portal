@@ -160,7 +160,7 @@ export async function addSession(userId, { members = [], engagements = [], title
   // calendar's calls, so a session added here without one got none, single or group. Anchored to `zone` (the client's
   // own, or the coach's for a group), with no guests, so nothing is sent by adding it.
   const item = sessionCallItem(session, { id: newId(), title, zone, placeKind, location, whoCalls });
-  const pairs = [[SESSIONS, session], ...(session.group_id ? sessionPeopleRows(session.id, members, engagements).map((p) => [PEOPLE, p]) : []), ...(item ? [[ITEMS, item]] : [])];
+  const pairs = [[SESSIONS, session], ...(session.group_id ? sessionPeopleRows(session.id, members, engagements, { groupEngaged: Boolean(session.engagement_id) }).map((p) => [PEOPLE, p]) : []), ...(item ? [[ITEMS, item]] : [])];
   await saveRows(userId, pairs);
   askNoticesSoon(); // the client is told by the server (follow-up 15, 095)
   return { session, pairs };
