@@ -338,7 +338,7 @@ async function sheet(width) {
     });
     check(`${t}: the toast covers no field, label or button in the sheet's body`, g.under.length === 0, JSON.stringify(g));
     check(`${t}: the toast never covers the sheet's ×`, !g.onX, JSON.stringify(g));
-    if (phone) check(`${t}: on a phone the toast sits in the sheet's header line`, g.toast && g.head && g.toast.top >= g.head.top - 4 && g.toast.bottom <= g.head.bottom + 4, JSON.stringify(g));
+    if (phone) check(`${t}: on a phone the toast sits in the sheet's header line (from its top, clear of the ×)`, g.toast && g.head && g.toast.top >= g.head.top - 4 && g.toast.top < g.head.bottom && !g.onX, JSON.stringify(g));
     await shot(page, width, 'b476-sheet-toast');
     // The field being worked on: How are they invoiced? brought into view while the toast still shows.
     const inv = panel.locator('[data-field="invoicing"]').first();

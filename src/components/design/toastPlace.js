@@ -179,7 +179,7 @@ export function placeToast({ region, toast, layer, still = false }) {
   // B476's phone-sheet rule (NEXT.md 10 Dec 16:22, 18:22 order 3): while a sheet is open on a phone, a toast never covers
   // the field being worked on ("Ottilie is in your clients" sat over "How are they invoiced?"'s answers in Add a client
   // at 390). It shows in the sheet's header line instead, in the title's place and clear of the ×, as an app bar's
-  // status takes the title's place; its words may wrap there. When even that won't hold it, it waits, hidden, until the
+  // status takes the title's place; its words may wrap there. When even that would cover the body, it waits, hidden, until the
   // sheet closes (Toast.jsx holds its timer meanwhile and places it again as the sheet goes).
   const sheet = W < 1024 ? [...document.querySelectorAll('.ds-modal--shown .ds-dialog--phone')].pop() : null;
   const head = sheet?.querySelector(':scope > .ds-dialog-head');
@@ -194,13 +194,14 @@ export function placeToast({ region, toast, layer, still = false }) {
     if (room >= 120 && hr.bottom > 0 && hr.top < H) {
       moveTo({ left, top: hr.top }, room);
       const th = toast.offsetHeight;
-      const tw = toast.offsetWidth;
-      if (th <= hr.height + 8) {
-        const top = Math.max(0, hr.top + (hr.height - th) / 2);
+      // Centred on the header line; a toast taller than it (long words on three lines) starts at its top and may reach
+      // into the body's own room above its first question, never onto a field, label or button there.
+      const top = Math.max(0, hr.top + Math.max(0, (hr.height - th) / 2));
+      const box = { left, top, right: left + toast.offsetWidth, bottom: top + th };
+      if (!seenUnder(box, region).some((u) => !head.contains(u.el))) {
         region.style.top = `${top}px`;
         region.style.height = `${th}px`;
         region.style.alignItems = 'center';
-        if (tw < room) region.style.left = `${left}px`;
         return done('sheet');
       }
     }
