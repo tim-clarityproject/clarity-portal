@@ -1,3 +1,4 @@
+import { bookPausedLine, clientPauseOf } from '../../lib/coach/clientPause';
 import { copyText } from '../../lib/copyText';
 import { useRefusalInView } from './refusalInView.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -200,6 +201,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   // B44 (cycle 8): Who is it with? offers clients, never a record that only carries an open lead's quote.
   const who = bookWhoChoices({ clients: portal?.pickClients || data.clients, groups: data.groups });
   const name = client?.name || group?.name || d.name;
+  const pausedLine = client ? bookPausedLine({ name: client.name, pause: clientPauseOf({ agreements: portal?.agreements, clientId: client.id, today: cal.todayKey }), today: cal.todayKey }) : null;
   const whenOptions = offered.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined, note: outside ? OUTSIDE_HOURS : undefined }; });
   return (
     <SlidePanel draftKey="book-call:new"
@@ -214,7 +216,9 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       )}
     >
       <div className="cc-field"><Dropdown label="Who is it with?" placeholder="Choose" search="Search clients and groups" options={who} value={d.who || null} onChange={(v) => set({ who: v, at: d.own ? d.at : null, moved: {}, fixing: null })} />
-        {whoMissing > 0 && !d.who && <p className="cc-problem" role="alert">{WHO_MISSING}</p>}</div>
+        {whoMissing > 0 && !d.who && <p className="cc-problem" role="alert">{WHO_MISSING}</p>}
+        {/* B503 (cycle 37; NEXT.md 10 Dec 19:22): a paused client's pause, said and nothing refused (Google Calendar's out of office). */}
+        {pausedLine && <p className="cc-quiet" role="status" data-line="client-paused">{pausedLine}</p>}</div>
       {other && <div className="cc-field"><TextBox lines="one" label="Their name" value={d.name} maxLength={120} onChange={(v) => set({ name: v })} /></div>}
       {/* Cycle 6 (NEXT.md 8 Dec 08:35, answer 2): six kinds are answer boxes, never a drop-down (four or more short options
           are answer boxes, polish 1 rule 7; one tap, as Calendly's event types). */}

@@ -761,10 +761,11 @@ export function InvoicePanels({ panel, onClose }) {
     );
   }
   // A sent invoice (overdue or not, B144): its reminders, Pause reminders, and Send a reminder now.
-  const rem = reminderLines({ invoice: inv, reminders: invoiceReminders, today: todayKey, now: Date.now() });
   // B377 (cycle 31): keyed by the invoice's own payer, so a client-billed invoice for an organisation's client pauses
   // that client's reminders only, never every one of the organisation's.
   const pause = reminderPauseFor(inv, reminderPauses);
+  // B501 (cycle 37): paused, the line says "Reminders are paused." and promises no day (reminderLines).
+  const rem = reminderLines({ invoice: inv, reminders: invoiceReminders, today: todayKey, now: Date.now(), paused: Boolean(pause) });
   const firstWord = String(who).split(/\s+/)[0] || who;
   const togglePause = async (on) => {
     try {

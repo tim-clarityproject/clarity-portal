@@ -6,7 +6,7 @@ import { TimePicker } from '../coach/TimePicker';
 import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
 import { dayIn, deviceZone, zoneLabel } from '../../lib/time/index.js';
-import { pauseOf, pausedBookingLine } from '../../lib/coaching/pausedBooking';
+import { pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffEmailWords, cutoffLine, cutoffMailto, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
 import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCoachEmail, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
@@ -104,6 +104,9 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
   const [closed, setClosed] = useState(null); // null | 'none_left' | 'no_coach' | 'paused'
   // B467 (195): the pause that closed booking ({ from, to }), said as "Coaching is paused until …" with no times.
   const [pause, setPause] = useState(null);
+  // B490 (cycle 37): the paused card's one action is "Email Alex", so the coach's address is asked once it shows.
+  const pausedCard = closed === 'paused';
+  useEffect(() => { if (pausedCard && coachEmail == null) loadMyCoachEmail().then((e) => setCoachEmail(e || '')); }, [pausedCard, coachEmail]);
   // Item 61 (118): the lengths the engagement offers (the usual first) and where the sessions are, asked with the state.
   const [offer, setOffer] = useState(null); // { lengths: number[], place_kind, place }
   const [length, setLength] = useState(null);
@@ -210,14 +213,16 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
                 <span className="coaching-session-when">{mySessionWords(s, zone)}</span>
                 {s.place_kind === 'phone' || s.place_kind === 'in_person' ? <span className="coaching-note">{clientPlaceLine({ kind: s.place_kind, place: s.location, whoCalls: calls.sessions[s.session_id] || 'coach' }, coachName)}</span> : null}
                 {s.meeting_link && /^https:\/\//.test(s.meeting_link) && <a className="ds-link" href={s.meeting_link} target="_blank" rel="noreferrer">Join on Zoom</a>}
-                {!mode && tooLate(s) && (
+                {/* B490 (cycle 37): with Not now gone from the paused card, each session keeps its own Move and Cancel
+                    beside it, so the card is never a dead end (rule 13). */}
+                {(!mode || pausedCard) && tooLate(s) && (
                   <span className="coaching-session-cutoff">
                     <span className="coaching-note" role="note">{cutoffLine(coachName, cutoff)}</span>
                     {ways.length > 0 && <Button variant="text" aria-label={`${cutoffButton(coachName)}: the session on ${mySessionWords(s, zone)}`} onClick={() => contact(s)}>{cutoffButton(coachName)}</Button>}
                     {ways.length === 0 && cutoffMailto(coachEmail, coachName, mySessionWords(s, zone)) && <a className="ds-link" data-cutoff-email href={cutoffMailto(coachEmail, coachName, mySessionWords(s, zone))} aria-label={`${cutoffEmailWords(coachName)} about the session on ${mySessionWords(s, zone)}`}>{cutoffEmailWords(coachName)}</a>}
                   </span>
                 )}
-                {!mode && !tooLate(s) && (
+                {(!mode || pausedCard) && !tooLate(s) && (
                   <span className="coaching-session-acts">
                     <Button variant="text" aria-label={`Move the session on ${mySessionWords(s, zone)}`} onClick={() => openTimes({ kind: 'move', session: s }, s.minutes)}>Move</Button>
                     <Button variant="text" aria-label={`Cancel the session on ${mySessionWords(s, zone)}`} onClick={() => { setMode({ kind: 'cancel', session: s }); setProblem(null); }}>Cancel</Button>
@@ -250,7 +255,12 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
               {priceLine && <p className="coaching-note coaching-price--foot" data-line="booking-price-foot">{priceLine}</p>}
               {mode.kind === 'book' && !closed && <Button variant={confirmVariant} onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
               {mode.kind === 'move' && !closed && <Button variant={confirmVariant} onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
-              <Button variant="text" onClick={() => setMode(null)}>{late ? late.stay : 'Not now'}</Button>
+              {/* B490 (cycle 37; NEXT.md 10 Dec 18:22 4a): paused, the card's action is "Email Alex", a message to the
+                  coach, in place of "Not now" (Not now only while no sound address is known). */}
+              {pausedCard && pausedMailto(coachEmail, { to: pause?.to, coach: coachName, today: dayIn(zone) })
+                ? <a className="ds-link" data-action="email-coach" href={pausedMailto(coachEmail, { to: pause?.to, coach: coachName, today: dayIn(zone) })}>{pausedEmailWords(coachName)}</a>
+                : pausedCard && coachEmail == null ? null
+                  : <Button variant="text" onClick={() => setMode(null)}>{late ? late.stay : 'Not now'}</Button>}
             </div>
           </div>
         )}

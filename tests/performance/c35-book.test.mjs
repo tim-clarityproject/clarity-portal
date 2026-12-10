@@ -67,7 +67,7 @@ test('B467: both client paths say the pause with no times, and a refused booking
   assert.match(mine, /if \(status === 'paused'\) \{ setPause\(pauseOf\(answer\.data\)\); setClosed\('paused'\)/);
   assert.match(mine, /closed === 'paused' \? pausedBookingLine\(\{ to: pause\?\.to, coach: coachName, today: dayIn\(zone\) \}\)/);
   const link = read('src/pages/oneClick/OneClickPage.jsx');
-  assert.match(link, /if \(pauseOf\(b\)\) return <Message title=\{LINK\.bookTitle\} lines=\{\[pausedBookingLine\(/);
+  assert.match(link, /if \(pauseOf\(b\)\) \{[\s\S]{0,400}?<Message title=\{LINK\.bookTitle\} lines=\{\[pausedBookingLine\(/);
   assert.ok(link.indexOf('if (pauseOf(b)) return') < link.indexOf('if (b.none_left) return'));
   assert.match(link, /if \(st === 'paused'\) \{ setChosen\(null\); setProblem\(pausedBookingLine\(/);
   assert.equal(cal.bookingWords('paused'), 'Coaching is paused. Ask your coach if you’d like a session.');

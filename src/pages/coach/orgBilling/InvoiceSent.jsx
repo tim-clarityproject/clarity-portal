@@ -24,7 +24,7 @@ import { Back, TextLink, useCoachPortal } from '../parts';
 import { useMoneyBack } from './MoneyBack';
 import { InvoicePanels } from '../financeParts';
 import { chaseActions } from '../../../lib/billing/invoiceChase';
-import { billedToOrganisation, invoicePayerName } from '../../../lib/billing/invoicePayer.js';
+import { billedToOrganisation, invoicePayerName, reminderPauseFor } from '../../../lib/billing/invoicePayer.js';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
 
@@ -196,6 +196,9 @@ export default function InvoiceSent() {
   const who = invoicePayerName(inv, { orgName: org?.name || '', clientName: client?.name || '' });
   const backOrg = billedToOrganisation(inv) || !client ? org : null;
   const sentLog = reminderLog(rowsOf(p.state, 'invoice_reminders').filter((r) => r.invoice_id === inv.id), p.todayKey);
+  // B501 (cycle 37): while the coach has paused its reminders, the row says so, after any already sent, and promises none.
+  const remindersPaused = Boolean(reminderPauseFor(inv, p.reminderPauses || []));
+  const remindSub = remindersPaused ? [sentLog, 'Reminders are paused.'].filter(Boolean).join(' ') : sentLog || 'With the payment link';
   // What can be done with it, as Stripe's invoice page offers (cycle 6): nothing while a Mark as settled waits for its
   // Undo (the toast has Undo); Refund (and Lower what's owed and Void, while they apply) and Download the PDF otherwise.
   const actions = waiting ? [] : [
@@ -203,7 +206,7 @@ export default function InvoiceSent() {
     // reminders, Pause reminders, Send a reminder now with Stripe's link). Send it again only where it works: an
     // organisation's invoice whose one PDF is kept, to its invoices email.
     // The reminder log (174; Stripe's activity log): every time a reminder went, under the row that sends the next.
-    canRemind && <Row key="remind" name="Send a reminder" sub={sentLog || 'With the payment link'} value={<Chevron direction="right" />} onClick={() => setRemindOpen(true)} data-action="send-reminder" />,
+    canRemind && <Row key="remind" name="Send a reminder" sub={remindSub} value={<Chevron direction="right" />} onClick={() => setRemindOpen(true)} data-action="send-reminder" />,
     canSendAgain && <Row key="again" name="Send it again" sub="With the same PDF" value={<Chevron direction="right" />} onClick={sendAgain} />,
     imported && /^https:\/\//.test(inv.hosted_url || '') && <Row key="stripe" name="Open Stripe’s page" value={<Chevron direction="right" />} href={inv.hosted_url} />,
     profile?.supplier_portal && !inv.portal_uploaded_at && profile.portal_url && <Row key="portal" name="Open their supplier portal" value={<Chevron direction="right" />} href={profile.portal_url} />,

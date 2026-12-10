@@ -35,3 +35,22 @@ export function pausedBookingLine({ to = null, coach = null, today = null } = {}
   if (to && DAY.test(String(to))) return `Coaching is paused until ${dayKeyWords(to, { year: true, today })}. Ask ${who} if you’d like a session before then.`;
   return `Coaching is paused. Ask ${who} if you’d like a session.`;
 }
+
+/**
+ * B490 (cycle 37; NEXT.md 10 Dec 18:22 answer 4a): the paused card's one action is "Email Alex", a message to the
+ * client's own coach by their first name, in place of "Not now" (Calendly's organiser contact; the cut-off's B112).
+ */
+export const pausedEmailWords = (coach) => `Email ${firstName(coach) || 'your coach'}`;
+
+/**
+ * That email's mailto address: the subject "My coaching" and an opening in the client's own words ("Hi Alex, I’d like
+ * a session before Fri 15 Jan. Could we find a time?"), or null without a sound address.
+ */
+export function pausedMailto(email, { to = null, coach = null, today = null } = {}) {
+  if (!/^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(String(email || ''))) return null;
+  const who = firstName(coach);
+  const body = to && DAY.test(String(to))
+    ? `Hi ${who || 'there'}, I’d like a session before ${dayKeyWords(to, { year: true, today })}, while my coaching is paused. Could we find a time?`
+    : `Hi ${who || 'there'}, I’d like a session while my coaching is paused. Could we find a time?`;
+  return `mailto:${email}?subject=${encodeURIComponent('My coaching')}&body=${encodeURIComponent(body)}`;
+}
