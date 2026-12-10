@@ -47,8 +47,10 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dayTitle = (key) => `${DAYS[weekday(key)]} ${Number(key.slice(8))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
 const monthTitle = (key) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
-// The first Thursday at least 8 days on (past any cut-off), and the one after it.
-let D = addDay(TODAY, 8); while (weekday(D) !== 4) D = addDay(D, 1);
+// The first Thursday at least 3 days on: past the 24-hour cut-off, with the Wednesday before it too, and inside the 14
+// days a client is shown times for (MY_BOOKING_DAYS in src/lib/coach/calendar.js). Cycle 32 (C31-SUITES): "at least 8
+// days on" made it 14 days on when the suite ran on a Thursday, at the window's very end, so it showed no times.
+let D = addDay(TODAY, 3); while (weekday(D) !== 4) D = addDay(D, 1);
 const D2 = addDay(D, -1); // the Wednesday before: the week's own hours (the Thursday after can fall on a holiday)
 /** "7:00 am", "07:00" or "19:00" as minutes from midnight. */
 const minutesOf = (w) => {
@@ -148,6 +150,12 @@ async function book(width) {
   const t = `${width} book`;
   // Sam is abroad: New York, on his record and his device.
   await db.exec(`update public.client_profiles set time_zone = ${q(CLIENT_TZ)} where email = ${q(SAM_EMAIL)}`);
+  // Alex's practice is seeded relative to the day it is made, so whichever week this falls in may hold a two-day forum
+  // or a morning of calls. Those two days are cleared, so what's measured is the date's own hours against the week's
+  // (cycle 32, C31-SUITES: a driver fix; the seeded calendar, not the hours, emptied the Thursday).
+  await db.exec(`delete from public.coach_cal_items i using public.coaches c join auth.users u on u.id = c.user_id
+    where i.coach_id = c.id and u.email = ${q(OWNER)} and coalesce(i.starts_at, i.starts_on::timestamptz) < ${q(addDay(D, 1))}::timestamptz
+      and coalesce(i.ends_at, (i.ends_on + 1)::timestamptz) > ${q(D2)}::timestamptz`);
   const { ctx, page } = await pageAs(SAM_EMAIL, width, CLIENT_TZ);
   try {
     await page.goto(`${APP}/coaching`);
