@@ -57,6 +57,11 @@ export const DEFAULT_EXPIRY_DAYS = 30;
 export const FUNDED_KEYS = Object.freeze(['coaching', 'sessions', 'minutes', 'place', 'rhythm', 'startsOn', 'endsOn', 'ongoing', 'goals',
   'contactWays', 'clientName', 'clientEmail', 'coachName', 'coachFirst', 'coachEmail', 'fundedBy', 'expensesAllowed', 'sponsor',
   'kind', 'blocks', 'level', 'noticeHours', 'pausing', 'work']);
+/**
+ * B473 (196): keys that hold money beside what a funded reader may see, kept only in part: a workshop's day and place,
+ * never its price, deposit, settling or instalments (196's _funded_oneoff).
+ */
+export const FUNDED_PARTS = Object.freeze({ oneoff: Object.freeze(['on', 'place']) });
 
 /** Whether the client settles it themselves (no organisation funds it). */
 export const selfFunded = (t) => !t?.fundedBy && t?.funder !== 'org' && t?.funder !== 'none';
@@ -191,5 +196,10 @@ export function checkTerms(t) {
 /** The terms as a client funded by an organisation reads them: only FUNDED_KEYS (the same cut the database makes). */
 export function forClient(t, { funded = !selfFunded(t) } = {}) {
   if (!funded) return t;
-  return Object.fromEntries(Object.entries(t || {}).filter(([k]) => FUNDED_KEYS.includes(k)));
+  const out = Object.fromEntries(Object.entries(t || {}).filter(([k]) => FUNDED_KEYS.includes(k)));
+  for (const [k, parts] of Object.entries(FUNDED_PARTS)) {
+    const v = t?.[k];
+    if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = Object.fromEntries(parts.filter((p) => v[p] != null).map((p) => [p, v[p]]));
+  }
+  return out;
 }
