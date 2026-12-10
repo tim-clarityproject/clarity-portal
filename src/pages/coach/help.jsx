@@ -1,32 +1,44 @@
-import { Button, ExplainLink, useToast } from '../../components/design';
+import { Button, ExplainLink, HiddenHelpContext, useToast } from '../../components/design';
 import { saveRow } from '../../lib/coach/store';
+import {
+  COACH_HIDDEN_HELP_TOAST, SHOWN_AGAIN_TOAST, coachHiddenOf, coachSettingsWithHidden, hiddenHelpCount, isHelpHidden, withHelpHidden,
+} from '../../lib/hiddenHelp';
 import { useCoachPortal } from './parts';
 
 // Help that can be dismissed (Tim, 19 Nov): every explanation panel ends
 // with "Don’t show me this again", which hides the link that opens it, with
 // Undo. Settings, Appearance has "Hidden help" with "Show it again". What is
 // hidden is kept with the coach's settings (coach_settings.hidden_help,
-// migration 050), so it follows them to every device.
+// migration 050), so it follows them to every device. Since B455 (cycle 34)
+// the shared ⓘ and explanation links (Explain.jsx, SentenceInfo) use it too,
+// through CoachHiddenHelp below, never the person's own settings.
 
 /** What this coach has hidden, and the ways to hide one and to show them all again. */
 export function useHiddenHelp() {
   const { userId, settings } = useCoachPortal();
   const toast = useToast();
-  const hidden = settings.hidden_help && typeof settings.hidden_help === 'object' ? settings.hidden_help : {};
-  const save = (next) => saveRow(userId, 'coach_settings', { ...settings, hidden_help: next }).catch(() => toast.error('That didn’t save. Check your connection and try again.'));
+  const hidden = coachHiddenOf(settings);
+  const save = (next) => saveRow(userId, 'coach_settings', coachSettingsWithHidden(settings, next)).catch(() => toast.error('That didn’t save. Check your connection and try again.'));
   return {
     hidden,
-    count: Object.values(hidden).filter(Boolean).length,
-    isHidden: (key) => hidden[key] === true,
+    count: hiddenHelpCount(hidden),
+    isHidden: (key) => isHelpHidden(hidden, key),
     hide: (key) => {
-      save({ ...hidden, [key]: true });
-      toast.saved({ message: 'Hidden. Settings, Appearance shows it again.', long: true, onUndo: () => save(hidden) });
+      if (!key) return;
+      save(withHelpHidden(hidden, key));
+      toast.saved({ message: COACH_HIDDEN_HELP_TOAST, long: true, onUndo: () => save(hidden) });
     },
     showAll: () => {
       save({});
-      toast.saved({ message: 'Help shows again', long: true, onUndo: () => save(hidden) });
+      toast.saved({ message: SHOWN_AGAIN_TOAST, long: true, onUndo: () => save(hidden) });
     },
   };
+}
+
+/** The coach portal's hidden help for every shared explanation inside it (B455). */
+export function CoachHiddenHelp({ children }) {
+  const help = useHiddenHelp();
+  return <HiddenHelpContext.Provider value={help}>{children}</HiddenHelpContext.Provider>;
 }
 
 /**

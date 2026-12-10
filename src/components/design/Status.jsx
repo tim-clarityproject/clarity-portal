@@ -80,7 +80,6 @@ export function ErrorMessage({ children, keepsHappening = false, className = '' 
   const coach = useCoach();
   return (
     <div className={`ds-error ${className}`.trim()} role="alert">
-      <span className="ds-error-mark" aria-hidden="true">!</span>
       <span>
         {children}
         {keepsHappening && <span className="ds-line">{keepsHappeningLine(coach)}</span>}

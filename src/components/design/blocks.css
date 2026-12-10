@@ -1267,22 +1267,17 @@
   to { opacity: 1; transform: none; }
 }
 
+/* The Guided tool frame (NEXT.md 8 Dec 04:25 answer 13; B451, cycle 34): Next sits at the foot, full width, at every
+   width, as on a phone; Skip this step (only where Next is blocked) and any words under it centred on it. */
 .ui-root .ds-tool-foot {
   display: flex;
-  align-items: center;
-  gap: var(--space-px20);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
   margin-top: var(--space-5);
 }
-
-@media (max-width: 600px) {
-  .ui-root .ds-tool-foot {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-  }
-  .ui-root .ds-tool-foot .ds-btn { width: 100%; }
-  .ui-root .ds-tool-foot .ds-more { justify-content: center; }
-}
+.ui-root .ds-tool-foot > .ds-btn { width: 100%; }
+.ui-root .ds-tool-foot .ds-more { justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-root .ds-tool-step-body { animation: none; }

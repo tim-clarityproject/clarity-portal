@@ -25,6 +25,7 @@ import '../../lib/coach/networkData';
 import { clockOfInstant, dayOfInstant, deviceZone, isZone, setShownZone, todayIn } from '../../lib/time/index.js';
 import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines } from './parts';
 import { CalSync } from './calSync';
+import { CoachHiddenHelp } from './help';
 import CoachPhoneBar from './PhoneBar';
 import { eventTarget, eventTitle, inTitle, OPEN_BELL } from '../../lib/coach/events';
 import { bellCount, callKey, callRemindersDue, inQuietHours, newsSince, toastFor } from '../../lib/coach/alerts';
@@ -910,7 +911,10 @@ function CoachPortal() {
       {/* The device's copy first (IndexedDB, read in a moment): until it is in, the frame and the page are drawn
           unseen (their parts still load), never empty for an instant before it (UI tester, scale check). */}
       {/* While only one page's first screen is here, any other page shows the crosshair until the rest is in. */}
-      <Frame pages={pages} calls={calls} now={now} unread={unread} hold={!copyShown || !listsShown} firstLoad={!somethingToShow || Boolean(partial && !screenHere)} />
+      {/* B455: every ⓘ and explanation link in the coach portal keeps its "Don’t show me this again" in coach_settings. */}
+      <CoachHiddenHelp>
+        <Frame pages={pages} calls={calls} now={now} unread={unread} hold={!copyShown || !listsShown} firstLoad={!somethingToShow || Boolean(partial && !screenHere)} />
+      </CoachHiddenHelp>
       </CalSync>
     </CoachPortalContext.Provider>
   );

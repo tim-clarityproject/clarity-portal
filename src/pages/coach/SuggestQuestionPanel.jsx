@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Dropdown, SlidePanel, TextBox, useToast } from '../../components/design';
+import { Button, Dropdown, ErrorMessage, SlidePanel, TextBox, useToast } from '../../components/design';
 import { SegmentedControl } from '../../components/design/Controls';
 import { friendlyError } from '../../lib/friendlyError';
 import {
@@ -83,7 +83,7 @@ export default function SuggestQuestionPanel({ open, onClose, clientUserId, firs
           )}
         </div>
         <p className="oq-hint oq-hint--flat">{`${first} chooses whether to add it.`}</p>
-        {problem && <p className="ds-error" role="alert"><span className="ds-error-mark" aria-hidden="true">!</span><span>{problem}</span></p>}
+        {problem && <ErrorMessage>{problem}</ErrorMessage>}
       </div>
     </SlidePanel>
   );

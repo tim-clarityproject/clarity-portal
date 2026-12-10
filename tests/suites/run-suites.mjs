@@ -702,6 +702,11 @@ const SUITES = [
   // the Read and the PDF (a club funding one: no money for the person coached); B453, its day starts empty and is asked.
   { name: 'c34-agree', file: 'tests/coach/c34-agree.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
     { tag: 'c01', env: { SIZES: '1280,390', WALKER: 'c01' } }, { tag: 'c04', env: { SIZES: '1280,390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 34, helper "rules": B450 (a straight-in mistake is one coral line, no "!"), B451 (the Guided tool frame's
+  // full-width Next, guest and signed in), B454 (New invoice's Edit the currency tapped 44 by 44), B455 (a coach's hidden
+  // help in coach_settings) and B456 (checked: the phone's bottom bar is the coach's menu). Run 2 swaps the coaches and
+  // walks another guest.
+  { name: 'c34-rules', file: 'tests/c34/rules.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

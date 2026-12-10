@@ -227,8 +227,7 @@ export function Message({ lines }) {
   if (!list.length) return null;
   return (
     <div className="si-err" role="alert">
-      <b aria-hidden="true">!</b>
-      {/* The words fill the box beside the "!", set on the left: on a message page the box's two sides keep equal padding (rule 49). */}
+      {/* One coral line of words, no "!" (Tim, 26 Nov, 15:55; B450), set on the left (rule 49). */}
       <span data-align="start">{list.map((line) => <span key={line}>{line}</span>)}</span>
     </div>
   );

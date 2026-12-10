@@ -110,4 +110,13 @@ export function hiddenHelpWords(count) {
 }
 
 export const HIDDEN_HELP_TOAST = 'Hidden. My Account, Appearance shows it again.';
+export const COACH_HIDDEN_HELP_TOAST = 'Hidden. Settings, Appearance shows it again.';
+
+// The coach portal's hidden help (B455, cycle 34): kept with the coach's settings, coach_settings.hidden_help
+// (migration 050), never in person_settings. Every ⓘ and explanation link in the coach portal reads and writes it through
+// HiddenHelpContext (src/pages/coach/help.jsx's CoachHiddenHelp).
+/** What a coach has hidden, read from their coach_settings row. */
+export const coachHiddenOf = (settings) => migrateHidden(settings?.hidden_help);
+/** The coach_settings row to save with `hidden` as its hidden help (everything else in the row kept). */
+export const coachSettingsWithHidden = (settings, hidden) => ({ ...(settings && typeof settings === 'object' ? settings : {}), hidden_help: cleanHidden(hidden) });
 export const SHOWN_AGAIN_TOAST = 'Help shows again';

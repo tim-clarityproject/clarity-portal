@@ -700,9 +700,20 @@ test('coral-fill (Tim, 26 Nov): a mistake in a coral or soft coral box fails, li
     assert.ok(rules(r).includes('coral-fill'), `${theme}: ${r.problems.join('; ')}`);
     r = await check('<div class="ds-error" role="alert" style="background:var(--coral-soft-tint);padding:12px">That didn’t save.</div>', { theme });
     assert.ok(rules(r).includes('coral-fill'), `${theme} tint: ${r.problems.join('; ')}`);
-    r = await check('<div class="ds-error" role="alert"><span class="ds-error-mark" aria-hidden="true">!</span><span>That didn’t save. Check your connection and try again.</span></div>', { theme });
-    assert.ok(!rules(r).includes('coral-fill') && !rules(r).includes('coral'), `${theme} line: ${r.problems.join('; ')}`);
+    r = await check('<div class="ds-error" role="alert"><span>That didn’t save. Check your connection and try again.</span></div>', { theme });
+    assert.ok(!rules(r).includes('coral-fill') && !rules(r).includes('coral') && !rules(r).includes('mistake-mark'), `${theme} line: ${r.problems.join('; ')}`);
   }
+});
+
+test('mistake-mark (B450, cycle 34): a mistake with a "!", shown or hidden, or in a box fails; the plain coral line passes', async () => {
+  let r = await check('<div class="ds-error" role="alert"><span aria-hidden="true">!</span><span>Type your email to carry on.</span></div>');
+  assert.ok(rules(r).includes('mistake-mark'), r.problems.join('; '));
+  r = await check('<div class="ds-error" role="alert"><span aria-hidden="true" style="display:none">!</span><span>Type your email to carry on.</span></div>');
+  assert.ok(rules(r).includes('mistake-mark'), `hidden mark: ${r.problems.join('; ')}`);
+  r = await check('<div class="si-err" role="alert" style="border:1px solid var(--line);padding:12px"><span>That code isn’t right.</span></div>');
+  assert.ok(rules(r).includes('mistake-mark'), `boxed: ${r.problems.join('; ')}`);
+  r = await check('<div class="ds-error" role="alert"><span>Type your email to carry on.</span></div>');
+  assert.ok(!rules(r).includes('mistake-mark'), r.problems.join('; '));
 });
 
 // The Breathe tools (Tim, 26 Nov, decisions part 12; NEXT-BREATHE-TOOLS.md "Checks"): the orb in thin lines of the text

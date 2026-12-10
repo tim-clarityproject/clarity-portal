@@ -5,6 +5,7 @@ import {
   ButtonNote,
   CalmCard,
   CoachContext,
+  ErrorMessage,
   GuestEye,
   GuestFrame,
   GuestTitle,
@@ -160,10 +161,7 @@ export default function GuestLink() {
       <div className="ui-root">
         <GuestFrame message>
           <GuestTitle>{TOOL_NAME}</GuestTitle>
-          <div className="ds-error ds-guest-problem" role="alert">
-            <span className="ds-error-mark" aria-hidden="true">!</span>
-            <span data-align="start">{GUEST_WORDS.wrongLink}</span>
-          </div>
+          <ErrorMessage className="ds-guest-problem">{GUEST_WORDS.wrongLink}</ErrorMessage>
         </GuestFrame>
       </div>
     );
@@ -862,10 +860,7 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
   };
 
   const said = (at) => problem?.at === at && (
-    <div className="ds-error ds-guest-problem" role="alert">
-      <span className="ds-error-mark" aria-hidden="true">!</span>
-      <span>{problem.text}</span>
-    </div>
+    <ErrorMessage className="ds-guest-problem">{problem.text}</ErrorMessage>
   );
 
   return (
@@ -990,10 +985,7 @@ function ConfirmEmail({ title, visit, why = null, sent, onSendAgain, onConfirmed
             onChange={(e) => { setCode(e.target.value.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '').slice(0, 6)); setProblem(null); }}
           />
           {problem && (
-            <div className="ds-error ds-guest-problem" role="alert">
-              <span className="ds-error-mark" aria-hidden="true">!</span>
-              <span>{problem}</span>
-            </div>
+            <ErrorMessage className="ds-guest-problem">{problem}</ErrorMessage>
           )}
           <div className="ds-guest-go">
             <Button variant="primary" type="submit">Show my answers</Button>
