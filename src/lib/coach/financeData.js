@@ -388,7 +388,7 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
  * An overdue invoice's reminders as one line of whole sentences ("Sent Fri 13 Nov and Mon 16 Nov. The next one goes on
  * Tue 24 Nov.", "2 of 3"; B280), and the newest one drafted and not yet sent (Send a reminder now sends it).
  */
-export function reminderLines({ invoice, reminders = [], today, now = null }) {
+export function reminderLines({ invoice, reminders = [], today, now = null, paused = false }) {
   // A draft below a later stage drafted or sent is retired, never offered (currentReminders; the Stage D break-it tester).
   const mine = currentReminders((reminders || []).filter((r) => r.invoice_id === invoice.id));
   const sent = mine.filter((r) => r.sent_at).sort((a, b) => String(a.sent_at).localeCompare(String(b.sent_at)));
@@ -403,7 +403,7 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
   if (sent.length) {
     const days = sent.map((r) => dayWordsFrom(dayOfInstant(r.sent_at), today));
     lines.push(`Sent ${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : days[0]}.`);
-  } else if (!unsure.length) lines.push('None sent yet.');
+  } else if (!unsure.length && !paused) lines.push('None sent yet.');
   if (unsure.length) lines.push(`We couldn’t confirm the one of ${dayWordsFrom(dayOfInstant(unsure[0].sending_at), today)} went.`);
   const gone = sent.length + unsure.length;
   // Owed and not drafted yet (the nightly round drafts once a night): Send a reminder now drafts it and sends it, so
@@ -411,6 +411,13 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
   // The days overdue on the payer's own clock, as the nightly round counts them (`now` given: payerToday).
   const owed = waiting || unsure.length || !invoice.due_on || !today ? null : stageOwed(Math.max(0, daysBetween(invoice.due_on, payerToday(invoice, today, now))), mine.map((r) => r.stage));
   const ready = waiting ? Number(waiting.stage) : owed;
+  // B501 (cycle 37; NEXT.md 10 Dec 19:22): while the coach has paused them, nothing goes by itself, so the line says
+  // so and promises no day and nothing ready, as Stripe's "Collection paused". With none sent, the "0 of 3" goes too
+  // (no bare zero); once some have gone, "1 of 3" stays. Send a reminder now still sends one by hand.
+  if (paused) {
+    lines.push('Reminders are paused.');
+    return { lines: [lines.join(' ')], sentences: lines, count: sent.length ? `${sent.length} of ${REMINDER_DAYS.length}` : null, waiting, unsure: unsure[0] || null, owed, paused: true };
+  }
   if (ready) lines.push(`The ${ready}-day reminder is ready to send.`);
   else if (invoice.due_on && !unsure.length) {
     // The next stage after every one drafted or sent, on its own day (the nightly round drafts it then).

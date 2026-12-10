@@ -78,7 +78,9 @@ test('the reminder log: every send, oldest first, on the coach\'s own clock', ()
 });
 
 test('the reminder log shows on the invoice page and the agreement page', () => {
-  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /sub=\{sentLog \|\| 'With the payment link'\}/);
+  // B501 (cycle 37): the row's line is remindSub, the log or the payment link, and "Reminders are paused." while paused.
+  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /: sentLog \|\| 'With the payment link';/);
+  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /name="Send a reminder" sub=\{remindSub\}/);
   assert.match(read('src/pages/coach/agreements/AgreementPage.jsx'), /line: reminderLog\(rowsOf\(p\.state, 'agreement_reminders'\)/);
   const sql = read('supabase/migrations/174_reminder_send_log.sql');
   assert.match(sql, /new\.sends := coalesce\(old\.sends, '\{\}'\)/);
