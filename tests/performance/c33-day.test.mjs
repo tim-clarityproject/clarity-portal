@@ -85,7 +85,8 @@ test('B434: the debrief commit opens with nothing chosen and never takes the fir
 
 test('B434: a commit with no Strategy is filed on its own day outside the sprint (Monday\'s)', () => {
   const src = read('src/pages/performance/WeeklyDebrief.jsx');
-  assert.ok(src.includes('const plannedOn = own ? pickedOn || view.mondayOn || null : pickedOn;'));
+  // B465 (cycle 35): a picked time also needs its day (107), so a time files on Monday's (or the picked) day too.
+  assert.ok(src.includes('const plannedOn = own || time ? pickedDay || view.mondayOn || null : pickedDay;'));
   assert.ok(src.includes('sprintId: own ? null : sprintId'));
   assert.ok(read('src/lib/performance/debrief.js').includes('mondayOn: nextWk ? nextWk.start : dayAfter(wk.end, 1),'));
 });
