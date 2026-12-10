@@ -156,6 +156,10 @@ const SUITES = [
   // Harbour Rowing reads "1 session, £150" and sends, and a missing price is said on its row with its box there; B428
   // Money › By client names Freya Lund's own instalments by her; c04 and c01 at 1280 and 390.
   { name: 'c33-moneya', file: 'tests/coach/c33-moneya.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 34, helper fixa: B447, the coach's cancel check on the coach portal's own 24-hour clock ("Cancel Tuesday 15
+  // December, 10:00 with Jordan?", never "10:00 am"), from a call's panel and from Edit the call; c01 Rowan (London) and
+  // c04 Joaquín (Chicago), at 1280 and 390.
+  { name: 'c34-fixa-cancel', file: 'tests/coach/c34-fixa-cancel.mjs', sent: true, runs: [{ tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }] },
   { name: 'c31-money', file: 'tests/coach/c31-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
@@ -400,6 +404,10 @@ const SUITES = [
   // r2day (cycle 33): B429 widened (the Monthly review, Dashboard, Peak moments, Travel plan on the saved zone), B442 (Home's
   // Today first on a phone) and the settings-read storm (a "back online" refresh on the sync back-off).
   { name: 'c33-r2day', file: 'tests/c33/r2day.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
+  // Cycle 34, helper fixa: B448 (a finished Monthly review dated and filed by the app's day on the saved zone: Grace, a
+  // London account on a Chicago device at 23:45 on 30 Nov, and on 1 Dec) and B449 (no bare 0% on the Dashboard's average
+  // or the debrief's habits with nothing logged; the chart's labels never overlap), at 1280 and 390, twice.
+  { name: 'c34-fixa', file: 'tests/c34/fixa.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
