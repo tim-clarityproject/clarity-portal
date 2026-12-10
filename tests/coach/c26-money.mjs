@@ -118,6 +118,11 @@ async function pdf(width) {
 
     // B267: settled by hand on Mon 23 Nov 2026 … well, today (the stand-in's round settles it after the 12 seconds).
     const today = (await sql(`select to_char(now() at time zone ${q(PERSON[width].zone)}, 'YYYY-MM-DD') as d`))[0].d;
+    // B392 (cycle 32): for the coach in Chicago the invoice is dated as Send dates it after London midnight, the London
+    // day after the coach's today, at any hour the suite runs (a set clock for the issue day). Today must still settle it.
+    if (PERSON[width].zone !== 'Europe/London') {
+      await sql(`update public.invoices set issued_on = (${q(today)}::date + 1), sent_at = now() where id = ${q(id)}`);
+    }
     const marked = await asOwner({ kind: 'paid_by_hand', invoiceId: id, paidOn: today, method: 'bank_transfer', zone: PERSON[width].zone });
     check(`${t}: Mark as settled is asked`, marked.ok, marked.message);
     const paid = await until(async () => (await invRow(id))?.status === 'paid', 40000);

@@ -8,7 +8,8 @@
 // and way picked, and Undo inside the 12 seconds clears it (billing's settle_undo). Stripe is asked only by the server
 // once the time has passed (api/_routes/billing-settle.js, from 127's pg_cron job), so closing the tab still settles it,
 // and Stripe and the portal never differ.
-import { addDays, instantAt, isZone } from '../time/index.js';
+import { addDays, dayIn, instantAt, isZone } from '../time/index.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 
 /** The four ways, as the check offers them; the value is kept on the payment (payments.method). */
 export const SETTLE_WAYS = [
@@ -35,18 +36,37 @@ export function settleWayWords(method) {
 }
 
 /**
- * Whether a picked day can be the day it was settled: never after today on the coach's clock, and never before the
- * invoice went out (its issue day). Null when it's fine, else the words for the line under the picker.
+ * B392 (cycle 32): the first day a settle can be on, on the coach's own clock (time-zones.md rule 12). The invoice's
+ * issue day (`issued_on`) is the payer's or Stripe's London day, so for a coach in Chicago an invoice sent at 19:30 their
+ * time is issued "tomorrow"; the day it went out on the coach's clock (`sentAt` in `zone`) counts too, and whichever is
+ * earlier wins. It is never after the coach's today, so today can always be picked.
  */
-export function settleDayProblem(day, { today, issuedOn = null } = {}) {
+export function settleFloorDay({ issuedOn = null, sentAt = null, zone = null, today = null } = {}) {
+  const days = [];
+  if (issuedOn && /^\d{4}-\d{2}-\d{2}/.test(String(issuedOn))) days.push(String(issuedOn).slice(0, 10));
+  const at = sentAt ? parseDbTimestamp(sentAt) : null;
+  if (at && Number.isFinite(at.getTime?.())) days.push(dayIn(isZone(zone) ? zone : 'Europe/London', at));
+  if (!days.length) return null;
+  const first = days.sort()[0];
+  return today && first > today ? today : first;
+}
+
+/**
+ * Whether a picked day can be the day it was settled: never after today on the coach's clock, and never before the
+ * invoice went out (on the coach's clock too, `settleFloorDay`). Null when it's fine, else the words for the line under
+ * the picker.
+ */
+export function settleDayProblem(day, { today, issuedOn = null, sentAt = null, zone = null } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return 'Pick the day it was settled to carry on.';
   if (today && day > today) return 'Pick today or a day before it.';
-  if (issuedOn && day < String(issuedOn).slice(0, 10)) return 'Pick a day from when the invoice was sent.';
+  const floor = settleFloorDay({ issuedOn, sentAt, zone, today });
+  if (floor && day < floor) return 'Pick a day from when the invoice was sent.';
   return null;
 }
 
-/** The earliest day the picker offers: the invoice's issue day, else a year back. */
-export const earliestSettleDay = (issuedOn, today) => (issuedOn ? String(issuedOn).slice(0, 10) : addDays(today, -365));
+/** The earliest day the picker offers: the day the invoice went out on the coach's clock, else a year back. */
+export const earliestSettleDay = (issuedOn, today, { sentAt = null, zone = null } = {}) =>
+  settleFloorDay({ issuedOn, sentAt, zone, today }) || addDays(today, -365);
 
 /**
  * The moment kept as paid_at for a day picked: now when it's today, else midday on that day on the coach's clock, so

@@ -867,7 +867,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const coachZone = isZone(zone) ? zone : 'Europe/London';
       const coachToday = today(coachZone);
       if (paidOn) {
-        const refused = settleDayProblem(paidOn, { today: coachToday, issuedOn: inv.issued_on || null });
+        const refused = settleDayProblem(paidOn, { today: coachToday, issuedOn: inv.issued_on || null, sentAt: inv.sent_at || null, zone: coachZone });
         if (refused) throw calm(400, refused);
       }
       if (inv.status !== 'sent' || inv.voided_at) { const e = new Error('Only an invoice that has been sent can be settled.'); e.status = 409; throw e; }
