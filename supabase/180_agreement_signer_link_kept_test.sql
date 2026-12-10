@@ -128,7 +128,8 @@ begin
     got := pg_temp.c180_try(format('select public.sponsor_link_copy(%L)::text', ag));
     if got <> 'null' then f := f || 'e Copy has nothing once withdrawn'::text; end if;
     perform pg_temp.c180_anon();
-    if (public.sponsor_link_open(tok) ->> 'state') is distinct from 'ended' then f := f || 'e the sponsor''s page reads ended'::text; end if;
+    -- 'withdrawn' once 187 has run (B380: the page says the coach withdrew it), 'ended' before.
+    if coalesce(public.sponsor_link_open(tok) ->> 'state', '') not in ('ended', 'withdrawn') then f := f || 'e the sponsor''s page reads ended (withdrawn after 187)'::text; end if;
     perform pg_temp.c180_admin();
 
     -- f: a newer link ends an older one, and its copy goes

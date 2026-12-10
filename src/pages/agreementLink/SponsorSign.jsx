@@ -63,6 +63,7 @@ export default function SponsorSign() {
   if (link === undefined) return <LinkLoading />;
   if (!link) return <LinkMessage title={SPONSOR_TITLE} line={LINK_WORDS.notFound} />;
   if (signed || link.state === 'signed') return <LinkMessage line={sponsorSignedLine(coachFirst)} />;
+  if (link.state === 'withdrawn') return <LinkMessage title={SPONSOR_TITLE} line={LINK_WORDS.sponsorWithdrawn(coachFirst)} />;
   if (link.state === 'ended') return <LinkMessage title={SPONSOR_TITLE} line={LINK_WORDS.sponsorEnded(coachFirst)} />;
 
   let points = [];

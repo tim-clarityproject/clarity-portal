@@ -129,8 +129,9 @@ export default function ClosePage() {
     <div className={`cc-page cc-ses${past || planned ? '' : ' cc-ses-page--bar'}`}>
       <div className="cc-col">
         <Back to={profile.name} onClick={() => navigate(`/coach/clients/${profile.id}`)} />
-        {/* B113: the name is in Back already, so the line under the title says only how the engagement stands. */}
-        <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey)].filter(Boolean)} />
+        {/* B113: the name is in Back already, so the line under the title says only how the engagement stands; B373 (cycle 31):
+            a close planned for the last session ends it on that day, so the line names the planned end, never the old one. */}
+        <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey, planned)].filter(Boolean)} />
         {past && <p className="cc-quiet">{first} is already in Past clients.</p>}
         {planned && (
           <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)} <TextLink onClick={keepClient}>Keep {first} as a client</TextLink></p>

@@ -189,9 +189,10 @@ try {
     const after = await sql(`select count(*)::int as n from public.sponsor_sign_links where agreement_id = '${SPONSOR_AG}' and (ended_at is null or token is not null)`);
     check('O6 the link ended and its kept copy went', after?.[0]?.n === 0);
     await sp.goto(`${APP}/sign/${copied1}`);
-    const ended = await until(async () => new RegExp(`This link has ended\\. Ask ${CAST.coachFirst} to send a new one\\.`).test(await words(sp)));
-    await shot(sp, '6b-sponsor-ended');
-    check('O6 the sponsor\'s link now says it has ended', Boolean(ended), (await words(sp)).slice(0, 300));
+    // B380 (cycle 31, 187): withdrawn says so, never that a new link would help.
+    const ended = await until(async () => new RegExp(`${CAST.coachFirst} withdrew this agreement, so it can’t be signed\\. Ask ${CAST.coachFirst} if you have any questions\\.`).test(await words(sp)));
+    await shot(sp, '6b-sponsor-withdrawn');
+    check('O6 the sponsor\'s link now says the agreement was withdrawn (B380)', Boolean(ended) && !/This link has ended/.test(await words(sp)), (await words(sp)).slice(0, 300));
     await sctx.close();
   } else {
     // T1 B362: a team agreement lists its people's coaching sessions, each named

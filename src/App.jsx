@@ -548,7 +548,14 @@ function AppContent() {
         if (moved.healthChecks > 0) window.dispatchEvent(new window.Event(HEALTH_CHECKS_MOVED));
       });
       // Work saved from a coach's standing tool link (175; NEXT.md 9 Dec 17:55) moves in as the tool's own row.
-      claimToolLinkSaves(claimFor).then((n) => { if (n > 0) toast.show('Your saved work has moved into My plans.'); });
+      // B385 (187): its commits are filed as a guest's are, so the line says where the first went, as above.
+      claimToolLinkSaves(claimFor).then((n) => {
+        if (n <= 0) return;
+        claimStepsFiled().then((filed) => {
+          const today = getAppDay();
+          toast.show(stepsFiledLine(filed, today, (d) => dayKeyWords(d, { year: true, today })) || 'Your saved work has moved into My plans.');
+        });
+      });
     };
     const timer = window.setTimeout(() => {
       if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(claim, { timeout: 2000 });

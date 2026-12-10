@@ -1212,6 +1212,19 @@ export const TRIGGERS = [
 export const CATCH_UP = 'catch_up_due';
 /** What the keep-in-touch automation's to-do is saved as; each to-do it adds names the person (catchUpTitle). */
 export const CATCH_UP_TITLE = 'Catch up with [first name]';
+/**
+ * FC22 (cycle 31): an automation's to-do is written once as a pattern ("Send [first name] the proposal") and each to-do
+ * it adds names the person it is about, filled when the to-do is made: [first name] (any case, "[firstname]" and
+ * "[first_name]" too) the lead's or client's first name, [name] and [full name] their whole name. With nobody to name
+ * (a call booked with no lead) the first name reads "them" and the whole name "them" too, so no bracket ever shows.
+ */
+export function fillTodoNames(title, name) {
+  const whole = clean(name);
+  const first = firstName(whole);
+  return String(title ?? '')
+    .replace(/\[\s*first[\s_-]*name\s*\]/gi, first || 'them')
+    .replace(/\[\s*(?:full\s*)?name\s*\]/gi, whole || 'them');
+}
 /** "Catch up with Sam": the first name from the person's own name. */
 export const catchUpTitle = (name) => (firstName(name) ? `Catch up with ${firstName(name)}` : 'Catch up with someone you’re due to see');
 /** Under the keep-in-touch automation in its panel. */
@@ -1499,7 +1512,9 @@ export function automationSteps(event, { automations = [], leads = [], stages = 
       const on = addDays(base, Math.round(Number(a.todo_days) || 0));
       const plannedOn = on && on < todayKey ? todayKey : on;
       const about = lead || { id: null, coach_id: coachId };
-      const todo = { ...leadTodo({ id: newId(), lead: { ...about, coach_id: coachId }, title: a.todo_title, plannedOn, automationId: a.id }), profile_id: event.profileId || null };
+      // FC22: "[first name]" is the lead's (or, when coaching ends, the client's) own first name, filled as it's made.
+      const title = cut(fillTodoNames(a.todo_title, lead?.name || event.name), 300);
+      const todo = { ...leadTodo({ id: newId(), lead: { ...about, coach_id: coachId }, title, plannedOn, automationId: a.id }), profile_id: event.profileId || null };
       run.todo_id = todo.id;
       ran.add(a.id);
       steps.push({ automation: a, run, todo, move: null, follow: null });
