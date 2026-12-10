@@ -19,8 +19,9 @@ export const BEST = {
   book: { tool: 'Google Calendar, create an event with a guest', base: 8, length: 1, location: 1, month: 1 },
   // Open the event, the time by its picker (open, pick), Save, Send the update.
   move: { tool: 'Google Calendar, change an event\'s time', base: 5 },
-  // Open the event, Delete, Send the cancellation.
-  cancel: { tool: 'Google Calendar, delete an event with guests', base: 3 },
+  // Open the event, Delete, Send the cancellation (or Don't send: the same one press, B483). Then Undo in the
+  // "Event deleted" bar (1), which puts it back and tells nobody.
+  cancel: { tool: 'Google Calendar, delete an event with guests (and Undo)', base: 3, undo: 1 },
   // Stripe Invoicing: Create invoice, customer by search, the price by search (amount and currency come with it), Send.
   // A due date other than the default 30 days: its picker (2). Each extra line: the price by search (2).
   invoice: { tool: 'Stripe Invoicing, Create invoice', base: 6, due: 2, line: 2, split: 6 },
@@ -76,7 +77,7 @@ export function bestSteps(part, s) {
       return b.base + (length !== '60' ? b.length : 0) + (mode !== 'zoom' ? b.location : 0);
     }
     case 'move': return BEST.move.base;
-    case 'cancel': return BEST.cancel.base;
+    case 'cancel': return BEST.cancel.base + (v(s, 'undo') === 'undo' ? BEST.cancel.undo : 0);
     case 'invoice': {
       const b = BEST.invoice;
       const due = v(s, 'due') || 'in_30';

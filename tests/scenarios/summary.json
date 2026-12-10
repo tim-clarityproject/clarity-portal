@@ -58,25 +58,27 @@
         "clash": 3,
         "holiday": 3,
         "clocks": 3,
-        "move": 2
+        "move": 2,
+        "tell": 2,
+        "undo": 2
       },
-      "values": 37,
+      "values": 41,
       "rules": [
         "a group session is booked by the coach",
         "a three-way is booked by the coach"
       ],
       "fast": {
-        "rows": 35,
-        "pairs": 605,
-        "pairsCovered": 605,
-        "valuesCovered": 37,
+        "rows": 40,
+        "pairs": 757,
+        "pairsCovered": 757,
+        "valuesCovered": 41,
         "ok": true
       },
       "full": {
         "rows": 240,
-        "pairs": 605,
-        "pairsCovered": 605,
-        "valuesCovered": 37,
+        "pairs": 757,
+        "pairsCovered": 757,
+        "valuesCovered": 41,
         "ok": true
       }
     },
