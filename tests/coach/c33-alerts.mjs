@@ -116,7 +116,8 @@ for (const width of SIZES) {
   await settle(page, 1500);
   await page.getByText('From Stripe').first().scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, '3-invoices-after-import', width);
-  const list = (await page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  // textContent: at 390 B431's drop order leaves out "From Stripe" and the number first (hidden, still in the row).
+  const list = (await page.locator('main').textContent().catch(() => '')).replace(/\s+/g, ' ');
   check(`${width} the imported invoices are in Finances`, /MANY0000-/.test(list) || /From Stripe/.test(list), list.slice(0, 300));
 
   // 2. A real payment afterwards: Grace settles a sent invoice; Stripe's invoice.paid reaches the webhook's handler.

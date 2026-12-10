@@ -76,7 +76,8 @@ async function pageAt(width, zone = CAST.home) {
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
   return { ctx, page };
 }
-const go = async (page, path, ms = 1200) => { await page.goto(`${APP}${path}`); await page.waitForSelector('.cc-app, .ui-root', { timeout: 25000 }); await settle(page, ms); };
+// A panel closed by Escape steps the history back a moment later, which can abort a goto made at once: one retry.
+const go = async (page, path, ms = 1200) => { await page.goto(`${APP}${path}`).catch(async (e) => { if (!/ERR_ABORTED/.test(String(e))) throw e; await page.waitForTimeout(600); await page.goto(`${APP}${path}`); }); await page.waitForSelector('.cc-app, .ui-root', { timeout: 25000 }); await settle(page, ms); };
 const toastWords = (page) => words(page, '.ds-toast-region');
 
 /** The help lines' measure: each help line's count of lines, and any two help lines in a row (tests/coach/rules.mjs). */
