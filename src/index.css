@@ -78,6 +78,11 @@ html, body {
   scroll-behavior: smooth;
 }
 
+/* Rule 10: Reduce motion switches off every movement, the page's smooth scrolling too (cycle 31, B393). */
+@media (prefers-reduced-motion: reduce) {
+  html, body { scroll-behavior: auto; }
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
