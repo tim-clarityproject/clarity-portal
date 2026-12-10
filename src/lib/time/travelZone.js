@@ -60,13 +60,16 @@ export function answerZone({ home, inUse, answers, zone, use }) {
 /** The zone a client's day reads: the travel zone they chose, else their saved one (null when neither is a place name). */
 export const zoneInUse = (home, travel) => (isZone(travel) ? travel : isZone(home) ? home : null);
 
-/** The question's words. */
+/**
+ * The question's words: one line, "You're on New York time. Use it · Keep UK time" (B464, NEXT.md 10 Dec 12:22, as
+ * Google Calendar's banner), and on the way home "You're back on UK time. Use it · Keep New York time" (9 Dec 20:22,
+ * answer 8).
+ */
 export function zoneQuestionWords(q) {
   const there = zoneLabel(q.zone);
   return {
-    // NEXT.md 9 Dec 20:22, answer 8: "You're back on UK time. Use UK time again?"
-    title: q.back ? `You're back on ${there}. Use ${there} again?` : `You're on ${there}. Use ${there} while you're there?`,
-    use: `Use ${there}`,
+    line: q.back ? `You're back on ${there}.` : `You're on ${there}.`,
+    use: 'Use it',
     keep: `Keep ${zoneLabel(q.inUse)}`,
     // The coach's one extra tick (answer 5), unticked unless they tick it; never on the way home, which puts the hours
     // back by itself.

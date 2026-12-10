@@ -58,16 +58,16 @@ test('End today has its check first when it cancels sessions or ends the agreeme
 test('B440: the coach’s zone question is one line at the top of the page, not a sheet in front of it', () => {
   const zq = read('src/components/ZoneQuestion.jsx');
   const coachAsk = zq.slice(zq.indexOf('export function CoachZoneAsk'));
-  assert.match(coachAsk, /return <ZoneLine question=\{question\} onAnswer=\{answer\} onClose=\{close\} moveHours \/>;/);
+  assert.match(coachAsk, /return <ZoneLine question=\{question\} onAnswer=\{answer\} \/>;/); // B464: the tick after Use it, no ×
   assert.ok(!/<ZoneQuestion /.test(coachAsk), 'the coach is never shown the sheet');
   const line = zq.slice(zq.indexOf('export function ZoneLine'), zq.indexOf('export function CoachZoneAsk'));
   assert.ok(!/Sheet|Modal|role="dialog"/.test(line), 'nothing over the page');
   const app = read('src/pages/coach/CoachApp.jsx');
   const main = app.slice(app.indexOf('<main ref={mainRef}'), app.indexOf('</main>', app.indexOf('<main ref={mainRef}')));
   assert.ok(main.indexOf('<CoachZoneQuestion />') > 0 && main.indexOf('<CoachZoneQuestion />') < main.indexOf('{pages}'), 'the line sits above the page, inside it');
-  assert.equal(zoneQuestionWords({ zone: 'America/Chicago', inUse: 'Europe/London' }).title, 'You\'re on Chicago time. Use Chicago time while you\'re there?');
-  const css = read('src/pages/coach/coach.css');
-  assert.match(css, /\.ds-frame-root--focus \.cc-zone-line \{ display: none; \}/);
+  assert.equal(zoneQuestionWords({ zone: 'America/Chicago', inUse: 'Europe/London' }).line, 'You\'re on Chicago time.'); // B464
+  const css = read('src/components/design/frame.css');
+  assert.match(css, /\.ds-frame-root--focus \.ds-zone-line \{ display: none; \}/);
 });
 
 // ---------------------------------------------------------------- B441

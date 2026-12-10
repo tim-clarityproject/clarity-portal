@@ -1894,7 +1894,7 @@ export const LIMIT_CHOICES = Object.freeze({
   gap: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
   gap_before: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
   gap_after: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
-  // B411: 1 to 12, then No limit (limitOptions adds it); a 15 or 20 saved before stays in its place.
+  // B411: No limit (limitOptions puts it first, B482 n), then 1 to 12; a 15 or 20 saved before stays in its place.
   per_day: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   day_limit: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   notice: [0, 1, 2, 4, 8, 12, 24, 48, 72, 96, 168, 336],
@@ -1930,8 +1930,9 @@ export function limitOptions(key, current) {
   const now = Number(current);
   if (current != null && !noLimit(current) && Number.isFinite(now) && now >= 0 && !list.includes(now)) { list.push(now); list.sort((a, b) => a - b); }
   const out = list.map((n) => ({ value: String(n), label: limitWords(key, n) }));
-  // B411: the calls a day ends with No limit, as Calendly's max per day can be left empty.
-  return key === 'per_day' || key === 'day_limit' ? [...out, { value: NO_LIMIT, label: 'No limit' }] : out;
+  // B411: the calls a day can be No limit, as Calendly's max per day can be left empty; B482 point n (NEXT.md 10 Dec
+  // 12:22): No limit comes first, so it's never below the fold at 390.
+  return key === 'per_day' || key === 'day_limit' ? [{ value: NO_LIMIT, label: 'No limit' }, ...out] : out;
 }
 
 /** "30 minutes, 24 hours’ notice, 4 weeks ahead": a call type's page in Settings. */

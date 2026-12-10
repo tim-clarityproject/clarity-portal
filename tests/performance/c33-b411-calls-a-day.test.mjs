@@ -27,11 +27,12 @@ test('B411: Settings’ calls a day reads 1 to 20, and "none" is No limit (null)
   assert.equal(cal.bookingLimitWords({ booking: { per_day: 8 } }).per_day, '8 calls');
 });
 
-test('B411: the picker offers 1 to 12 calls, then No limit; a 15 saved before stays in its place', () => {
+test('B411, B482 n: the picker offers No limit first, then 1 to 12 calls; a 15 saved before stays in its place', () => {
   for (const key of ['per_day', 'day_limit']) {
     const words = cal.limitOptions(key, 5).map((o) => o.label);
-    assert.deepEqual(words, [...Array.from({ length: 12 }, (_, i) => (i ? `${i + 1} calls` : '1 call')), 'No limit']);
-    assert.equal(cal.limitOptions(key, 5).at(-1).value, cal.NO_LIMIT);
+    assert.deepEqual(words, ['No limit', ...Array.from({ length: 12 }, (_, i) => (i ? `${i + 1} calls` : '1 call'))]);
+    assert.equal(cal.limitOptions(key, 5)[0].value, cal.NO_LIMIT);
+    assert.equal(cal.limitOptions(key, 15)[0].label, 'No limit', 'No limit stays first with an older value in the list');
     assert.ok(cal.limitOptions(key, 15).some((o) => o.label === '15 calls'), 'a 15 saved before is still shown');
     assert.equal(cal.limitOptions(key, null).length, 13, 'No limit chosen adds nothing');
   }

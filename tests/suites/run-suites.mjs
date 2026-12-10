@@ -706,6 +706,13 @@ const SUITES = [
   // full-width Next, guest and signed in), B454 (New invoice's Edit the currency tapped 44 by 44), B455 (a coach's hidden
   // help in coach_settings) and B456 (checked: the phone's bottom bar is the coach's menu). Run 2 swaps the coaches and
   // walks another guest.
+  // Cycle 35, zone: B464 (the coach's zone line one line on a phone, the hours tick only after Use it), B463 (the client's
+  // zone question the same calm line at the top of the client frame, not a sheet), B482 point 4 (Needs you's summary
+  // detail says "Write …" once, "Open the write-up") and point n (No limit first in the calls-a-day picker).
+  { name: 'c35-zone', file: 'tests/c35/zone.mjs', runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } },
+  ] },
   { name: 'c34-rules', file: 'tests/c34/rules.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
   // Cycle 35, helper book: B467 (no client booking inside a pause; migration 195 run again with its test on the
   // snapshot), C15 walked (the coach pauses, the client is told), B466 (both times name their place), B477 (Every is

@@ -1398,7 +1398,10 @@ export function summaryItems({ sessions = [], clients = [], groups = [], now, to
     const written = Boolean(String(s.recap || '').trim());
     if (!written) {
       const write = s.group_id ? `Write the summary for ${name || 'the group'}` : `Write ${possessive(firstName(name) || 'the client')} summary`;
+      // B482 point 4 (NEXT.md 10 Dec 12:22): the detail card says what's waiting once, "Dana's summary from Tue 8 Dec
+      // isn't written yet.", and its button "Open the write-up", never "Write …" twice.
       return { key: `summary:${s.id}`, kind: 'summary', title: write, line: `From ${day}`, written: false,
+        say: `${whose} from ${day} isn’t written yet.`,
         data: { sessionId: s.id, to: `/coach/sessions/${s.id}`, write: true } };
     }
     return {

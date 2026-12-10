@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ClientZoneAsk } from './ZoneAsk';
+import { ClientZoneAsk, ZoneSlotProvider } from './ZoneAsk';
 import { ClientSearch, SearchGlass } from './search/ClientSearch';
 import { refreshCoachRole, roleKnown, useKeptCoachRow } from '../lib/coach/role';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -260,6 +260,7 @@ export function ClientFrame({ children }) {
   return (
     <PlanOfferProvider userId={preparing ? null : userId}>
     <ClientSearch enabled={!preparing}>
+    <ZoneSlotProvider>
     <PortalFrame menu={{ ...menu, onGo, onSignOut: signOutFlow.start, signOutBusy: signOutFlow.busy, ...(preparing ? {} : { markAside: <SearchGlass /> }) }}>
       {watchPreparing && userId && <PreparingWatch key={userId} userId={userId} />}
       {userId && !openWhilePreparing(location.pathname)
@@ -268,6 +269,7 @@ export function ClientFrame({ children }) {
       {signOutFlow.choice}
       {userId && !preparing && <ClientZoneAsk key={`zone-${userId}`} />}
     </PortalFrame>
+    </ZoneSlotProvider>
     </ClientSearch>
     </PlanOfferProvider>
   );

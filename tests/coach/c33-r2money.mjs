@@ -194,7 +194,7 @@ async function needsRows(width, person) {
     await settle(page, 400);
     const detail = page.locator('.cc-money-needs-detail');
     await shot(page, `${person.who}-${width}-r${RUN}-needs-2-detail`);
-    await detail.getByRole('button', { name: 'Write the summary' }).click();
+    await detail.getByRole('button', { name: 'Open the write-up' }).click();
     await page.waitForURL(new RegExp(`/coach/sessions/${s.id}`));
     const focused = await until(async () => page.evaluate(() => /Summary for/.test(document.activeElement?.getAttribute('aria-label') || document.activeElement?.labels?.[0]?.textContent || '') || null), 6000);
     check(`${t}: B444 it opens the write-up with the summary box focused`, Boolean(focused));

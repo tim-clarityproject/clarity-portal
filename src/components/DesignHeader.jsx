@@ -16,6 +16,7 @@ import PlanMissionPanel from './PlanMissionPanel';
 import { missionAddress } from '../lib/performance/missionPlace';
 import { isNavPhone } from './design/pageLock';
 import { MenuButton, useFrame } from './design/Frame';
+import { useZoneSlotRef } from './zoneSlot';
 
 // The header (approved Home mock-up M2, version 3; decisions "Header").
 //
@@ -176,6 +177,7 @@ export default function DesignHeader({ className = '' }) {
   // real one (UI tester, scale check).
   const missionPending = !hasMission && !activePlan && (activePlanLoad.loading || !missionKnown);
   const { inFrame } = useFrame();
+  const zoneSlot = useZoneSlotRef();
   // A client whose portal is still being prepared (NEXT.md 8 Dec 14:22, 17:22): the header is the crosshair alone. My
   // Mission's "Add your Mission" would be a dead end (nothing can be added yet), and the search has nothing to find.
   const preparing = usePortalPreparing();
@@ -190,6 +192,7 @@ export default function DesignHeader({ className = '' }) {
     // words (frame.css), so a long Mission ends in "…"; its title holds the full Mission for hover.
     const openMission = missionPending ? undefined : () => navigate(missionAddress({ hasPlan: Boolean(activePlan), hasMission }));
     return (
+      <>
       <div className={`ui-root hdr-frame-root ${className}`.trim()}>
         <div className="hdr hdr-frame">
           <MenuButton className="hdr-frame-menu" />
@@ -213,6 +216,9 @@ export default function DesignHeader({ className = '' }) {
           <PlanMissionPanel open={planPanelOpen} onClose={() => setPlanPanelOpen(false)} />
         )}
       </div>
+      {/* B463: the client's zone question, drawn here by ClientFrame (zoneSlot.js). */}
+      <div className="ds-zone-slot" ref={zoneSlot} />
+      </>
     );
   }
 

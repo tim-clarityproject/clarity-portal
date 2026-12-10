@@ -2,8 +2,8 @@
 // a device in another zone never moves a person's day silently; it asks once, as Google Calendar does.
 //
 //   Clients (fresh accounts with the persona's own zone saved, the browser on another clock):
-//     p15 Tomasz Wierzbicki (London) on a Chicago laptop: "You're on Chicago time. Use Chicago time while you're
-//       there?" → Use Chicago time: his travel zone is Chicago (page_preferences), his coach's record says so
+//     p15 Tomasz Wierzbicki (London) on a Chicago laptop: "You're on Chicago time. Use it · Keep UK time" (one line at
+//       the top of the page, B463) → Use it: his travel zone is Chicago (page_preferences), his coach's record says so
 //       (client_profiles.travel_zone, 171), the coach's Details shows "Travelling"; a reload asks nothing.
 //     p17 Hannah Feltwell (London) on a Toronto phone: → Keep UK time: nothing moves; a reload asks nothing.
 //     p11 Rafael Montague-Oyelaran (Dubai) on a London laptop: "You're on UK time…" → Keep Dubai time.
@@ -66,14 +66,15 @@ async function open(email, width, zone) {
   return { context, page };
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }).catch(() => null); };
-// The client is asked in the sheet; the coach in one line at the top of the page (B440, cycle 33: ZoneLine).
-const dialogFor = (page) => page.locator('[role="dialog"]:has([data-zone-ask]), section[data-zone-line]').first();
+// Coach and client are asked in one line at the top of the page (B440, cycle 33; B463 and B464, cycle 35: ZoneLine),
+// "You're on Chicago time. Use it · Keep UK time"; the coach's hours tick comes after Use it (HoursLine).
+const dialogFor = (page) => page.locator('section[data-zone-line]').first();
+const hoursFor = (page) => page.locator('section[data-zone-hours-line]').first();
 async function asked(page, ms = 15000) {
   const d = dialogFor(page);
   const seen = await d.waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
   if (!seen) return null;
-  if (await d.locator('.cc-zone-line-q').count()) return (await d.locator('.cc-zone-line-q').innerText()).trim();
-  return (await d.locator('h2, [id]').first().innerText().catch(() => '')).trim() || (await d.innerText()).split('\n')[0];
+  return (await d.locator('.ds-zone-line-q').innerText()).replace(/\s+/g, ' ').trim();
 }
 
 // ---------------------------------------------------------------- clients
@@ -112,7 +113,7 @@ async function clientWalk(id, size, deviceZone, choose, wantTitle, run) {
     const r = await one(`select page_preferences from public.person_settings where user_id = (select id from auth.users where email = ${q(email)})`);
     return r?.page_preferences?.zone_answers ? r.page_preferences : null;
   });
-  const using = /^Use /.test(choose);
+  const using = choose === 'Use it';
   pass(`${tag}: "${choose}" is kept on the account`, Boolean(saved) && (saved.zone_answers?.[deviceZone] === (using ? 'use' : 'keep')), JSON.stringify(saved));
   pass(`${tag}: the travel zone is ${using ? deviceZone : 'none'}`, (saved?.travel_zone ?? null) === (using ? deviceZone : null), JSON.stringify(saved));
   const home = await one(`select time_zone from public.person_settings where user_id = (select id from auth.users where email = ${q(email)})`);
@@ -191,13 +192,18 @@ async function coachTrip(email, size, saved, away, moveHours, tag) {
   let { context, page } = await open(email, size, away);
   await page.goto(`${APP}/coach`);
   const title = await asked(page, 30000);
-  pass(`${tag}: asked "You're on ${label(away)}. Use ${label(away)} while you're there?"`, title === `You're on ${label(away)}. Use ${label(away)} while you're there?`, title);
-  const tick = dialogFor(page).getByRole('checkbox', { name: `Move my booking hours to ${label(away)} too` });
-  pass(`${tag}: the one extra tick is there, unticked`, (await tick.count()) === 1 && !(await tick.isChecked()), await dialogFor(page).innerText().catch(() => ''));
-  if (moveHours) await tick.check({ force: true }).catch(async () => { await dialogFor(page).getByText(`Move my booking hours to ${label(away)} too`).click(); });
-  await shot(page, `zone-ask-${tag}-asked${moveHours ? '-ticked' : ''}`);
-  await dialogFor(page).getByRole('button', { name: `Use ${label(away)}` }).click();
-  const after = await until(async () => { const r = await coachRow(email); return r?.calendars?.zone_answers ? r : null; });
+  pass(`${tag}: asked "You're on ${label(away)}. Use it · Keep ${label(saved)}"`, title === `You're on ${label(away)}. Use it · Keep ${label(saved)}`, title);
+  pass(`${tag}: no tick before Use it (B464)`, (await dialogFor(page).getByRole('checkbox').count()) === 0);
+  await shot(page, `zone-ask-${tag}-asked`);
+  await dialogFor(page).getByRole('button', { name: 'Use it' }).click();
+  // B464: the one extra tick, asked only now, unticked.
+  const tick = hoursFor(page).getByRole('checkbox', { name: `Move my booking hours to ${label(away)} too` });
+  await tick.waitFor({ timeout: 8000 }).catch(() => null);
+  pass(`${tag}: the one extra tick is asked after Use it, unticked`, (await tick.count()) === 1 && (await tick.getAttribute('aria-checked')) === 'false', await hoursFor(page).innerText().catch(() => ''));
+  await shot(page, `zone-ask-${tag}-hours-tick`);
+  if (moveHours) await tick.click();
+  else await hoursFor(page).getByRole('button', { name: 'Not now' }).click();
+  const after = await until(async () => { const r = await coachRow(email); return r?.calendars?.zone_answers && (!moveHours || r.time_zone === away) ? r : null; });
   if (moveHours) {
     pass(`${tag}: ticked: Settings' zone and the hours move to ${away}`, after?.time_zone === away && after?.hours_zone === away, JSON.stringify(after));
     pass(`${tag}: the home zone (${saved}) is kept for the way back`, after?.calendars?.home_zone === saved, JSON.stringify(after?.calendars));
@@ -227,11 +233,12 @@ async function coachTrip(email, size, saved, away, moveHours, tag) {
   ({ context, page } = await open(email, size, saved));
   await page.goto(`${APP}/coach`);
   const back = await asked(page, 30000);
-  const want = `You're back on ${label(saved)}. Use ${label(saved)} again?`;
+  const want = `You're back on ${label(saved)}. Use it · Keep ${label(away)}`;
   pass(`${tag}: back home, asked "${want}"`, back === want, back);
-  pass(`${tag}: no hours tick on the way home`, (await dialogFor(page).getByRole('checkbox').count()) === 0);
   await shot(page, `zone-ask-${tag}-back-home`);
-  await dialogFor(page).getByRole('button', { name: `Use ${label(saved)}` }).click();
+  await dialogFor(page).getByRole('button', { name: 'Use it' }).click();
+  await page.waitForTimeout(800);
+  pass(`${tag}: no hours tick on the way home`, (await hoursFor(page).count()) === 0);
   const home = await until(async () => { const r = await coachRow(email); return r?.time_zone === saved && !r?.calendars?.home_zone && !r?.calendars?.travel_zone ? r : null; });
   pass(`${tag}: home: Settings' zone ${saved}, ${moveHours ? 'the hours put back' : 'the shown zone ended'}, nothing left of the trip`, Boolean(home) && home.hours_zone === saved && home.day_zone === saved, JSON.stringify(await coachRow(email)));
   await context.close();
@@ -243,7 +250,7 @@ async function coachKeep(email, size, saved, away, tag) {
   let { context, page } = await open(email, size, away);
   await page.goto(`${APP}/coach`);
   const title = await asked(page, 30000);
-  pass(`${tag}: asked "You're on ${label(away)}. Use ${label(away)} while you're there?"`, title === `You're on ${label(away)}. Use ${label(away)} while you're there?`, title);
+  pass(`${tag}: asked "You're on ${label(away)}. Use it · Keep ${label(saved)}"`, title === `You're on ${label(away)}. Use it · Keep ${label(saved)}`, title);
   await shot(page, `zone-ask-${tag}-asked`);
   await dialogFor(page).getByRole('button', { name: `Keep ${label(saved)}` }).click();
   const after = await until(async () => { const r = await coachRow(email); return r?.calendars?.zone_answers?.[away] === 'keep' ? r : null; });
@@ -260,7 +267,7 @@ async function coachKeep(email, size, saved, away, tag) {
   ({ context, page } = await open(email, size, away));
   await page.goto(`${APP}/coach`);
   const again = await asked(page, 30000);
-  pass(`${tag}: a later trip to ${away} asks again`, again === `You're on ${label(away)}. Use ${label(away)} while you're there?`, again);
+  pass(`${tag}: a later trip to ${away} asks again`, again === `You're on ${label(away)}. Use it · Keep ${label(saved)}`, again);
   await shot(page, `zone-ask-${tag}-next-trip-asked`);
   await dialogFor(page).getByRole('button', { name: `Keep ${label(saved)}` }).click();
   await context.close();
@@ -270,9 +277,9 @@ try {
   let run = 0;
   for (const size of SIZES) {
     run += 1;
-    await clientWalk('p15', size, 'America/Chicago', 'Use Chicago time', "You're on Chicago time. Use Chicago time while you're there?", run);
-    await clientWalk('p17', size, 'America/Toronto', 'Keep UK time', "You're on Toronto time. Use Toronto time while you're there?", run);
-    await clientWalk('p11', size, 'Europe/London', 'Keep Dubai time', "You're on UK time. Use UK time while you're there?", run);
+    await clientWalk('p15', size, 'America/Chicago', 'Use it', "You're on Chicago time. Use it · Keep UK time", run);
+    await clientWalk('p17', size, 'America/Toronto', 'Keep UK time', "You're on Toronto time. Use it · Keep UK time", run);
+    await clientWalk('p11', size, 'Europe/London', 'Keep Dubai time', "You're on UK time. Use it · Keep Dubai time", run);
     await clientWalk('p03', size, 'America/Chicago', null, null, run);
     await coachTrip('local-coach-owner@example.com', size, 'Europe/London', 'America/Chicago', false, `c01-chicago-${size}`);
     await coachTrip('local-coach-two@example.com', size, 'America/Chicago', 'Europe/London', true, `c04-london-${size}`);

@@ -100,6 +100,7 @@ async function samSees(page) {
 }
 
 /** The coach picks a value for "Calls a day, at most" in Settings › Booking; returns the options' words. */
+let lastNoLimitInView = null;
 async function coachPicks(optionName, tag) {
   const { ctx, page } = await pageAs('local-coach-owner@example.com', COACH_ZONE);
   await page.goto(`${APP}/coach/settings/booking`);
@@ -110,6 +111,9 @@ async function coachPicks(optionName, tag) {
   await box.click();
   await page.getByRole('option', { name: optionName, exact: true }).first().waitFor();
   const opts = await page.getByRole('option').allInnerTexts();
+  // B482 point n (cycle 35): No limit first, in view as the list opens (never below the fold at 390).
+  const noLimit = await page.getByRole('option', { name: 'No limit', exact: true }).first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }).catch(() => false);
+  lastNoLimitInView = noLimit;
   await shot(page, `${tag}-options`);
   await page.getByRole('option', { name: optionName, exact: true }).first().click();
   await settle(page, 600);
@@ -132,7 +136,8 @@ try {
   // 2  the coach picks 8 calls, typing nothing
   const opts = await coachPicks('8 calls', '2-coach');
   check('2 the picker offers 1 to 12 calls', ['1 call', '5 calls', '8 calls', '12 calls'].every((o) => opts.includes(o)), opts.join(', '));
-  check('2 … and No limit, last', opts[opts.length - 1] === 'No limit', opts.join(', '));
+  check('2 … and No limit, first (B482 n)', opts[0] === 'No limit', opts.join(', '));
+  check(`2 No limit is in view as the list opens at ${SIZE}`, lastNoLimitInView === true);
   check('2 … and nothing over 12', !opts.some((o) => /^(1[3-9]|20) calls$/.test(o)), opts.join(', '));
   check('2 8 is saved', String(await until(async () => (String(await perDay()) === '8' ? '8' : null), 8000)) === '8', String(await perDay()));
 

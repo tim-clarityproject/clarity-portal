@@ -678,13 +678,16 @@ export function NeedsYouDetail({ item, onDone }) {
     );
   }
   // A waiting session summary (follow-up 10, item 1): it's written and sent on its session's page. B444 (cycle 33): one
-  // not written yet is "Write Dana's summary" and opens the write-up, never a waiting draft's words.
+  // not written yet opens the write-up, never a waiting draft's words. B482 point 4 (NEXT.md 10 Dec 12:22): "Write …" is
+  // said once, by the list's row; the card says what's waiting ("Dana's summary from Tue 8 Dec isn't written yet.")
+  // and its button reads "Open the write-up".
   if (item.kind === 'summary') {
+    const unwritten = item.written === false;
     return (
       <Card label="A session summary" className="ny-detail">
-        <p className="ny-say">{item.written === false ? `${item.title}, from ${item.line.replace(/^From /, '')}.` : `${item.title}.`}</p>
-        {item.written !== false && <p className="ny-say">{item.line}</p>}
-        <div className="ny-detail-acts"><Button variant="primary" onClick={() => navigate(item.data.to, item.data.write ? { state: { write: true } } : undefined)}>{item.written === false ? 'Write the summary' : 'Open the summary'}</Button></div>
+        <p className="ny-say">{unwritten ? item.say : `${item.title}.`}</p>
+        {!unwritten && <p className="ny-say">{item.line}</p>}
+        <div className="ny-detail-acts"><Button variant="primary" onClick={() => navigate(item.data.to, item.data.write ? { state: { write: true } } : undefined)}>{unwritten ? 'Open the write-up' : 'Open the summary'}</Button></div>
       </Card>
     );
   }
