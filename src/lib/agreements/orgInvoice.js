@@ -41,6 +41,41 @@ export function problems({ orgName, profile = {}, rows: ticked = [], poNumber = 
   return out;
 }
 
+/**
+ * B344 (NEXT.md 9 Dec 22:22, 10 Dec 17:22 answer 6): the preview's line says who it goes from, as the email does (from the
+ * coach's full name, Reply-To the coach): "One file, the invoice. It goes from Alex Morgan, and replies come to you."
+ */
+export function previewSayWords({ pages = 1, coachName = '' } = {}) {
+  const who = String(coachName || '').trim();
+  const from = who ? `It goes from ${who}, and replies come to you.` : 'It goes in your name, and replies come to you.';
+  return `${pages > 1 ? 'One file: the invoice, then the pages that go with it.' : 'One file, the invoice.'} ${from}`;
+}
+/**
+ * B360 (NEXT.md 10 Dec 17:22 answer 5): who an organisation's invoice can go to, as Stripe Invoicing asks for the email
+ * on the invoice itself: the organisation's billing email (098) and every contact with an email, invoices contacts first,
+ * each address once. [{ key, name, email, sub }]
+ */
+export function sentToChoices({ organisation = null, contacts = [] } = {}) {
+  const out = [];
+  const seen = new Set();
+  const add = (name, email, sub, key) => {
+    const e = String(email || '').trim();
+    if (!e || seen.has(e.toLowerCase())) return;
+    seen.add(e.toLowerCase());
+    out.push({ key, name: String(name || '').trim() || e, email: e, sub });
+  };
+  const forInvoices = (c) => (Array.isArray(c.roles) && c.roles.includes('invoices')) || /finance|invoice|accounts/i.test(String(c.job_title || ''));
+  const list = (contacts || []).filter((c) => !organisation || c.organisation_id === organisation.id);
+  const sorted = [...list.filter(forInvoices), ...list.filter((c) => !forInvoices(c))];
+  if (organisation?.billing_email) add(organisation.billing_contact || '', organisation.billing_email, 'Billing email', 'org');
+  for (const c of sorted) add(c.name, c.email, c.job_title || (forInvoices(c) ? 'Invoices' : ''), `contact:${c.id}`);
+  return out;
+}
+/** B360: the refusal when an organisation's invoice has nowhere to go; it moves the coach to the Sent to row. */
+export const CHOOSE_SENT_TO = 'Choose who this goes to.';
+/** B360: the toast after the email picked (or added) on the invoice is kept on their billing details. */
+export const SENT_TO_SAVED = 'Saved to their billing details.';
+
 /** Pages in the one PDF: the invoice, a timesheet page where asked, then one page an attachment (as M28 counts). */
 export const pageCount = ({ timesheet = false, attachments = 0 }) => 1 + (timesheet ? 1 : 0) + Math.max(0, Number(attachments) || 0);
 export const pageWords = (n) => `${n} ${n === 1 ? 'page' : 'pages'}`;

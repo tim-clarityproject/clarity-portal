@@ -6,15 +6,16 @@ import { AddLink, Card, Empty, PageOpening, Row, Rows } from '../../../component
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
-import { dueOn, evidenceHint, missingPriceWords, pageCount, pageWords, pricedLines, problems, rate as rateFor, shareWords, totalWords } from '../../../lib/agreements/orgInvoice';
-import { scheduledProfiles, billTo, invoicePeriod, olderWords, openPo, orgInvoiceRows, rowDay, rowHours } from '../../../lib/agreements/duringAgreement';
+import { CHOOSE_SENT_TO, SENT_TO_SAVED, dueOn, evidenceHint, sentToChoices, missingPriceWords, pageCount, pageWords, pricedLines, problems, rate as rateFor, shareWords, totalWords } from '../../../lib/agreements/orgInvoice';
+import { profileForm, profileRow, scheduledProfiles, billTo, invoicePeriod, olderWords, openPo, orgInvoiceRows, rowDay, rowHours } from '../../../lib/agreements/duringAgreement';
 import { uploadReceipt } from '../../../lib/coach/financeActions';
 import { coachZoneOf } from '../../../lib/coach/calendar';
-import { loadCoach, newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
+import { keyOf, loadCoach, newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
 import { deviceZone } from '../../../lib/time/index.js';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { Problem } from '../needsYou/panels';
 import InvoicePreview from './InvoicePreview';
+import SentToPanel from './SentToPanel';
 import { PriceField } from '../engagementParts';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
@@ -74,6 +75,9 @@ export default function NewInvoice() {
   useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const [preview, setPreview] = useState(false);
   const [editing, setEditing] = useState(null);
+  // B360 (cycle 36; NEXT.md 10 Dec 17:22 answer 5): who it goes to is asked right here, on the Sent to row.
+  const [sentToOpen, setSentToOpen] = useState(false);
+  const [sentToProblem, setSentToProblem] = useState(false);
   const fileRef = useRef(null);
   const busy = useRef(false);
 
@@ -116,10 +120,9 @@ export default function NewInvoice() {
   };
   const send = async () => {
     const list = problems({ orgName: org.name, profile: profile || {}, rows, poNumber: pon, evidence });
-    if (!profile) list.unshift('Add their billing details first, so the invoice knows where to go.');
-    else if (!profile.invoices_email) list.unshift('Add where their invoices go first, in their billing details.');
     if (priced.problem) list.unshift(priced.problem);
     if (!list.length && askPrice()) return;
+    if (!list.length && askSentTo()) return;
     if (list.length) { setProblem(list[0]); setPreview(false); return; }
     if (busy.current) return;
     busy.current = true;
@@ -195,6 +198,34 @@ export default function NewInvoice() {
       </Fragment>
     );
   };
+  // B360: with nowhere to send it (no billing details, or none with an email), Preview and Send say "Choose who this goes
+  // to." under the Sent to row and move the coach there, its picker one tap away; never a line with no way on.
+  const askSentTo = () => {
+    if (profile?.invoices_email) return false;
+    setProblem(null);
+    setPreview(false);
+    setSentToProblem(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = document.querySelector('.cc-money-page [data-row="sent-to"]');
+      row?.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+      row?.focus?.({ preventScroll: true });
+    }));
+    return true;
+  };
+  // What's picked or added is kept on their billing details (a new profile starts from the organisation's own record, as
+  // the Billing page's does), with "Saved to their billing details." and Undo.
+  const pickSentTo = async (email) => {
+    const made = profileRow({ ...profileForm(profile, org), email }, { coachId: p.coach.id, organisationId: id, before: profile });
+    if (made.problem) { toast.error(made.problem.words); return false; }
+    const before = profile;
+    const out = { ...made.row, id: before?.id || newId() };
+    try {
+      await saveRow(p.userId, 'org_billing_profiles', out);
+    } catch { toast.error('That didn’t save. Check your connection and try again.'); return false; }
+    setSentToProblem(false);
+    toast.saved({ message: SENT_TO_SAVED, long: true, onUndo: () => (before ? saveRow(p.userId, 'org_billing_profiles', before) : removeRow(p.userId, 'org_billing_profiles', keyOf('org_billing_profiles', out))).catch(() => {}) });
+    return true;
+  };
   // Nothing to invoice: refused at Preview (F7), with no PDF made and no Send offered.
   const openPreview = () => {
     if (!rows.length) {
@@ -203,6 +234,7 @@ export default function NewInvoice() {
       return;
     }
     if (askPrice()) return;
+    if (askSentTo()) return;
     setProblem(null);
     setPreview(true);
   };
@@ -269,14 +301,20 @@ export default function NewInvoice() {
                 <Row name="Payment terms" value={`${profile?.terms_days || 30} days`} />
                 <Row name="Timesheet page" value={profile?.timesheet ? 'Included' : 'Not included'} />
                 <Row name="Addressed to" sub={profile ? billTo(profile, org.name).join(', ') : 'No billing details yet'} onClick={() => navigate(`/coach/organisations/${org.id}/billing`)} label={profile ? 'Edit their billing details' : 'Add their billing details'} />
-                <Row name="Sent to" sub={profile?.invoices_email ? <span className="ds-address">{profile.invoices_email}</span> : 'Not set yet'} />
+                {/* B360: Sent to opens the picker of their contacts with an email, "Add an email" at its foot. */}
+                <Row name="Sent to" sub={profile?.invoices_email ? <span className="ds-address">{profile.invoices_email}</span> : 'Not set yet'}
+                  onClick={() => setSentToOpen(true)} aria-haspopup="dialog" data-row="sent-to"
+                  label={profile?.invoices_email ? `Sent to ${profile.invoices_email}. Edit who this goes to` : 'Sent to, not set yet. Choose who this goes to'} />
+                {sentToProblem && !profile?.invoices_email && <Problem>{CHOOSE_SENT_TO}</Problem>}
                 <Row name="The PDF" value={`One file, ${pageWords(pages)}`} />
               </Rows>
             </Card>
           </div>
         </div>
       </div>
-      <InvoicePreview open={preview} onClose={() => setPreview(false)} body={body} onSend={send} sendLabel={`Send to ${org.name}`} local={localInput()} />
+      <InvoicePreview open={preview} onClose={() => setPreview(false)} body={body} onSend={send} sendLabel={`Send to ${org.name}`} local={localInput()} coachName={p.coach.full_name || ''} />
+      <SentToPanel open={sentToOpen} onClose={() => setSentToOpen(false)} current={profile?.invoices_email || ''}
+        choices={sentToChoices({ organisation: org, contacts: rowsOf(p.state, 'organisation_contacts') })} onPick={pickSentTo} />
     </div>
   );
 }
