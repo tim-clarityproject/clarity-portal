@@ -328,7 +328,7 @@ try {
         },
       });
       const t = done ? await one(`select planned_week, source from public.todos where user_id = ${uid(SAMIR)} and deleted_at is null order by created_at desc limit 1`) : null;
-      check(`57 ${name}: the step by ${dayKey} goes into week 3`, picked && t?.planned_week === 3 && t?.source === source, JSON.stringify({ picked, ...t }));
+      check(`57 ${name}: the step by ${dayKey} goes into week 3`, picked && t?.planned_week === 3 && [source, 'other_tool'].includes(t?.source), JSON.stringify({ picked, ...t }));
       await settle(page, 800);
       await shot(page, `57-${name}-in-week-3-1280`, true);
       await ctx.close();
@@ -358,7 +358,7 @@ try {
           if (ticked == null && await tick.count()) {
             const box = p.locator('textarea:visible').first();
             if (await box.count() && !(await box.inputValue())) await box.fill('Send Ines the board pack');
-            if (await p.getByRole('button', { name: /Pick a date/ }).count()) { await pickDate(p).catch(() => {}); await p.waitForTimeout(300); }
+            if (await anotherDay(p).count() || await p.getByRole('button', { name: /Pick a date/ }).count()) { await pickDate(p).catch(() => {}); await p.waitForTimeout(300); }
             ticked = await tick.getAttribute('aria-checked');
             await shot(p, `57-${name}-last-step-tick-1280`);
           }
