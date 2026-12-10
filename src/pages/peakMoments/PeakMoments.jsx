@@ -26,7 +26,7 @@ import { addDays as addDayKey } from '../../lib/scores/dates.js';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { newId } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
-import { localToday } from '../../lib/performance';
+import { AppTodayGate, useGatedToday } from '../../lib/performance/AppToday';
 import {
   ADD_LABEL,
   ADD_NAME,
@@ -115,7 +115,9 @@ const PAST_NOT_REVIEWED = 'Not reviewed yet';
 const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export default function PeakMoments() {
+  // B429 widened: Peak moments' today is the app's day on the saved zone, fixed once it is known.
   return (
+    <AppTodayGate label="Loading your peak moments">
     <Routes>
       <Route index element={<PeakList />} />
       <Route path="add" element={<PeakEdit />} />
@@ -123,6 +125,7 @@ export default function PeakMoments() {
       <Route path="review/:id/:day" element={<PeakReview />} />
       <Route path="*" element={<PeakList />} />
     </Routes>
+    </AppTodayGate>
   );
 }
 
@@ -132,7 +135,7 @@ function PeakList() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
   const navigate = useNavigate();
-  const [today] = useState(() => localToday());
+  const today = useGatedToday();
   const { moments, reviews, shareWork } = usePeakMoments(userId);
   const view = useMemo(() => listView(moments, reviews, today), [moments, reviews, today]);
 
@@ -224,7 +227,7 @@ function PeakEdit() {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const [today] = useState(() => localToday());
+  const today = useGatedToday();
   const { state, shareWork } = usePeakMoments(userId);
   const saved = id ? ownEntry(state.moments, id) || null : null;
   const editing = Boolean(id);
@@ -567,7 +570,7 @@ function PeakReview() {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const [today] = useState(() => localToday());
+  const today = useGatedToday();
   const { state, reviews } = usePeakMoments(userId);
   const own = ownEntry(state.moments, id);
   // Only a day the moment really comes round on has a review (the break-it tester, 18 Nov).

@@ -83,7 +83,6 @@ import {
   goalQuestions,
   habitComplete,
   habitRow,
-  localToday,
   monthFromParam,
   monthFull,
   noSprintLine,
@@ -102,6 +101,7 @@ import { exampleRole } from '../../content/planBuilder';
 import { PORTAL_NAME } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { B2_LINES } from '../../content/pageLines/client';
+import { AppTodayGate, useGatedToday } from '../../lib/performance/AppToday';
 import './performance.css';
 import { PLAN_FIRST_QUESTION, commitDayOptions, commitDayProblem, dayAfter, shortDay } from '../../lib/performance/commitQuestions';
 import { LEAD_IN_CODES, PAST_LEAD_IN, coachReadsLine } from '../../lib/performance/checkin';
@@ -166,11 +166,15 @@ function noteCheckinOnDevice(userId, row) {
 }
 
 export default function CheckIn() {
+  return <AppTodayGate label="Loading your monthly review"><CheckInOn /></AppTodayGate>;
+}
+
+function CheckInOn() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
   const params = useParams();
   const location = useLocation();
-  const [today] = useState(() => localToday());
+  const today = useGatedToday(); // B429 widened: the app's day on the saved zone
   const loaded = useCachedLoad({ userId, name: CHECKIN_CACHE, load: () => loadCheckinPage(userId) });
   useLatestWhenSuperseded(loaded.reload);
   const current = checkinMonth(today);
