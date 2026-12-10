@@ -631,7 +631,9 @@ test('Duplicate and Delete, each with what Undo restores; travel time and guests
   assert.equal(gone.words, 'Deleted');
   assert.deepEqual(gone.remove.map(([t]) => t), ['coach_cal_guests', 'coach_cal_items', 'coach_cal_items', 'coach_cal_items', 'coach_sessions']);
   assert.equal(gone.undo.save.length, 5);
-  assert.equal(gone.undo.save[0][1].id, 'sam', 'the call goes back before its travel time');
+  // B443 (cycle 33): its session first (the call points at it), then the call, then its travel time, then its guests.
+  assert.deepEqual(gone.undo.save.map(([t, r]) => `${t}:${r.id}`).slice(0, 2), ['coach_sessions:ses-sam', 'coach_cal_items:sam'], 'the session, then the call before its travel time');
+  assert.equal(gone.undo.save[gone.undo.save.length - 1][0], 'coach_cal_guests', 'its guests last');
   assert.equal(gone.tell.subject, 'Our call is cancelled');
   // A session that was written up is never removed with its item.
   data.sessions[0].outcome = 'held';

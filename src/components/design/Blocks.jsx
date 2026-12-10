@@ -620,7 +620,10 @@ export function MonthPicker({ selected = null, today, start = null, allowed = nu
  * Month and Week as one joined switch (`view`, `onView`), and any filter in
  * one drop-down (`filter`, a node).
  */
-export function CalendarBar({ title, onPrev, onNext, onToday, view, onView, filter, prevLabel = 'Previous month', nextLabel = 'Next month', compact = false }) {
+const VIEW_WORDS = { day: 'Day', week: 'Week', month: 'Month' };
+// `views`: the switch's parts, in order. B418 (NEXT.md 10 Dec 09:22 answer 4f): the coach's calendar has Day, Week,
+// Month, as Google Calendar's; the reference's Month and Week stay the default.
+export function CalendarBar({ title, onPrev, onNext, onToday, view, onView, views = ['month', 'week'], filter, prevLabel = 'Previous month', nextLabel = 'Next month', compact = false }) {
   // `compact`: a date picker's bar (M28 v6 "build"): the month on the left, previous and next on the right, one line.
   return (
     <div className={`ds-calbar${compact ? ' ds-calbar--compact' : ''}`}>
@@ -631,8 +634,8 @@ export function CalendarBar({ title, onPrev, onNext, onToday, view, onView, filt
       </div>
       {onView && (
         <div className="ds-seg ds-seg--equal ds-seg--placed" role="group" aria-label="Show">
-          {['month', 'week'].map((v) => (
-            <button key={v} type="button" className="ds-seg-btn" aria-pressed={view === v} onClick={() => onView(v)}>{v === 'month' ? 'Month' : 'Week'}</button>
+          {views.map((v) => (
+            <button key={v} type="button" className="ds-seg-btn" aria-pressed={view === v} onClick={() => onView(v)}>{VIEW_WORDS[v] || v}</button>
           ))}
         </div>
       )}

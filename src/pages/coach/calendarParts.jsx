@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { InfoPop, Loading, SlidePanel, useToast, ZoneSearch } from '../../components/design';
 import { deviceZone, addDays, dayKeyWords, todayIn, wallClock } from '../../lib/time/index.js';
-import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows, saveRowsIfUnmoved } from '../../lib/coach/store';
+import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows, saveRowsIfUnmoved, withdrawCallNotices } from '../../lib/coach/store';
 import { movedElsewhereWords } from '../../lib/coach/movedElsewhere.js';
 import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
 import { activeBusy, holidayCountryOf, isHolidayCalendar, ownHolidayRows } from '../../lib/coach/googleBusy';
@@ -10,7 +10,7 @@ import { keptHolidays, onHolidays } from '../../lib/coach/holidayMarks';
 import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
-  activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleShown, hoursTimeShown, layoutDay, monthCell, monthGrid,
+  activeHolidays, bannerRows, calendarEntries, callsBack, undoRefusedWords, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleShown, hoursTimeShown, layoutDay, monthCell, monthGrid,
   moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, shownToHoursMinutes, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS, zoneMenuSaves,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
@@ -130,13 +130,29 @@ export function useCalendar() {
       return false;
     }
     busy.current = false;
+    // B443 (cycle 33; NEXT.md 10 Dec 10:22 answer 1): Undo puts everything back exactly, in the order the database's
+    // rules need (undoOf: a session before its call, a call before its guests), and tells nobody, as Google Calendar's
+    // Undo: a cancelled call's notice still waiting is taken back (194). It never fails quietly: refused, the change
+    // stands again on the device and in the database, the page is read again, and it says so in one sentence.
     const undo = async () => {
       last.current = null;
       setTell(null);
-      for (const [table, id] of plan.undo.remove) await removeRow(userId, table, id).catch(() => {});
-      if (plan.undo.save.length) await saveRows(userId, syncNow.current.sync.restored(plan.undo.save)).catch(() => {});
+      try {
+        for (const [table, id] of plan.undo.remove) await removeRow(userId, table, id);
+        if (plan.undo.save.length) await saveRows(userId, syncNow.current.sync.restored(plan.undo.save));
+      } catch {
+        // The change again, as run() made it (its saves, then its removes), so whatever the Undo had put back goes.
+        const again = plan.save.filter(([t, row]) => !plan.remove.some(([rt, id]) => rt === t && id === row.id));
+        if (again.length) await saveRows(userId, again).catch(() => {});
+        for (const [table, id] of plan.remove) await removeRow(userId, table, id).catch(() => {});
+        loadCoach(userId).catch(() => {});
+        toast.error(undoRefusedWords(plan));
+        return false;
+      }
+      for (const id of callsBack(plan)) await withdrawCallNotices(id);
       syncNow.current.sync.after();
       syncNow.current.sync.askNotices();
+      return true;
     };
     last.current = undo;
     setTell(plan.tell || null);
@@ -152,8 +168,7 @@ export function useCalendar() {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || !last.current) return;
       if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
       e.preventDefault();
-      last.current();
-      toast.show('Undone');
+      last.current().then((done) => { if (done) toast.show('Undone'); });
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

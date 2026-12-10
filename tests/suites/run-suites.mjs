@@ -429,6 +429,13 @@ const SUITES = [
     { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04' } },
   ] },
   // Cycle 33 (agree): B411, the calls a day goes to 12 or No limit (193); a client books the 8th call on a day.
+  // Cycle 33, r2cal: B443 Undo after Cancel the session puts the call back and tells nobody (told, quiet, a refused Undo
+  // said and the screen kept true; 194), B418 Day, Week, Month, B417 the Discovery panel's title; c01 and c04, 390 and 1280.
+  { name: 'c33-undo-cancel', file: 'tests/coach/c33-undo-cancel.mjs', sent: true, sql: ['supabase/migrations/194_undo_takes_back_cancel_notice.sql', 'supabase/194_undo_takes_back_cancel_notice_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
+    { tag: 'no194-390', env: { SIZES: '390', PERSONA: 'c04', NO194: '1', RUN: '2' } },
+  ] },
   { name: 'c33-calls-a-day', file: 'tests/coach/c33-calls-a-day.mjs', sql: ['supabase/migrations/193_calls_a_day.sql', 'supabase/193_calls_a_day_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04' } },
     { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04' } },

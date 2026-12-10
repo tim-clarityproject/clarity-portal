@@ -9,7 +9,7 @@ import { movedElsewhereWords, RELOAD } from '../../lib/coach/movedElsewhere.js';
 import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
-  allDayItem, entryPerson, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
+  allDayItem, entryPerson, panelTitle, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
   gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
@@ -246,7 +246,7 @@ function MoveAskPanel({ cal, asking, onClose }) {
     try { if (await cal.run(asking.plan(tell))) onClose(); } finally { busy.current = false; }
   };
   return (
-    <SlidePanel open={Boolean(asking)} onClose={onClose} eyebrow={a?.e?.session || a?.e?.kind === 'client_call' ? 'Coaching session' : (a ? CALL_LABEL[a.e.kind] || null : null)} title={a?.e?.title || 'Move the call'}
+    <SlidePanel open={Boolean(asking)} onClose={onClose} eyebrow={a?.e?.session || a?.e?.kind === 'client_call' ? 'Coaching session' : (a ? CALL_LABEL[a.e.kind] || null : null)} title={(a && panelTitle(a.e)) || 'Move the call'}
       footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" className="ds-panel-go" onClick={go}>{moveButton(a?.e)}</Button></div>}>
       {a && (
         <div className="cc-cancel-step cc-move-step">
@@ -353,7 +353,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
       initialFocusRef={focusTime && !confirming ? startsRef : undefined}
       // A call's panel is named by the person (follow-up 15, item 8): the label says what it is, the name is the title.
       eyebrow={e && CALL_LABEL[e.kind] ? (e.session ? 'Coaching session' : CALL_LABEL[e.kind]) : null}
-      title={e ? e.title : 'Add to calendar'}
+      title={e ? panelTitle(e) : 'Add to calendar'} // B417: the label says Discovery call, the title the person
       footer={confirming ? <CancelSessionFoot step={step} onCancel={(tell) => act(cancelPlan(cal, e, tell))} /> : (
         <div className="cc-panel-foot">
           {e ? <TextLink onClick={() => (isSession ? step.start() : act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' })))}>{isSession ? CANCEL_SESSION : removeLabel(e)}</TextLink> : <span />}
