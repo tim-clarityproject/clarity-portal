@@ -20,6 +20,8 @@
 // check-in", or "First check-in" (writing rule 60).
 
 import { HARDWARE_AREAS, SOFTWARE_AREAS, m0Bands, m0Round, m13CheckinScores, m13Results } from '../scores/index.js';
+import { getAppDay } from '../time/appDay.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 
 // Each from its walked median, rounded up (C7-T4, NEXT.md 8 Dec 17:22 §3.2: a label must be true): the Monthly review
 // 6.5 minutes and the First check-in 9.5 over cycle 8's walks (tests/personas/tool-medians.json, checked by
@@ -357,6 +359,17 @@ export function cleanGoals(goals = {}) {
 }
 
 // ------------------------------------------------------------------ months and names
+
+/**
+ * The day a finished check-in is dated by (B448, cycle 34): the app's day of its `finished_at` on the person's own
+ * clock (getAppDay on the saved zone, time-zones.md rule 13), the same day `checkinMonth(today)` took its month from,
+ * never the device's calendar date (a London account on a Chicago device at 23:45 on 30 Nov finishes December's review
+ * on Tuesday 1 December, not "Monday 30 November"). Null with no finish time.
+ */
+export function checkinDoneDay(finishedAt, zone) {
+  if (!finishedAt) return null;
+  return zone ? getAppDay(parseDbTimestamp(finishedAt), zone) : getAppDay(parseDbTimestamp(finishedAt));
+}
 
 /** The month a check-in on `today` belongs to: its first day, as 029 stores it. */
 export function checkinMonth(today) {

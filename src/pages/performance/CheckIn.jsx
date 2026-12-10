@@ -63,6 +63,7 @@ import {
   addedLine,
   answerWords,
   checkinKind,
+  checkinDoneDay,
   checkinMonth,
   checkinPath,
   checkinPoints,
@@ -99,7 +100,6 @@ import {
 } from '../../lib/performance';
 import { exampleRole } from '../../content/planBuilder';
 import { PORTAL_NAME } from '../../lib/navigation';
-import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { B2_LINES } from '../../content/pageLines/client';
 import { AppTodayGate, useGatedToday } from '../../lib/performance/AppToday';
 import './performance.css';
@@ -1212,7 +1212,7 @@ function CheckinRead({ userId, today, loaded, row }) {
   const checkinId = useRef(row.id);
   // Walk item 24 (27 Nov): the eyebrow is the date alone, "Thursday 5 November", as Home's is; a date in another
   // year keeps its year (a date drops its year only in the current year).
-  const doneKey = row.finished_at ? getLocalDateKey(parseDbTimestamp(row.finished_at)) : null;
+  const doneKey = checkinDoneDay(row.finished_at); // B448: the app's day on the saved zone, as its month
   const when = doneKey ? `${dayTitle(doneKey)}${doneKey.slice(0, 4) === today.slice(0, 4) ? '' : ` ${doneKey.slice(0, 4)}`}` : monthFull(row.month);
   return (
     <div className="ui-root">
