@@ -633,9 +633,9 @@ async function run() {
       await t.go(`/coach/calendar?view=day&day=${day}`);
       const grace = page.locator('.cc-cal-tile--chemistry', { hasText: 'Grace Liu' });
       // (A 30-minute call sits on one line, so her own time is in its spoken name and its panel, not in the block.)
-      pass(`${tag}: Tim's calendar shows the booked call in mint, at the time she moved it to, with her own clock in its spoken name`, (await grace.count()) === 1 && (await grace.textContent()).includes(uk(booking.starts_at).time) && /\d{1,2}:\d\d (am|pm) Los Angeles/.test((await grace.getAttribute('aria-label')) || ''), `${await grace.textContent().catch(() => 'no tile')} / ${await grace.getAttribute('aria-label').catch(() => '')}`);
+      pass(`${tag}: Tim's calendar shows the booked call in mint, at the time she moved it to, with her own clock in its spoken name`, (await grace.count()) === 1 && (await grace.textContent()).includes(uk(booking.starts_at).time) && /\b\d\d:\d\d Los Angeles/.test((await grace.getAttribute('aria-label')) || ''), `${await grace.textContent().catch(() => 'no tile')} / ${await grace.getAttribute('aria-label').catch(() => '')}`);
       await grace.click(); await settle(page, 900);
-      pass(`${tag}: and its panel says "Grace’s time" in Los Angeles, 12-hour`, /Grace’s time: \d{1,2}:\d\d (am|pm) Los Angeles · your time: \d\d:\d\d UK\./.test(await dialog(page).textContent()), (await dialog(page).textContent()).slice(0, 160));
+      pass(`${tag}: and its panel says "Grace’s time" in Los Angeles, 24-hour on the coach's screen (B500)`, /Grace’s time: \d\d:\d\d Los Angeles · your time: \d\d:\d\d UK\./.test(await dialog(page).textContent()), (await dialog(page).textContent()).slice(0, 160));
       await closePanel(page);
       await t.done({ api: ['/api/booking-email'] });
       return;
