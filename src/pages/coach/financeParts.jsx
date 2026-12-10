@@ -544,7 +544,7 @@ export function InvoicePanels({ panel, onClose }) {
       const who = panel.who || null;
       const known = { engagements: rowsOf(state, 'engagements'), agreements, agreementVersions, orgBillingProfiles: rowsOf(state, 'org_billing_profiles'), invoices, coachId: coach?.id };
       const c = who ? currencyChoice(who, { ...known, clients: portal.clients, organisations: portal.organisations }) : { currency: 'GBP', line: null, from: null };
-      setForm({ who, what: '', currency: c.currency, currencyWhy: c.line, currencyFrom: c.from, due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
+      setForm({ who, what: '', currency: c.currency, currencyWhy: c.why, currencyFrom: c.from, due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
     }
     // Edit on a draft (cycle 2, B5): the same form, filled from the draft; who it's for stays as it is.
     if (panel?.kind === 'edit') {
@@ -604,7 +604,7 @@ export function InvoicePanels({ panel, onClose }) {
       if (f.currencyPicked || !who) return { ...f, who, currencyWhy: null };
       // The billing currency when it's set; else one from where they are (currencyChoice).
       const c = currencyChoice(who, { ...known, clients: portal.clients, organisations: portal.organisations });
-      return { ...f, who, currency: c.currency, currencyWhy: c.line, currencyFrom: c.from };
+      return { ...f, who, currency: c.currency, currencyWhy: c.why, currencyFrom: c.from };
     });
     setProblem(null);
   };
@@ -617,7 +617,7 @@ export function InvoicePanels({ panel, onClose }) {
     if (panel?.kind !== 'new' || !form?.who || form.who.newName || form.currencyPicked) return;
     const known = { engagements: engagementsNow, agreements, agreementVersions, orgBillingProfiles: profilesNow, invoices, coachId: coach?.id };
     const c = currencyChoice(form.who, { ...known, clients: portal.clients, organisations: portal.organisations });
-    if (c.currency !== form.currency || c.line !== (form.currencyWhy || null)) setForm((f) => (f && !f.currencyPicked && f.who === form.who ? { ...f, currency: c.currency, currencyWhy: c.line, currencyFrom: c.from } : f));
+    if (c.currency !== form.currency || c.why !== (form.currencyWhy || null)) setForm((f) => (f && !f.currencyPicked && f.who === form.who ? { ...f, currency: c.currency, currencyWhy: c.why, currencyFrom: c.from } : f));
   // Only when what's known changes, or who it's for.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel?.kind, form?.who, form?.currencyPicked, profilesNow, engagementsNow, agreements, agreementVersions, invoices, portal.clients, portal.organisations]);
@@ -688,7 +688,7 @@ export function InvoicePanels({ panel, onClose }) {
                 line, "Currency: CAD · Edit" (the client's own, their last invoice's, else their place's; invoiceCurrency.js),
                 and Edit opens every currency, a pick by hand winning. (Tim wrote "Change"; rule 29am's opener is Edit.) */}
             <div className="cc-field" data-field="invoice-currency" data-from={form.currencyPicked ? 'picked' : form.currencyFrom || ''}>
-              <CurrencyEdit oneLine currency={form.currency} options={CURRENCY_OPTIONS} onCurrency={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true, currencyWhy: null })); setProblem(null); }} />
+              <CurrencyEdit oneLine why={form.currencyPicked ? null : form.currencyWhy} currency={form.currency} options={CURRENCY_OPTIONS} onCurrency={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true, currencyWhy: null })); setProblem(null); }} />
             </div>
             <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v }))} semantics="radio" /></div>
             {/* The lines last, their total just above Send (follow-up 14). */}

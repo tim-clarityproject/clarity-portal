@@ -15,7 +15,7 @@ import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/co
 import { countWords } from '../../lib/coach/numbers';
 import { dayOfInstant } from '../../lib/time';
 import { payerCurrency, placeCountry } from '../../lib/agreements/fromEngagement';
-import { orgMadeWithCurrency } from '../../lib/billing/invoiceCurrency';
+import { currencyLineWords, orgMadeWithCurrency } from '../../lib/billing/invoiceCurrency';
 import { TextLink, useCoachPortal } from './parts';
 import './engagement.css';
 
@@ -67,17 +67,19 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
  * `options`: the currencies offered (every money currency by default).
  */
 // `oneLine` (New invoice; NEXT.md 10 Dec 02:22 answer 3): the label and the code on one line, "Currency: CAD · Edit".
-export function CurrencyEdit({ currency, onCurrency, options = MONEY_CURRENCIES, oneLine = false }) {
+// B441 (NEXT.md 10 Dec 09:22): the line names the currency in full with its code and says why it was chosen, "Currency:
+// Canadian dollars (CAD), as Priya is in Toronto · Edit"; after a pick by hand (`why` null), "Currency: Canadian dollars (CAD) · Edit".
+export function CurrencyEdit({ currency, onCurrency, options = MONEY_CURRENCIES, oneLine = false, why = null }) {
   const [editCurrency, setEditCurrency] = useState(false);
   return (
     <div data-field="currency" data-currency={currency} className="cc-currency-pick">
       {editCurrency
         ? <Dropdown label="Currency" options={options} value={currency} startOpen onChange={(c) => { onCurrency(c); setEditCurrency(false); }} onClosed={() => setEditCurrency(false)} />
         : oneLine ? (
-          <p className="cc-currency-line" data-line="invoice-currency">
-            <span>Currency: <span data-line="currency-shown">{currency}</span></span>
-            <span aria-hidden="true"> · </span>
-            <TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink>
+          <p className="cc-currency-line cc-currency-line--words" data-line="invoice-currency">
+            <span data-line="currency-shown" data-code={currency}>{currencyLineWords(currency, why)}</span>
+            {' '}
+            <span className="cc-currency-edit"><span aria-hidden="true">·{'\u00a0'}</span><TextLink data-action="edit-currency" aria-label={`Edit the currency, ${currencyWords(currency)}`} onClick={() => setEditCurrency(true)}>Edit</TextLink></span>
           </p>
         ) : (
           <>

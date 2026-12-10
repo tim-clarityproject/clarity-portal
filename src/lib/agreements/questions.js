@@ -573,6 +573,9 @@ export function invoicingChangeLine(t) {
  * "Does this read right?" (M28 version 6): the plain sentences the client sees first, each with the question its Change
  * opens: [{ key, text, edit }]. `ctx`: { first, coachFirst, keys }.
  */
+/** The check's fee row for a per-session agreement with no price (c27-agree; checkTerms refuses the send with the same words). */
+export const SESSION_PRICE_MISSING = 'Add the price of a session.';
+
 export function checkLines(t, { first = 'your client', coachFirst = 'you', keys = questionKeys(t), today = null } = {}) {
   const k = kindOf(t);
   const c = t.currency || 'GBP';
@@ -608,7 +611,10 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
     out.push({ key: 'when', text: `${t.team?.sessions || ''}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, from ${startWords(t.startsOn, today)}${t.endsOn ? ` to ${endWords(t.endsOn, today)}` : ''}${place}`, edit: at('When') });
   }
   // A price the engagement holds is edited on the client's record (the check's Edit), never as a question here.
-  out.push({ key: 'fee', text: feeLine(t, first), edit: answeredByRecords(t).fee ? 'record' : at('Money') });
+  // c27-agree (NEXT.md 10 Dec 09:22 answer 4a): a per-session agreement with no price says so on its own row, where the
+  // check opens the price box in place (`missing`), so it's never found only at Sign and send.
+  if (isPerSession(t) && !isProBonoTerms(t) && !(Number(t.retainer?.feeMinor) > 0)) out.push({ key: 'fee', text: SESSION_PRICE_MISSING, missing: 'session-price', edit: answeredByRecords(t).fee ? 'record' : at('Money') });
+  else out.push({ key: 'fee', text: feeLine(t, first), edit: answeredByRecords(t).fee ? 'record' : at('Money') });
   // B143: a package picked after a per-session start says, on one line, how its invoicing changes; Edit opens how it's
   // settled, where "after each session" is one tap away.
   const changed = invoicingChangeLine(t);

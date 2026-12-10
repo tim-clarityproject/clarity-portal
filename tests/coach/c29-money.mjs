@@ -167,7 +167,7 @@ for (const width of SIZES) {
     // NEXT.md 10 Dec 02:22 answer 3 (cycle 32): the currency is said on one line, "Currency: USD · Edit", which
     // replaces 18:22's line under the box ("Suggested from where they are: …").
     const line = (await dlg.locator('[data-line="invoice-currency"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-    check(`${width} invoice: a US organisation with no billing currency opens in US dollars, said on one line`, line === 'Currency: USD · Edit', line);
+    check(`${width} invoice: a US organisation with no billing currency opens in US dollars, said on one line with where it is (B441)`, /^Currency: US dollars \(USD\), as .+ is in .+ · Edit$/.test(line), line);
     await shot(page, 'invoice-currency-suggested', width);
     await page.keyboard.press('Escape');
     await ctx.close();

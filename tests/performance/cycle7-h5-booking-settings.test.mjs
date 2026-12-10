@@ -42,9 +42,11 @@ test('B111: the limits say which bookings they hold for', () => {
   const labels = cal.BOOKING_LIMIT_ROWS.map((r) => r.label);
   assert.ok(labels.includes('Notice for a coaching session'));
   assert.ok(labels.includes('Coaching sessions open this far ahead'));
-  assert.match(cal.LIMITS_NOTE, /coaching sessions clients book or move/);
-  assert.match(cal.LIMITS_NOTE, /each booking page below has its own/);
-  assert.match(src('src/pages/coach/BookingSettings.jsx'), /LIMITS_NOTE/);
+  // Since 10 Dec 09:22 answer 3 (two help lines): one sentence on the page, which bookings each holds for behind its ⓘ.
+  const meanings = cal.BOOKING_HELP.limits.explain.terms.flatMap((t) => [].concat(t.meaning)).join(' ');
+  assert.match(meanings, /coaching sessions clients book or move/);
+  assert.match(meanings, /Each booking page below has its own/);
+  assert.match(src('src/pages/coach/BookingSettings.jsx'), /<Help part="limits" \/>/);
 });
 
 test('B112: past the cut-off the coach’s email is a way to reach them, with the session in the message', () => {

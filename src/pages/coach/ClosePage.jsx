@@ -1,12 +1,12 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { BottomBar, Button, Checkbox, Dropdown, InlineChoice, PageHeader, useToast } from '../../components/design';
+import { BottomBar, Button, Checkbox, Dropdown, InlineChoice, PageHeader, Sheet, useToast } from '../../components/design';
 import { loadCoach, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { dayWords, firstName, possessive } from '../../lib/coach/model';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import { askedWords, closeGoals, closeLine, closeRows, closeScores, engagementToSave, KEEPS, nextSession, pastWords, whenWords } from '../../lib/coach/day';
-import { agreementTodayLine, bookedAhead, closeButton, closeChoices, keepUndoes, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
+import { agreementTodayLine, bookedAhead, closeButton, closeChoices, endTodayCheck, keepUndoes, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
 import { keepWords } from '../../lib/email/agreementEmails';
 import { agreementTitle } from '../../lib/agreements/duringAgreement';
 import { ask } from '../../lib/agreements/askClient';
@@ -47,6 +47,7 @@ export default function ClosePage() {
   const [choice, setChoice] = useState('last');
   const [problem, setProblem] = useState(null);
   const [tellKeep, setTellKeep] = useState(true); // B391: "Let {first name} know", ticked
+  const [checking, setChecking] = useState(false); // 09:22 answer 4e: End today's check, first
 
   if (!profile) {
     return (
@@ -97,8 +98,14 @@ export default function ClosePage() {
     navigate(`/coach/clients/${profile.id}`);
   };
 
-  const moveToPast = async () => {
+  // NEXT.md 10 Dec 09:22 answer 4e (Stripe's cancel-now): End today, which tells the client and can't be undone, has its
+  // check first, "This ends Dana's coaching today and tells them." with End today and Keep as a client; a close that
+  // sends nothing keeps its one press and its Undo.
+  const check = endTodayCheck({ first, picked, facts });
+  const moveToPast = async ({ checked = false } = {}) => {
     if (busy.current) return; // one request a press
+    if (check && !checked) { setChecking(true); return; }
+    setChecking(false);
     busy.current = true;
     setProblem(null);
     try {
@@ -149,7 +156,10 @@ export default function ClosePage() {
         // The early end can't be put back by Undo (the server has changed it, and may have told the client).
         await saveRow(userId, 'client_profiles', { ...profile, getting_started: { ...(profile.getting_started || {}), close: { ...close, ends_on: null, early_end_on: null, early_end_told: null } } });
         toast.saved({ message: stays, long: true });
-      } else await saveClose({ ends_on: null }, stays);
+      } else if (!(await saveClose({ ends_on: null }, stays))) return;
+      // B438 (NEXT.md 10 Dec 09:22): Keep is the end of the close, so it goes back to the client's page with its toast,
+      // never to "When does it end?" again.
+      navigate(`/coach/clients/${profile.id}`);
     } finally { busy.current = false; }
   };
 
@@ -161,17 +171,22 @@ export default function ClosePage() {
             a close planned for the last session ends it on that day, so the line names the planned end, never the old one. */}
         <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey, planned)].filter(Boolean)} />
         {past && <p className="cc-quiet">{first} is already in Past clients.</p>}
+        {/* B439 (NEXT.md 10 Dec 09:22): the planned move, "Let … know" and Keep are one card, the tick right above Keep, as
+            Calendly's "notify invitee" sits with its button. */}
         {planned && (
-          <>
-            <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)} <TextLink onClick={keepClient}>Keep {first} as a client</TextLink></p>
+          <Part title="Planned">
+            <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)}</p>
             {undoes?.told && (
               <div className="cc-field cc-close-tell" data-part="keep-tell">
                 <Checkbox checked={tellKeep} onChange={setTellKeep}>{`Let ${first} know`}</Checkbox>
                 <p className="cc-note">{keepWords(dayKeyWords(undoes.endingOn, { year: true, today: todayKey }))}</p>
               </div>
             )}
+            <div className="cc-acts cc-close-keepbtn" data-part="keep">
+              <Button variant="outline" onClick={keepClient}>{`Keep ${first} as a client`}</Button>
+            </div>
             {problem && <MistakeLine>{problem}</MistakeLine>}
-          </>
+          </Part>
         )}
 
         {!past && !planned && (facts.booked.length > 0 || running) && (
@@ -234,7 +249,13 @@ export default function ClosePage() {
         </Part>
       </div>
 
-      {!past && !planned && <BottomBar className="cc-ses-bar" alignTo=".cc-ses > .cc-col"><Button variant="primary" onClick={moveToPast}>{closeButton(picked, facts.lastDay, todayKey)}</Button></BottomBar>}
+      {!past && !planned && <BottomBar className="cc-ses-bar" alignTo=".cc-ses > .cc-col"><Button variant="primary" onClick={() => moveToPast()}>{closeButton(picked, facts.lastDay, todayKey)}</Button></BottomBar>}
+      {check && (
+        <Sheet open={checking} onClose={() => setChecking(false)} title={check.title}
+          footer={<div className="cc-panel-foot" data-part="end-today-check"><TextLink onClick={() => setChecking(false)}>Keep as a client</TextLink><Button variant="primary" onClick={() => moveToPast({ checked: true })}>End today</Button></div>}>
+          <p className="cc-quiet">{check.line}</p>
+        </Sheet>
+      )}
       {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={brief} onClose={() => setBrief(null)} /></Suspense>}
     </div>
   );

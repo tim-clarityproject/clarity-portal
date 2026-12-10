@@ -66,11 +66,14 @@ async function open(email, width, zone) {
   return { context, page };
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }).catch(() => null); };
-const dialogFor = (page) => page.locator('[role="dialog"]').filter({ has: page.locator('[data-zone-ask]') }).first();
+// The client is asked in the sheet; the coach in one line at the top of the page (B440, cycle 33: ZoneLine).
+const dialogFor = (page) => page.locator('[role="dialog"]:has([data-zone-ask]), section[data-zone-line]').first();
 async function asked(page, ms = 15000) {
   const d = dialogFor(page);
   const seen = await d.waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
-  return seen ? (await d.locator('h2, [id]').first().innerText().catch(() => '')).trim() || (await d.innerText()).split('\n')[0] : null;
+  if (!seen) return null;
+  if (await d.locator('.cc-zone-line-q').count()) return (await d.locator('.cc-zone-line-q').innerText()).trim();
+  return (await d.locator('h2, [id]').first().innerText().catch(() => '')).trim() || (await d.innerText()).split('\n')[0];
 }
 
 // ---------------------------------------------------------------- clients

@@ -18,6 +18,10 @@
 .ui-root .cc-currency-pick { display: flex; flex-direction: column; justify-content: flex-start; }
 .ui-root .cc-currency-line { margin: 0; min-height: var(--field-h); display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); color: var(--text); }
 .ui-root .cc-length-prices .cc-currency-line { min-height: var(--tap-min); }
+/* B441: New invoice's longer line ("Currency: Canadian dollars (CAD), as Priya is in Toronto · Edit") wraps as words, so
+   "· Edit" ends its last line on a phone, never a line of its own. */
+.ui-root .cc-currency-line--words { display: block; min-height: 0; padding-block: var(--space-2); }
+.ui-root .cc-currency-line--words .cc-currency-edit { white-space: nowrap; }
 .ui-root .cc-length-price + .cc-length-price { border-top: 1px solid var(--line); }
 /* B149: the payer's settled invoices from the same months, beside the earlier sessions. */
 .ui-root .cc-eng-earlier-paid { margin: 0 0 var(--space-2); padding: 0; list-style: none; color: var(--text-2); font-size: calc(13 * var(--u)); }

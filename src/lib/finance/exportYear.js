@@ -15,6 +15,20 @@ export const EXPORT_COLUMNS = Object.freeze(['Date', 'Type', 'Who', 'Where they 
   'In pounds', 'Rate, dollars to the pound', 'Stripe fee in pounds', 'Receipt', 'Paid by']);
 
 /**
+ * Two help lines (NEXT.md 10 Dec 09:22 answer 3): the export panels say one sentence, and what each row holds is behind
+ * the ⓘ, in the shared ExplainPanel (helpKeys finance-export and finance-year-export).
+ */
+const EXPORT_TERMS = [
+  { term: 'Currency and the rate', meaning: 'Each row keeps its own currency, its pounds and the rate it landed at.' },
+  { term: 'Where they live', meaning: 'Each client’s or organisation’s country, for your accountant.' },
+  { term: 'Paid by', meaning: 'How each payment was made: card, bank transfer, cheque, cash or another way.' },
+];
+export const EXPORT_HELP = Object.freeze({
+  payments: { title: 'What’s in the export', lines: ['Every payment and refund in the period, one row each.'], terms: EXPORT_TERMS },
+  year: { title: 'What’s in the export', lines: ['Every invoice, payment, refund and cost in the financial year, one row each.'], terms: EXPORT_TERMS },
+});
+
+/**
  * B311 (NEXT.md 9 Dec 17:22, slice 3 answer 5): how a payment was made, as Stripe's payments export has a payment method:
  * Card, Bank transfer (Stripe's customer_balance too), Cheque, Cash or Other, from payments.method (the coach's check, or
  * the charge Stripe's webhook reads). A Stripe payment whose way wasn't told reads "Through Stripe"; refunds and costs

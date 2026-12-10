@@ -1,12 +1,12 @@
 import { invoicePanelKind } from '../../lib/coach/invoicePanelKind';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AddButton, AddLink, Button, Chip, ChipRow, DatePicker, Dropdown, ExplainLink, FilterButton, InlineChoice, SearchField, SlidePanel, Stat, StatGroup, TextField, useToast,
+  AddButton, AddLink, Button, Chip, ChipRow, DatePicker, Dropdown, ExplainLink, FilterButton, InlineChoice, SearchField, SentenceInfo, SlidePanel, Stat, StatGroup, TextField, useToast,
 } from '../../components/design';
 import { newId, removeRow, saveRow, saveRows } from '../../lib/coach/store';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import {
-  addMonths, checkDiscount, EXPORT_COLUMNS, financialYear, monthKey, perHourWords, updateAllPrices, ukTaxableIncome, VAT_THRESHOLD_MINOR, vatStanding, yearExport, yearExportSheets, yearStarting,
+  addMonths, checkDiscount, EXPORT_COLUMNS, EXPORT_HELP, financialYear, monthKey, perHourWords, updateAllPrices, ukTaxableIncome, VAT_THRESHOLD_MINOR, vatStanding, yearExport, yearExportSheets, yearStarting,
 } from '../../lib/finance/index.js';
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
@@ -356,7 +356,8 @@ function YearExportPanel({ label, onClose }) {
   return (
     <SlidePanel open={label != null} onClose={onClose} title="Export the financial year" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={go}>Download</Button></div>}>
       <div className="cc-field"><InlineChoice label="Format" options={[{ value: 'xlsx', label: 'Excel' }, { value: 'csv', label: 'CSV' }]} value={format} onChange={setFormat} semantics="radio" /></div>
-      <p className="cc-note">Every invoice and payment, with the currency, the rate it landed at and where each client lives.</p>
+      {/* Two help lines (NEXT.md 10 Dec 09:22 answer 3): one sentence, what each row holds behind the ⓘ. */}
+      <p className="cc-note" data-help="year-export"><SentenceInfo explain={EXPORT_HELP.year} helpKey="finance-year-export">Every invoice and payment in the year.</SentenceInfo></p>
     </SlidePanel>
   );
 }

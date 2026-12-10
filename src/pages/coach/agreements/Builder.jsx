@@ -22,7 +22,7 @@ import { wordingLine } from '../../../lib/agreements/differences';
 import {
   LENGTH_CHOICES, MOMENTUM_CHOICES, RETAINER_COUNTS, retainerParts, retainerSessionsLine, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
   answer, asQuestionnaire, blankFrom, checkLines, startNotPast, termFit, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
-  afterCheckEdit, currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
+  afterCheckEdit, currencyWords, feeLine, poOf, questionKeys, SESSION_PRICE_MISSING, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
@@ -358,6 +358,12 @@ function AgreementQuestions({ d }) {
   const sendIt = async () => {
     const t = termsRef.current;
     const lines = checkTerms(t);
+    // c27-agree (09:22 answer 4a): Sign and send does nothing while the price of a session is missing; the fee row says so
+    // with its box open, so the press takes the keyboard there rather than saying it a second time at the foot.
+    if (lines[0] === SESSION_PRICE_MISSING && isPerSession(t)) {
+      const box = document.querySelector('[data-part="check-fee"] input');
+      if (box) { box.scrollIntoView?.({ block: 'center' }); box.focus({ preventScroll: true }); return; }
+    }
     if (lines.length) { setProblem(lines[0]); return; }
     const over = stepProblem('check', t, ctx);
     if (over) { setProblem(over); return; }
@@ -1033,6 +1039,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
   const record = recordLines(t, ctx.first);
+  const [feeOpen, setFeeOpen] = useState(false);
   return (
     <>
       <Card className="ab-check">
@@ -1043,10 +1050,19 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
             <Row key="record" name={record.name} sub={record.sub} data-part="record"
               value={<button type="button" className="ds-link ab-change" data-action="edit-record" aria-label={`Edit where ${ctx.first} is and who pays`} onClick={onRecord}>Edit</button>} />
           )}
-          {lines.map((l) => (
+          {lines.map((l) => (l.key === 'fee' && onTerms && (l.missing || feeOpen) ? (
+            // c27-agree (NEXT.md 10 Dec 09:22 answer 4a; in-place editing, 8 Dec): with no price of a session the fee row
+            // says "Add the price of a session." with the price box open right there; it stays open while it's typed in.
+            <div key={l.key} className="ds-row ab-check-fee" data-part="check-fee" data-missing={l.missing || undefined}>
+              <p className="ab-check-fee-line">{l.missing ? l.text : feeLine(t, ctx.first)}</p>
+              <MoneyBox label="Price of a session" value={feeInTheirs(t) ? mainPrice(t) : t.gbpMinor} currency={feeInTheirs(t) ? (t.currency || 'GBP') : 'GBP'} words={feeInTheirs(t) ? currencyWords(t.currency || 'GBP') : 'pounds'}
+                onEnter={() => setFeeOpen(false)}
+                onChange={(v) => { setFeeOpen(true); onTerms(answer(t, 'fee', v, ctx)); }} />
+            </div>
+          ) : (
             <Row key={l.key} name={l.text} sub={l.key === 'fee' ? <CheckRate t={t} rates={rates} ctx={ctx} onTerms={onTerms} /> : undefined}
               value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : l.key === 'fit' ? 'how often you meet' : l.key === 'invoicing' ? 'how it’s invoiced' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true, ask: l.only ? [l.edit] : null }))}>Edit</button>} />
-          ))}
+          )))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />
         </Rows>

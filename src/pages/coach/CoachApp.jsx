@@ -543,6 +543,9 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
       {/* data-first-screen: the page is drawn with its data (timed by tests/scale/trace-first.mjs and timing.mjs). */}
       <main ref={mainRef} className={`cc-main${firstLoad ? ' cc-main--first' : ''}`} id="cc-main" aria-busy={firstLoad || undefined} data-first-screen={!firstLoad && !hold ? 'ready' : undefined}>
         {firstLoad && <Loading label="Loading Clarity Coach" className="ds-loading--page" />}
+        {/* A laptop in another zone than Settings' asks once (NEXT.md 9 Dec 17:22, item 12), in one calm line at the top
+            of the page, the page working under it (B440, Google Calendar's banner; ZoneQuestion.jsx's ZoneLine). */}
+        {!firstLoad && <CoachZoneQuestion />}
         {pages}
       </main>
       {/* Search, asked for once the frame has drawn with its page, or the moment it is opened before that. */}
@@ -581,8 +584,8 @@ function PhoneMenuTop({ unread, onBell }) {
 // A Health Check partner (075) has their own small portal, PartnerApp: the coach portal's store and pages never load.
 /** The coach's zone question (ZoneAsk.jsx), saving to Settings' own row. */
 function CoachZoneQuestion() {
-  const { userId, coach, settings } = useCoachPortal();
-  if (!coach || !userId) return null;
+  const { userId, coach, settings, whole } = useCoachPortal();
+  if (!coach || !userId || !whole) return null;
   return <CoachZoneAsk settings={settings} save={(change) => saveRow(userId, 'coach_settings', { ...settings, coach_id: settings?.coach_id || coach.id, ...change })} />;
 }
 
@@ -904,8 +907,6 @@ function CoachPortal() {
       {/* Run 4: the automations nobody presses a button for, and emails arriving (both the owner's; neither ever sends anything). */}
       {/* Once everything is in (never asked for while the first screen's own read is on its way). */}
       {value.whole && <LaterCrm />}
-      {/* A laptop in another zone than Settings' asks once (NEXT.md 9 Dec 17:22, item 12; ZoneAsk.jsx). */}
-      {value.whole && <CoachZoneQuestion />}
       {/* The device's copy first (IndexedDB, read in a moment): until it is in, the frame and the page are drawn
           unseen (their parts still load), never empty for an instant before it (UI tester, scale check). */}
       {/* While only one page's first screen is here, any other page shows the crosshair until the rest is in. */}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bringRefusalIntoView, useRefusalInView } from './refusalInView.js';
 import { useNavigate } from 'react-router-dom';
-import { Button, Chip, ChipRow, DatePicker, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, TimePick, useToast } from '../../components/design';
+import { Button, Chip, ChipRow, DatePicker, Dropdown, InlineChoice, SentenceInfo, SlidePanel, SwitchRow, TextField, TimePick, useToast } from '../../components/design';
 import { dayKeyWords, deviceZone, instantAt, zonePlace } from '../../lib/time';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { coachZoneOf } from '../../lib/coach/calendar';
@@ -30,6 +30,11 @@ import { countFigure, countWords } from '../../lib/coach/numbers';
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const NONE = '__none__';
+/** Add a client's one help line's ⓘ (NEXT.md 10 Dec 09:22 answer 3): what happens after, behind it. */
+export const ADD_CLIENT_HELP = Object.freeze({ title: 'When they hear from you', lines: [
+  'Adding someone sends them nothing.',
+  'You invite them from their page when you’re ready.',
+] });
 const NEW = '__new__';
 
 function useDone() {
@@ -355,7 +360,8 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '', initi
               </div>
             )}
             <div className="cc-field" data-field="referred"><TextField label="Referred by" value={f.referred} maxLength={120} autoComplete="off" placeholder="Optional" onChange={(e) => set({ referred: e.target.value })} /></div>
-            <p className="cc-note">Nothing is sent to them. You invite them from their page when you’re ready.</p>
+            {/* Two help lines (NEXT.md 10 Dec 09:22 answer 3): one sentence, the rest behind the ⓘ. */}
+            <p className="cc-note" data-help="add-client"><SentenceInfo explain={ADD_CLIENT_HELP} helpKey="coach-add-client">Nothing is sent to them.</SentenceInfo></p>
           </>
         )}
         {k === 'coaching' && eng && (

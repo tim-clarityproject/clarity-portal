@@ -206,7 +206,8 @@ try {
         await shot(page, width, `keep-${first.toLowerCase()}-${how}`);
         const sentMid = sentNow().length;
         await page.getByRole('button', { name: new RegExp(`^Keep ${first} as a client$`) }).click();
-        await until(async () => /When does it end\?/.test(await words(page)), 15000);
+        // B438 (cycle 33): Keep goes back to the client's page with its toast.
+        await until(async () => new RegExp(`/coach/clients/${p.id}$`).test(page.url()), 15000);
         await settle(page, 600);
         const [a2] = await sql(`select ending_on, ending_by from public.agreements where id = '${p.agreement_id}'`);
         const [c2] = await sql(`select getting_started -> 'close' as close from public.client_profiles where id = '${p.id}'`);

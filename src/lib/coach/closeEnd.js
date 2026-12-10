@@ -11,6 +11,7 @@ import { agreementNow, isSigned, versionInForce } from '../agreements/duringAgre
 import { dayOfInstant } from '../time/index.js';
 import { countWords } from './numbers.js';
 import { dayWords } from './model.js';
+import { possessive } from '../possessive.js';
 
 const ENDED = ['cancelled', 'ended', 'ended_not_renewed', 'expired'];
 const endOf = (s) => Date.parse(s.starts_at) + (Number(s.minutes) || 0) * 60000;
@@ -85,6 +86,21 @@ export function closeChoices({ first = '', booked = [], running = null, todayKey
 
 /** The line that names a running agreement when nothing is booked: closing ends it today too. */
 export const agreementTodayLine = (first, running) => (running ? `Moving ${first} to Past clients ends the agreement today too.` : '');
+
+/**
+ * End today's check (NEXT.md 10 Dec 09:22 answer 4e; Stripe's "Cancel immediately" asks first): ending today cancels the
+ * booked sessions and the agreement and tells the client, and can't be undone, so it is checked first, "This ends Dana's
+ * coaching today and tells them." with End today and Keep as a client. Null when the close sends nothing (nothing booked,
+ * nothing running) or ends after the last session: those keep their one press.
+ * @returns {{ title: string, line: string } | null}
+ */
+export function endTodayCheck({ first = '', picked = 'today', facts = null } = {}) {
+  if (!facts || picked !== 'today') return null;
+  const sends = (facts.booked || []).length > 0 || Boolean(facts.endsAgreementOn?.('today'));
+  if (!sends) return null;
+  const whose = possessive(first);
+  return { title: `End ${whose} coaching today?`, line: `This ends ${whose} coaching today and tells them.` };
+}
 
 /** The close page's main button for a choice. */
 export const closeButton = (choice, lastDay, todayKey) => (choice === 'last' && lastDay ? `Move to Past clients on ${dayWords(lastDay, todayKey)}` : 'Move to Past clients');

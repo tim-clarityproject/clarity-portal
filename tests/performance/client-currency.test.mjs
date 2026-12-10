@@ -44,12 +44,12 @@ test('the client\'s own saved currency comes first, before an engagement, an agr
   assert.equal(currencyChoice(who, { clients: [toronto], engagements: [{ id: 'e1', profile_id: P, currency: 'USD', status: 'active', created_at: '2026-12-01' }], invoices: [{ id: 'i1', profile_id: P, currency: 'EUR', status: 'sent' }] }).currency, 'USD');
 });
 
-test('New invoice says the currency on one line, "Currency: CAD · Edit", and a pick by hand wins', () => {
+test('New invoice says the currency on one line, "Currency: Canadian dollars (CAD), as … · Edit" (B441 over B425), and a pick by hand wins', () => {
   const src = read('src/pages/coach/financeParts.jsx');
-  assert.match(src, /<CurrencyEdit oneLine currency=\{form\.currency\}/);
+  assert.match(src, /<CurrencyEdit oneLine why=\{form\.currencyPicked \? null : form\.currencyWhy\} currency=\{form\.currency\}/);
   assert.match(src, /currencyPicked: true/);
   const part = read('src/pages/coach/engagementParts.jsx');
-  assert.match(part, /<span>Currency: <span data-line="currency-shown">\{currency\}<\/span><\/span>/);
+  assert.match(part, /<span data-line="currency-shown" data-code=\{currency\}>\{currencyLineWords\(currency, why\)\}<\/span>/);
   assert.match(part, />Edit<\/TextLink>/);
 });
 

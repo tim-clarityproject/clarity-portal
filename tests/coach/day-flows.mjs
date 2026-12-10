@@ -672,6 +672,9 @@ export async function runDay({ browser, report, parts }) {
       const today = page.getByRole('radio', { name: /^End today/ }).first();
       if (await today.count()) { await today.click(); await settle(page, 300); }
       await press(page, 'Move to Past clients');
+      // NEXT.md 10 Dec 09:22 answer 4e (cycle 33): End today, which tells her, asks first; End today goes on.
+      const endNow = page.getByRole('dialog').getByRole('button', { name: 'End today', exact: true });
+      if (await endNow.isVisible().catch(() => false)) { await endNow.click(); }
       await settle(page, 800);
       const [p, e] = [await t.one('client_profiles', ID.priya), await engagement(ID.ePriya)];
       // Ending today cancels her six booked sessions (the server tells her, 095), and what was sent can't be taken back, so

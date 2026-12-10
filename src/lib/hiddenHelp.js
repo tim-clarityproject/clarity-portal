@@ -63,6 +63,13 @@ export const HELP_KEYS = Object.freeze({
   'finance-chart': [],
   'finance-chart-total': [],
   'finance-vat-counts': [],
+  // Two help lines (NEXT.md 10 Dec 09:22 answer 3): one sentence each, the rest behind an ⓘ. New, so no older title.
+  'finance-export': [],
+  'finance-year-export': [],
+  'coach-booking-cutoff': [],
+  'coach-booking-limits': [],
+  'coach-booking-pages': [],
+  'coach-add-client': [],
   // Combined scores (walk item 6, 27 Nov; src/lib/performance/scoreExplain.js). New, so no older title.
   'performance-score': [],
   'strategy-score': [],

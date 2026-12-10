@@ -668,6 +668,13 @@ const SUITES = [
   { name: 'c32-items', file: 'tests/coach/c32-items.mjs', sent: true, runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }] },
+  // Cycle 33, r2close (NEXT.md 10 Dec 09:22): B438 (Keep goes back to the client's page), B439 ("Let … know" right above
+  // Keep), End today's check (answer 4e), B440 (the coach's zone question as one line at the top), B441 (the currency
+  // line's reason), c27-agree (a per-session price missing, said on the check's fee row with its box) and the two help
+  // lines (answer 3). c01 Rowan and c04 Joaquín (working from Chicago), each at 1280 and 390.
+  { name: 'c33-r2close', file: 'tests/c33/r2close.mjs', sent: true, runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }] },
   // Cycle 33, scen helper (NEXT.md 10 Dec 07:22 points 2 and 3): B438 a workshop in instalments, from Add client to its
   // agreement's check and its first instalment drafted; B439 Book a call on a day across the clocks changing in 5 steps.
   // c01 Rowan (London) and c04 Joaquín (working from Chicago, keeping UK time), each at 1280 and 390.

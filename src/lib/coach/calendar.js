@@ -1803,8 +1803,39 @@ export const BOOKING_LIMIT_ROWS = [
   { key: 'notice', label: 'Notice for a coaching session', unit: 'hours of notice', min: 0, max: 720, step: 1 },
   { key: 'ahead', label: 'Coaching sessions open this far ahead', unit: 'weeks ahead', min: 1, max: 12, step: 1 },
 ];
-/** What the Limits section says under its label (B111): which bookings each limit keeps to. */
-export const LIMITS_NOTE = 'Gaps and calls a day hold for every booking. Notice and how far ahead are for coaching sessions clients book or move in their portal or from their link; each booking page below has its own.';
+// What the Limits section says under its label (B111), which bookings each limit keeps to: BOOKING_HELP.limits below.
+
+/**
+ * Two help lines (NEXT.md 10 Dec 09:22 answer 3; CLAUDE.md "Explanations (16 Nov)"): Settings › Booking says one help
+ * sentence in each place, the rest behind an ⓘ that opens the shared ExplainPanel (helpKey in HELP_KEYS).
+ */
+export const BOOKING_HELP = Object.freeze({
+  cutoff: {
+    line: 'After that, their Move and Cancel say to contact you.',
+    helpKey: 'coach-booking-cutoff',
+    explain: { title: 'How moving and cancelling works', lines: [
+      'Before the cut-off, clients move or cancel a session themselves, in their portal or from their link.',
+      'After it, their Move and Cancel say to contact you.',
+      'No reminder emails go before sessions: the calendar invite reminds them.',
+    ] },
+  },
+  limits: {
+    line: 'Gaps and calls a day hold for every booking.',
+    helpKey: 'coach-booking-limits',
+    explain: { title: 'Which bookings each limit holds for', terms: [
+      { term: 'Gap between calls and calls a day', meaning: 'They hold for every booking, whoever makes it.' },
+      { term: 'Notice and how far ahead', meaning: ['They are for coaching sessions clients book or move in their portal or from their link.', 'Each booking page below has its own.'] },
+    ] },
+  },
+  pages: {
+    line: 'Booking pages and single-use links offer only your Open for calls times.',
+    helpKey: 'coach-booking-pages',
+    explain: { title: 'Which times clients are offered', terms: [
+      { term: 'Booking pages and single-use links', meaning: 'They offer only your Open for calls times.' },
+      { term: 'Coaching sessions', meaning: 'Clients book them inside Clients’ booking hours, set in Working hours.' },
+    ], after: ['With no Open for calls times ahead, your booking pages have no free times to offer.'] },
+  },
+});
 
 /**
  * The values each booking number is picked from (B110, cycle 7: "Notice needed" was a ±1 counter, 24 presses from 24 to
@@ -1872,8 +1903,9 @@ export const HOURS_NAMES = Object.freeze({
   booking: 'Clients’ booking hours',
   workingLine: 'Your working day sets Today’s over-full line and the hours the calendar shows.',
   bookingLine: 'Clients book their coaching sessions inside these hours.',
-  bookingNote: ['Booking pages and single-use links offer only your Open for calls times.', 'Clients book their coaching sessions inside Clients’ booking hours, in Working hours.'],
-  noOpenTimes: 'You have no Open for calls times ahead, so your booking pages have no free times to offer.',
+  // Settings › Booking's one help line when there are none (NEXT.md 10 Dec 09:22 answer 3): short enough for one line
+  // with its ⓘ and its way on; what the pages offer is behind the ⓘ.
+  noOpenTimesShort: 'You’ve no Open for calls times ahead.',
 });
 const DAY_OFF = /^(not working|no bookings|day off|off|none)$/i;
 /** A day off typed in words: "Not working", "No bookings", "Day off". */
