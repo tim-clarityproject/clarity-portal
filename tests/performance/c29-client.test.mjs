@@ -121,7 +121,8 @@ test('B338: a press elsewhere closes the Time list only after its click has land
   const t = src('src/components/design/TimePick.jsx');
   // Lead fix (cycle 29): it waits only while a press is still on its way down. A blur made inside a click (a row picked)
   // closes at once, so the next click on the box (opening it again) is never taken as the press to wait for.
-  assert.match(t, /if \(open && pressing\.current && !taken\.current\) afterPress\(/);
+  // Cycle 32: a readable typed time is handed over first (handOnPress), and only the closing waits.
+  assert.match(t, /if \(open && pressing\.current && !taken\.current\) \{[^}]*handOnPress\([\s\S]*?afterPress\(/);
   assert.match(t, /addEventListener\('click', landed, true\)/);
 });
 
