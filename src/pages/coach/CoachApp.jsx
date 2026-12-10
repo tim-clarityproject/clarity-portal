@@ -321,7 +321,7 @@ function TodoReminders() {
         noteRows(userId, data.map((n) => ['coach_notifications', n]));
         // B189: quiet hours hold the toast; the reminder waits in the bell.
         if (inQuietHours(settingsRef.current, new Date(), coachZoneOf(settingsRef.current, deviceZone()))) return;
-        toast.show(data.length === 1 ? data[0].title : `${data.length} reminders: ${data[0].title.replace(/^Reminder: /, '')} and more`);
+        toast.show(data.length === 1 ? data[0].title : `${data.length} reminders: ${data[0].title.replace(/^Reminder: /, '')} and more`, { still: true });
       } catch { /* asked again next minute */ } finally { asking = false; }
     };
     const first = setTimeout(ask, 2000);
@@ -355,7 +355,7 @@ function AlertToasts() {
     if (!shown.length) return;
     // B341: the coach's own zone, worked out above, never the device's clock (time-zones.md rule 12).
     const title = (n) => eventTitle(n, { bookings, sessions, callTypes, when: (at) => inTitle(callWhen(at, todayKey, zone)) });
-    toast.show(shown.length === 1 ? title(shown[0]) : `${title(shown[0])}, and ${shown.length - 1} more`);
+    toast.show(shown.length === 1 ? title(shown[0]) : `${title(shown[0])}, and ${shown.length - 1} more`, { still: true });
   }, [notifications, settings, whole, toast, bookings, sessions, callTypes, todayKey]);
   return null;
 }
@@ -380,7 +380,8 @@ function CallReminders({ calls, now }) {
     if (!due.length) return;
     due.forEach((c) => told.current.add(callKey(c)));
     const c = due[0];
-    toast.show(`Your call with ${c.name} starts at ${clockOfInstant(new Date(c.startsAt), zone)}.`);
+    // B498: it arrives on its own, so it never scrolls the page (Today opens at its top, the next-call bar under the header).
+    toast.show(`Your call with ${c.name} starts at ${clockOfInstant(new Date(c.startsAt), zone)}.`, { still: true });
   }, [calls, now, settings, toast, zone, zoneKnown]);
   return null;
 }

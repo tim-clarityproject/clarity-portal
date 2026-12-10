@@ -86,9 +86,11 @@ export function ToastProvider({ children }) {
     // Undo for the same action (a tool's "Added to your backlog" when its
     // edit then saves) leaves that toast as it is: it says more, and its
     // Undo must stay. Only toasts still showing are kept.
-    show: (message, { keepUndo = false } = {}) => {
+    // { still: true } (B498): a toast that arrives on its own, not from the person's own action (a call reminder, an
+    // alert): it never scrolls the page to make its room (toastPlace.js), so a page just opened stays at its top.
+    show: (message, { keepUndo = false, still = false } = {}) => {
       if (keepUndo && current.current?.kind === 'undo') return;
-      open({ kind: 'done', message }, TOAST_MS);
+      open({ kind: 'done', message, still }, TOAST_MS);
     },
     // A calm line with no tick (B283, cycle 27): what a press couldn't do, said plainly ("Up to 3 notes can be
     // pinned. Unpin one first."); never a success's tick, never an error's coral.
@@ -183,13 +185,15 @@ export function ToastProvider({ children }) {
   const regionRef = useRef(null);
   const toastRef = useRef(null);
   const toastId = toast?.id;
+  const stillRef = useRef(false);
+  stillRef.current = Boolean(toast?.still);
   useLayoutEffect(() => {
     if (toastId == null) return undefined;
     let putBack = () => {};
     const place = () => {
       putBack();
       try {
-        putBack = placeToast({ region: regionRef.current, toast: toastRef.current, layer: layerRef.current });
+        putBack = placeToast({ region: regionRef.current, toast: toastRef.current, layer: layerRef.current, still: stillRef.current });
       } catch {
         putBack = () => {};
       }
