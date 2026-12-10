@@ -5,7 +5,8 @@ import { Button, Card, Empty, InlineChoice, useToast } from '../../components/de
 import { TimePicker } from '../coach/TimePicker';
 import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
-import { deviceZone, zoneLabel } from '../../lib/time/index.js';
+import { dayIn, deviceZone, zoneLabel } from '../../lib/time/index.js';
+import { pauseOf, pausedBookingLine } from '../../lib/coaching/pausedBooking';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffEmailWords, cutoffLine, cutoffMailto, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
 import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCoachEmail, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
@@ -100,7 +101,9 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
 
   // Booking that's closed is said before any times (FM1): a set of sessions all booked or used shows its line where
   // the times would be, never after a day and a time are chosen. A move is never closed this way.
-  const [closed, setClosed] = useState(null); // null | 'none_left' | 'no_coach'
+  const [closed, setClosed] = useState(null); // null | 'none_left' | 'no_coach' | 'paused'
+  // B467 (195): the pause that closed booking ({ from, to }), said as "Coaching is paused until …" with no times.
+  const [pause, setPause] = useState(null);
   // Item 61 (118): the lengths the engagement offers (the usual first) and where the sessions are, asked with the state.
   const [offer, setOffer] = useState(null); // { lengths: number[], place_kind, place }
   const [length, setLength] = useState(null);
@@ -120,7 +123,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
       let info = null;
       try { info = await loadMyBookingInfo(); } catch { info = null; }
       const st = info?.there && typeof info.data?.status === 'string' ? info.data.status : 'open';
-      if (st !== 'open') { setClosed(st); setStarts([]); return; }
+      if (st !== 'open') { setPause(pauseOf(info?.data)); setClosed(st); setStarts([]); return; }
       const o = offerOf(info?.data);
       setOffer(o);
       ask = o.lengths[0] || null;
@@ -140,6 +143,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     const answer = await bookMySession(chosen, length);
     const status = answer.there ? answer.data?.status : 'not_ready';
     if (status === 'booked') { askNoticesNow(); await done('Booked'); return; }
+    if (status === 'paused') { setPause(pauseOf(answer.data)); setClosed('paused'); setStarts([]); setChosen(null); return; }
     setProblem(bookingWords(status));
     if (status === 'taken') openTimes({ kind: 'book' }).then(() => setProblem(bookingWords('taken')));
   });
@@ -212,7 +216,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             )}
             {!closed && mode.kind === 'book' && offer && offer.place.kind !== 'zoom' && <p className="coaching-note">{clientPlaceLine({ ...offer.place, whoCalls: calls.offer }, coachName)}</p>}
             {late && <p className="coaching-late" role="status">{late.line}</p>}
-            {closed ? <p className="coaching-ask-line" role="status">{bookingWords(closed)}</p>
+            {closed ? <p className="coaching-ask-line" role="status" data-line={closed === 'paused' ? 'paused' : undefined}>{closed === 'paused' ? pausedBookingLine({ to: pause?.to, coach: coachName, today: dayIn(zone) }) : bookingWords(closed)}</p>
               : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
             {/* B124: the confirm step says what the session costs, as Calendly's does when it takes payment. */}
             {/* B124 at 390 (NEXT.md 9 Dec 17:22, answer 5): on a phone the line sits in the foot with Book instead, so it

@@ -353,6 +353,13 @@ export function clientTimeWords(instant, clientZone, coachZone) {
 }
 
 /**
+ * B466 (cycle 35; NEXT.md 10 Dec 12:22): where a client's own time shows beside the coach's, the coach's names its place
+ * too ("10:00 Chicago" beside "16:00 UK"), never a bare "10:00", on the day list, the month list, the tile and the item.
+ * The coach's own clock stays 24-hour (time-zones.md rule 12).
+ */
+export const ownTimeWords = (instant, coachZone) => `${wallClock(instant, coachZone).time} ${zonePlace(coachZone)}`;
+
+/**
  * The last fact on a call's row (Today, Plan my day): for a client in another
  * zone their own time and city ("9:45 am Chicago", 12-hour for the US and
  * Canada, with their day when it differs), otherwise where it is ("Zoom").
@@ -650,7 +657,8 @@ export function entryLines(e, { coachZone, narrow = false } = {}) {
   if (e.oneLine) return { title: e.title, line: '', time: start, oneLine: true };
   const span = spanWords(e.startsAt, e.endsAt, coachZone);
   let line;
-  if (e.clientWords) line = narrow ? e.clientWords : `${start}, ${e.clientWords}`;
+  // B466: the coach's start names its place beside the client's time ("10:00 Chicago · 16:00 UK").
+  if (e.clientWords) line = narrow ? e.clientWords : `${start} ${zonePlace(coachZone)} · ${e.clientWords}`;
   else if (e.colour === 'hold' || e.colour === 'life' || e.colour === 'busy' || e.type === 'open') line = e.type === 'open' ? span : e.sub;
   else if (narrow) line = e.sub || span;
   else line = e.sub ? `${e.sub}, ${span}` : span;
@@ -935,7 +943,8 @@ export function monthCell(entries, day, max = 3) {
 export function scheduleDays(entries, { days, coachZone, todayKey }) {
   return days.map((day) => {
     const rows = entriesOn(entries, day).map((e) => ({
-      entry: e, time: isBanner(e) ? 'All day' : (e.fromDay < day ? '00:00' : wallClock(e.startsAt, coachZone).time), title: e.title,
+      // B466: a call showing the client's own time names the coach's place on its time too ("10:00 Chicago").
+      entry: e, time: isBanner(e) ? 'All day' : (e.fromDay < day ? '00:00' : e.clientWords ? ownTimeWords(e.startsAt, coachZone) : wallClock(e.startsAt, coachZone).time), title: e.title,
       // (A line that only repeats the title, "Writing" under Writing, is left out: 5e rule 29ap.)
       lines: [e.clientWords, e.sub || (e.type === 'item' ? ITEM_KINDS[e.kind]?.label : ''), e.movedInGoogle ? MOVED_IN_GOOGLE : ''].filter((l) => l && clean(l).toLowerCase() !== clean(e.title).toLowerCase()),
       length: isBanner(e) ? '' : minutesWords(e.minutes),
@@ -2160,6 +2169,8 @@ export const BOOKING_WORDS = Object.freeze({
   full: 'Booking is full for today. Try again tomorrow.',
   no_coach: 'You don’t have a coach to book with yet.',
   none_left: 'Your sessions are all booked or used. Ask your coach about more.',
+  // B467 (195): a booking inside a pause; the pages say the day and the coach's name (pausedBooking.js).
+  paused: 'Coaching is paused. Ask your coach if you’d like a session.',
   not_ready: 'Booking isn’t open yet. Try again soon.',
   no_times: 'There are no free times on this day. Choose another day.',
   pick: 'Choose a time to carry on.',

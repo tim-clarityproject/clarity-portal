@@ -707,6 +707,13 @@ const SUITES = [
   // help in coach_settings) and B456 (checked: the phone's bottom bar is the coach's menu). Run 2 swaps the coaches and
   // walks another guest.
   { name: 'c34-rules', file: 'tests/c34/rules.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
+  // Cycle 35, helper book: B467 (no client booking inside a pause; migration 195 run again with its test on the
+  // snapshot), C15 walked (the coach pauses, the client is told), B466 (both times name their place), B477 (Every is
+  // picked) and B476 (a toast clear of a stuck side list and a table's headings), c01 and c04 at 1280 and 390, twice.
+  { name: 'c35-book', file: 'tests/c35/book.mjs', setWeek: false, sql: ['supabase/migrations/195_no_client_booking_in_a_pause.sql', 'supabase/195_no_client_booking_in_a_pause_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

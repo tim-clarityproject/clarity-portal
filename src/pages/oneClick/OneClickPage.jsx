@@ -4,7 +4,8 @@ import { Button, Card, Checkbox, Chevron, Figure, InlineChoice, MoreLink, PageOp
 import MistakeLine from '../../components/agreements/MistakeLine';
 import SigningChoices from '../../components/agreements/SigningChoices';
 import { getLocalDateKey } from '../../lib/dateFormatter';
-import { clockWords, dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
+import { clockWords, dayIn, dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
+import { pauseOf, pausedBookingLine } from '../../lib/coaching/pausedBooking';
 import { isNewClause } from '../../lib/billing/agreementText';
 import { mainPoints, resolveChoice } from '../../lib/agreements/clauses';
 import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/coolingOff';
@@ -541,6 +542,8 @@ function BookLink({ token, link }) {
       </Message>
     );
   }
+  // B467 (195): while the agreement is paused, the pause is said with no times (Calendly hides a host's slots while away).
+  if (pauseOf(b)) return <Message title={LINK.bookTitle} lines={[pausedBookingLine({ to: pauseOf(b).to, coach: coachFirst, today: dayIn(zone) })]} link={link} />;
   if (b.none_left) return <Message title={LINK.bookTitle} lines={[LINK.noneLeft(coachFirst)]} link={link} />;
   // The next session is booked already: one waiting at a time (073's link_book).
   if (b.upcoming) return <Message title={LINK.bookedTitle} lines={[`Your next coaching session is on ${atWords(b.upcoming, zone)}.`]} link={link} />;
@@ -561,6 +564,7 @@ function BookLink({ token, link }) {
       }
       if (st === 'taken') { setChosen(null); setRound((n) => n + 1); setProblem('That time has just gone. Choose another.'); return; }
       if (st === 'booked_already') { setBooked({ starts_at: r.data.starts_at }); return; }
+      if (st === 'paused') { setChosen(null); setProblem(pausedBookingLine({ to: pauseOf(r.data)?.to, coach: coachFirst, today: dayIn(zone) })); return; }
       setProblem(st === 'cooling' ? coolingLine(r.data.bookable_from, zone) : st === 'none_left' ? LINK.noneLeft(coachFirst)
         : st === 'settle_first' ? LINK.settleFirstLine : r.message || LINK.didntLoad);
     } catch { setProblem(failedWords()); } finally { busy.current = false; }

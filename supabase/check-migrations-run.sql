@@ -251,6 +251,8 @@ with checks (number, name, what, query) as (values
    'select (exists (select 1 from pg_proc where proname = ''_cal_day_cap'' and pronamespace = ''public''::regnamespace))::int as n')
   ,(194, '194_undo_takes_back_cancel_notice', 'function coach_withdraw_call_notices',
    'select (exists (select 1 from pg_proc where proname = ''coach_withdraw_call_notices'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(195, '195_no_client_booking_in_a_pause', 'function _client_pause_on',
+   'select (exists (select 1 from pg_proc where proname = ''_client_pause_on'' and pronamespace = ''public''::regnamespace))::int as n')
   -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
