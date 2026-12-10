@@ -91,12 +91,17 @@ async function bank(width) {
     const whichWords = await words(which);
     check(`${t}: its open invoice is picked for them`, whichWords.includes(who.number), whichWords);
     const amount = await panel(page).getByLabel('Amount', { exact: true }).inputValue();
-    check(`${t}: the amount is what it owes, filled in`, amount === (inv.total_minor / 100).toFixed(2), amount);
+    // The box reads its amount with the currency and a thousands separator (NEXT.md 9 Dec 08:22, "a payment amount reads
+    // £12,900.00"; built in cycle 25, B198).
+    const owes = `£${(inv.total_minor / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    check(`${t}: the amount is what it owes, filled in`, amount === owes, `${amount} (expected ${owes})`);
     check(`${t}: no typed "What was it for?" while an invoice says it`, (await panel(page).getByLabel('What was it for?').count()) === 0);
     await shot(page, `${t}-2-matched`);
     await panel(page).getByRole('button', { name: 'Add payment' }).click();
     const said = await until(async () => { const w = await toastWords(page); return /Payment added/.test(w) ? w : null; }, 8000);
-    check(`${t}: it says the invoice is settled`, said === `Payment added. ${who.number} is settled.`, said);
+    // B334 (cycle 29, approved 9 Dec 18:22): "Payment added" carries Undo, as every other save, so the toast may read its
+    // words and then its Undo button (B334 gives a part payment none).
+    check(`${t}: it says the invoice is settled`, new RegExp(`^Payment added\\. ${who.number} is settled\\.( Undo)?$`).test(String(said || '')), said);
     await shot(page, `${t}-3-added`);
     const paid = await until(async () => (await sql(`select status, paid_at::date::text as d from public.invoices where id = ${q(inv.id)}`))[0]?.status === 'paid', 40000);
     check(`${t}: the server settles ${who.number} (the round after Undo's 12 seconds)`, paid);
@@ -201,8 +206,11 @@ async function waits(width) {
   try {
     await page.goto(`${APP}/coach/needs-you`);
     await page.waitForSelector('.cc-app');
-    const all = await until(async () => { const w = await words(page.locator('main, .cc-app').first()); return w.includes(club) ? w : null; }, 15000);
+    // The row draws from the organisation's name first and learns of the waiting agreement when the associate's clients
+    // arrive (coach_admin_clients, a read of its own), so the line is waited for, not read on the row's first frame.
     const line = `It funds ${person}’s coaching, and their agreement is waiting on it.`;
+    const all = await until(async () => { const w = await words(page.locator('main, .cc-app').first()); return w.includes(line) ? w : null; }, 15000)
+      || await words(page.locator('main, .cc-app').first());
     check(`${t}: the owner's row for “${club}” says the agreement waits`, Boolean(all) && all.includes(line), (all || '').slice(0, 400));
     await page.getByText(`Maya asked you to add “${club}”`).first().scrollIntoViewIfNeeded().catch(() => {});
     await shot(page, `${t}-1-row`);
@@ -211,8 +219,10 @@ async function waits(width) {
 
 // ---------------------------------------------------------------- B207
 async function pickDay(page, label, n) {
-  const box = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
-  await box.click();
+  // The one commit-day control (cycle 29; NEXT.md 9 Dec 17:22, sweep slice 3 answer 8): Today, Tomorrow and Next Monday
+  // as answers, and "Another day" opening the month picker (tests/tools/c26-small.mjs picks a day the same way).
+  void label;
+  await page.getByRole('button', { name: 'Another day' }).last().click();
   await page.waitForTimeout(300);
   const on = new Date(`${addDay(TODAY, n)}T12:00:00Z`);
   const month = on.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });
