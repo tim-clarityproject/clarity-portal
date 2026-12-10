@@ -99,7 +99,8 @@ for (const width of SIZES) {
 
   // 1. Nothing on record: where they are (Toronto), said on one line.
   const one = await newInvoice(page, name, { what: 'Coaching in December', price: '430', width, step: '1-first' });
-  check(`${width} first: a self-paying client in Toronto opens in Canadian dollars, on one line "Currency: CAD · Edit"`, one.before === 'Currency: CAD · Edit', one.before);
+  // B441 (cycle 33): the line names the currency in full and says why, "…, as Ines is in Toronto · Edit".
+  check(`${width} first: a self-paying client in Toronto opens in Canadian dollars, on one line with its reason`, one.before === 'Currency: Canadian dollars (CAD), as Ines is in Toronto · Edit', one.before);
   const inv1 = await until(async () => (await rest(`invoices?profile_id=eq.${client?.id}&select=id,currency,status&order=created_at.desc`))?.[0]);
   check(`${width} first: the invoice is sent in CAD`, inv1?.currency === 'CAD' && inv1?.status !== 'draft', JSON.stringify(inv1));
   const saved = await until(async () => { const [c] = await rest(`client_profiles?id=eq.${client?.id}&select=currency`); return c?.currency ? c : null; });
@@ -109,8 +110,8 @@ for (const width of SIZES) {
   await rest(`client_profiles?id=eq.${client?.id}`, { method: 'PATCH', body: { time_zone: 'Europe/London' } });
   await coachPage(page, '/coach/finances/invoices');
   const two = await newInvoice(page, name, { what: 'Coaching in January', price: '430', pick: 'USD', width, step: '2-picked' });
-  check(`${width} second: after moving to London, the client's own CAD still opens`, two.before === 'Currency: CAD · Edit', two.before);
-  check(`${width} second: a currency picked by hand shows at once ("Currency: USD · Edit")`, two.after === 'Currency: USD · Edit', two.after);
+  check(`${width} second: after moving to London, the client's own CAD still opens`, two.before === 'Currency: Canadian dollars (CAD), as on Ines’ earlier invoices · Edit', two.before);
+  check(`${width} second: a currency picked by hand shows at once, with no reason ("Currency: US dollars (USD) · Edit")`, two.after === 'Currency: US dollars (USD) · Edit', two.after);
   const inv2 = await until(async () => { const rows = await rest(`invoices?profile_id=eq.${client?.id}&select=id,currency&order=created_at.desc`); return rows?.length >= 2 ? rows[0] : null; });
   check(`${width} second: the pick by hand wins for that invoice`, inv2?.currency === 'USD', JSON.stringify(inv2));
   const [still] = await rest(`client_profiles?id=eq.${client?.id}&select=currency`);
@@ -126,8 +127,9 @@ for (const width of SIZES) {
   await page.waitForTimeout(400);
   const box = await dlg.locator('[data-line="invoice-currency"]').boundingBox();
   const editBox = await dlg.locator('[data-line="invoice-currency"] [data-action="edit-currency"]').boundingBox();
-  check(`${width} third: the currency is one line with Edit on it`, Boolean(box && editBox) && Math.abs((editBox.y + editBox.height / 2) - (box.y + box.height / 2)) < 12 && editBox.height >= 20, JSON.stringify({ box, editBox }));
-  check(`${width} third: the client's own CAD again after a USD invoice by hand`, (await lineOf(dlg)) === 'Currency: CAD · Edit', await lineOf(dlg));
+  // B441's longer line may wrap on a phone: Edit then ends its last line, never on a line of its own.
+  check(`${width} third: the currency is one line (or one paragraph) ending in Edit`, Boolean(box && editBox) && Math.abs((editBox.y + editBox.height) - (box.y + box.height)) < 12 && editBox.x > box.x + 40 && editBox.height >= 20, JSON.stringify({ box, editBox }));
+  check(`${width} third: the client's own CAD again after a USD invoice by hand`, (await lineOf(dlg)) === 'Currency: Canadian dollars (CAD), as on Ines’ earlier invoices · Edit', await lineOf(dlg));
   await shot(page, '3-again', width);
   await page.keyboard.press('Escape');
   await ctx.close();

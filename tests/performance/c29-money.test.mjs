@@ -151,11 +151,12 @@ test('0035: one empty line is always ready at the foot, and it is never sent or 
 test('0014: the billing currency when it is set; else one suggested from where they are, said; else pounds, nothing said', () => {
   const orgs = [{ id: 'o-iowa', name: 'Iowa Rowing Association', country: 'US' }, { id: 'o-none', name: 'Somewhere Club' }];
   const profiles = [{ organisation_id: 'o-billed', coach_id: 'c', currency: 'EUR' }];
-  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-billed' }, { orgBillingProfiles: profiles, coachId: 'c', organisations: orgs }), { currency: 'EUR', line: null, from: 'billing' });
-  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-iowa' }, { organisations: orgs }), { currency: 'USD', line: 'Suggested from where they are: US dollars.', from: 'place' });
+  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-billed' }, { orgBillingProfiles: profiles, coachId: 'c', organisations: orgs }), { currency: 'EUR', line: null, from: 'billing', why: null });
+  // B441 (cycle 33): `why`, the reason the currency line gives.
+  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-iowa' }, { organisations: orgs }), { currency: 'USD', line: 'Suggested from where they are: US dollars.', from: 'place', why: 'as Iowa Rowing Association is in the US' });
   const toronto = { id: 'p-hannah', name: 'Hannah Brooks', time_zone: 'America/Toronto', time_zone_place: 'Toronto, Ontario, CA' };
   assert.equal(currencyChoice({ kind: 'person', id: 'p-hannah' }, { clients: [toronto] }).currency, 'CAD');
-  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-none' }, { organisations: orgs }), { currency: 'GBP', line: null, from: null });
+  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-none' }, { organisations: orgs }), { currency: 'GBP', line: null, from: null, why: null });
   // An engagement's currency is the client's billing currency, and wins over where they are.
   assert.equal(currencyChoice({ kind: 'person', id: 'p-hannah' }, { clients: [toronto], engagements: [{ profile_id: 'p-hannah', currency: 'GBP', status: 'active' }] }).from, 'billing');
 });
