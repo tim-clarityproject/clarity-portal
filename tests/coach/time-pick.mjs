@@ -238,7 +238,16 @@ try {
       const bad = await panel.locator('.ds-error').filter({ hasText: 'Type a time like 14:30.' }).count();
       check(`B306 ${at}: "half two" and Enter says "Type a time like 14:30." under the box and keeps 14:30`, bad === 1 && (await coachTodo())?.at?.startsWith('14:30') && (await box.getAttribute('aria-invalid')) === 'true', `${bad} ${JSON.stringify(await coachTodo())}`);
       await shot(page, `B306-timepick-mistake-${at}-light`);
+      // Cycle 32 (C31-SUITES): "9" typed and the box left by a press elsewhere (a tap on the panel's heading, as a person
+      // reaching for Save does) is taken as 09:00 at once, never left to after the press and never the time before.
+      await box.focus();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.type('9');
+      await panel.getByRole('heading').first().click();
+      t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('09:00') ? r : null; });
+      check(`C32 ${at}: "9" typed and left by a press elsewhere saves 09:00, and the box shows it`, Boolean(t) && (await box.inputValue()) === '09:00', `${await box.inputValue()} ${JSON.stringify(await coachTodo())}`);
       // Back to 14:00 for the Calendar's check below.
+      await box.focus();
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
       await page.keyboard.type('2pm');
       await page.keyboard.press('Tab');

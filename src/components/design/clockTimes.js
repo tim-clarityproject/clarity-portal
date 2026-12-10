@@ -121,3 +121,15 @@ export function dayTimeWords(date, time) {
   const t = clockText(time);
   return t ? `${dayLabel(date)}, ${t}` : dayLabel(date);
 }
+
+/**
+ * Cycle 32 (C31-SUITES): what a box hands over the moment it is left by a press elsewhere (Save, say) while its list is
+ * open: the typed time when it can be read, so the press sees it; null when there is nothing to hand over (nothing typed,
+ * words that aren't a time, a pick-only box, or the time already chosen). Only the list's closing waits for the press (B338).
+ */
+export function handOnPress(typed, chosen, { optional = false, only = null, pickOnly = false } = {}) {
+  if (pickOnly || typed == null || unreadableTime(typed)) return null;
+  const t = leaveWith(typed, chosen, { optional });
+  const next = only && t ? takeIn(only, t) : cleanTime(t);
+  return next === cleanTime(chosen) ? null : next;
+}

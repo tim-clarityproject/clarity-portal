@@ -466,11 +466,28 @@ PARTS['b-odd'] = async (role) => {
       const line = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
       const row = await t.one('coach_cal_items', CAL.admin);
       // "9" is 09:00, as Google Calendar's time box reads it (the one time picker, TimePick, since T4); the rest aren't times.
-      if (typed === '9') pass(`${tag}: “9” put into Starts is read as 09:00, as Google Calendar reads it`, same(row.starts_at, at(D.wed, '09:00')) && !(await broke(page)), `${row.starts_at}, box holds "${kept}"`);
+      // "9.5" is 09:50: B306 (BUILD-LIST, cycle 28) reads a single digit after the mark as its tens ("14:3" is 14:30), and
+      // since cycle 32 a time typed and left by pressing Save is handed over before Save's click, so it is what's saved.
+      if (typed === '9.5') pass(`${tag}: “9.5” put into Starts is read as 09:50, as B306 reads a single digit after the mark`, same(row.starts_at, at(D.wed, '09:50')) && !(await broke(page)), `${row.starts_at}, box holds "${kept}"`);
+      else if (typed === '9') pass(`${tag}: “9” put into Starts is read as 09:00, as Google Calendar reads it`, same(row.starts_at, at(D.wed, '09:00')) && !(await broke(page)), `${row.starts_at}, box holds "${kept}"`);
       else pass(`${tag}: “${typed}” put into Starts is never saved as a time`, same(row.starts_at, at(D.wed, '14:00')) && (kept === '' ? /carry on\.$/.test(line) : true) && !(await broke(page)), `box holds "${kept}", says "${line}"`);
       // The box takes back its own time when what was put in isn't one (as Google Calendar's does), so Save may close
       // the panel with 14:00 unchanged: open it again for the next one.
-      if (!(await page.locator('.ds-modal--shown').count())) { await tile(page, D.wed, 'Admin').click(); await settle(page, 700); }
+      // Moved to 09:00 or 09:50 it can sit in a crowded slot's "+N more" (Thursday 3 Dec, part 4), so it is opened from
+      // that list when it has no tile of its own (cycle 32, C31-SUITES).
+      if (!(await page.locator('.ds-modal--shown').count())) {
+        if (await tile(page, D.wed, 'Admin').count()) await tile(page, D.wed, 'Admin').click();
+        else {
+          const mores = page.locator(`[data-cal-day="${D.wed}"] button.cc-cal-more`);
+          for (let i = 0; i < await mores.count(); i += 1) {
+            await mores.nth(i).click(); await settle(page, 250);
+            const item = page.locator('[role=menu]:visible [role=menuitem]', { hasText: 'Admin' }).first();
+            if (await item.count()) { await item.click(); break; }
+            await page.keyboard.press('Escape'); await settle(page, 150);
+          }
+        }
+        await settle(page, 700);
+      }
       await typeTime(await startsOf(page), '14:00'); await settle(page, 200);
     }
     await typeTime(await startsOf(page), '14:03'); await settle(page, 250);
@@ -867,7 +884,9 @@ PARTS['b-odd'] = async (role) => {
         ['My calendars', 'grid', async () => { await (await footLink('My calendars')).click(); await settle(page, 600); }],
         ['Book a call', 'any', async () => { await page.getByRole('button', { name: 'Add a session', exact: true }).first().click(); await settle(page, 900); }],
         ['Open for calls’ Add open time', 'any', async () => { await (await footLink('Set my open times')).click(); await settle(page, 1000); await press(page, page, 'Add open time'); }],
-        ['Offer times by email', 'any', async () => { await (await footLink('Offer times by email')).click(); await settle(page, 1000); }],
+        // B202 (cycle 24, NEXT.md 9 Dec 07:22): Offer times by email sits beside Add a session in the calendar's opening, no
+        // longer in Calendar settings' fold (c24-offer-times' check 1; cycle 32, C31-SUITES: the driver looked in the fold).
+        ['Offer times by email', 'any', async () => { await page.locator('.cc-cal-opening-acts').getByRole('button', { name: 'Offer times by email', exact: true }).first().click(); await settle(page, 1000); }],
       ];
       for (const [name, view, open] of panels) {
         await t.go('/coach', 700);
@@ -1069,7 +1088,9 @@ PARTS['b-double'] = async (role) => {
 
   // The coach's calendar holds each booked call once.
   await t.go(`/coach/calendar?view=day&day=${D.nextFri}`);
-  const titles = await page.locator('[data-cal-key] .cc-cal-title').allTextContents();
+  // B245 (NEXT.md 9 Dec 09:22 item 4, approved): a Discovery call reads "Discovery call: Grace Liu" on the calendar, so the
+  // names are read after that prefix (cycle 32, C31-SUITES: stale words).
+  const titles = (await page.locator('[data-cal-key] .cc-cal-title').allTextContents()).map((x) => x.replace(/^Discovery call: /, ''));
   pass(`${tag}: the coach's Friday shows each call once`, ['Paul Garner', 'Priya Nair', 'Grace Liu', 'Call Four', 'Call Five'].every((n) => titles.filter((x) => x === n).length === 1) && !titles.includes('Call Six'), titles.join(', '));
   await t.done({ api: ['/api/booking-email'], waiting: true });
 };
@@ -1141,7 +1162,9 @@ PARTS['b-forced'] = async (role) => {
   const both = await readyToBook(g, { name: 'Haruto Sato', email: 'haruto@example.invalid', time: /^02:00$/ });
   await bookButton(g).click(); await settle(g.page, 1000);
   const made = store.rows.coach_bookings.find((b) => b.name === 'Haruto Sato');
-  pass(`${tag}: chosen with early and late times showing, 02:00 Tokyo time books: Tue 24 Nov there, Mon 23 Nov 17:00 in the UK, and both days are said first`, made?.time_zone === 'Asia/Tokyo' && same(made.starts_at, at(D.nextMon, '17:00')) && /Tue 24 Nov, 02:00 Tokyo time/.test(both) && /Mon 23 Nov, 17:00 UK time/.test(both) && /You’re booked[\s\S]*Tue 24 Nov, 02:00 Tokyo time\./.test(flat(await g.words())), `${both} / ${flat(await g.words()).slice(0, 120)}`);
+  // B265 (BUILD-LIST, cycle 26 close: "the visitor sees only their own time, one line at 390"): the details screen names
+  // the Tokyo day and time alone; the UK's Mon 23 Nov 17:00 is what's booked (cycle 32, C31-SUITES: stale words).
+  pass(`${tag}: chosen with early and late times showing, 02:00 Tokyo time books: Tue 24 Nov there, Mon 23 Nov 17:00 in the UK, and the visitor's own day is said first`, made?.time_zone === 'Asia/Tokyo' && same(made.starts_at, at(D.nextMon, '17:00')) && /Tue 24 Nov, 02:00 Tokyo time/.test(both) && !/UK time/.test(both) && /You’re booked[\s\S]*Tue 24 Nov, 02:00 Tokyo time\./.test(flat(await g.words())), `${both} / ${flat(await g.words()).slice(0, 120)}`);
   pass(`${tag}: no page error, and no write was tried`, g.errors.length === 0 && store.blocked.length === 0, [...g.errors, ...store.blocked].slice(0, 3).join(' | '));
   await g.ctx.close();
   void role;
@@ -1455,8 +1478,10 @@ PARTS['b-tabs'] = async (role) => {
   const calls = left.filter((i) => i.kind !== 'hold');
   console.log(`  COUNT two tabs: “${nameA}” in one tab and “${nameB}” in the other, pressed 150 ms apart: the poll is ${poll.status}, with ${calls.length} call(s) made and ${left.length - calls.length} time(s) still held.`);
   pass(`${tag}: a poll's winner chosen in one tab and, a moment later, a different one in the other: the poll is confirmed once, with one call, at the time it names, and nothing left held`, poll.status === 'confirmed' && calls.length === 1 && calls[0].id === poll.confirmed_item_id && same(calls[0].starts_at, store.rows.coach_poll_options.find((o) => o.id === poll.confirmed_option_id)?.starts_at) && left.length === 1, `${poll.status}; calls ${calls.map((c) => c.starts_at).join(',')}; left ${left.length}; confirmed item ${calls.some((c) => c.id === poll.confirmed_item_id)}`);
+  // The page's sentence, "It’s confirmed for Thu 19 Nov, 17:00 UK time." (cycle 32, C31-SUITES: the driver read "Confirmed"
+  // and up to the next full stop, which the row's own "Confirmed" no longer has after it, so both tabs read nothing).
   const [textA, textB] = [flat(await a.locator('.cc-poll-page').textContent().catch(() => '')), flat(await b.locator('.cc-poll-page').textContent().catch(() => ''))];
-  pass(`${tag}: both tabs then say the same confirmed time, and neither offers Confirm any more`, (await a.getByRole('button', { name: /^Confirm / }).count()) === 0 && (await b.getByRole('button', { name: /^Confirm / }).count()) === 0 && (textA.match(/Confirmed[^.]*\./) || ['a'])[0] === (textB.match(/Confirmed[^.]*\./) || ['b'])[0], `${(textA.match(/Confirmed[^.]*\./) || [''])[0]} / ${(textB.match(/Confirmed[^.]*\./) || [''])[0]}`);
+  pass(`${tag}: both tabs then say the same confirmed time, and neither offers Confirm any more`, (await a.getByRole('button', { name: /^Confirm / }).count()) === 0 && (await b.getByRole('button', { name: /^Confirm / }).count()) === 0 && (textA.match(/It’s confirmed for [^.]*\./) || ['a'])[0] === (textB.match(/It’s confirmed for [^.]*\./) || ['b'])[0], `${(textA.match(/It’s confirmed for [^.]*\./) || [''])[0]} / ${(textB.match(/It’s confirmed for [^.]*\./) || [''])[0]}`);
 
   // ---- Open for calls edited in both
   await t.go('/coach/calendar/open');
@@ -1507,6 +1532,7 @@ PARTS['b-offline'] = async (role) => {
   await press(page, page, 'Show to-dos');
   const card = page.locator('.cc-cal-todos .cc-cal-todo').first();
   const todoId = await card.getAttribute('data-todo');
+  const todoTitle = flat((await card.innerText().catch(() => '')).split('\n')[0]);
   const cb = await card.boundingBox();
   await dragTo(page, { x: cb.x + cb.width / 2, y: cb.y + cb.height / 2 }, await point(page, D.fri, 16 * 60 + 2, 0.5)); await settle(page, 600);
   said.push(await toast(page));
@@ -1530,7 +1556,18 @@ PARTS['b-offline'] = async (role) => {
     if (await weekBtn.count() && !(await page.locator(`[data-cal-day="${D.wed}"]`).count())) { await weekBtn.click(); await settle(page, 900); }
   };
   await weekShown();
-  const shown = [(await page.locator('[data-cal-key]', { hasText: 'Made offline' }).count()) === 1, /14:15/.test((await tile(page, D.wed, 'Admin').getAttribute('aria-label', { timeout: 3000 }).catch(() => '')) || ''), (await page.locator('[data-cal-key]', { hasText: 'Supervision with Maya' }).count()) === 0, (await page.locator(`[data-cal-key="todo:${todoId}"]`).count()) === 1, !/hit a problem/i.test(text)];
+  // Thursday 3 Dec, part 4 (CLAUDE.md: "each day's column holds only as many side by side as fit (columnsThatFit), the
+  // rest in "+N more""): a crowded slot folds what's made into "+N more", so its list is read too (cycle 32, C31-SUITES:
+  // the driver counted tiles only, and the made item and the placed to-do sat in a "+2 more" each).
+  const inMore = [];
+  const mores = page.locator('button.cc-cal-more');
+  for (let i = 0; i < await mores.count(); i += 1) {
+    await mores.nth(i).click().catch(() => {}); await settle(page, 250);
+    inMore.push(flat(await page.locator('[role=menu]:visible').last().innerText().catch(() => '')));
+    await page.keyboard.press('Escape'); await settle(page, 150);
+  }
+  const folded = (words) => inMore.some((x) => words && x.includes(words));
+  const shown = [(await page.locator('[data-cal-key]', { hasText: 'Made offline' }).count()) === 1 || folded('Made offline'), /14:15/.test((await tile(page, D.wed, 'Admin').getAttribute('aria-label', { timeout: 3000 }).catch(() => '')) || ''), (await page.locator('[data-cal-key]', { hasText: 'Supervision with Maya' }).count()) === 0, ((await page.locator(`[data-cal-key="todo:${todoId}"]`).count()) === 1 || folded(todoTitle)), !/hit a problem/i.test(text)];
   pass(`${tag}: the page shows them all meanwhile`, shown.every(Boolean), `made, moved, deleted, to-do, no problem: ${JSON.stringify(shown)} (to-do ${todoId}; ${await page.locator('[data-cal-key^="todo:"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-cal-key')).join(','))})`);
   pass(`${tag}: and the database holds none of it yet`, snapshot() === before);
   // A reload with no connection still shows what waits (the app itself comes from this computer's server here, as the service worker gives it to a real phone).
