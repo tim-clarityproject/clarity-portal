@@ -9,6 +9,7 @@ import { deviceCopyAvailable, onCopiesCleared, readCopy, writeTables } from './d
 import { todayIn } from '../time/index.js';
 import { openingRole, PROBE_TABLES, SCREEN_NOT_YET_KEY, screenKindOf, screenRead, screenWindow, takeCoachOpening, takeFinanceOpening } from './earlyScreen';
 import { FINANCE_SCREEN_TABLES, MONEY_SCREEN_TABLES } from './screenPlan';
+import { stillAt } from './movedElsewhere.js';
 
 // Where the coach portal's data is kept (migration 049; Phase 6a run 1).
 //
@@ -1727,6 +1728,51 @@ export async function saveRowsBased(userId, pairs) {
     else if (status !== 'saved') worst = status;
   }
   return superseded ? 'superseded' : worst;
+}
+
+/**
+ * FM18 (cycle 31): rows saved "only if the call is still where this tab saw it". `based` lists the moved or edited
+ * rows ({ table, id, starts_at, ends_at }) with the times the panel or the drag opened them with. When another tab on
+ * this device (its copy, read fresh from the device) or another tab or device (the database's row, read now) has moved
+ * the call since, nothing is written and it resolves 'moved': the stale tab never wins, so the client gets one notice
+ * (095 writes one per move). Otherwise each based row goes "only if the database's row is still the version just read"
+ * (syncQueue's basedOn), closing the gap between the read and the write, then the rest as saveRows sends them.
+ * Offline (the read can't be made) it saves as saveRows does. Resolves 'moved', 'saved', 'queued', 'device' or 'superseded'.
+ */
+export async function saveRowsIfUnmoved(userId, pairs, based = []) {
+  if (!based.length) return saveRows(userId, pairs);
+  const here = coachState(userId);
+  if (based.some((b) => { const row = here.rows[b.table]?.[keyOf(b.table, b)]; return row && !stillAt(row, b); })) return 'moved';
+  const versions = new Map();
+  if ((await coachReady()) === true) {
+    for (const b of based) {
+      if (!(await tableThere(b.table))) continue;
+      let there;
+      try {
+        const { data, error } = await supabase.from(b.table).select('*').eq('id', b.id).limit(1);
+        if (error) continue;
+        there = data?.[0] || null;
+      } catch { continue; }
+      if (!there) continue;
+      if (!stillAt(there, b)) { settle(userId, b.table, read(userId).rows[b.table]?.[keyOf(b.table, b)] || { id: b.id }, there); return 'moved'; }
+      if (there.updated_at) versions.set(`${b.table}|${b.id}`, there.updated_at);
+    }
+  }
+  let worst = 'saved';
+  const rest = [];
+  for (const pair of pairs) {
+    const [table, row] = pair;
+    const basedOn = versions.get(`${table}|${row.id}`);
+    if (!basedOn) { rest.push(pair); continue; }
+    const status = await saveRow(userId, table, row, { basedOn });
+    if (status === 'superseded') return 'moved';
+    if (status !== 'saved') worst = status;
+  }
+  if (rest.length) {
+    const status = await saveRows(userId, rest);
+    if (status !== 'saved') worst = status;
+  }
+  return worst;
 }
 
 /**

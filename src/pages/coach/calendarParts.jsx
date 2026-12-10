@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { InfoPop, Loading, SlidePanel, useToast, ZoneSearch } from '../../components/design';
 import { deviceZone, addDays, dayKeyWords, todayIn, wallClock } from '../../lib/time/index.js';
-import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows } from '../../lib/coach/store';
+import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows, saveRowsIfUnmoved } from '../../lib/coach/store';
+import { movedElsewhereWords } from '../../lib/coach/movedElsewhere.js';
 import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
 import { activeBusy, holidayCountryOf, isHolidayCalendar, ownHolidayRows } from '../../lib/coach/googleBusy';
 import { publicHolidaysBetween } from '../../lib/time/holidays.js';
@@ -100,7 +101,15 @@ export function useCalendar() {
     let status = 'saved';
     const itemsBefore = syncNow.current.items; // as they stand before anything is removed
     try {
-      if (plan.save.length) status = await saveRows(userId, plan.save);
+      // FM18 (cycle 31): a call this tab saw at one time and another tab has moved since is refused, never written
+      // back over the newer time (Google Calendar's "changed in another tab"), so the client is told once.
+      if (plan.save.length) status = plan.based?.length ? await saveRowsIfUnmoved(userId, plan.save, plan.based) : await saveRows(userId, plan.save);
+      if (status === 'moved') {
+        busy.current = false;
+        loadCoach(userId).catch(() => {});
+        toast.say(movedElsewhereWords(plan.based)); // a calm line, never a success's tick (B283)
+        return false;
+      }
       for (const [table, id] of plan.remove) await removeRow(userId, table, id);
       syncNow.current.sync.removed(plan.remove, itemsBefore); // what must go from Google and Zoom too
     } catch (error) {

@@ -401,7 +401,7 @@ try {
       await bell.click();
       await settle(page, 600);
       const list = await page.locator('[role=dialog], .cc-bell, .ds-popover').last().innerText().catch(() => '');
-      check('8 the bell shows the paid and moved alerts', new RegExp(`${SAM.name} settled`).test(list) && /moved a session/.test(list), list.slice(0, 400));
+      check('8 the bell shows the paid and moved alerts', new RegExp(`${SAM.name} settled`).test(list) && /moved their session/.test(list) /* B370 (cycle 31): "moved their session to …" */, list.slice(0, 400));
       await shot(page, '8-alerts-in-the-portal-1280-light');
     } else {
       check('8 the bell is on Today', false, 'no Notifications button');

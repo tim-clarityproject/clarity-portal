@@ -271,7 +271,7 @@ try {
     const card = page.locator('[data-events-card]');
     await card.scrollIntoViewIfNeeded();
     const words = await card.innerText();
-    check('6 What’s happened shows the booking, the move and the cancel', /booked a session/.test(words) && /moved a session/.test(words) && /cancelled a session/.test(words), words);
+    check('6 What’s happened shows the booking, the move and the cancel', /booked a session/.test(words) && /moved their session/.test(words) && /cancelled a session/.test(words), words);
     check('6 ... the settled invoice and the signed agreement', /settled|paid/i.test(words) && /signed their agreement/.test(words), words);
     const head = (await card.locator('.ds-label').first().textContent()).replace(/\s+/g, ' ');
     check('6 the card counts what’s new in its label ("What’s happened · 5", heard "What’s happened, 5")', /^What’s happened · , \d+$/.test(head), head);

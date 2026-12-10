@@ -337,7 +337,7 @@ function TodoReminders() {
  * opened isn't news, and a to-do's reminder is told by TodoReminders.
  */
 function AlertToasts() {
-  const { notifications, settings, whole, bookings = [], sessions = [], todayKey } = useCoachPortal();
+  const { notifications, settings, whole, bookings = [], sessions = [], callTypes = [], todayKey } = useCoachPortal();
   const toast = useToast();
   const seen = useRef(null);
   // B131: when this visit began; only what was written since is news (newsSince), the rest waits in the bell.
@@ -353,9 +353,9 @@ function AlertToasts() {
     const shown = fresh.filter((n) => toastFor(n, settings, { now, zone }));
     if (!shown.length) return;
     // B341: the coach's own zone, worked out above, never the device's clock (time-zones.md rule 12).
-    const title = (n) => eventTitle(n, { bookings, sessions, when: (at) => inTitle(callWhen(at, todayKey, zone)) });
+    const title = (n) => eventTitle(n, { bookings, sessions, callTypes, when: (at) => inTitle(callWhen(at, todayKey, zone)) });
     toast.show(shown.length === 1 ? title(shown[0]) : `${title(shown[0])}, and ${shown.length - 1} more`);
-  }, [notifications, settings, whole, toast, bookings, sessions, todayKey]);
+  }, [notifications, settings, whole, toast, bookings, sessions, callTypes, todayKey]);
   return null;
 }
 
@@ -386,7 +386,7 @@ function CallReminders({ calls, now }) {
 
 /** The bell: a side panel list, with Mark all as read. */
 function Bell({ open, onClose }) {
-  const { userId, notifications, todayKey, partial, sessions = [], bookings = [], agreements = [], leads = [] } = useCoachPortal();
+  const { userId, notifications, todayKey, partial, sessions = [], bookings = [], callTypes = [], agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const sorted = useMemo(() => [...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [notifications]);
@@ -416,7 +416,7 @@ function Bell({ open, onClose }) {
       {/* A first visit holds only the notifications not read yet until the rest is in: the list waits for it. */}
       {partial && <Loading label="Loading your notifications" />}
       {!partial && sorted.length === 0 && <p className="cc-quiet">Nothing new. Bookings, agreements and anything else that needs you will show here.</p>}
-      {!partial && sorted.map((n) => ({ ...n, title: eventTitle(n, { bookings, sessions, when: (at) => inTitle(callWhen(at, todayKey)) }) })).map((n) => (
+      {!partial && sorted.map((n) => ({ ...n, title: eventTitle(n, { bookings, sessions, callTypes, when: (at) => inTitle(callWhen(at, todayKey)) }) })).map((n) => (
         <button key={n.id} type="button" className={`cc-notice${n.read_at ? '' : ' cc-notice--new'}`} onClick={() => openOne(n)} aria-label={`${n.read_at ? '' : 'New. '}${n.title}`}>
           <span className="cc-notice-dot" aria-hidden="true" />
           <span>

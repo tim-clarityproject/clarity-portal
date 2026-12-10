@@ -115,10 +115,10 @@ test('B116: a booking alert says what was booked, with its article, and when', (
   assert.equal(eventTitle({ ...n, title: 'Ivo booked Onboarding call' }, { when }), 'Ivo booked an Onboarding call');
   const s = { kind: 'booking', item_kind: 'session', item_id: 's1', title: 'Ava Lindqvist booked a session' };
   assert.equal(eventTitle(s, { sessions: [{ id: 's1', starts_at: '2026-12-09T10:00:00Z' }], when }), 'Ava Lindqvist booked a session for tomorrow, 10:00');
-  assert.equal(eventTitle({ kind: 'booking', title: 'Ava Lindqvist moved a session' }, { when }), 'Ava Lindqvist moved a session');
+  assert.equal(eventTitle({ kind: 'booking', title: 'Ava Lindqvist moved a session' }, { when }), 'Ava Lindqvist moved their session', 'B370: no booking on the device: no time');
   assert.equal(eventTitle({ kind: 'paid', title: 'Harbour Rowing settled invoice CLARITY-0142' }, { when }), 'Harbour Rowing settled invoice CLARITY-0142');
-  assert.match(src('src/pages/coach/EventsCard.jsx'), /eventTitle\(n, \{ bookings, sessions/);
-  assert.match(src('src/pages/coach/CoachApp.jsx'), /eventTitle\(n, \{ bookings, sessions/);
+  assert.match(src('src/pages/coach/EventsCard.jsx'), /eventTitle\(n, \{ bookings, sessions, callTypes/);
+  assert.match(src('src/pages/coach/CoachApp.jsx'), /eventTitle\(n, \{ bookings, sessions, callTypes/);
 });
 
 test('B117: an associate’s empty Clients names who passes clients to her', () => {
