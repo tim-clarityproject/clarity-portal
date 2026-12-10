@@ -192,7 +192,8 @@ async function part(width) {
     await amount.fill('6900');
     await panel(page).getByRole('button', { name: 'Add payment' }).click();
     const settled = await until(async () => { const w = await toastWords(page); return /is settled/.test(w) ? w : null; }, 8000);
-    check(`${t}: "Payment added. ${number} is settled."`, settled === `Payment added. ${number} is settled.`, settled);
+    // B334 (cycle 29, approved 9 Dec 18:22): a payment that settles it carries Undo, so the toast's words end in its button.
+    check(`${t}: "Payment added. ${number} is settled."`, new RegExp(`^Payment added\\. ${number} is settled\\.( Undo)?$`).test(String(settled || '')), settled);
     const paid = await until(async () => (await sql(`select status from public.invoices where id = ${q(inv.id)}`))[0]?.status === 'paid', 40000);
     check(`${t}: the second part settles it (after the 12 seconds' Undo)`, paid);
     const pays = await sql(`select amount_minor from public.payments where invoice_id = ${q(inv.id)} order by paid_at, created_at`);

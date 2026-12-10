@@ -118,7 +118,7 @@ export default function InvoiceSent() {
   const dayWords = (k) => (k === today ? 'Today' : dayKeyWords(k, { year: true, today }));
   const markSettled = () => once(async () => {
     const { day, way: picked, landed } = settling;
-    const refused = settleDayProblem(day, { today, issuedOn: inv.issued_on || null });
+    const refused = settleDayProblem(day, { today, issuedOn: inv.issued_on || null, sentAt: inv.sent_at || null, zone });
     if (refused) { setSettleProblem(refused); return; }
     const landedMinor = currency === 'GBP' ? null : amountFromBox(landed, 'GBP');
     if (currency !== 'GBP' && !(landedMinor > 0)) { setSettleProblem('Type what landed in pounds to carry on.'); return; }
@@ -234,7 +234,7 @@ export default function InvoiceSent() {
                   <div role="group" aria-label={`Mark ${number || 'this invoice'} as settled`}>
                     <p className="cc-money-check-q">{`Mark ${number || 'this invoice'} as settled, for ${moneyText(owedMinor(inv), currency)}?`}</p>
                     <div className="cc-field" data-field="settled-on">
-                      <DatePicker label="When was it settled?" value={settling.day} min={earliestSettleDay(inv.issued_on, today)} max={today} format={dayWords}
+                      <DatePicker label="When was it settled?" value={settling.day} min={earliestSettleDay(inv.issued_on, today, { sentAt: inv.sent_at || null, zone })} max={today} format={dayWords}
                         onChange={(k) => { setSettling((s) => ({ ...s, day: k })); setSettleProblem(null); }} />
                     </div>
                     <InlineChoice label="How was it settled?" options={SETTLE_WAYS} value={settling.way} semantics="radio" className="cc-money-why"

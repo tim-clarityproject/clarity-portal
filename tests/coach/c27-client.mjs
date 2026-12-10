@@ -151,6 +151,18 @@ async function search(width) {
   const id = `5eedc270-0000-4000-8000-${String(width).padStart(4, '0')}${tag.padEnd(8, '0').slice(0, 8).replace(/[^0-9a-f]/g, '0')}`;
   await exec(`delete from public.client_notes where id = ${q(id)};
     insert into public.client_notes (id, profile_id, coach_id, body, noted_on, pinned) values (${q(id)}, ${q(ellis.id)}, ${q(owner.id)}, ${q(body)}, '${addDay(TODAY, -3)}', false);`);
+  // NEXT.md 9 Dec 18:22 (line 338): "An organisation's invoice that names no person shows on the organisation's page
+  // only, not in each funded client's history (HubSpot links an invoice to the company, not every contact)". Seed part 6's
+  // Tessaline invoices name nobody (PRACTICE-0095 to 0098, "Leadership coaching for Tessaline Partners, …"), so B285's
+  // case is an invoice to Tessaline whose line names Ellis, as B13's lines do ("Ellis Grant: Coaching session, …").
+  const forEllis = `Ellis Grant: Coaching session, ${tag}${width}`;
+  const forNumber = `CLARITY-${String(Date.now()).slice(-5)}${width === 390 ? 1 : 2}`;
+  const [tess] = await sql(`select id from public.organisations where name = 'Tessaline Partners' limit 1`);
+  await exec(`insert into public.invoices (coach_id, organisation_id, kind, status, currency, total_minor, terms_days, settles_to, payer_name,
+      stripe_invoice_id, stripe_number, issued_on, due_on, sent_at, lines)
+    values (${q(owner.id)}, ${q(tess.id)}, 'one_off', 'sent', 'GBP', 45000, 30, 'organisation', 'Tessaline Partners',
+      ${q(`in_c27_${tag}${width}`)}, ${q(forNumber)}, '${addDay(TODAY, -2)}', '${addDay(TODAY, 28)}', now() - interval '2 days',
+      ${q(JSON.stringify([{ description: forEllis, quantity: 1, unit_amount: 45000, amount: 45000 }]))}::jsonb)`);
   const { ctx, page } = await pageAs(OWNER, width);
   try {
     await page.goto(`${APP}/coach/clients/${ellis.id}`);
@@ -183,7 +195,8 @@ async function search(width) {
     await box.fill('invoice');
     await settle(page, 800);
     const found = await words(page.locator('.cc-hist'));
-    check(`${t}: "invoice" finds Tessaline Partners' invoices for Ellis`, /Invoice to Tessaline Partners, /.test(found), found.slice(0, 300));
+    check(`${t}: "invoice" finds Tessaline Partners' invoice that names Ellis`, found.includes(`Invoice ${forNumber} Invoice to Tessaline Partners, `), found.slice(0, 300));
+    check(`${t}: an invoice of Tessaline's that names nobody stays off Ellis' history (18:22, line 338)`, !/Leadership coaching for Tessaline Partners/.test(found), found.slice(0, 300));
     await shot(page, `${t}-3-funder-invoices`);
     await box.fill('invoicez');
     await settle(page, 600);

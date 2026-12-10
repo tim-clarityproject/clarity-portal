@@ -101,6 +101,7 @@ export function cleanEditLines(asked, whatFor, stored = [], { locked = false } =
   const used = new Set();
   const out = [];
   for (const [i, l] of asked.entries()) {
+    if (!l || typeof l !== 'object') return null;
     if (l.from != null) {
       const old = was[l.from];
       if (!old || used.has(l.from)) return null;

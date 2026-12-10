@@ -289,9 +289,13 @@ export const lockedWords = (by) => (by === 'agreement' ? 'Set by the agreement' 
  * typedInvoiceLines' answer for the same rows (no problem), in the same order.
  */
 export function editLinesFor(rows, typed, { lockedBy = null } = {}) {
-  return (rows || []).map((r, i) => (lockedBy && r.locked && r.from != null
+  // The ready line at the foot (0035, withReadyLine) and any other left empty after the first are never sent, as
+  // typedInvoiceLines leaves them out; skipped here the same way, so each row meets its own typed line (cycle 32: a
+  // one-off's Edit sent a null for the ready line and the server refused the whole edit).
+  const sent = (rows || []).filter((r, i) => i === 0 || !blankInvoiceLine(r));
+  return sent.map((r, i) => (lockedBy && r.locked && r.from != null
     ? { from: r.from, description: String(r.description || '').replace(/\s+/g, ' ').trim() }
-    : typed.lines[i]));
+    : typed.lines[i])).filter(Boolean);
 }
 
 /**

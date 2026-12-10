@@ -799,7 +799,16 @@ export function InvoicePanels({ panel, onClose }) {
         ? <div className="cc-panel-foot"><TextLink onClick={() => setAskAgain(null)}>Not now</TextLink><Button variant={footMain} data-action="send-another" onClick={() => remindNow(true)}>Send another</Button></div>
         : <div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant={footMain} data-action="send-reminder-now" onClick={() => remindNow(false)}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
       <p className="cc-quiet fin-meta">{[who, inv.due_on && inv.due_on < todayKey ? overdueWords(inv.due_on, todayKey) : null].filter(Boolean).join('   ')}</p>
-      <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />
+      {/* C31-SUITES (cycle 32): a part paid or lowered invoice keeps B71 and B72's facts here too, as Stripe shows Amount
+          paid and Amount remaining on a part paid invoice: the whole amount, what's been paid, then what's still due. */}
+      {Number(inv.paid_minor) > 0 || Number(inv.lowered_minor) > 0 ? (
+        <>
+          <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')}
+            facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null, Number(inv.lowered_minor) > 0 ? `Lowered by ${moneyWords(Number(inv.lowered_minor), inv.currency || 'GBP')}` : null]} />
+          {Number(inv.paid_minor) > 0 && <FigRow title="Amount paid" value={moneyWords(Number(inv.paid_minor), inv.currency || 'GBP')} />}
+          <FigRow title="Amount due" value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />
+        </>
+      ) : <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />}
       {/* B280: one line of whole sentences, wrapping, never cut or run together. */}
       <FigRow title="Reminders" facts={rem.lines} value={rem.count} className="fin-row--sentences" />
       {askAgain && <p className="cc-note fin-ask-again" role="status" data-ask="send-another">{resendQuestion(payerFirst, askAgain, todayKey)}</p>}

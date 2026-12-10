@@ -253,15 +253,22 @@ try {
     await page.locator('.cc-money-page').getByRole('button', { name: /^Edit/ }).first().click();
     const panel = page.getByRole('dialog').last();
     await panel.waitFor();
+    // The form fills in once the panel has opened, so the words are waited for. Cycle 29 (invoicing 0035; NEXT.md 9 Dec
+    // 18:22 answer 5, "there's always one empty line ready at the foot, as Stripe does") puts one Unit price box on the
+    // ready line, so the agreed line's own price box is what must be missing: one box in all, the ready line's.
+    await panel.getByText('Set by the engagement').first().waitFor({ timeout: 8000 }).catch(() => {});
     const text = await panel.innerText();
-    check('E the agreed line shows "Set by the engagement", with no price box', /Set by the engagement/.test(text) && (await panel.getByLabel('Unit price').count()) === 0, text.slice(0, 500));
+    check('E the agreed line shows "Set by the engagement", with no price box', /Set by the engagement/.test(text) && (await panel.getByLabel('Unit price').count()) === 1, text.slice(0, 500));
     check('E the currency is shown, not a drop-down', (await panel.locator('[data-field="invoice-currency"]').count()) === 0);
     await panel.getByLabel('What is it for?').fill('December coaching, two sessions');
     await panel.getByLabel('Description').first().fill('Coaching session, December');
     // Cycle 29 (invoicing 0035): an empty line is always ready at the foot, so the next line is typed straight in.
     check('E an empty line is ready at the foot, and no "Add a line"', (await panel.getByRole('button', { name: 'Add a line' }).count()) === 0);
-    await panel.getByLabel('Description').last().fill('Room hire');
-    await panel.getByLabel('Unit price').last().fill('40');
+    // The ready line is the second Description (the agreed line's has no price box). Typing in it adds a new ready line
+    // under it, so the price is the first Unit price box, never "last", which by then is the new ready line's (driver
+    // fix, cycle 32: the price went into the new line and the typed one was refused for having none).
+    await panel.getByLabel('Description').nth(1).fill('Room hire');
+    await panel.getByLabel('Unit price').first().fill('40');
     await panel.getByLabel('Note on the invoice').fill('With thanks, Alex.');
     await shot(page, 'E-edit-locked-1280');
     await panel.locator('[data-action="save-draft-edit"]').click();

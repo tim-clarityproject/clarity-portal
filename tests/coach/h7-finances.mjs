@@ -46,6 +46,9 @@ const daysFrom = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retu
 const firstOfMonthsAhead = (k, day = 12) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + k); d.setDate(day); return dayKey(d); };
 
 // ---------------------------------------------------------------- the situation
+// C24-F1 and B253 (cycle 25; NEXT.md 9 Dec 09:22, "Say 'Cash falls below your £5,700 in January (£3,650). It goes below
+// £0 in March.'"): the warning names the first month under the line, the same words and full stop on every screen.
+const CASH_WARN = /Cash falls below your £99,900 in [A-Z][a-z]+ \(−?£[\d,]+\)\.( It goes below £0 in [A-Z][a-z]+\.)?( Nothing signed is expected in yet\.)?/;
 const owner = await session(OWNER);
 const coach = (await rest(`coaches?select=id,user_id&user_id=eq.${owner.user.id}`))[0];
 const C = coach.id;
@@ -159,11 +162,11 @@ try {
       await open(page, '/coach/finances');
       const over = await text(page, '#fin-panel');
       check(`D ${tag}: Overview shows Secured ahead`, /SECURED AHEAD|Secured ahead/i.test(over) && (/months?/.test(over) || /No signed agreements ahead yet\./.test(over)), over.slice(0, 400));
-      check(`D ${tag}: Needs you names the gap calmly and offers Close the gap`, /Cash drops £[\d,]+ below your £99,900 in \w+\./.test(over) && /Close the gap/.test(over), over.slice(0, 900));
+      check(`D ${tag}: Needs you names the gap calmly and offers Close the gap`, CASH_WARN.test(over) && /Close the gap/.test(over), over.slice(0, 900));
       await shot(page, `D-overview-${tag}`);
       await open(page, '/coach', '.cc-today-month, .cc-page');
       const warn = page.locator('.cc-today-month .fin-warn');
-      check(`D ${tag}: Today's This month card carries the one calm warning line`, (await warn.count()) === 1 && /^Cash drops £[\d,]+ below your £99,900 in \w+$/.test((await warn.innerText()).trim()), await warn.innerText().catch(() => ''));
+      check(`D ${tag}: Today's This month card carries the one calm warning line`, (await warn.count()) === 1 && new RegExp(`^${CASH_WARN.source}$`).test((await warn.innerText()).trim()), await warn.innerText().catch(() => ''));
       check(`D ${tag}: the warning is never coral`, !(await coralIn(page, '.fin-warn, .fin-warn *')));
       await shot(page, `D-today-${tag}`);
       await warn.click();
@@ -229,6 +232,9 @@ try {
       check(`E ${tag}: a repeating own cost starts on Me, with an optional Until when?`, (await own.getByRole('radio', { name: 'Me (paid by the business)' }).getAttribute('aria-checked')) === 'true' && /Until when\?/.test(await own.innerText()));
       await own.getByLabel('Amount').fill('160');
       await own.getByLabel('What is it?').fill(`Council tax ${tag}`);
+      // B254 (cycle 25; NEXT.md 9 Dec 09:22): no group is picked for a new outgoing, so one is picked here ("Other", B292).
+      await own.getByRole('combobox', { name: 'Which group?' }).click();
+      await page.getByRole('option', { name: 'Other' }).or(page.getByRole('option').first()).first().click();
       await own.getByRole('button', { name: 'Add outgoing' }).click();
       const tax = await until(async () => (await rest(`finance_outgoings?select=*&coach_id=eq.${C}&name=eq.${encodeURIComponent(`Council tax ${tag}`)}`))[0]);
       check(`E ${tag}: kept as Me, each month, carrying on`, tax?.paid_by === 'me' && tax.every === 'month' && tax.ends_on == null && tax.amount_minor === 16000, JSON.stringify(tax));
