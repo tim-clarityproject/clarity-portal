@@ -709,6 +709,11 @@ export default function GuidedTool({
   const before = shownLine.current;
   const lineWidth = before && i >= before.i && direction !== 'back' && rawWidth < before.width ? before.width : rawWidth;
   shownLine.current = { i, width: lineWidth };
+  // B386 (cycle 31): a line held where it was while steps were added on the same screen (the team check's list: drawn
+  // with no people, then two added) carries on from what it shows, so the next Next moves it on (it held 17, 17).
+  if (!last && !place && progress !== 'percent' && lineWidth > rawWidth && lineAt.current?.at === i && firstShare < 100) {
+    lineAt.current = { at: i, shown: Math.min(100, ((lineWidth - firstShare) / (100 - firstShare)) * 100) };
+  }
   const positionText = `${progressWords(lineWidth)}${whereWords ? `, ${whereWords}` : ''}${step.name ? `: ${step.name}` : ''}`;
   const progressLine = (
     <div

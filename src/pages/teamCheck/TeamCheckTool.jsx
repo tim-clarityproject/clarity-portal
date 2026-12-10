@@ -273,7 +273,6 @@ export default function TeamCheckTool({
       name: 'Who reports to you',
       question: question('people'),
       eye,
-      percent: 0,
       // The list itself: the questions are about the people on it, so there is nothing to skip to.
       required: true,
       check: () => requiredMessage(check),
@@ -301,7 +300,6 @@ export default function TeamCheckTool({
       name: s.person.name,
       label: countLine(s.n, s.of),
       question: question('w', s.person),
-      percent: Math.round(((j + 1) / (4 * people.length + 1)) * 100),
       render: () => (
         <TextBox
           ariaLabel={question('w', s.person)}
@@ -315,7 +313,6 @@ export default function TeamCheckTool({
       name: s.person.name,
       label: countLine(s.n, s.of),
       question: question(s.kind, s.person),
-      percent: Math.round(((j + 1) / (4 * people.length + 1)) * 100),
       // One answer moves straight on (rule 21): no Next; Skip this step in the foot (Stage D question rules: only the
       // commit can't be skipped; the UI tester's fault 5). A skipped person stays off the results.
       oneTap: true,
@@ -336,7 +333,6 @@ export default function TeamCheckTool({
       key: 'commit',
       name: commitPerson(check).name,
       question: question('c', commitPerson(check)),
-      percent: Math.round(((4 * people.length) / (4 * people.length + 1)) * 100),
       required: true,
       check: () => commitMessage(check) || commit.problem,
       // The answer becomes a to-do as every tool's commit does (B185; Stage D: for the Strategy it serves, in the sprint
@@ -390,7 +386,9 @@ export default function TeamCheckTool({
         longName
         name={TOOL_NAME}
         steps={steps}
-        progress="percent"
+        // B386 (cycle 31): the line is GuidedTool's own forward share (lineForward, B348), as every other tool's: with
+        // its own percents (progress "percent") the first Next left it where it was once people were added (17, 17),
+        // since the list screen was drawn while the check had no ratings to count.
         finishLabel={filed || todoChosenOff ? 'Done' : 'Add to-do'}
         onSkip={(key) => {
           const [kind, id] = String(key || '').split(':');
