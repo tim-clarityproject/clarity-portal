@@ -8,6 +8,7 @@
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54510 APP_URL=http://127.0.0.1:4411 [SIZES=1280,390] \
 //     node --import ./tests/scores/register.mjs tests/home/c24-upcoming.mjs
 // Invented people from tests/personas/people (p10 at 1280, p03 at 390 by default; PEOPLE=… for others). Browsers muted.
+import { getAppDay } from '../../src/lib/time/appDay.js';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -29,7 +30,6 @@ let pass = 0; let fail = 0;
 const check = (name, good, said = '') => { if (good) { pass += 1; console.log(`ok   ${name}`); } else { fail += 1; console.log(`FAIL ${name}${said ? `: ${String(said).slice(0, 300)}` : ''}`); } };
 const until = async (fn, ms = 12000) => { const t = Date.now(); for (;;) { const v = await fn().catch(() => null); if (v || Date.now() - t > ms) return v; await new Promise((r) => setTimeout(r, 400)); } };
 const q = (s) => `'${String(s ?? '').replace(/'/g, "''")}'`;
-const dayIn = (zone, d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
 const addDay = (key, n) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dayWords = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
 
@@ -44,7 +44,8 @@ async function walk(p, width) {
   const email = await db.makeAccount({ ...p, plan: 'executive' }, `${RUN}up`);
   const uid = await until(async () => (await db.sql(`select id from public.profiles where email = ${q(email)}`))[0]?.id);
   // The app's day, on the person's own clock (Home's today).
-  const today = dayIn(zone);
+  // 04:00 to 03:59 on their own clock (time-zones.md rule 13, 163; cycle 32: a run after midnight read tomorrow's date).
+  const today = getAppDay(new Date(), zone);
   const regatta = randomUUID();
   const plan = randomUUID();
   await db.exec(`
@@ -71,7 +72,9 @@ async function walk(p, width) {
     await card.scrollIntoViewIfNeeded();
     await shot(page, `${t}-1-home`);
     check(`${t}: Upcoming shows today's peak moment as "Today: …"`, text.includes('Today: Board meeting'), text);
-    check(`${t}: ... today's flight as "Today: Flight to New York" with its time`, /Today: Flight to New York 18:05/.test(text), text);
+    // In the person's own clock, as the flight home is read: p03 lives in Dubuque, so a US zone's 12 hours (time-zones.md;
+    // cycle 32, C31-SUITES: the check read 24 hours only, a driver fix).
+    check(`${t}: ... today's flight as "Today: Flight to New York" with its time`, /Today: Flight to New York (18:05|6:05 pm)/.test(text), text);
     check(`${t}: ... the regatta 10 days away with its day`, text.includes(`World Rowing Cup regatta final ${dayWords(addDay(today, 10))}`), text);
     check(`${t}: ... and the flight home with its day and time`, /Flight to London \w{3} \d{1,2} \w{3}, (7:30 pm|19:30)/.test(text), text);
     check(`${t}: never "Nothing in the next few weeks."`, !text.includes('Nothing in the next few weeks.'), text);

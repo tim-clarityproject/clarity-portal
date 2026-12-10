@@ -80,7 +80,11 @@ for (const l of sprints) {
   check(!l.screens.some((r) => /^When do you need to be at your best/.test(r.question || '')), `${who}: no peak moments screen with none in the sprint`);
   const start = l.screens.find((r) => /^When does it start/.test(r.question || ''));
   if (start) {
-    const early = dayOfWeek >= 1 && dayOfWeek <= 3;
+    // The walk's own day, from its Today option ("Today, Wed 9 Dec"), not the day this check runs: a walk made on Wednesday
+    // evening and checked after midnight was judged as Thursday's (cycle 32, C31-SUITES: a clock fix in the check).
+    const named = (start.options || []).map((o) => /^Today, (Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/.exec(o)?.[1]).find(Boolean);
+    const walkDay = named ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(named) : dayOfWeek;
+    const early = walkDay >= 1 && walkDay <= 3;
     check(early ? /^Today/.test(start.suggested || '') && /^Today/.test(start.options?.[0] || '') : !/^Today/.test(start.suggested || ''),
       `${who}: the suggested start is ${early ? 'Today, listed first' : 'next Monday'} (${start.options?.join(' / ')})`);
   }
