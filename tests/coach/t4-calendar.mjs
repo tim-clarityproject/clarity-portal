@@ -24,6 +24,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { pickOwnDay } from './bookOwnTime.mjs';
+import { steadyNavigation } from '../steady-goto.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54640';
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4740').replace(/\/$/, '');
@@ -58,7 +59,9 @@ async function pageAs(email, { width = 1280, dark = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light', timezoneId: ZONE });
   const s = await sessionOf(email, true);
   await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(s) });
-  const page = await ctx.newPage();
+  // B458: the holiday part's goto straight after Escape closed the holiday's panel was aborted by the panel's own step
+  // back (panelHistory.js); every page change here waits that out and retries once (tests/steady-goto.mjs).
+  const page = steadyNavigation(await ctx.newPage());
   page.setDefaultTimeout(25000);
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
   return { ctx, page };

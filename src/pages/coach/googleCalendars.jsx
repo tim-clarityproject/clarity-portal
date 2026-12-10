@@ -1,4 +1,4 @@
-import { SwitchRow, useToast } from '../../components/design';
+import { SentenceInfo, SwitchRow, useToast } from '../../components/design';
 import { removeRow, saveRow } from '../../lib/coach/store';
 import { BUSY_WORDS, isHolidayCalendar, TG } from '../../lib/coach/googleBusy';
 import { useCalSync } from './calSync';
@@ -61,7 +61,7 @@ export function GoogleCalendarSwitches({ inPanel = false }) {
     <div className="cc-gcals" aria-label={BUSY_WORDS.heading} role="group">
       <p className="cc-small-label">{BUSY_WORDS.heading}</p>
       {rows.length === 0 ? <p className="cc-note">{BUSY_WORDS.reading}</p> : rows.map(row)}
-      {rows.length > 0 && <p className="cc-note">{rows.some((c) => c.busy_on) ? BUSY_WORDS.others : BUSY_WORDS.off}</p>}
+      {rows.length > 0 && <p className="cc-note">{rows.some((c) => c.busy_on) ? <SentenceInfo lines={[BUSY_WORDS.othersMore]} label="More about what others see">{BUSY_WORDS.others}</SentenceInfo> : BUSY_WORDS.off}</p>}
     </div>
   );
 }

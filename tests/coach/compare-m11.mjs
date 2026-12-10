@@ -51,6 +51,9 @@ if ((RUNS.includes('2') || RUNS.includes('3') || RUNS.includes('4')) && !M11_SEQ
 const report = makeReport('Coach portal against M11');
 
 const RUN2 = 'the coaching day is run 2';
+// B415 (cycle 34): B288 (cycle 27, BUILD-LIST B288, "the approved words"): a workshop's place is in its page's one line,
+// "See who’s coming from Northfield Logistics to Leeds, and what goes to them.", never "In person, Leeds" on its own.
+const WORKSHOP_PLACE = 'the place is in the page’s one line, “See who’s coming from Northfield Logistics to Leeds, and what goes to them.” (B288, cycle 27’s approved words; Polish 1 PageOpening)';
 const LATER = 'agreements, prices and invoices are Phase 6b';
 const KEYS = 'no keyboard shortcut is shown anywhere (Tim, 18 Nov)';
 // Polish 1 (Stage B, 26 Nov): the meant differences the 25 Nov design reference brought.
@@ -104,8 +107,10 @@ const SCREENS = [
     ['Clients', 'Sam Okafor', 'Kestrel Group', 'Chief executive', 'Agreement', 'London', 'Prefers early calls when travelling.', 'Let Sam raise the CFO first.', 'WhatsApp', 'Progress', 'Sessions and summaries', 'Private notes', 'To-dos', 'Files', 'About Sam', 'Details', 'More', 'Email'],
     [['Next coaching session', M28CARDS], ['Coaching sessions to go', M28CARDS], ['7 of 12', M28CARDS], ['Book a call', M28CARDS], ['iMessage', 'iMessage shows only for +1 numbers (the prompt), and Sam’s is +44'], ['Open the brief', 'the test’s data: run 1’s seed has no session booked for Sam, so there is no brief to open (the brief is run 2’s)'], ['Sam’s Mission', 'the Mission shows once Sam has a portal account and shares it']]],
   ['A client, the sections open (Sam)', 'client:sam', 'owner', ['fold:prog', 'fold:ses', 'fold:notes', 'fold:agr', 'fold:about', 'fold:det', 'fold:more'], 'client-sam-open', 'owner',
-    ['Pin to the top', 'Unpin', 'Birthday', '12 Mar', 'Partner', 'Ama', 'Children', 'Kofi and Esi', 'Referred by', 'Dana Whitfield', 'Sector', 'Finance', 'Tags', 'Executive, Finance sector, Kestrel', 'Frequent traveller', 'Start the guided close', 'Export Sam’s data', 'Delete Sam’s data'],
-    [['Ask to view Sam’s portal', 'it shows once Sam has a portal account to view'], ['Sponsor', LATER], ['Expenses allowed', LATER], ['Add field', ADD]]],
+    ['Pin to the top', 'Unpin', 'Birthday', '12 Mar', 'Partner', 'Ama', 'Children', 'Kofi and Esi', 'Referred by', 'Dana Whitfield', 'Sector', 'Finance', 'Tags', 'Executive, Finance sector, Kestrel', 'Frequent traveller', 'Start the guided close', 'Export Sam’s data', 'Delete Sam’s data', 'Add field'],
+    // B415 (cycle 34): "Add field" is shown as M11 shows it (Details' own add with its words, B158:
+    // named by what it adds, never a second unlabelled add under Tags), so it is no longer a listed difference.
+    [['Ask to view Sam’s portal', 'it shows once Sam has a portal account to view'], ['Sponsor', LATER], ['Expenses allowed', LATER]]],
   // Fix list 1 (h; Tim, 30 Nov, 14:16): no Overview and Everything switch; the one page's "Search Sam's history" replaces it.
   ['A client, Everything (Sam)', 'everything', 'owner', [], 'client-sam-search', 'owner', ['Search Sam’s history'], [['Invoice 1031 paid', LATER], ['Fathom summary', RUN2], ['Sam emailed', 'the test’s data: run 1’s seed logs no email on Sam (emails on Everything are built in run 4)']]],
   ['A new client (Leo)', 'client:leo', 'owner', [], 'client-leo', 'owner',
@@ -120,11 +125,11 @@ const SCREENS = [
     ['Kestrel leadership team', 'Kestrel Group', 'Next group session', 'Group sessions left', '4 of 6', 'Members', 'Sam Okafor', 'Counts against Sam’s own', 'Dana Whitfield', 'Counts against the group’s', 'Sessions and summaries'],
     [['Add member', ADD]]],
   ['A workshop, before the day', 'workshop2', 'owner', [], 'workshop-next', 'owner',
-    ['Leading under pressure', 'Northfield Logistics', 'In person, Leeds', 'Registered', '18 of 20', 'Waiting list', 'Registration', 'Registration page', 'Places', 'Questions', 'What do you want from the morning?', 'Your role', 'Anything we should know?', 'Add question', 'Reminders', 'Email the day before', 'Email 1 hour before', 'A short survey the day after', 'Afterwards'],
-    [['Tick people in as they arrive on Thu', 'attendance has its own section, Who’s coming, with each person to tick as they arrive']]],
+    ['Leading under pressure', 'Northfield Logistics', 'Registered', '18 of 20', 'Waiting list', 'Registration', 'Registration page', 'Places', 'Questions', 'What do you want from the morning?', 'Your role', 'Anything we should know?', 'Add question', 'Reminders', 'Email the day before', 'Email 1 hour before', 'A short survey the day after', 'Afterwards'],
+    [['Tick people in as they arrive on Thu', 'attendance has its own section, Who’s coming, with each person to tick as they arrive'], ['In person, Leeds', WORKSHOP_PLACE]]],
   ['A workshop, after the day', 'workshop', 'owner', [], 'workshop-past', 'owner',
-    ['Decide who decides', 'Kestrel Group', 'In person, London', 'Came', '19 of 22', 'Survey answers', '15 of 19', 'Average rating', 'Attendance', 'Add attendees', 'Would you recommend it?', '14 yes', 'What will you do differently?', 'Write down who decides before the meeting, not after.', 'Materials', 'Add file', 'What each person gets'],
-    []],
+    ['Decide who decides', 'Kestrel Group', 'Came', '19 of 22', 'Survey answers', '15 of 19', 'Average rating', 'Attendance', 'Add attendees', 'Would you recommend it?', '14 yes', 'What will you do differently?', 'Write down who decides before the meeting, not after.', 'Materials', 'Add file', 'What each person gets'],
+    [['In person, London', WORKSHOP_PLACE]]],
   ['A workshop registration page', 'wreg', 'owner', [], 'public', 'owner', ['The Clarity Project', 'Leading under pressure', 'Your name', 'Your email', 'What do you want from the morning?', 'Your role', 'Anything we should know?', 'Register'], [['places taken.', 'a full sentence: “18 of 20 places are taken.”']]],
   ['An organisation, with its account map', 'org', 'owner', [], 'organisation', 'owner',
     ['Kestrel Group', 'Organisation', 'London', 'Who’s who', 'Dana Whitfield', 'Sponsor', 'Decides on renewals', 'Lee Hart', 'Invoices go to Lee', 'Sam Okafor', 'Client', 'Owen Price', 'Maya’s client', 'Kestrel leadership team', 'Room to grow', 'Agreements and proposals', 'seats are free.', 'Seats', 'Organisation area', 'Documents', 'Master services agreement', 'No expiry date.', 'Non-disclosure agreement'],

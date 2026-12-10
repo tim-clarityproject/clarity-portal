@@ -109,6 +109,9 @@ const chartHelp = (mode, minimumMinor) => (mode === 'running' ? CHART_HELP.runni
 
 /** A monthly figure in whole pounds, as M11 shows them ("£1,050/month"); the sums underneath stay exact. */
 const monthlyWords = (minor) => rateWords(Math.round((Number(minor) || 0) / 100) * 100, 'month');
+/** B415 (cycle 34): a monthly figure as people read it and as a screen reader says it ("£1,050 per month", never "slash"). */
+const monthlySpoken = (minor) => monthlyWords(minor).replace('/month', ' per month');
+const MonthlyFigure = ({ minor }) => <><span aria-hidden="true">{monthlyWords(minor)}</span><span className="ds-sr">{monthlySpoken(minor)}</span></>;
 
 /** A box's figure for editing, as M11 shows it: "£5,000" ("£5,000.50" with pence); '' for none. Typing either works. */
 const poundsBox = (minor) => {
@@ -722,16 +725,18 @@ function CashFlow() {
         {oneOffs.map((o) => <FigRow key={o.id} title={o.name} facts={[dayWordsFrom(o.starts_on, todayKey), o.group_name, paidByOf(o) === 'me' ? 'Me' : null]} value={poundsWords(o.amount_minor)} onClick={() => setPanel({ kind: 'oneoff', id: o.id })} label={`Edit ${o.name}`} />)}
       </FinPart>
 
-      <FinPart title="Recurring outgoings" aside={monthlyWords(list.businessTotal)} add={<AddLink label="Add a recurring outgoing" expanded={panel?.kind === 'outgoing' && !panel.id && !panel.me} onClick={() => setPanel({ kind: 'outgoing' })} />}>
+      {/* B415 (cycle 34): no "£0/month" over "No business outgoings yet." (a bare zero beside its own sentence), and the
+          figure is spoken "per month". */}
+      <FinPart title="Recurring outgoings" aside={businessRows.length ? <MonthlyFigure minor={list.businessTotal} /> : null} add={<AddLink label="Add a recurring outgoing" expanded={panel?.kind === 'outgoing' && !panel.id && !panel.me} onClick={() => setPanel({ kind: 'outgoing' })} />}>
         {businessRows.length === 0 && <p className="cc-quiet fin-none">No business outgoings yet.</p>}
         {/* B254 (cycle 25): an outgoing's own name comes first; a group of one reads as that outgoing, its group under it. */}
-        {businessRows.map((r) => <FigRow key={`b:${r.group}`} title={rowTitle(r)} facts={[rowFacts(r)]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'business' })} label={`${rowTitle(r)}, ${monthlyWords(r.monthly)}`} />)}
+        {businessRows.map((r) => <FigRow key={`b:${r.group}`} title={rowTitle(r)} facts={[rowFacts(r)]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'business' })} label={`${rowTitle(r)}, ${monthlySpoken(r.monthly)}`} />)}
       </FinPart>
 
       {/* Me (paid by the business), 11:05 item 5: Tim's own costs the business pays. The forecast counts them; profit doesn't. */}
-      <FinPart title={PAID_BY_WORDS.me} aside={meRows.length ? monthlyWords(list.meTotal) : null} add={<AddLink label="Add one of your own costs" expanded={panel?.kind === 'outgoing' && !panel.id && Boolean(panel.me)} onClick={() => setPanel({ kind: 'outgoing', me: true })} />}>
+      <FinPart title={PAID_BY_WORDS.me} aside={meRows.length ? <MonthlyFigure minor={list.meTotal} /> : null} add={<AddLink label="Add one of your own costs" expanded={panel?.kind === 'outgoing' && !panel.id && Boolean(panel.me)} onClick={() => setPanel({ kind: 'outgoing', me: true })} />}>
         {meRows.length === 0 && <p className="cc-quiet fin-none">None of your own costs yet, such as your salary or rent.</p>}
-        {meRows.map((r) => <FigRow key={`m:${r.group}`} title={rowTitle(r)} facts={[rowFacts(r)]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'me' })} label={`${rowTitle(r)}, ${monthlyWords(r.monthly)}`} />)}
+        {meRows.map((r) => <FigRow key={`m:${r.group}`} title={rowTitle(r)} facts={[rowFacts(r)]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'me' })} label={`${rowTitle(r)}, ${monthlySpoken(r.monthly)}`} />)}
         <p className="cc-note">The cash forecast counts these. Profit, and what’s set aside for tax, counts business costs only. Your accountant confirms how you take it.</p>
       </FinPart>
 

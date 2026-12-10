@@ -54,6 +54,13 @@ const NO_REMINDERS = 'no session reminder emails (follow-up 17, Tim, 7 Dec: the 
 const OH = 'Open for calls shows its weekly hours as one line with Change, opening the weekly editor in a panel there (NEXT.md 7 Dec, 20:35, item 7; build list OH)';
 /** The built grid's tiles come in time order, day by day (how a keyboard and a screen reader meet them); M11's markup lists a day's calls, then own items, then family and held times. */
 const GRID_ORDER = [/./, 'the built grid lists each day’s tiles in time order, as a keyboard and a screen reader meet them; M11’s markup lists a day’s calls first, then the rest', null, { quiet: true, say: 'the order of a day’s tiles' }];
+// B415 (cycle 34): the decisions since run 3, met where they show.
+const WEEK7 = 'B418 (NEXT.md 10 Dec 09:22 answer 4f): the coach’s calendar has Day, Week and Month as Google Calendar’s, and the week is seven days, Monday to Sunday';
+const NARROW = 'C5-6 (cycle 6, NEXT.md 8 Dec): in the seven-day week a tile shows its title and its place, cut at its edge as Google Calendar draws it; its times are in the grid and its spoken name';
+const MORE_N = 'Thursday 3 Dec, part 4: a day’s column holds only as many tiles side by side as fit, the rest in “+N more”, which lists them and is named “2 more at 09:45. Show them”';
+const WORKSHOPS = 'B287 (cycle 27, migration 167): workshops show on the Calendar and keep their time busy';
+const OFFER = 'B202 (cycle 24): Offer times by email sits beside Add a session; the person is picked from clients and leads, and each time is a one-tap booking link the portal emails in their zone (“Email the times”), so there is no Copy and no drafted note';
+const WHERE = 'cycle 29 (e34a0d73): Where? is the one box, “Zoom, phone or a place”, as Google Calendar’s location';
 const BAR_NAME = [/^name: .+: open the brief$/, 'the name on the bar opens the brief in place and says so to a screen reader (builder E’s report)'];
 
 import { THEY, THEY_NAMES } from './compare-m11-they.mjs';
@@ -64,6 +71,9 @@ export const EXTRA_GROUPS = [];
 export const EVERYWHERE = {
   changes: [
     ...THEY,
+    [/^\d+ to 20 Nov$/, null, WEEK7, { quiet: true, say: '16 to 20 Nov' }],
+    [/^(Zoom|Group|In person|Phone), \d\d:\d\d to \d\d:\d\d$/, null, NARROW, { quiet: true, say: 'Zoom, 15:30 to 16:30' }],
+    [/^.+[a-z]\d\d:\d\d$/, null, NARROW, { quiet: true, say: 'Coffee with Dan Reid12:30' }],
     ['Book a call', 'Add a session', P1_OPEN, { quiet: true, say: 'Book a call' }],
     [/^(Schedule|Day|View)$/, null, P1_BAR, { quiet: true, say: 'Schedule, Day and View in the bar' }],
     ['Weekends', null, `${P1_FOOT}; the link reads “Show weekends” (hidden while the working hours are edited)`, { quiet: true, say: 'the Weekends switch' }],
@@ -85,6 +95,12 @@ export const EVERYWHERE = {
   ],
   added: [
     ...THEY_NAMES,
+    [/^(\d+ to 22 Nov|Sat|Sun|(SAT|SUN) \d+ NOV|Day)$/, WEEK7, null, { quiet: true, say: '16 to 22 Nov, Sat, Sun, Day' }],
+    [/^Discovery call: .+$/, 'a Discovery call’s tile names its kind and its person (B245, cycle 25; C31-SUITES: the person named again)', null, { quiet: true, say: 'Discovery call: Ruth Adeyemi' }],
+    [/^(\+\d+ more|name: \d+ more at \d\d:\d\d\. Show them)$/, MORE_N, null, { quiet: true, say: '+2 more' }],
+    [/^(Leading under pressure|Workshop)$/, WORKSHOPS, null, { quiet: true, say: 'Leading under pressure, Workshop' }],
+    [/^(Email the times|Type a client’s or lead’s name)$/, OFFER, null, { quiet: true, say: 'Email the times' }],
+    ['Set hours', 'run 3: working hours are set on the calendar, a day’s own Set hours where it has none', null, { quiet: true, maybe: true }],
     [/^(.+ Time · \d{1,2}:\d\d( (am|pm))? \(GMT([−+]\d{1,2}(:\d\d)?)?\)|Search a city, airport, state, country or time zone|New York, US)$/, ZONE_SEARCH, null, { quiet: true, say: 'the time zone search and its chosen place' }],
     [/^(Your coaching sessions, calls and visits in one place\.|Add a session|Everything you plan to do is here, day by day\.|These are the times people outside can book a call with you\.|Set how your practice runs here: your details, booking, calendars and the rest\.|Your booking settings are here\.|Here are the times you offered Mia Torres and Paul Garner, and who can make each one\.)$/, P1_OPEN, null, { quiet: true, say: 'the page’s opening line and its main button' }],
     [/^(Show|All types|Month|Week)$/, P1_BAR, null, { quiet: true, say: 'Month, Week and Show' }],
@@ -144,19 +160,23 @@ export const ROWS = [
     ],
     moved: [[/./, 'with Monday left out and later weeks added, the lines both show fall in other places', null, { quiet: true, say: 'the order of the Schedule’s rows' }]] },
   { name: 'Calendar, one day', m11: 'calday', built: 'cal-day', moved: [GRID_ORDER] },
-  { name: 'Calendar with the to-dos panel', m11: 'caltd', built: 'cal-todos', on: 'd', moved: [GRID_ORDER], changes: [...PLACE], added: [...PLACED] },
+  { name: 'Calendar with the to-dos panel', m11: 'caltd', built: 'cal-todos', on: 'd', moved: [GRID_ORDER],
+    changes: [...PLACE, [/^(Call Priya about the keynote|Training|09:45 to 12:00|Writing|09:00 to 12:00|Dentist|Send the Kestrel proposal|Personal)$/, null, `${MORE_N}: with the to-dos panel open the seven days are narrow, so these fold into it`, { say: 'the tiles folded into +N more' }]],
+    added: [...PLACED] },
   { name: 'Calendar, working hours being edited', m11: 'calendar', clicks: ['whedit'], built: 'cal-hours', on: 'd', moved: [GRID_ORDER],
     changes: [[/^(Add to calendar|Set my open times|Show to-dos|Offer times by email|My calendars)$/, null, TIM('while the hours are edited the built page shows only the one line and Done, so nothing else is started half-way; M11 keeps Add to calendar and the foot links'), { say: 'Add to calendar and the foot links' }]],
     added: [seeded('21:00', 'the seed’s Thursday finishes at 20:45, so the grid opens out to 21:00')] },
   { name: 'Calendar, offer times by email', m11: 'cft', built: 'book-offer', moved: [GRID_ORDER],
     changes: [
-      [/^\d\d:\d\d NY$/, '5:00 am New York', `${TZ12}; the test picks two other free times`, { on: 'd', say: 'a picked time, “07:00 NY”' }],
+      [/^\d\d:\d\d NY$/, null, `${TZ12}; ${OFFER}`, { on: 'd', say: 'a picked time, “07:00 NY”' }],
+      ['Copy', null, OFFER],
+      ['New York', null, `${OFFER}: their zone comes with the person picked`, { on: 'p' }],
       ['Show to-dos', null, PICKING, { on: 'd' }],
       seed('2 picked', 'Pick free times', 'on a phone the test’s one press lands on a call, so nothing is picked and the bar still reads “Pick free times”', { on: 'p' }),
     ],
     added: [
       [/^(Their time zone|How long\?|60 minutes)$/, 'the bar asks how long the call is as well as their time zone (builder D’s report)', null, { say: 'How long?' }],
-      ['Open in my email', NOSEND, null, { on: 'd' }],
+      ['Open in my email', NOSEND, null, { on: 'd', maybe: true }],
       ['Picked', 'a picked time says so under its time, so it isn’t told by its outline alone', null, { on: 'd' }],
     ] },
   { name: 'Calendar, picking times for a poll', m11: 'pollpick', built: 'book-poll-pick', moved: [GRID_ORDER],
@@ -186,12 +206,14 @@ export const ROWS = [
       seed(/^(Thu 19|Fri 20) Nov, \d\d:\d\d$/, null, 'the free times are worked out from the seed’s own week and Open for calls, so they fall on Mon 23 Nov', { say: 'M11’s three suggested times' }),
       [/^\d{1,2}:\d\d for Jordan in Chicago$/, '8:15 am for Jordan in Chicago', TZ12, { say: '9:30 for Jordan in Chicago' }],
       [/^(30 minutes|90 minutes)$/, null, 'item 61 (cycle 5): Book a call offers the engagement’s own lengths only, so M11’s other lengths don’t show', { say: '30 minutes and 90 minutes' }],
+      ['In person', null, WHERE],
       seed(/^(!|Thu 17 Dec at 15:30 clashes with Supervision with Maya\. Choose another time for that one)$/, null, 'none of the seed’s six calls clashes with anything (a clash and its other times are walked in book-flows.mjs)', { say: 'the clash M11 shows' }),
     ],
     added: [
       seeded(/^Mon 23 Nov, \d\d:\d\d$/, 'the free times fall on Mon 23 Nov', { say: 'the seed’s three suggested times' }),
       [/^\d{1,2}:\d\d am for Jordan in Chicago$/, TZ12, null, { say: '8:15 am for Jordan in Chicago' }],
-      ['By phone', 'item 61 (cycle 5): where the sessions are (Zoom, by phone or in person) is the engagement’s, offered in Book a call'],
+      ['By phone', 'item 61 (cycle 5): where the sessions are (Zoom, by phone or in person) is the engagement’s, offered in Book a call', null, { maybe: true }],
+      ['Zoom, phone or a place', WHERE],
       [/^(Group session|Three-way meeting|Review)$/, 'cycle 6 (h3): What kind of session? is answer boxes, so each kind is read as its own line (run 3’s kinds, calendar.js BOOK_KINDS)', null, { say: 'Group session, Three-way meeting, Review' }],
       ['Or pick a day', 'cycle 6 (h4): Book a call’s month sits under the suggested times, “Or pick a day” (FreeMonth: days with no free time greyed)', null, { maybe: true }],
       FREE_MONTH_NAME,
@@ -257,6 +279,7 @@ export const ROWS = [
     changes: [
       ['Second time zone', 'Time zones', 'the prompt names this section Time zones, with the editable list (run 1)', { on: 'd' }],
       ['Text messages', null, 'nothing in the portal sends a text message (builder D’s report)'],
+      ['Email', null, NO_REMINDERS],
       ['Look', 'Appearance', 'Tim renamed the section Appearance (Stage D, item 12)', { on: 'd' }],
       [/^(Reminders|Email 1 hour before|Email 24 hours before|What the email says|Your call with Tim is tomorrow at 9:00 your time\.)$/, null, NO_REMINDERS, { say: 'Reminders, its two emails and what they say' }],
       [/^(Join on Zoom|Reschedule|Cancel)$/, null, `${NO_REMINDERS}; the calendar invite carries Join on Zoom`, { say: 'the reminder email’s Join on Zoom, Reschedule and Cancel' }],
@@ -271,6 +294,8 @@ export const ROWS = [
       [/^\d+ calls?$/, 'B110 (cycle 7): calls a day read in words in their picker ("5 calls")', null, { say: 'calls a day in words' }],
       [/^(Moving and cancelling|Clients can move or cancel a session themselves|After that, their Move and Cancel say to contact you\.|To-dos with a time count as busy|Booking pages and links won’t offer a time you’ve given a to-do\.|Open for calls every week|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Not open|Copy Monday to weekdays|Set the times your booking pages offer every week, or add one-off times on the week\.|name: (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday): Not open|name: Copy Monday to weekdays, Open for calls every week)$/, FU17_BOOKING, null, { say: 'Moving and cancelling, To-dos with a time count as busy, and Open for calls every week' }],
       ['Copy link', 'each booking page’s own link can be copied from its row (the prompt: each with its own link)'],
+      [/^(Add date-specific hours|name: Add date-specific hours, Open for calls every week)$/, 'Open for calls every week (follow-up 17) takes date-specific hours as Calendly’s availability does (C15)', null, { say: 'Add date-specific hours' }],
+      ['Choose how clients book, move and cancel their sessions.', 'the section’s page line (B277, cycle 27: Tim’s four lines word for word)', null, { on: 'p' }],
       ['Booking pages and single-use links offer only your Open for calls times.', 'the section’s one line of help (builder A’s report)'],
       ['Sign-in security', 'Sign-in security is a coach Settings section after Your details (Stage D, Tim’s decisions of 27 Nov)', null, { on: 'd' }],
       [/^name: (Copy the (Chemistry|Connection) [Cc]all page’s link|Edit (Chemistry|Connection) [Cc]all page|Make a single-use link)$/, 'each Edit and Copy says what it is for to a screen reader (5e rule 29am); the call type is sentence case, “Connection call” (the capitals rule, 27 Nov)', null, { say: 'Edit and Copy, named for a screen reader' }],

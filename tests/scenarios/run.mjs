@@ -18,6 +18,7 @@ import { bestSteps } from './benchmarks.mjs';
 import { recorder } from './lib/recorder.mjs';
 import { restAs } from './lib/util.mjs';
 import { ANON_KEY } from '../scale/local-keys.mjs';
+import { steadyContext } from '../steady-goto.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
@@ -90,6 +91,8 @@ async function worker(w) {
   const contextFor = async ({ timezoneId = 'Europe/London' } = {}) => {
     // Service workers blocked, so every request meets the routes below.
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', timezoneId, locale: 'en-GB', serviceWorkers: 'block' });
+    // B458: a page change never aborted by the last step's own (a panel's Escape stepping the history back).
+    steadyContext(c);
     // Signed in as the coach, with the portal's own Google Calendar and Zoom stand-ins switched on (calSync.jsx: never
     // on the live site, nothing leaves the device; they note every invite they would send).
     // A drivers folder can say which of the device's stand-ins it wants (drivers/next: Google off, since follow-up 15 the

@@ -238,7 +238,11 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         </>
       )}
       <div className="cc-field">
-        <InlineChoice label="How long?" options={lengthOptions(lengthChoices)} value={String(minutes)} onChange={(v) => set({ minutes: Number(v), at: d.own ? d.at : null, moved: {}, fixing: null })} />
+        {/* B415 (cycle 34): an engagement with one length (item 61: exactly its own lengths) has nothing to choose, so the
+            length is said, never a one-part switch (B179's "one-part switch drawn as a black block"). */}
+        {lengthChoices.length === 1
+          ? <><span className="cc-field-label">How long?</span><p className="cc-book-length" data-line="book-length">{lengthOptions(lengthChoices)[0].label}</p></>
+          : <InlineChoice label="How long?" options={lengthOptions(lengthChoices)} value={String(minutes)} onChange={(v) => set({ minutes: Number(v), at: d.own ? d.at : null, moved: {}, fixing: null })} />}
         {suggested && client && <p className="cc-note">{suggestedLengthLine(suggested, client.name)}</p>}
       </div>
 

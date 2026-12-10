@@ -115,12 +115,18 @@ export function netTabProblems(tabs) {
 export function readActions() {
   const out = {};
   for (const part of document.querySelectorAll('.cc-main section, .cc-main .cc-part')) {
-    const h = part.querySelector('h2'); if (!h) continue;
+    const h = part.querySelector(':scope > .ds-card-head h2, :scope > h2, h2'); if (!h) continue;
     const title = h.textContent.trim().toLowerCase();
     if (title !== 'due now' && title !== 'coming up') continue;
     out[title] = {
-      rows: [...part.querySelectorAll('.cc-row')].map((r) => ({ name: (r.querySelector('.cc-row-title, b, strong') || r).textContent.trim(), when: (r.querySelector('.cc-row-when') || {}).textContent?.trim() || '' })),
-      more: [...part.querySelectorAll('.cc-acts button, .cc-acts a')].map((b) => b.textContent.trim()).find((t) => /^Show all/.test(t)) || '',
+      // B415 (cycle 34): Contacts' lists are the shared list rows in a card (Polish 1; CM, cycle 5): the name, then its
+      // grey line, and the when as the row's value; the older .cc-row form is still read.
+      rows: [...part.querySelectorAll('.cc-row, .ds-li')].map((r) => ({
+        name: (r.querySelector('.cc-row-title, b, strong') || r.querySelector('.ds-li-name')?.firstChild || r).textContent.trim(),
+        // On a phone the when leads the row's grey line (list values under the name on a phone; Polish 1 "Layout").
+        when: (r.querySelector('.cc-row-when, .ds-li-value') || r.querySelector('.cc-li-facts > span:first-child') || {}).textContent?.trim() || '',
+      })),
+      more: [...part.querySelectorAll('button, a')].map((b) => b.textContent.trim()).find((t) => /^Show all/.test(t)) || '',
     };
   }
   return out;
@@ -266,7 +272,9 @@ export async function nearestWins(page, { settle }) {
     await settle(page, 600);
     const said = await page.evaluate(() => { const d = [...document.querySelectorAll('.ds-modal--shown .ds-dialog, [role=dialog]')].filter((e) => e.getBoundingClientRect().width > 0).pop(); return d ? d.innerText : ''; });
     const want = near.label.split(/[,.]/)[0].trim(); const not = far.label.split(/[,.]/)[0].trim();
-    const title = said.split('\n').map((l) => l.trim()).find(Boolean) || '';
+    // A panel named by a person carries its kind as a small eyebrow over the name (follow-up 15, `eyebrow`; "CONTACT"), so
+    // the name is the first line that isn't that label (B415, cycle 34).
+    const title = said.split('\n').map((l) => l.trim()).filter(Boolean).find((l) => !/^(CONTACT|CONTACTS|PERSON|LEAD|CLIENT)$/.test(l)) || '';
     if (title.toLowerCase() !== want.toLowerCase()) out.push(`a press nearer ${want} than ${not} opened “${said.split('\n').slice(0, 2).join(' ').slice(0, 60)}”`);
     await page.keyboard.press('Escape'); await settle(page, 500);
   }
@@ -287,7 +295,9 @@ export function readLeadRules(wide) {
     if (/\bscore\b|\d\s*%|\b\d+\s*\/\s*(5|10|100)\b|\b(qualified|readiness)\s*\d/i.test(t)) { out.push(`a card shows a number for how ready they are: “${t.slice(0, 60)}”`); break; }
   }
   const text = [document.querySelector('.cc-main')?.innerText || '', ...[...document.querySelectorAll('.ds-portal')].map((p) => p.innerText)].join('\n');
-  const money = text.match(/£\s+\d|£\d+(\.\d+)?k\b|£\d{4,}|\bGBP\b|£[\d,]+(\.\d\d)? (\/|per) ?(hr|hour|month)\b|£[\d,]+\/h\b/gi);
+  // A currency choice names its code after its name, "Pounds, GBP", as every currency picker does (CURRENCY_OPTIONS;
+  // B415, cycle 34: the lead page's Currency); a bare "GBP" is still the wrong way.
+  const money = text.match(/£\s+\d|£\d+(\.\d+)?k\b|£\d{4,}|(?<![A-Za-z], )\bGBP\b|£[\d,]+(\.\d\d)? (\/|per) ?(hr|hour|month)\b|£[\d,]+\/h\b/gi);
   if (money) out.push(`money not written the portal’s way: ${[...new Set(money)].slice(0, 3).join(', ')}`);
   const names = [...document.querySelectorAll('button, a, [role=menuitem], [role=menuitemcheckbox], [role=option]')].filter(vis).map((b) => `${b.getAttribute('aria-label') || ''} ${b.textContent}`.trim());
   const change = names.find((n) => /^Change\b|\bChange stage\b/.test(n)) || (/\bChange stage\b/.test(text) ? 'Change stage' : null);

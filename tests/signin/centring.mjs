@@ -225,6 +225,9 @@ export function centredGroups(arg) {
     // there on its own), on the same left edge as everything else.
     if (align === 'start' && el.matches(BACK) && shown(el)) { rows.push(el); return; }
     if (!inFlow(el) || !shown(el)) return;
+    // The one month grid (rule 17, MonthGrid) fills the column cell by cell, its numbers centred in their cells: its edge is
+    // its cells', not its ink (B415, cycle 34: the booking pages' month).
+    if (el.matches('.ds-cal, .ds-cal-grid, .ds-cal-row')) { skipped.push(`${name(el)} (a month grid)`); return; }
     const why = exemptWhy(el);
     if (why) { skipped.push(`${name(el)} (${why})`); return; }
     if (drawn(el)) {

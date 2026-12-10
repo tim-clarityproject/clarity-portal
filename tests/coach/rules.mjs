@@ -99,7 +99,8 @@ export function readRules(o) {
 
   // ---- One line of help at most under anything, and never two help lines in a row.
   out.help = [];
-  const HELP = '.cc-note, .ds-hint, .ds-panel-note, .ds-switchrow-note, .cc-qadd-help, .ds-answer-note, .coaching-ask-note, .coaching-note';
+  // .cc-qa-help: follow-up 18's Quick add line (B415, cycle 34: its class since the Todoist pattern).
+  const HELP = '.cc-note, .ds-hint, .ds-panel-note, .ds-switchrow-note, .cc-qadd-help, .cc-qa-help, .ds-answer-note, .coaching-ask-note, .coaching-note';
   const helps = [...root.querySelectorAll(HELP)].filter(vis);
   out.found.help = helps.length > 0;
   for (const el of helps) {
@@ -183,7 +184,10 @@ export function readRules(o) {
   // ---- Important: the soft coral tick box (a 2px edge), sorted first, and "important" in its name.
   out.important = [];
   const marked = [...root.querySelectorAll('.ds-todo--important')].filter(vis);
-  out.found.important = marked.length > 0;
+  // B415 (cycle 34): follow-up 18 (Tim, 7 Dec; coach-portal.md rule 60) gives the coach's to-dos Todoist's four priorities,
+  // drawn as flags in greys and black, never coral (tests/design/coach-todo-flags.test.mjs holds their look): on the coach's
+  // pages the highest priority is found by its flag; the coral tick box is the client's.
+  out.found.important = marked.length > 0 || [...root.querySelectorAll('.cc-todo-flag')].filter(vis).length > 0;
   for (const row of marked) {
     const box = row.querySelector('.ds-check-box');
     if (!box) { out.important.push(`“${words(row)}” has no tick box`); continue; }
@@ -378,7 +382,8 @@ const settle = (page, ms = 300) => page.waitForTimeout(ms);
 
 /**
  * Chart pop-ups: one with more than one fact is a title, then label and
- * value rows; on a phone a pop-up is one line and stays inside the screen.
+ * value rows, or the 26 Oct form, the value first then one fact a line;
+ * on a phone a pop-up is one line and stays inside the screen.
  * Opens up to `most` marks of the top layer, one at a time.
  */
 export async function chartPopups(page, { phone, most = 5 }) {
@@ -414,15 +419,23 @@ export async function chartPopups(page, { phone, most = 5 }) {
         words: el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80),
         title: Boolean(kids[0] && kids[0].matches('.ds-tip-title, .ds-tip-kind, .ds-tip-when, h3, h4')),
         rows: el.querySelectorAll('.ds-tip-row, dl > div, tr').length,
+        shownFacts: el.querySelectorAll('.ds-tip-value, .ds-tip-line, .ds-tip-title, .ds-tip-kind, .ds-tip-row').length,
+        // The 26 Oct form (design rule 4; Tim, 17 Nov: "each line one fact"): the value first and larger, then each fact on
+        // its own line (B415, cycle 34: Finances' read-outs, "£12,500", "End of November (so far)", "in £0", "out £0").
+        lined: Boolean(kids[0] && kids[0].matches('.ds-tip-value')) && el.querySelectorAll('.ds-tip-line').length >= ((facts?.extra?.length || 0) + (facts?.when ? 1 : 0)),
       };
     }, i);
     if (tip.none) { problems.push(`mark ${i + 1} opened no pop-up`); continue; }
     read += 1;
     const many = (tip.facts?.extra?.length || 0) + (tip.facts?.value ? 1 : 0) > 1;
     if (phone) {
-      if (tip.lines > 1) problems.push(`“${tip.words}” is ${tip.lines} lines on a phone`);
+      // Chart read-outs are exempt from the one-line rule (Tim, 17 Nov; CLAUDE.md "Explanations"): each line one fact, so a
+      // read-out may take as many lines as it has facts, and no more (a fact wrapping is still a fault) (B415, cycle 34).
+      // The facts the open pop-up itself draws (a press may open its nearest mark's, `nearest`, not the mark pressed).
+      const facts = tip.shownFacts || 1;
+      if (tip.lines > Math.max(1, facts)) problems.push(`“${tip.words}” is ${tip.lines} lines on a phone for ${facts} facts`);
       if (tip.left < 0 || tip.right > tip.wide || tip.top < 0 || tip.bottom > tip.high) problems.push(`“${tip.words}” runs off the screen (${Math.round(tip.left)} to ${Math.round(tip.right)} of ${tip.wide})`);
-    } else if (many && !(tip.title && tip.rows >= 2)) problems.push(`“${tip.words}” holds ${1 + tip.facts.extra.length} facts and isn’t a title with label and value rows`);
+    } else if (many && !(tip.title && tip.rows >= 2) && !tip.lined) problems.push(`“${tip.words}” holds ${1 + tip.facts.extra.length} facts and isn’t a title with label and value rows`);
     await page.keyboard.press('Escape');
     if (!phone) await page.mouse.move(2, 2);
     await settle(page, 150);
@@ -490,7 +503,8 @@ export async function hiddenHelp(page, { app, phone }) {
   const say = (what, ok, detail = '') => results.push([what, Boolean(ok), detail]);
   // Quick add opens from the card head's square add at every size since Polish 1 Stage C ("Add a to-do"); its help link
   // "More it understands" sits inside it. (Before, the laptop showed the quick add open and a phone opened the add row.)
-  const toTodos = async () => { await page.goto(`${app}/coach/todos`); await page.waitForSelector('.cc-app'); await settle(page, 1100); await page.getByRole('button', { name: 'Add a to-do' }).first().click(); await settle(page, 600); };
+  const toTodos = async () => { await page.goto(`${app}/coach/todos`); await page.waitForSelector('.cc-app'); await settle(page, 1100); await page.getByRole('button', { name: 'Add a to-do' }).first().click(); await settle(page, 600); await page.getByLabel('What needs doing?').first().fill('Call Dana tomorrow'); await settle(page, 300); };
+  // B415 (cycle 34): follow-up 18's Quick add shows its help line, with "More it understands", once something is typed.
   const link = () => page.locator('.ds-explain-link:visible');
   const toast = async () => (await page.locator('.ds-toast-text').last().textContent({ timeout: 6000 }).catch(() => '')) || '';
   const hide = async () => { await link().first().click(); await settle(page, 600); await page.locator('.ds-explain-panel').getByRole('button', { name: 'Don’t show me this again' }).click(); await settle(page, 700); };

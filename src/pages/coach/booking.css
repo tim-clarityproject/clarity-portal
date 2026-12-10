@@ -137,3 +137,5 @@
 .ui-root .cc-offerbar .cc-offer-who { flex: 1 1 var(--book-pick-field); }
 .ui-root .cc-offerbar .cc-offer-zone, .ui-root .cc-offerbar .ds-error { flex: 1 1 100%; margin: 0; }
 .ui-root .cc-offerbar .cc-cal-found { position: relative; }
+/* B415 (cycle 34): Book a call's one length, said in the text colour on the box's own line (no control to press). */
+.ui-root .cc-book-length { margin: 0; color: var(--text); }

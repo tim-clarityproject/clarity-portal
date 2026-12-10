@@ -51,7 +51,9 @@ export function buttonProblems({ phone, scale = 1 }) {
     if (!near(parseFloat(cs.letterSpacing) || 0, -0.005 * fs, 0.05)) bad.push(`letter-spacing ${cs.letterSpacing}`);
     if (cs.borderTopLeftRadius !== '12px') bad.push(`corners ${cs.borderTopLeftRadius}`);
     const side = el.matches(PRIMARY) ? '20px' : '18px';
-    if (cs.paddingLeft !== side || cs.paddingRight !== side) bad.push(`sides ${cs.paddingLeft}/${cs.paddingRight}`);
+    // A square (a calendar's previous and next: the reference's .cal arrows, `.ds-btn--square`) holds only its chevron, with
+    // no sides (B415, cycle 34).
+    if (!el.matches('.ds-btn--square') && (cs.paddingLeft !== side || cs.paddingRight !== side)) bad.push(`sides ${cs.paddingLeft}/${cs.paddingRight}`);
     if (parseFloat(cs.borderTopWidth) > 0) bad.push(`a border of ${cs.borderTopWidth}`);
     // The words on one line: the text's own line boxes.
     const range = document.createRange();
@@ -63,13 +65,18 @@ export function buttonProblems({ phone, scale = 1 }) {
     // Never out of the box it sits in (its parent's content box).
     const host = el.parentElement.getBoundingClientRect();
     if (b.right > host.right + 1 || b.left < host.left - 1) bad.push(`runs ${Math.round(Math.max(b.right - host.right, host.left - b.left))}px out of its box`);
-    if (el.scrollWidth > el.clientWidth + 1 || range.getBoundingClientRect().right > b.right + 1 || range.getBoundingClientRect().left < b.left - 1) bad.push('its words are cut off');
+    // A square's tap area (its ::after) reaches 2px past each side by design (blocks.css; fix list 2), which scrollWidth
+    // counts: only its chevron's own box is read (B415, cycle 34).
+    const spill = el.matches('.ds-btn--square') ? false : el.scrollWidth > el.clientWidth + 1;
+    if (spill || range.getBoundingClientRect().right > b.right + 1 || range.getBoundingClientRect().left < b.left - 1) bad.push('its words are cut off');
     if (scale === 1) {
       if (!near(fs, 16)) bad.push(`words ${cs.fontSize}`);
       // Sign-in buttons are 56px, 52 on a phone (the 25 Nov reference; My Account's Password and Email pages use them too).
       // The outside Health Check's booking-page buttons are the same big button (M7b version 52.2's .btn.big: Start the
       // Health Check, Pick up where you left off, and Begin on a phone).
-      const big = el.matches('.si-btn, .hc-out-big') || (phone && el.matches('.hc-out-begin .ds-btn'));
+      // The booking page's Continue and Book my call (.cc-book-go) are the example's .btn.full.big, as tall as the boxes
+      // (Polish 1, 25 Nov; booking.css; B415, cycle 34).
+      const big = el.matches('.si-btn, .hc-out-big, .cc-book-go') || (phone && el.matches('.hc-out-begin .ds-btn'));
       const want = big ? (phone ? 52 : 56) : phone ? 44 : 40;
       if (lines <= 1 && !near(b.height, want, 0.6)) bad.push(`${Math.round(b.height * 10) / 10}px high, not ${want}`);
     }

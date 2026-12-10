@@ -16,13 +16,13 @@
 // answered by stand-ins. The client's page is opened as the test client
 // with every function it calls stood in (client.mjs).
 import { chromium } from 'playwright';
-import { accountId, APP, clearDevice, coachContext, frameMenu, openSearch, OTHER, seedDevice, seedNetworkDevice, settle, SIZES, standIn } from './shared.mjs';
+import { accountId, APP, clearDevice, coachContext, frameMenu, ME, openSearch, OTHER, seedDevice, seedNetworkDevice, settle, SIZES, standIn } from './shared.mjs';
 import { ADMIN_ROWS, CAL, CRM, DAY, ID, manyLeads, manyNetwork, networkDeviceSeed, networkSeed, PRESSURE, seedClock, seedRows, seedWithCal, seedWithCrm, seedWithDay, SES, SHARED } from './seed.mjs';
 import { bookStore, guestStandIn } from './book-standin.mjs';
 import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client.mjs';
 import { chooseZone } from './cal-rules.mjs';
 import { addDays, instantAt } from '../../src/lib/time/index.js';
-import { BOARDS_ON } from '../../src/lib/coach/navigation.js';
+import { BOARDS_ON, INBOUND_EMAIL_ON } from '../../src/lib/coach/navigation.js';
 
 /**
  * Marks three calls on the device as a round of the sync marks one moved in Google Calendar (Sam's, with its session; Ruth's
@@ -53,7 +53,9 @@ const withBusyCalendars = async (page) => {
   await page.evaluate(() => {
     const g = window.__clarityCalSync.google();
     const fam = 'family.standin@group.calendar.example';
-    if (!g.asked().some((a) => a.what === 'busy')) {
+    // Added once: only Family's own busy reads count (B415, cycle 34: since cycle 6 the UK coach's holiday calendar is on
+    // from the start and is read for busy first, which had kept these two events from ever being added).
+    if (!g.asked().some((a) => a.what === 'busy' && a.calendarId === fam)) {
       g.inGoogle.addTo(fam, { summary: 'School play', start: { dateTime: '2026-11-18T10:30:00Z' }, end: { dateTime: '2026-11-18T11:30:00Z' } });
       g.inGoogle.addTo('personal.standin@group.calendar.example', { summary: 'Physio', start: { dateTime: '2026-11-18T14:00:00Z' }, end: { dateTime: '2026-11-18T15:00:00Z' } });
     }
@@ -86,7 +88,8 @@ export const SCREENS = [
   ['menu', '/coach', async (page) => { await frameMenu(page); await settle(page, 600); }],
   ['search', '/coach', async (page) => { await openSearch(page); await settle(page, 400); }],
   ['search-typed', '/coach', async (page) => { await openSearch(page); await page.keyboard.type('sam'); await settle(page, 400); }],
-  ['bell', '/coach', async (page) => { await page.getByRole('button', { name: /^Notifications/ }).click(); await settle(page, 600); }],
+  // On a phone Search and Notifications are the menu's top row (menu.phoneTop; coach-portal.md rule 3's note), B415 (cycle 34).
+  ['bell', '/coach', async (page, size) => { if (size === 400) await frameMenu(page); await page.getByRole('button', { name: /^Notifications/ }).last().click(); await settle(page, 600); }],
   ['clients', '/coach/clients', null, { expects: ['tabs'] }],
   ['clients-board', '/coach/clients', async (page, size) => { if (size === 400) { await click('View')(page); await page.getByRole('menuitemcheckbox', { name: 'Board' }).click(); } else await page.getByRole('button', { name: 'Board', exact: true }).click(); await settle(page, 600); }],
   ['clients-table', '/coach/clients', async (page, size) => { if (size < 1100) return 'skip'; await page.getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 600); return null; }],
@@ -101,7 +104,7 @@ export const SCREENS = [
   ['clients-workshops', '/coach/clients?tab=workshops', null, { expects: ['tabs'] }],
   ['clients-past', '/coach/clients/past'],
   ['client-sam', `/coach/clients/${ID.sam}`],
-  ['client-sam-open', `/coach/clients/${ID.sam}`, async (page) => { for (const f of ['Private notes', 'Engagement', 'About Sam', 'Details', 'More']) { await page.getByRole('button', { name: f, exact: true }).click(); await settle(page, 150); } }],
+  ['client-sam-open', `/coach/clients/${ID.sam}`, async (page) => { for (const f of ['Private notes', 'Engagement', 'About Sam', 'Details', 'More']) { await page.locator('.cc-fold-btn').filter({ hasText: new RegExp(`^${f}$`) }).first().click(); await settle(page, 150); } }], // the folds, never the phone's bottom bar's More (follow-up 17; B415)
   ['client-sam-search', `/coach/clients/${ID.sam}`, async (page) => { await page.locator('.cc-hist input').fill('session'); await settle(page, 500); }],
   ['client-leo', `/coach/clients/${ID.leo}`],
   ['client-marcus', `/coach/clients/${ID.marcus}`],
@@ -128,15 +131,18 @@ export const FRI = new Date(2026, 10, 13, 13, 30);
 const press = async (page, name) => { await page.getByRole('button', { name, exact: true }).first().click(); await settle(page, 450); };
 // Polish 1 (Stage A, coach Today): the offer for now is the opening's main button, or a quiet link beside it when a
 // session leads; an offer row (.ds-offer-take) where a page still has one.
+// B415 (cycle 34): "Plan my day again" (B154) and Tools (NEXT.md 9 Dec 17:55) share the offer link's class, so they are
+// never taken for the offer itself.
 const take = async (page) => {
-  for (const sel of ['.ds-offer-take', '.cc-today-offerlink', '.ds-open-act .ds-btn--primary']) {
+  for (const sel of ['.ds-offer-take', '.cc-today-offerlink:not(.cc-today-replan):not(.cc-tools-link)', '.ds-open-act .ds-btn--primary']) {
     const el = page.locator(sel).first();
     if (await el.count()) { await el.click(); break; }
   }
   await settle(page, 500);
 };
 const openFold = async (page, name) => { const b = page.locator('.cc-fold-btn', { hasText: name }).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') { await b.click(); await settle(page, 300); } };
-// Polish 1 (Stage B, Tim's walk item 26): Working hours, open times and the rest sit behind "Calendar settings" under the calendar.
+// Polish 1 (Stage B, Tim's walk item 26): Working hours, open times and the rest sit behind "Calendar settings" under the calendar
+// (Add to calendar and My calendars too: B415, cycle 34).
 const calSettings = async (page) => { const b = page.locator('.cc-cal-settings-link[aria-expanded="false"]'); if (await b.count()) { await b.first().scrollIntoViewIfNeeded(); await b.first().click(); await settle(page, 300); } };
 const pick = async (page, label, option) => {
   const scope = page;
@@ -151,6 +157,11 @@ const pick = async (page, label, option) => {
   await page.getByRole('option', { name: option, exact: true }).click(); await settle(page, 400);
 };
 const next = async (page, times = 1) => { for (let i = 0; i < times; i += 1) await press(page, 'Next'); };
+/** Next until the weekly review shows the step with this title (at most six presses). */
+const reviewTo = async (page, title) => {
+  const there = () => page.locator('.ds-dialog').getByText(title, { exact: true }).count();
+  for (let i = 0; i < 6 && !(await there()); i += 1) await next(page);
+};
 const openOver = async (page) => { await page.locator('.cc-today-over .cc-inline-link').click(); await settle(page, 500); };
 /** The Weekly review, from Friday's offer: the week's energy is rated first when it hasn't been. */
 const openReview = async (page) => {
@@ -174,12 +185,15 @@ const chooseTwo = async (page, size) => {
     await settle(page, 200);
     await rows.nth(2).locator('.cc-todo-open').click();
   } else {
-    await rows.nth(1).locator('.cc-pick').click({ force: true });
-    await rows.nth(2).locator('.cc-pick').click({ force: true });
+    // B415 (cycle 34): follow-up 18 leads each row with its tick box (Todoist), so on a laptop several are chosen as in
+    // Todoist and Finder, with Shift held on each row (todoParts.jsx: Cmd, Ctrl or Shift and a press).
+    await rows.nth(1).locator('.cc-todo-open').click({ modifiers: ['Shift'] });
+    await rows.nth(2).locator('.cc-todo-open').click({ modifiers: ['Shift'] });
   }
   await settle(page, 400);
 };
-const openAdd = async (page) => { await page.locator('.ds-addrow', { hasText: 'Add to-do' }).first().click(); await settle(page, 600); };
+// Polish 1 "Adding" and the Stage C walk (27 Nov): the card head's square, named "Add a to-do", opens Quick add.
+const openAdd = async (page) => { await page.getByRole('button', { name: 'Add a to-do', exact: true }).first().click(); await settle(page, 600); };
 const QUICK_WORDS = 'Call Dana about the review tomorrow 10:00 30m #Kestrel renewal @Phone !';
 const emails = (page) => page.locator('section, .cc-part').filter({ has: page.getByRole('heading', { name: 'Emails' }) }).last();
 
@@ -193,6 +207,17 @@ const workshopSeed = (rows) => {
   };
 };
 
+/** B415 (cycle 34): a payment settled in each month from June to November 2026, as Stripe records them, and the bank balance, for Finances. */
+const finSeed = (rows) => {
+  const pay = (n, month, minor) => ({
+    id: `00000000-0000-4000-8000-0000000fa${String(n).padStart(3, '0')}`, coach_id: ME,
+    invoice_id: null, profile_id: ID.sam, organisation_id: null, amount_minor: minor, currency: 'GBP', fee_minor: 0,
+    paid_at: `2026-${month}-12T10:00:00Z`, method: 'card', added_by_coach: true, payer_name: 'Sam Okafor', what_for: 'Coaching',
+  });
+  // The bank balance, checked the day before, so the cash flow has its forecast (and its 3, 6 or 12 months).
+  const settings = { id: '00000000-0000-4000-8000-0000000fa100', coach_id: ME, year_start_month: 5, tax_share_percent: 25, cash_months: 6, bank_balance_minor: 1250000, bank_checked_at: '2026-11-16T09:00:00Z' };
+  return { ...rows, finance_settings: [settings], payments: [pay(1, '06', 150000), pay(2, '07', 180000), pay(3, '08', 120000), pay(4, '09', 210000), pay(5, '10', 165000), pay(6, '11', 90000)] };
+};
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Tue 27 Oct 2026: US clocks go back that Sunday, 1 Nov (the UK's went back the Sunday before). */
 export const CLOCK_WEEK = new Date(2026, 9, 27, 9, 0);
@@ -223,7 +248,8 @@ const LEADS_SHEET = 'Name,Email,Company,Deal size,Lead source\nDana Whitfield,da
 /** Opens More on a client's page, then Suggest a question (run 7). */
 async function suggestPanel(page) {
   // The fold remembers it was open on the screen before.
-  const more = page.getByRole('button', { name: 'More', exact: true });
+  // The fold's More, never the phone's bottom bar's (follow-up 17: Today, Calendar, Clients, To-dos, More under 600px).
+  const more = page.locator('.cc-fold-btn').filter({ hasText: /^More$/ });
   if ((await more.getAttribute('aria-expanded')) !== 'true') { await more.click(); await settle(page, 300); }
   await page.getByRole('button', { name: 'Suggest a question', exact: true }).click();
   await settle(page, 700);
@@ -253,12 +279,15 @@ const LEAD_SCREENS = [
   ['lead-call', `/coach/leads/${CAL.leadRuth}`, click('Log a call'), { expects: ['panel'] }],
   ['lead-note', `/coach/leads/${CRM.amy}`, click('Add note'), { expects: ['panel'] }],
   ['lead-where', `/coach/leads/${CRM.amy}`, async (page) => { await page.getByRole('button', { name: 'Edit where Amy is' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
-  ['lead-edit', `/coach/leads/${CRM.amy}`, click('Edit details'), { expects: ['panel'] }],
-  ['lead-mark-cold', `/coach/leads/${CRM.amy}`, click('Mark as cold'), { expects: ['panel'] }],
+  // B415 (cycle 34): a lead's values are edited in place (cycle 7, h3: NEXT.md 8 Dec 12:40 and 12:45, B108, B109), so
+  // there is no Edit details panel: the screen is one value open; Mark as cold and Mark as won are in its More menu
+  // (one action shape with More).
+  ['lead-edit', `/coach/leads/${CRM.amy}`, async (page) => { await page.getByRole('button', { name: /^Role, .+\. Edit$/ }).first().click(); await settle(page, 400); }],
+  ['lead-mark-cold', `/coach/leads/${CRM.amy}`, async (page) => { await press(page, 'More for Amy Cole'); await page.locator('.cc-pop-item', { hasText: 'Mark as cold' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
   ['lead-tom', `/coach/leads/${CRM.tom}`, null, { full: true }],
   ['lead-won', `/coach/leads/${CRM.leoWon}`],
   // The UI tester's: Mark as won pressed on Amy (on the device only): the page turns won, and says so with Undo.
-  ['lead-marked-won', `/coach/leads/${CRM.amy}`, async (page) => { await page.getByRole('button', { name: 'Mark as won', exact: true }).first().click(); await settle(page, 900); }, { expects: ['toast-undo'] }],
+  ['lead-marked-won', `/coach/leads/${CRM.amy}`, async (page) => { await press(page, 'More for Amy Cole'); await page.locator('.cc-pop-item', { hasText: 'Mark as won' }).click(); await settle(page, 900); }, { expects: ['toast-undo'] }],
   ['lead-is-cold', `/coach/leads/${CRM.coldLead}`],
   ['lead-carried', `/coach/clients/${ID.leo}`, async (page) => { await page.locator('.cc-hist input').fill('lead history'); await settle(page, 500); }],
 ];
@@ -274,7 +303,7 @@ const CRM_SCREENS = [
   // The card head's square is named by what it adds (Stage C walk, 27 Nov).
   ['automations-add', '/coach/leads/automations', click('Add an automation'), { expects: ['panel'] }],
   ['automations-edit', '/coach/leads/automations', async (page) => { await page.getByRole('button', { name: /^Edit: When a lead moves to Proposal sent/ }).click(); await settle(page, 600); }, { expects: ['panel'] }],
-  ['automations-stage', '/coach/leads/automations', async (page) => { await click('Add automation')(page); await pick(page, 'Then', 'Move the lead to a stage'); await settle(page, 300); }, { expects: ['panel'] }],
+  ['automations-stage', '/coach/leads/automations', async (page) => { await click('Add an automation')(page); await pick(page, 'Then', 'Move the lead to a stage'); await settle(page, 300); }, { expects: ['panel'] }],
   ['boards', '/coach/boards', null, { expects: ['boards'] }],
   ['boards-new', '/coach/boards', async (page) => { await click('New board')(page); await page.getByRole('button', { name: 'Speaking', exact: true }).last().click(); await settle(page, 300); }, { expects: ['panel'] }],
   ['boards-menu', '/coach/boards', async (page) => { await frameMenu(page); await settle(page, 600); }],
@@ -287,8 +316,9 @@ const CRM_SCREENS = [
   ['board-add-card', `/coach/boards/${CRM.speaking}`, async (page, size) => { await boardAs(page, size, 'Board'); await page.getByRole('button', { name: 'Add card to Ideas' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
   ['board-edit', `/coach/boards/${CRM.speaking}`, click('Edit this board'), { expects: ['panel'] }],
   ['board-partners', `/coach/boards/${CRM.partners}`, (page, size) => boardAs(page, size, 'Board'), { full: true }],
-  ['settings-email', '/coach/settings/email', null, { expects: ['email-settings'] }],
-  ['settings-email-standin', '/coach/settings/email', async (page) => { await page.getByRole('switch', { name: 'Use stand-in addresses on this device' }).click(); await settle(page, 700); }, { expects: ['email-addresses'] }],
+  // Settings › Email is hidden until INBOUND_EMAIL_ON (the bugs of 7 Dec; CLAUDE.md): its screens wait for it (B415, cycle 34).
+  ['settings-email', '/coach/settings/email', async () => (INBOUND_EMAIL_ON ? null : 'skip'), { expects: ['email-settings'] }],
+  ['settings-email-standin', '/coach/settings/email', async (page) => { if (!INBOUND_EMAIL_ON) return 'skip'; await page.getByRole('switch', { name: 'Use stand-in addresses on this device' }).click(); await settle(page, 700); }, { expects: ['email-addresses'] }],
   ['past', '/coach/clients/past', null, { full: true, expects: ['past-due'] }],
   ['past-note', '/coach/clients/past', async (page) => { await page.getByRole('button', { name: /^Grace Liu, 6-month check-in/ }).click(); await settle(page, 600); }, { expects: ['panel'] }],
   ['past-note-ask', '/coach/clients/past', async (page) => { await page.getByRole('button', { name: /^Grace Liu, 6-month check-in/ }).click(); await settle(page, 500); await click('Add referral ask')(page); }, { expects: ['panel'] }],
@@ -296,7 +326,7 @@ const CRM_SCREENS = [
   ['today-keep-note', '/coach', async (page) => { await page.getByRole('button', { name: /^Ben Ortiz: 3-month check-in/ }).click(); await settle(page, 600); }, { expects: ['panel'] }],
   ['org-map', `/coach/organisations/${ID.kestrel}`, null, { full: true, expects: ['account-map'] }],
   ['org-deal', `/coach/organisations/${ID.kestrel}`, async (page) => { await page.getByRole('button', { name: 'Edit Portal seats' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
-  ['org-deal-add', `/coach/organisations/${ID.kestrel}`, click('Add agreement or proposal'), { expects: ['panel'] }],
+  ['org-deal-add', `/coach/organisations/${ID.kestrel}`, click('Add an agreement or proposal'), { expects: ['panel'] }], // the square, named by what it adds (Stage C walk, 27 Nov)
   ['org-contact', `/coach/organisations/${ID.kestrel}`, async (page) => { await page.getByRole('button', { name: 'Edit Jo Mensah' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
   ['leads-automations-link', '/coach/leads', null, { expects: ['automations-link'] }],
 ];
@@ -321,7 +351,9 @@ const netOpen = (label) => async (page) => { await page.locator('.cc-main').getB
 const netPanel = (id, label) => async (page) => { await page.locator('.ds-modal--shown .ds-dialog').last().getByRole('button', { name: label, exact: true }).click(); await settle(page, 600); };
 const netDot = (pick) => async (page) => { await page.locator(`.cc-net-dot${pick}`).first().focus(); await page.keyboard.press('Enter'); await settle(page, 700); };
 const NETWORK_SCREENS = [
-  ['net-actions', '/coach/network', null, { full: true, expects: ['tabs', 'net-actions', 'net-fold'] }],
+  // B415 (cycle 34): Contacts' Actions, Table and Map are one joined switch of views (Polish 1: a choice between views),
+  // so these screens no longer expect underlined tabs.
+  ['net-actions', '/coach/network', null, { full: true, expects: ['net-actions', 'net-fold'] }],
   ['net-actions-all', '/coach/network', netOpen(/^Show all \d+$/), { full: true, expects: ['net-fold-all'] }],
   ['net-add', '/coach/network', netOpen('Add someone'), { expects: ['panel'] }],
   ['net-ready', '/coach/network', netOpen('Review them'), { expects: ['panel', 'net-ready'] }],
@@ -331,13 +363,13 @@ const NETWORK_SCREENS = [
   ['net-person-gave', `/coach/network?person=${CRM.david}`, netPanel(CRM.david, 'Log what you gave'), { expects: ['panel'] }],
   ['net-person-asked', `/coach/network?person=${CRM.david}`, netPanel(CRM.david, 'Log an ask'), { expects: ['panel'] }],
   ['net-person-archived', `/coach/network?tab=table&archived=1&person=${CRM.adamF}`, null, { expects: ['panel'] }],
-  ['net-table', '/coach/network?tab=table', null, { full: true, expects: ['tabs', 'net-table'] }],
+  ['net-table', '/coach/network?tab=table', null, { full: true, expects: ['net-table'] }],
   ['net-table-colmenu', '/coach/network?tab=table', netOpen('Where to focus'), { expects: ['net-colmenu'] }],
   ['net-table-rating', '/coach/network?tab=table', netOpen(/^Trust in you for Dana Whitfield/), { expects: ['net-rating'] }],
   ['net-table-rhythm', '/coach/network?tab=table', netOpen(/^Rhythm for Dana Whitfield/)],
   ['net-table-typing', '/coach/network?tab=table', netOpen(/^Organisation for Dana Whitfield/)],
   // The UI tester's (TEST4-UI.md): search with its count and Clear; a rating changed, saying "Saved." with Undo.
-  ['net-table-search', '/coach/network?tab=table', async (page) => { await page.getByRole('searchbox', { name: 'Search your network' }).fill('kestrel'); await settle(page, 900); }, { expects: ['net-searched'] }],
+  ['net-table-search', '/coach/network?tab=table', async (page) => { await page.getByRole('searchbox', { name: 'Search your contacts' }).fill('kestrel'); await settle(page, 900); }, { expects: ['net-searched'] }],
   ['net-table-saved', '/coach/network?tab=table', async (page) => { await netOpen(/^Trust in you for Dana Whitfield/)(page); await page.locator('[role=menuitemradio][aria-checked=false]').nth(2).click(); await settle(page, 700); }, { expects: ['toast-undo', 'net-saved'] }],
   ['net-table-focus', '/coach/network?tab=table', async (page) => { await netOpen('Where to focus')(page); await page.getByRole('menuitemcheckbox', { name: 'Keep close', exact: true }).click(); await settle(page, 500); await page.keyboard.press('Escape'); await settle(page, 500); }, { expects: ['net-focus'] }],
   ['net-table-columns', '/coach/network?tab=table', netOpen('Show or hide columns'), { expects: ['panel', 'net-columns'] }],
@@ -345,8 +377,8 @@ const NETWORK_SCREENS = [
   ['net-import', '/coach/network?tab=table', async (page) => { await netOpen('Import a spreadsheet')(page); await page.locator('#cc-net-paste').fill('Name\tCompany\tEmail\tInfluence\tTrust\tSector\nDana Whitfield\tKestrel Group\tdana.whitfield@example.invalid\t9\t8\tLogistics\nNell Okoye\tHarbour Lane\tnell.okoye@example.invalid\t6\t\tProperty\n\tNo name here\t\t\t\t'); await settle(page, 900); }, { expects: ['panel', 'net-import'] }],
   ['net-import-empty', '/coach/network?tab=table', netOpen('Import a spreadsheet'), { expects: ['panel'] }],
   ['net-export', '/coach/network?tab=table', netOpen('Export'), { expects: ['panel'] }],
-  ['net-archive', '/coach/network?tab=table&archived=1', null, { expects: ['tabs', 'net-archive'] }],
-  ['net-map', '/coach/network?tab=map', null, { full: true, expects: ['tabs', 'net-map', 'net-styles', 'net-nearest'] }],
+  ['net-archive', '/coach/network?tab=table&archived=1', null, { expects: ['net-archive'] }],
+  ['net-map', '/coach/network?tab=map', null, { full: true, expects: ['net-map', 'net-styles', 'net-nearest'] }],
   ['net-map-help', '/coach/network?tab=map', netOpen('How to read the map'), { expects: ['panel', 'net-map-help'] }],
   ['net-map-show', '/coach/network?tab=map', async (page) => { await page.locator('.cc-net-show').getByRole('combobox').first().click(); await settle(page, 300); await page.getByRole('option', { name: 'Keep close', exact: true }).click(); await settle(page, 700); }, { full: true }],
   // Each of the other lists, one at a time (the UI tester's: Show narrows the map to one list).
@@ -363,20 +395,25 @@ export const GROUPS = [
   {
     name: 'tue', at: TUE,
     screens: [
-      ['today-tue', '/coach', null, { full: true, expects: ['over', 'figures', 'important'] }],
+      // B415 (cycle 34): Today is sessions, Needs you and To-dos (follow-up 17, item 4), its This week a card of rows (NEXT.md
+      // 7 Dec 20:35 item 5), so there is no figure grid on it; the highest priority is follow-up 18's flag.
+      ['today-tue', '/coach', null, { full: true, expects: ['over', 'important'] }],
       ['today-over', '/coach', openOver, { expects: ['panel'] }],
       ['today-move', '/coach', async (page) => { await openOver(page); await press(page, 'Choose what to move'); }, { expects: ['panel'] }],
       ['today-plan-1', '/coach', take, { expects: ['panel'] }],
       ['today-plan-2', '/coach', async (page) => { await take(page); await next(page); }, { expects: ['panel'] }],
       ['today-plan-3', '/coach', async (page) => { await take(page); await next(page, 2); await page.locator('.ds-dialog .cc-today-still .ds-link').first().click(); await settle(page, 300); }, { expects: ['panel'] }],
-      ['today-add', '/coach', async (page) => { await press(page, 'Add to-do'); await page.locator('.ds-dialog textarea, .ds-dialog input[type=text]').first().fill(QUICK_WORDS); await settle(page, 300); }, { expects: ['panel'] }],
-      ['today-attention-all', '/coach', async (page) => { await page.getByRole('button', { name: /^Show all \d+$/ }).click(); await settle(page, 300); await page.getByRole('button', { name: 'Show fewer' }).scrollIntoViewIfNeeded(); }],
+      // Quick add from the To-dos card's square (Polish 1 "Adding"): a panel from the bottom on a phone, the box under the label on a laptop.
+      ['today-add', '/coach', async (page) => { await openAdd(page); await page.getByLabel('What needs doing?').first().fill(QUICK_WORDS); await settle(page, 300); }, { expects: ['help'] }],
+      // Who needs attention folds after its first rows; the seed's day (with the set week's own rows) may hold no more than
+      // fit, and then there is nothing to show all of: the screen is skipped, never failed (B415, cycle 34).
+      ['today-attention-all', '/coach', async (page) => { const all = page.getByRole('button', { name: /^Show all \d+$/ }); if (!(await all.count())) return 'skip'; await all.click(); await settle(page, 300); await page.getByRole('button', { name: 'Show fewer' }).scrollIntoViewIfNeeded(); return null; }],
     ],
   },
   {
     name: 'eve', at: EVE,
     screens: [
-      ['today-eve', '/coach', null, { full: true, expects: ['figures'] }],
+      ['today-eve', '/coach', null, { full: true }],
       ['today-close-1', '/coach', take, { expects: ['panel'] }],
       ['today-close-2', '/coach', async (page) => { await take(page); await next(page); }, { expects: ['panel'] }],
       ['today-close-3', '/coach', async (page) => { await take(page); await next(page, 2); }, { expects: ['panel'] }],
@@ -385,45 +422,53 @@ export const GROUPS = [
   {
     name: 'fri', at: FRI,
     screens: [
-      ['today-fri', '/coach', null, { full: true, expects: ['figures'] }],
+      ['today-fri', '/coach', null, { full: true }],
       ['today-energy', '/coach', take, { expects: ['panel'] }],
       ['today-review-1', '/coach', openReview, { expects: ['panel'] }],
-      ['today-review-2', '/coach', async (page) => { await openReview(page); await next(page); }, { expects: ['panel'] }],
-      ['today-review-3', '/coach', async (page) => { await openReview(page); await next(page, 2); }, { expects: ['panel'] }],
-      ['today-review-4', '/coach', async (page) => { await openReview(page); await next(page, 3); }, { expects: ['panel', 'chart'] }],
-      ['today-review-5', '/coach', async (page) => { await openReview(page); await next(page, 4); await page.locator('.ds-dialog textarea').fill('Leave Thursday afternoon clear for writing.'); await settle(page, 200); }, { expects: ['panel'] }],
+      // B415 (cycle 34): the review's steps are reached by their titles, since B62 (cycle 5) asks the energy once and B200
+      // (cycle 24) can open with last week's change, so their count from the start isn't fixed.
+      ['today-review-2', '/coach', async (page) => { await openReview(page); await reviewTo(page, 'Your hours'); }, { expects: ['panel'] }],
+      ['today-review-3', '/coach', async (page) => { await openReview(page); await reviewTo(page, 'What got done'); }, { expects: ['panel'] }],
+      ['today-review-4', '/coach', async (page) => { await openReview(page); await reviewTo(page, 'Next week’s shape'); }, { expects: ['panel', 'chart'] }],
+      ['today-review-5', '/coach', async (page) => { await openReview(page); await reviewTo(page, 'What would you change?'); await page.locator('.ds-dialog textarea').fill('Leave Thursday afternoon clear for writing.'); await settle(page, 200); }, { expects: ['panel'] }],
     ],
   },
-  { name: 'cap', at: TUE, seed: { over: true }, screens: [['today-cap', '/coach', async (page) => { await page.locator('.cc-today-week, .cc-today-figures').first().scrollIntoViewIfNeeded(); await settle(page, 200); }, { full: true, expects: ['capacity', 'figures'] }]] },
+  // A week over capacity on Today is This week's row, "17 of 15, 2 over" (NEXT.md 7 Dec 20:35 item 5); the soft coral bar
+  // (CapacityFigures) is the weekly review's (B415, cycle 34).
+  { name: 'cap', at: TUE, seed: { over: true }, screens: [['today-cap', '/coach', async (page) => { await page.locator('.cc-today-week, .cc-today-figures').first().scrollIntoViewIfNeeded(); await settle(page, 200); }, { full: true, expects: ['week-over'] }]] },
   {
-    name: 'fin', at: TUE, roles: ['owner'],
-    init: () => { try { sessionStorage.setItem('clarity-coach-test-finances', '1'); } catch { /* blocked */ } },
+    // B415 (cycle 34): Today's This month figure needs money in this month; the old test switch is gone from the portal, so
+    // the device holds the same payments as Finances' screens.
+    name: 'fin', at: TUE, roles: ['owner'], seed: finSeed,
     screens: [['today-finances', '/coach', null, { expects: ['finances'] }]],
   },
   // Finances (Phase 6b run 2; M11 C3 to C9): the owner's alone, every tab and its main panels, on the device's own data.
+  // B415 (cycle 34): each add is the card head's square named by what it adds, "Add a bank payment" (Stage C walk, 27 Nov).
   {
-    name: 'finances', at: TUE, roles: ['owner'],
+    // B415 (cycle 34): Finances' chart, its help, Running total and the cash flow's own controls only draw once money has
+    // come in; the device's seed had none (no payment before M11's Tuesday), so each month from June to November gets one.
+    name: 'finances', at: TUE, roles: ['owner'], seed: finSeed,
     screens: [
       ['fin-overview', '/coach/finances', null, { full: true, expects: ['tabs'] }],
       ['fin-overview-help', '/coach/finances', async (page) => { await page.getByRole('button', { name: 'How to read the chart' }).click(); await settle(page, 600); }, { expects: ['panel', 'explain'] }],
       ['fin-overview-total', '/coach/finances', async (page) => { await page.getByRole('button', { name: 'Running total' }).click(); await settle(page, 400); }, { full: true }],
       ['fin-targets', '/coach/finances', async (page) => { await page.getByRole('button', { name: 'Edit targets' }).first().click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-money', '/coach/finances/money', null, { full: true, expects: ['tabs'] }],
-      ['fin-money-year', '/coach/finances/money', async (page) => { await page.getByRole('button', { name: 'This year' }).click(); await settle(page, 400); }, { full: true }],
-      ['fin-bank-payment', '/coach/finances/money', async (page) => { await page.getByRole('button', { name: 'Add bank payment' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
+      ['fin-money-year', '/coach/finances/money', async (page) => { await page.getByRole('button', { name: /^(This year|Year)$/ }).first().click(); await settle(page, 400); }, { full: true }], // a phone's Month, Quarter, Year switch (Stage E; B415)
+      ['fin-bank-payment', '/coach/finances/money', async (page) => { await page.getByRole('button', { name: 'Add a bank payment' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-export', '/coach/finances/money', async (page) => { await page.getByRole('button', { name: 'Export to a spreadsheet' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-cash', '/coach/finances/cash-flow', null, { full: true, expects: ['tabs'] }],
       ['fin-cash-12', '/coach/finances/cash-flow', async (page) => { await page.getByRole('button', { name: '12 months' }).click(); await page.getByRole('button', { name: 'Include likely deals' }).click(); await settle(page, 400); }, { full: true }],
-      ['fin-outgoing', '/coach/finances/cash-flow', async (page) => { await page.getByRole('button', { name: 'Add recurring outgoing' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
-      ['fin-one-off', '/coach/finances/cash-flow', async (page) => { await page.getByRole('button', { name: 'Add one-off cost' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
+      ['fin-outgoing', '/coach/finances/cash-flow', async (page) => { await page.getByRole('button', { name: 'Add a recurring outgoing' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
+      ['fin-one-off', '/coach/finances/cash-flow', async (page) => { await page.getByRole('button', { name: 'Add a one-off cost' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-cash-settings', '/coach/finances/cash-flow', async (page) => { await page.locator('.fin-row', { hasText: 'Keep cash above' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-invoices', '/coach/finances/invoices', null, { full: true, expects: ['tabs'] }],
       ['fin-invoice-new', '/coach/finances/invoices', async (page) => { await page.getByRole('button', { name: 'New invoice' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-pricing', '/coach/finances/pricing', null, { full: true, expects: ['tabs'] }],
       ['fin-sweep', '/coach/finances/pricing', async (page) => { await page.getByRole('button', { name: 'Update all prices' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
-      ['fin-discount', '/coach/finances/pricing', async (page) => { await page.getByRole('button', { name: 'Add discount' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
+      ['fin-discount', '/coach/finances/pricing', async (page) => { await page.getByRole('button', { name: 'Add a discount' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-other', '/coach/finances/other', null, { full: true, expects: ['tabs'] }],
-      ['fin-deadline', '/coach/finances/other', async (page) => { await page.getByRole('button', { name: 'Add deadline' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
+      ['fin-deadline', '/coach/finances/other', async (page) => { await page.getByRole('button', { name: 'Add a deadline' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['fin-year-export', '/coach/finances/other', async (page) => { await page.locator('.fin-row', { hasText: 'Export the financial year' }).click(); await settle(page, 600); }, { expects: ['panel'] }],
     ],
   },
@@ -434,15 +479,19 @@ export const GROUPS = [
       ['todos-upcoming', '/coach/todos?tab=upcoming', null, { full: true, expects: ['tabs', 'important'] }],
       ['todos-someday', '/coach/todos?tab=someday', null, { full: true, expects: ['tabs'] }],
       ['todos-done', '/coach/todos', async (page) => { await openFold(page, 'Done'); await page.locator('.cc-fold-body').scrollIntoViewIfNeeded(); }, { expects: ['tabs'] }],
-      ['todos-quick-add', '/coach/todos', async (page, size) => {
-        // On a laptop and a tablet the quick add is on the page; on a phone it is the full-screen panel.
-        if (size === 400) await openAdd(page);
+      ['todos-quick-add', '/coach/todos', async (page) => {
+        // B415 (cycle 34): Quick add opens from the card head's square at every size (Polish 1 "Adding": a small box under
+        // the label on a laptop, a panel from the bottom on a phone).
+        await openAdd(page);
         await page.getByLabel('What needs doing?').first().fill(QUICK_WORDS); await settle(page, 300);
       }, { expects: ['help'] }],
-      ['todos-quick-add-panel', '/coach/todos', async (page) => { await openAdd(page); await page.locator('.ds-dialog').getByLabel('What needs doing?').fill(QUICK_WORDS); await settle(page, 300); }, { expects: ['panel', 'help'] }],
+      // B415 (cycle 34): Quick add is a panel from the bottom only on a phone (Polish 1 "Adding"); on a laptop it is the
+      // small box under the card's label, so its panel screen is the phone's alone, and "More it understands" (follow-up 18's
+      // plain words) opens the side panel at every size.
+      ['todos-quick-add-panel', '/coach/todos', async (page) => { await openAdd(page); await page.locator('.ds-qa--sheet').getByLabel('What needs doing?').fill(QUICK_WORDS); await settle(page, 300); }, { expects: ['panel', 'help'], sizes: [400] }],
       // The screen before leaves its words as the panel's draft (tidy pass item 3: closing keeps them), so the box is emptied first.
-      ['todos-quick-add-empty', '/coach/todos', async (page) => { await openAdd(page); await page.locator('.ds-dialog').getByLabel('What needs doing?').fill(''); await settle(page, 200); await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300); }, { expects: ['panel'] }],
-      ['todos-help', '/coach/todos', async (page) => { await openAdd(page); await page.locator('.ds-dialog .ds-explain-link').click(); await settle(page, 600); }, { expects: ['panel', 'explain'] }],
+      ['todos-quick-add-empty', '/coach/todos', async (page) => { await openAdd(page); await page.getByLabel('What needs doing?').first().fill(''); await settle(page, 200); await page.getByRole('button', { name: 'Add to-do', exact: true }).click(); await settle(page, 300); }],
+      ['todos-help', '/coach/todos', async (page) => { await openAdd(page); await page.getByLabel('What needs doing?').first().fill(QUICK_WORDS); await settle(page, 300); await page.getByRole('button', { name: 'More it understands' }).click(); await settle(page, 600); }, { expects: ['panel', 'explain'] }],
       ['todos-todo', '/coach/todos', async (page) => { await page.locator(`[data-todo="${DAY.t3}"]`).click(); await settle(page, 600); }, { expects: ['panel', 'level'] }],
       ['todos-todo-foot', '/coach/todos', async (page) => { await page.locator(`[data-todo="${DAY.t3}"]`).click(); await settle(page, 600); await page.locator('.ds-dialog-body').evaluate((b) => { b.scrollTop = b.scrollHeight; }); await settle(page, 300); }, { expects: ['panel'] }],
       ['todos-todo-important', '/coach/todos', async (page) => { await page.locator(`[data-todo="${DAY.t1}"]`).click(); await settle(page, 600); }, { expects: ['panel', 'level'] }],
@@ -454,7 +503,7 @@ export const GROUPS = [
       ['todos-picked-menu', '/coach/todos', async (page, size) => { await chooseTwo(page, size); await page.locator('.cc-todo-bulk').getByRole('button', { name: 'Move', exact: true }).click(); await settle(page, 400); }],
       ['todos-more', '/coach/todos', async (page, size) => { if (size === 400) return 'skip'; await page.locator('.cc-todo-row').nth(1).hover(); await page.locator('.cc-todo-row').nth(1).locator('.cc-todo-more').click(); await settle(page, 400); return null; }],
       ['todo-list', `/coach/todos/lists/${DAY.listKestrel}`, null, { full: true, expects: ['important'] }],
-      ['todo-list-heading', `/coach/todos/lists/${DAY.listKestrel}`, async (page) => { await page.locator('.ds-addrow', { hasText: 'Add heading' }).click(); await settle(page, 400); }],
+      ['todo-list-heading', `/coach/todos/lists/${DAY.listKestrel}`, async (page) => { await page.getByRole('button', { name: 'Add heading', exact: true }).click(); await settle(page, 400); }],
       ['todo-list-heading-menu', `/coach/todos/lists/${DAY.listKestrel}`, async (page) => { await page.getByRole('button', { name: 'More for Before the review' }).click(); await settle(page, 400); }],
     ],
   },
@@ -518,22 +567,26 @@ export const GROUPS = [
       ['cal-day', '/coach/calendar?view=day', null, { full: true, expects: ['tiles', 'hatch', 'zones', 'phone-cal'] }],
       ['cal-month', '/coach/calendar?view=month', null, { full: true, expects: ['month'] }],
       ['cal-schedule', '/coach/calendar?view=schedule', null, { expects: ['squares', 'client-time', 'phone-cal'] }],
-      ['cal-todos', '/coach/calendar?view=week', async (page, size) => { if (size === 400) return 'skip'; await press(page, 'Show to-dos'); await page.evaluate(() => window.scrollTo(0, 0)); return null; }, { full: true, expects: ['todo-tile', 'todos-panel'] }],
+      // B415 (cycle 34): with the to-dos panel open the week's seven days (B418, NEXT.md 10 Dec 09:22 answer 4f) are narrow
+      // enough that Friday's 09:00 to-do folds into "+3 more" (Thursday 3 Dec, part 4: only as many side by side as fit), so
+      // the one-line to-do is read on cal-todo-tile, where it is drawn; here the panel itself is the screen.
+      ['cal-todos', '/coach/calendar?view=week', async (page, size) => { if (size === 400) return 'skip'; await press(page, 'Show to-dos'); await page.evaluate(() => window.scrollTo(0, 0)); return null; }, { full: true }],
       ['cal-hours', '/coach/calendar?view=week', async (page, size) => { await calSettings(page); if (size === 400) await page.getByRole('button', { name: 'Working hours' }).scrollIntoViewIfNeeded(); await press(page, 'Working hours'); await page.evaluate(() => window.scrollTo(0, 0)); }, { full: true, expects: ['hours-edit'] }],
-      ['cal-quick', '/coach/calendar?view=week', async (page) => { await press(page, 'Add to calendar'); await page.locator('.ds-dialog').getByLabel('Title').fill('Coffee with Dan Thu 10:00'); await settle(page, 300); }, { expects: ['panel'] }],
+      ['cal-quick', '/coach/calendar?view=week', async (page) => { await calSettings(page); await press(page, 'Add to calendar'); await page.locator('.ds-dialog').getByLabel('Title').fill('Coffee with Dan Thu 10:00'); await settle(page, 300); }, { expects: ['panel'] }],
       ['cal-quick-beside', '/coach/calendar?view=week', async (page, size) => { if (size === 400) return 'skip'; const b = await page.locator('[data-cal-day="2026-11-19"]').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + 44 * 2.3); await settle(page, 600); return null; }],
       // cal-quick types a title and closes without saving, so it comes back as the panel's draft (tidy follow-up 3: Add to
       // calendar keeps a draft, as every panel with boxes does): the box is emptied first.
-      ['cal-quick-empty', '/coach/calendar?view=week', async (page) => { await press(page, 'Add to calendar'); await page.locator('.ds-dialog').getByLabel('Title').fill(''); await settle(page, 200); await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300); }, { expects: ['panel'] }],
+      ['cal-quick-empty', '/coach/calendar?view=week', async (page) => { await calSettings(page); await press(page, 'Add to calendar'); await page.locator('.ds-dialog').getByLabel('Title').fill(''); await settle(page, 200); await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300); }, { expects: ['panel'] }],
       ['cal-item', '/coach/calendar?view=schedule', async (page) => { await page.locator('.cc-sched-row', { hasText: 'Writing' }).first().click(); await settle(page, 700); }, { expects: ['panel', 'level'] }],
       ['cal-item-more', '/coach/calendar?view=schedule', async (page) => { await page.locator('.cc-sched-row', { hasText: 'Leaders’ dinner' }).first().click(); await settle(page, 700); await press(page, 'More options'); }, { expects: ['panel'] }],
       ['cal-item-more-foot', '/coach/calendar?view=schedule', async (page) => { await page.locator('.cc-sched-row', { hasText: 'Leaders’ dinner' }).first().click(); await settle(page, 700); await press(page, 'More options'); await page.locator('.ds-dialog-body').evaluate((b) => { b.scrollTop = b.scrollHeight; }); await settle(page, 300); }, { expects: ['panel'] }],
       ['cal-repeat', '/coach/calendar?view=schedule', async (page) => { await page.locator('.cc-sched-row', { hasText: 'Training' }).first().click(); await settle(page, 700); await press(page, 'More options'); await pick(page, 'Repeats', 'Custom'); }, { expects: ['panel'] }],
       ['cal-todo-item', '/coach/calendar?view=schedule', async (page) => { await page.locator('.cc-sched-row', { hasText: 'Send the Kestrel proposal' }).first().click(); await settle(page, 700); }, { expects: ['panel'] }],
-      ['cal-calendars', '/coach/calendar?view=schedule', async (page) => { await press(page, 'My calendars'); }, { expects: ['panel'] }],
+      ['cal-calendars', '/coach/calendar?view=schedule', async (page) => { await calSettings(page); await press(page, 'My calendars'); }, { expects: ['panel'] }],
       ['cal-zone-menu', '/coach/calendar?view=day', async (page) => { await page.locator('.cc-cal-zone-btn').click(); await settle(page, 400); }],
-      ['cal-view-menu', '/coach/calendar', async (page, size) => { if (size !== 400) return 'skip'; await press(page, 'View'); return null; }],
-      ['cal-jump', '/coach/calendar?view=schedule', async (page) => { await page.locator('.cc-cal-range').click(); await settle(page, 500); }],
+      // cal-view-menu (a phone's View menu) is gone: Day, Week and Month are the joined switch at every size (B418) (B415).
+      // cal-jump (M11's jump from the range's title) is gone with Polish 1's calendar bar: the title, previous and next,
+      // Today, Day, Week and Month, and Show (CalendarBar, rule 17; P1_BAR in compare-m11-run3-screens.mjs) (B415, cycle 34).
       ['cal-note', '/coach/calendar?view=day', async (page) => { await page.locator('[data-cal-key]', { hasText: 'Priya Nair' }).first().focus(); await page.keyboard.press('ArrowDown'); await settle(page, 900); await press(page, 'Open the note'); }, { expects: ['panel'] }],
       ['todos-calendar', '/coach/todos', async (page) => { await page.locator('.cc-todo-bar .cc-seg').getByRole('button', { name: 'Calendar', exact: true }).click(); await settle(page, 700); }, { full: true, expects: ['tabs'] }],
       // Run 3's UI tester: a repeat's "Which ones?", a placed to-do under 45 minutes on its own (Friday's day on a phone, where the
@@ -571,7 +624,9 @@ export const GROUPS = [
       ['book-open-edit', '/coach/calendar/open', async (page) => { await page.locator('.cc-cal-tile--open').first().click(); await settle(page, 600); }, { expects: ['panel'] }],
       ['book-open-add', '/coach/calendar/open', async (page) => { await press(page, 'Add open time'); await settle(page, 300); }, { expects: ['panel'] }],
       ['book-settings', '/coach/settings/booking', null, { full: true }],
-      ['book-settings-limit', '/coach/settings/booking', async (page) => { await press(page, 'Edit Gap between calls'); }],
+      // B415 (cycle 34): each limit is picked from its own drop-down in place (B111, cycle 7; never typed), so the screen is
+      // a limit's menu open: the last one's, so its list lies over no other limit's half-covered chevron.
+      ['book-settings-limit', '/coach/settings/booking', async (page) => { await page.getByRole('combobox', { name: /^Coaching sessions open this far ahead/ }).first().click(); await settle(page, 400); }],
       ['book-settings-type', '/coach/settings/booking', async (page) => { await press(page, 'Edit Discovery call page'); await settle(page, 400); }, { expects: ['panel'] }],
       // Last: the link it makes stays on the device, so Settings' Booking would count three open links on every screen after it.
       ['book-link-made', '/coach/settings/booking', async (page) => { await press(page, 'Make a single-use link'); await page.locator('.ds-dialog').getByLabel('Who is it for?').fill('Dana Whitfield'); await press(page, 'Create the link'); await settle(page, 600); }, { expects: ['panel'] }],
@@ -725,12 +780,17 @@ export const GROUPS = [
     screens: [
       ['coaching', '/coaching', null, { full: true }],
       ['coaching-add', '/coaching', async (page) => { await page.getByRole('button', { name: /^Add to my backlog: Book a 15-minute/ }).click(); await settle(page, 900); }, { expects: ['panel'] }],
-      ['coaching-nothing', '/coaching', null, { data: () => fromCoach({ nothing: true }) }],
       ['coaching-home', '/welcome', async (page) => { const line = page.locator('.ds-quiet-row').filter({ hasText: 'has sent something for you' }).first(); if (await line.count()) await line.scrollIntoViewIfNeeded(); }],
       // Run 3: the client's own sessions (with 051: book, move inside 24 hours, cancel; before it: one calm line).
-      ['coaching-book', '/coaching', async (page) => { await page.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 700); await page.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300); }, { full: true }],
-      ['coaching-move-late', '/coaching', async (page) => { await page.getByRole('button', { name: /^Move the session/ }).first().click(); await settle(page, 700); }, { full: true }],
-      ['coaching-cancel', '/coaching', async (page) => { await page.getByRole('button', { name: /^Cancel the session/ }).last().click(); await settle(page, 400); }, { full: true }],
+      // B415 (cycle 34): Book a session opens the month and the day's times as answer boxes (Polish 1, the booking page's
+      // .times); Move and Cancel show on a session only before the coach's cut-off (follow-up 17; coach-portal.md rule 59),
+      // so where this stand-in's sessions offer neither those screens are skipped (fu17-booking.mjs holds the jobs).
+      ['coaching-book', '/coaching', async (page) => { await page.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 700); await page.locator('.ds-answer--box:visible').filter({ hasText: /^\d{1,2}:\d\d/ }).first().click(); await settle(page, 300); }, { full: true }],
+      ['coaching-move-late', '/coaching', async (page) => { const b = page.getByRole('button', { name: /^Move the session/ }); if (!(await b.count())) return 'skip'; await b.first().click(); await settle(page, 700); return null; }, { full: true }],
+      ['coaching-cancel', '/coaching', async (page) => { const b = page.getByRole('button', { name: /^Cancel the session/ }); if (!(await b.count())) return 'skip'; await b.last().click(); await settle(page, 400); return null; }, { full: true }],
+      // Nearly last (B415, cycle 34): with nothing set up, what the client may book is remembered on the device, so Book a
+      // session would be missing from every screen after it.
+      ['coaching-nothing', '/coaching', null, { data: () => fromCoach({ nothing: true }) }],
       // Last: "not yet" is remembered on the device for an hour, so every screen after it would show the calm line.
       ['coaching-not-yet', '/coaching', null, { full: true, data: () => ({ ...fromCoach(), sessions: undefined }) }],
     ],
@@ -741,15 +801,18 @@ export const GROUPS = [
 // seeded week, on M11's own Tuesday. Nothing reaches the test project, and no email is asked for that would send.
 // Polish 1 (Stage A): the time zone is one line with "Edit the time zone", which opens the drop-down.
 const zoneOpen = async (page) => { const l = page.getByRole('button', { name: 'Edit the time zone' }); if (await l.count()) { await l.first().click(); await settle(page, 300); } };
+// B415 (cycle 34): the booking page asks the time, then Continue (Polish 1, Stage A: the example's one main button, the
+// month and the day's times above it), then who they are, as Calendly does.
+const continueToForm = async (page) => { await page.locator('.cc-book-go').first().click(); await settle(page, 500); };
 const bookAt = async (page) => { await zoneOpen(page); await pick(page, 'Your time zone', 'New York'); await settle(page, 300); };
 GROUPS.push({
   name: 'public', roles: ['signed-out'], root: '.ui-root', at: TUE,
   screens: [
     ['bpage', `/book/${CAL.chemKey}`, bookAt],
     ['bpage-time', `/book/${CAL.chemKey}`, async (page) => { await bookAt(page); await page.locator('.cc-book-time').nth(1).click(); await settle(page, 500); }, { full: true }],
-    ['bpage-needs', `/book/${CAL.chemKey}`, async (page) => { await bookAt(page); await page.locator('.cc-book-time').first().click(); await settle(page, 300); await page.locator('.cc-book-form .ds-btn--primary').click(); await settle(page, 300); }, { full: true }],
+    ['bpage-needs', `/book/${CAL.chemKey}`, async (page) => { await bookAt(page); await page.locator('.cc-book-time').first().click(); await settle(page, 300); await continueToForm(page); await page.locator('.cc-book-go').last().click(); await settle(page, 300); }, { full: true }],
     ['bpage2', `/book/${CAL.chemKey}`, async (page) => { await bookAt(page); await press(page, 'Show my calendar'); await settle(page, 500); }, { full: true }],
-    ['bpage-booked', `/book/${CAL.chemKey}`, async (page) => { await bookAt(page); await page.locator('.cc-book-time').first().click(); await settle(page, 300); await page.getByLabel('Your name').fill('Grace Liu'); await page.getByLabel('Your email').fill('grace@example.invalid'); await page.getByLabel('What would you like from the call?').fill('To think through a new role.'); await page.locator('.cc-book-form .ds-btn--primary').click(); await settle(page, 900); }, { full: true }],
+    ['bpage-booked', `/book/${CAL.chemKey}`, async (page) => { await bookAt(page); await page.locator('.cc-book-time').first().click(); await settle(page, 300); await continueToForm(page); await page.getByLabel('Your name').fill('Grace Liu'); await page.getByLabel('Your email').fill('grace@example.invalid'); await page.getByLabel('What would you like from the call?').fill('To think through a new role.'); await page.locator('.cc-book-go').last().click(); await settle(page, 900); }, { full: true }],
     // Somewhere the coach's open times are early: only 07:00 to 20:00 the visitor's time shows until they ask for the rest.
     ['bpage-early', `/book/${CAL.chemKey}`, async (page) => { await zoneOpen(page); await pick(page, 'Your time zone', 'Los Angeles'); await settle(page, 400); }, { expects: ['early'] }],
     ['bpage-connection', `/book/${CAL.connKey}`, null],

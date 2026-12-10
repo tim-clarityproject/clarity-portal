@@ -324,7 +324,9 @@ export const BUSY_WORDS = Object.freeze({
   main: 'Kept in step with this calendar both ways',
   note: 'Shows as busy to everyone else',
   off: 'Switch a calendar on to show its events here and keep those times free of bookings.',
-  others: 'Clients, associates and booking pages only ever see that the time is busy. The portal never changes these calendars.',
+  // B415 (cycle 34; coach rule 23, one line of help at most): the line, and its second sentence behind the ⓘ beside it.
+  others: 'Clients, associates and booking pages only ever see that the time is busy.',
+  othersMore: 'The portal never changes these calendars.',
   none: 'Your Google calendars show here once Google Calendar is connected.',
   reading: 'Your Google calendars show here after the next sync.',
   problem: 'Google Calendar didn’t answer, so your other calendars may be out of date. They’ll be read again soon.',

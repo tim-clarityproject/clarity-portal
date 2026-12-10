@@ -157,3 +157,7 @@
 /* Cycle 8 (14:22 §3): Organisation picked in place in the table; the cell's own heading names it, so the pick's label is
    for screen readers only (as the calendar's filter label). */
 .ui-root .cc-net-table .cc-org-cell .ds-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* B415 (cycle 34; fix list 2): the search's Clear, 44px tall, sits just over the list's head; 16px more under it keeps its tap
+   area clear of the square add's (they met by 8px once a search or a focus filter was applied). */
+.ui-root .cc-net-ctl + .ds-card-head:has(.ds-addsq) { padding-top: var(--space-3); }

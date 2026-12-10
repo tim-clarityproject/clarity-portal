@@ -23,6 +23,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ANON_KEY, signJwt } from '../scale/local-keys.mjs';
 import { SENT_FILE } from './billing-standin.mjs';
+import { SETTLE_UNDO_MS } from '../../src/lib/billing/settleByHand.js';
+import { parseDbTimestamp } from '../../src/lib/dateFormatter.js';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54640';
 const APP = (process.env.APP_URL || 'http://localhost:4740').replace(/\/$/, '');
@@ -161,11 +163,23 @@ try {
     check('A the toast says the day and the way, with Undo', /^Marked as settled: \w{3} \d{1,2} \w{3}, by cheque\./.test(String(t || '')) && /Undo/.test(String(t || '')), t);
     check('A the page reads settled at once', /Settled/.test(await page.locator('.cc-money-page').innerText()) && (await page.locator('[data-action="mark-settled"]').count()) === 0);
     await shot(page, 'A-settled-with-undo-1280');
+    // B458 (cycle 34): the Undo is held to the real state, not a fixed 14 s. The mark's moment is the server's
+    // (invoices.settle_due_at, 127); Undo clears it, and a row with no moment is never settled (billing-settle.js reads
+    // only rows with one). So: wait for the row's moment to clear and Mark as settled to come back, then wait out the
+    // moment the server would have settled it (the row's own, or SETTLE_UNDO_MS from the press when Undo beat the mark
+    // to the server), and only then read it.
+    const marked = await row(toSettle);
+    const undoAt = Date.now();
     await page.locator('.ds-toast').getByRole('button', { name: /Undo/ }).click();
-    await page.waitForTimeout(14000);
+    const dueAt = marked?.settle_due_at ? parseDbTimestamp(marked.settle_due_at).getTime() : undoAt + SETTLE_UNDO_MS;
+    const cleared = await until(async () => { const r = await row(toSettle); return r && !r.settle_due_at && !r.settle_pending ? r : null; }, SETTLE_UNDO_MS + 8000);
+    check('A Undo: the mark taken back on the server (no settle moment left)', Boolean(cleared), JSON.stringify(await row(toSettle)));
+    const offered = await until(async () => (await page.locator('[data-action="mark-settled"]').count()) === 1, 10000);
+    check('A Undo: Mark as settled is offered again', offered);
+    const left = Math.min(dueAt + 1500 - Date.now(), SETTLE_UNDO_MS + 3000); // never past the Undo's whole time
+    if (left > 0) await page.waitForTimeout(left);
     const after = await row(toSettle);
-    check('A Undo: still sent in the database, Stripe never asked', after?.status === 'sent' && !after?.paid_at, JSON.stringify([after?.status, after?.paid_at]));
-    check('A Undo: Mark as settled is offered again', (await page.locator('[data-action="mark-settled"]').count()) === 1);
+    check('A Undo: still sent in the database after the Undo’s time, Stripe never asked', after?.status === 'sent' && !after?.paid_at, JSON.stringify([after?.status, after?.paid_at]));
     check('A four steps from the invoice page (Stripe: Mark as paid, pick the day, pick the way, confirm)', steps === 4, String(steps));
     // Again, this time left to go.
     await page.locator('[data-action="mark-settled"]').click();
