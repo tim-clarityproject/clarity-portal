@@ -376,10 +376,10 @@ function WorkingHours() {
   const shown = coachZoneOf(settings, deviceZone());
   const zone = zoneLabel(hoursZoneOf(settings, shown));
   const away = hoursStayHome(settings) ? hoursAwayLine(shown, hoursZoneOf(settings, shown)) : null;
-  const block = (key, title, start, off, note) => {
+  const block = (key, title, start, off, note, awayLine = null) => {
     const hours = settings[key] && Object.keys(settings[key]).length ? settings[key] : start;
     return (
-      <WeekHours title={title} hours={hours} off={off} zoneLabel={zone} note={note}
+      <WeekHours title={title} hours={hours} off={off} zoneLabel={zone} note={note} away={awayLine}
         onSave={(next) => saved(() => saveSettings({ [key]: next }), { message: 'Working hours saved.', onUndo: () => saveSettings({ [key]: settings[key] || null }) })} />
     );
   };
@@ -387,10 +387,10 @@ function WorkingHours() {
   const workingDay = settings.working_hours && Object.keys(settings.working_hours).length ? settings.working_hours : week;
   return (
     <>
-      {away && <p className="cc-note" data-hours-away>{away}</p>}
-      {block('working_hours', HOURS_NAMES.working, week, 'Not working', HOURS_NAMES.workingLine)}
+      {/* B401: "Your working day", then the one away line; the zone line only where the away line isn't. */}
+      {block('working_hours', HOURS_NAMES.working, week, 'Not working', HOURS_NAMES.workingLine, away)}
       {/* Until clients' booking hours are set they follow the working day (bookingHoursOn), so that is what shows. */}
-      {block('booking_hours', HOURS_NAMES.booking, workingDay, 'No bookings', HOURS_NAMES.bookingLine)}
+      {block('booking_hours', HOURS_NAMES.booking, workingDay, 'No bookings', HOURS_NAMES.bookingLine, away ? '' : null)}
       <p className="cc-small-label">Capacity</p>
       <SettingRow
         label="Coaching hours each week"

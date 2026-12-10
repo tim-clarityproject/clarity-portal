@@ -111,7 +111,9 @@ test('the client keeps the same trip rule, and both questions forget a keep quie
   assert.match(coach, /answersOnReturn\(\{ home, device, answers \}\)/);
   assert.match(coach, /<Checkbox checked=\{move\} onChange=\{setMove\}>\{words\.moveHours\}<\/Checkbox>/);
   assert.match(coach, /useState\(false\)/, 'the tick starts unticked');
-  assert.match(read('src/pages/coach/Settings.jsx'), /data-hours-away/);
+  // B401 (NEXT.md 10 Dec 00:22 point 3): the away line is drawn under "Your working day" by WeekHours, Settings passing it.
+  assert.match(read('src/pages/coach/Settings.jsx'), /HOURS_NAMES\.workingLine, away\)/);
+  assert.match(read('src/pages/coach/WeekHours.jsx'), /data-hours-away/);
   assert.match(read('src/pages/coach/BookCall.jsx'), /startsInHours\(dayTimes, \{ day: ownDay, settings, minutes, coachZone \}\)/);
   assert.match(read('supabase/migrations/185_booking_hours_zone.sql'), /select public\.record_migration\(185, '185_booking_hours_zone'\);\s*$/);
 });
