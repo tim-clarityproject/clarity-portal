@@ -54,6 +54,10 @@ export function invoicingLine(way, unit = 'session', kind = null) {
   if (kind === 'hours') {
     return { up_front: 'One invoice for the whole block, drafted for you to send.', instalments: 'The block in equal parts, one a month from the start, each drafted for you to send.' }[way] || INVOICING_LINES[way] || null;
   }
+  // A workshop (B438, cycle 33): its price, never "the package"; in instalments the first is drafted now (packageDrafts).
+  if (kind === 'workshop') {
+    return { up_front: 'One invoice for the workshop, drafted for you to send.', instalments: 'The workshop’s price in equal parts, the first drafted now and one a month after the day, each drafted for you to send.' }[way] || INVOICING_LINES[way] || null;
+  }
   if (unit === 'month') {
     return {
       monthly: 'One invoice at the end of each month for the monthly price, drafted for you to send.',
@@ -123,7 +127,11 @@ export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(ev
  */
 // 152 (cycle 23): the kinds Tim sells besides, each with its own ways. A retainer is invoiced by the month (its monthly
 // fee); a block of hours as a package (the hours at the rate: up front, in instalments or a deposit then the rest) or
-// as each session is held (its hours at the rate); a workshop up front or as a deposit then the rest.
+// as each session is held (its hours at the rate); a workshop up front, in instalments or as a deposit then the rest.
+// B438 (cycle 33; NEXT.md 10 Dec 07:22 point 2, addClient-0057's 10): a workshop is a package like any other, so it can
+// be paid in instalments too, as Stripe's payment schedule splits any one-off price (settled 25 Nov: four ways of
+// settling). Before, the form offered a workshop only up front or a deposit, and a coach selling one in 3 parts had no
+// way to say it.
 // Cycle 25 (NEXT.md 9 Dec 08:22): a retainer is invoiced as a Stripe subscription bills, "Each month in advance", ticked
 // from the start (an organisation funding it gets the same invoices, to its billing contact); the one billing-after way
 // kept reads "At the end of each month", never a second "Monthly" beside it. A block of hours is paid for in advance
@@ -132,7 +140,7 @@ export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(ev
 const KIND_WAYS = Object.freeze({
   retainer: ['monthly_advance', 'monthly'],
   hours: ['up_front', 'instalments', 'deposit'],
-  workshop: ['up_front', 'deposit'],
+  workshop: ['up_front', 'instalments', 'deposit'],
 });
 /** The ways a kind offered before cycle 25, kept for an engagement saved with one (never offered to a new one). */
 const KEPT_WAYS = Object.freeze({ retainer: ['organisation'], hours: ['per_session', 'organisation'] });

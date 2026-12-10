@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { instantIn, wallIn, until } from '../../lib/util.mjs';
 import { openFold, placeWords } from './add.mjs';
+import { zoneOwnTimeBest } from '../../benchmarks.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
@@ -30,6 +31,21 @@ async function searchFor(page, box, typed, place, rec) {
 const offsets = (z) => ['2027-01-15T12:00:00Z', '2027-07-15T12:00:00Z'].map((d) => new Intl.DateTimeFormat('en-GB', { timeZone: z, timeZoneName: 'longOffset' }).formatToParts(new Date(d)).find((x) => x.type === 'timeZoneName').value).join(' ');
 const typedFor = (s) => ({ city: s.facts.place.search, region: s.facts.place.region, abbreviation: s.facts.place.abbr, iana: s.facts.place.zone }[s.values.typed]);
 const DAY = { ordinary: '2027-01-12', spring_gap: '2027-03-23', autumn_gap: '2027-11-02', southern_change: '2027-04-06' };
+// B440 (cycle 33; NEXT.md 10 Dec 07:22 point 4): every scenario shares one coach, so a day can be full (the day's call
+// limit, five) before a scenario reaches it: the Book a call month greys it, as it should. A person picks the next day
+// that's open, so the driver does too, staying inside the same gap between the clocks changing (the US forward 14 Mar
+// and the UK 28 Mar 2027; the UK back 31 Oct and the US 7 Nov; the southern change 4 Apr, the next 26 Sep), noted as
+// `dayFull`, never a finding. Weekdays only, the scenario's own day first.
+export const GAP_DAYS = Object.freeze({
+  ordinary: ['2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15', '2027-01-19', '2027-01-20'],
+  spring_gap: ['2027-03-23', '2027-03-24', '2027-03-25', '2027-03-22', '2027-03-19', '2027-03-18', '2027-03-17'],
+  autumn_gap: ['2027-11-02', '2027-11-03', '2027-11-04', '2027-11-05', '2027-11-01'],
+  southern_change: ['2027-04-06', '2027-04-07', '2027-04-08', '2027-04-09', '2027-04-12', '2027-04-13'],
+});
+const GAPS = { ordinary: ['2027-01-04', '2027-03-13'], spring_gap: ['2027-03-15', '2027-03-27'], autumn_gap: ['2027-11-01', '2027-11-06'], southern_change: ['2027-04-05', '2027-09-25'] };
+/** Whether a day lies inside the gap its scenario is about (inclusive). */
+export const clockGapOk = (when, day) => Boolean(GAPS[when]) && day >= GAPS[when][0] && day <= GAPS[when][1];
+const londonToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
 const both = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return [hhmm, `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`]; };
 
 export default async function zone(ctx) {
@@ -193,17 +209,23 @@ const SURFACES = {
     if (s.values.when !== 'ordinary') {
       // Cycle 6: Book a call's month sits under the suggestions (FreeMonth; no "Choose my own time"), any month one tap from its name.
       const { pickFreeDay } = await import('./booking.mjs');
-      await pickFreeDay(page, dlg, DAY[s.values.when], rec);
+      let day = null;
+      for (const d of GAP_DAYS[s.values.when]) {
+        if (await pickFreeDay(page, dlg, d, rec)) { day = d; break; }
+        rec.note('dayFull', `${d}: the shared coach's day is full; the next open day in the same gap`);
+      }
+      if (!day) { rec.blocked('no-open-day-in-the-gap', `${GAP_DAYS[s.values.when].join(', ')} all full on the shared coach`); await page.keyboard.press('Escape'); return; }
       await typeTime(dlg.getByLabel('Starts', { exact: true }), '14:00'); rec.step('typed the time');
       await page.waitForTimeout(400);
       // Only free times are offered (cycle 6): 14:00 taken by another scenario on the shared calendar becomes the next free one.
       const took = (await dlg.getByLabel('Starts', { exact: true }).getAttribute('data-time')) || '14:00';
-      const at = instantIn(DAY[s.values.when], took, coachZone);
+      const at = instantIn(day, took, coachZone);
       const theirs = wallIn(at, f.place.zone).time;
       const text = await dlg.innerText();
-      if (f.place.zone !== coachZone && !both(theirs).some((w) => text.includes(w))) rec.workaround('own-time-not-shown-in-their-zone', `${DAY[s.values.when]} ${took} London is ${theirs} for ${f.place.label}; the panel doesn't say`);
-    }
-    rec.setBest(s.values.when !== 'ordinary' ? 4 : 1);
+      if (f.place.zone !== coachZone && !both(theirs).some((w) => text.includes(w))) rec.workaround('own-time-not-shown-in-their-zone', `${day} ${took} London is ${theirs} for ${f.place.label}; the panel doesn't say`);
+      // B439: held to Google Calendar's own event on that day (benchmarks.md), never the old 4.
+      rec.setBest(zoneOwnTimeBest(londonToday(), day));
+    } else rec.setBest(1);
     await page.keyboard.press('Escape');
   },
 
@@ -227,6 +249,10 @@ const SURFACES = {
     if (!both(ours).some((w) => text.includes(w))) rec.wrong('session-time-shown-wrong', `${ours} London not shown: ${text.slice(0, 120)}`);
     if (f.place.zone !== 'Europe/London' && offsets(f.place.zone) !== offsets('Europe/London') && !both(theirs).some((w) => text.includes(w))) rec.workaround('session-panel-not-in-their-time', `the session panel doesn't give ${theirs}, ${f.person.first || f.person.name}'s own time`);
     rec.setBest(1);
+    // B440: the planted session is the scenario's own scenery: taken away again, so the shared coach's clock-change days
+    // never fill up with them (five filled Tue 2 Nov 2027 and greyed it for the booking surface's later scenarios).
+    await r.del(`coach_cal_items?id=eq.${itemId}`).catch(() => {});
+    await r.del(`coach_sessions?id=eq.${sessionId}`).catch(() => {});
     void coachId;
   },
 };

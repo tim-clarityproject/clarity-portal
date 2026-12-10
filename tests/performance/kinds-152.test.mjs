@@ -87,7 +87,7 @@ test('a block of hours: the hours bought at an hourly rate, drawn down by sessio
 
 test('a workshop: its day, length, place and price, invoiced before it, made into the builder’s one-off piece of work', () => {
   assert.equal(form.draftProblem(draft({ kind: 'workshop', starts: '' })).line, 'Choose the day of the workshop to carry on.');
-  assert.deepEqual(inv.invoicingOptions('workshop', 'org').map((o) => o.value), ['up_front', 'deposit']);
+  assert.deepEqual(inv.invoicingOptions('workshop', 'org').map((o) => o.value), ['up_front', 'instalments', 'deposit']); // B438 (cycle 33): in instalments too
   assert.equal(inv.orgStartWay('workshop'), 'up_front');
   assert.ok(form.otherLengths(null, 480).includes(360), 'a whole day is pickable');
   const d = draft({ kind: 'workshop', minutes: 180, placeKind: 'in_person', place: 'Harbour Rowing boathouse', starts: '2027-02-12', invoicing: 'up_front', price: 250000 });

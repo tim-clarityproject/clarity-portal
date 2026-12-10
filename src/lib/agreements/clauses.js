@@ -2,7 +2,7 @@ import { dayKeyWords } from '../time/index.js';
 import { planName } from '../levels.js';
 import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blockMinutes } from './hours.js';
-import { investmentWords, teamOptions } from './settling.js';
+import { investmentWords, oneoffInstalments, paymentsWords, teamOptions } from './settling.js';
 import { ALL_CLAUSE_KEYS, clauseKeys, PROVIDER, sessionsText, STANDARD, termMonths } from './standardWording.js';
 import { isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, PLACES, selfFunded } from './terms.js';
 import { canChoose } from './upfront.js';
@@ -169,7 +169,7 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
       { label: 'Your coaching', value: t.work || '' },
       { label: 'When', value: t.oneoff?.on ? dayKeyWords(t.oneoff.on, { year: true }) : '' },
       { label: 'Where', value: t.oneoff?.place === 'inperson' ? 'In person' : 'On Zoom' },
-      moneyRow(t, seesMoney, () => `${moneyText(Number(t.oneoff?.totalMinor) || 0, c)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}`),
+      moneyRow(t, seesMoney, () => (oneoffInstalments(t) ? `${moneyText(Number(t.oneoff?.totalMinor) || 0, c)}, in ${paymentsWords(Number(t.oneoff?.totalMinor) || 0, oneoffInstalments(t), c)}` : `${moneyText(Number(t.oneoff?.totalMinor) || 0, c)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}`)),
     ].filter((r) => r.value);
   }
   const inc = [];

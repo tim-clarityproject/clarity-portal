@@ -5,7 +5,7 @@ import { afterRhythm, lastSessionWeek, momentumWeeks, rhythmOf, sessionCount, se
 import { termEnds } from './renewals.js';
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
-import { agreementTotal, equalCount, teamOptions } from './settling.js';
+import { agreementTotal, equalCount, oneoffInstalments, paymentsWords, teamOptions } from './settling.js';
 import { blankTerms, isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, MIN_TERMS, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
@@ -453,7 +453,13 @@ export function settleChoices(t, { first = 'your client', orgName = null, pkgMod
   const funded = !selfFunded(t) && !pkgMode;
   const who = pkgMode ? 'your client' : first;
   if (k === 'team') return teamOptions(t).map((o) => ({ value: o.value, label: o.label.replace(/^./, (x) => x.toUpperCase()) }));
-  if (k === 'oneoff') return [{ value: 'before', label: 'In full, up front' }, { value: 'after', label: 'In full, after the work', hint: 'With a deposit of 30% when signing' }];
+  if (k === 'oneoff') {
+    // B438 (cycle 33): in instalments only where its engagement says how many (fromEngagement.js carries the count).
+    const n = [2, 3, 4, 6, 12].includes(Number(t.oneoff?.instalments)) ? Number(t.oneoff.instalments) : null;
+    return [{ value: 'before', label: 'In full, up front' },
+      ...(n ? [{ value: 'equal', label: `In ${n} monthly instalments`, hint: `The first when ${who} signs` }] : []),
+      { value: 'after', label: 'In full, after the work', hint: 'With a deposit of 30% when signing' }];
+  }
   if (k === 'retainer') {
     return funded
       ? [{ value: 'monthly', label: 'Invoiced monthly', hint: `By bank transfer, ${t.dueDays ?? 14} days` }, { value: 'delivered', label: 'Invoiced after each session' }]
@@ -670,7 +676,7 @@ export function feeLine(t, first = 'your client') {
     if (t.retainer?.invoice === 'delivered' && pricedByEngagement(t)) return `${rateText(t.carried.price.minor, 'session', c)}, ${how}`;
     return `${rateText(fee, 'month', c)}, ${how}${gbp}`;
   }
-  if (k === 'oneoff') return `${m(Number(t.oneoff?.totalMinor) || 0)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}${gbp}`;
+  if (k === 'oneoff') return oneoffInstalments(t) ? `${m(Number(t.oneoff?.totalMinor) || 0)}, in ${paymentsWords(Number(t.oneoff?.totalMinor) || 0, oneoffInstalments(t), c)}${gbp}` : `${m(Number(t.oneoff?.totalMinor) || 0)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}${gbp}`;
   if (k === 'hours') return `${m(Number(t.hours?.blockMinor) || 0)} for the block, at ${rateText(Number(t.hours?.rateMinor) || 0, 'hour', c)}${gbp}`;
   if (k === 'team') {
     const o = teamOptions(t).find((x) => x.value === t.team?.settle) || teamOptions(t)[0];

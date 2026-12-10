@@ -185,7 +185,11 @@ function facts(set, row, n) {
   // sponsor) of its own, named with its number, so no scenario ever sees another's billing profile, currency or billing
   // email (shared by name, "Quillon Analytics" was left in another scenario's currency: invoicing-0005's two extra
   // steps). The number sits in brackets at the end, so one name is never the start of another ("(s5)", "(s50)").
-  const own = set.job === 'invoicing' ? ` (s${n})` : '';
+  // B433 (cycle 33; NEXT.md 10 Dec 09:22): Add client's too. Shared by name, whether "Fenwick Lantern Co" was already
+  // made (with addClient-0011's billing email and currency) depended on which scenario reached the same stand-in first,
+  // so 0041, 0048, 0073, 0087, 0105 and 0115 took one setup step more or fewer from one run of the same code to the
+  // next (typing the billing email, or picking the currency), and 0041 sent its invoices to 0011's address.
+  const own = set.job === 'invoicing' || set.job === 'addClient' ? ` (s${n})` : '';
   if (row.payer && row.payer !== 'themselves' && row.payer !== 'pro_bono') out.organisation = `${ORGS[n % ORGS.length]}${own}`;
   if (row.payer === 'sponsor') out.sponsor = `${SPONSORS[n % SPONSORS.length]}${own}`;
   const cur = row.currency || 'GBP';

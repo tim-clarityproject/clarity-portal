@@ -7,6 +7,7 @@ export function restAs(api, session) {
     async get(path) { const r = await fetch(`${api}/rest/v1/${path}`, { headers: head() }); if (!r.ok) throw new Error(`GET ${path.split('?')[0]}: ${r.status}`); return r.json(); },
     async post(table, body) { const r = await fetch(`${api}/rest/v1/${table}`, { method: 'POST', headers: head(), body: JSON.stringify(body) }); if (!r.ok) throw new Error(`POST ${table}: ${r.status} ${(await r.text()).slice(0, 200)}`); return r.json(); },
     async patch(path, body) { const r = await fetch(`${api}/rest/v1/${path}`, { method: 'PATCH', headers: head(), body: JSON.stringify(body) }); if (!r.ok) throw new Error(`PATCH ${path.split('?')[0]}: ${r.status}`); return r.json(); },
+    async del(path) { const r = await fetch(`${api}/rest/v1/${path}`, { method: 'DELETE', headers: head() }); if (!r.ok) throw new Error(`DELETE ${path.split('?')[0]}: ${r.status}`); return r.ok; },
   };
 }
 

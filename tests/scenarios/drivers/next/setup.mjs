@@ -498,7 +498,10 @@ async function agreement({ page, s, rec, state, sent }) {
 /** The coach's own signature, then the send. */
 async function sign(page, rec, state) {
   await page.getByRole('button', { name: /^Sign and send/ }).click(); rec.step('Sign and send');
-  await page.waitForURL(/\/(sign|sent)(\?|$)/, { timeout: 8000 }).catch(() => {});
+  // B433 (cycle 33): under load the press can take longer than 8 seconds to reach Sent; the driver then took the check
+  // for a sign page and pressed Sign and send again (addClient-0111, one step more in a second run of the same code). A
+  // person waits for the page to change, so the driver waits up to 25 seconds.
+  await page.waitForURL(/\/(sign|sent)(\?|$)/, { timeout: 25000 }).catch(() => {});
   await page.waitForTimeout(800);
   // Cycle 24: with a signature adopted before (a typed one too, DocuSign's Adopt your signature), the check signs and
   // sends in that one press (M28 version 6) and Sent opens: there is no sign page.
