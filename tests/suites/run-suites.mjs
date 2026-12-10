@@ -772,7 +772,7 @@ const SUITES = [
   // call carries the lead and a booking fills an empty lead email (198's part, run here with its test); B486 time away
   // names the Discovery calls inside it as well as sessions; B498 coach Today opens at the top with the next-call bar,
   // with and without the reminder toast. Rowan (London) and Joaquín (Chicago), at 390 and 1280, twice.
-  { name: 'c36-leads', file: 'tests/c36/leads.mjs', setWeek: false, sql: ['supabase/198_part_leads.sql', 'supabase/198_part_leads_test.sql'], runs: [
+  { name: 'c36-leads', file: 'tests/c36/leads.mjs', setWeek: false, sql: ['supabase/migrations/198_no_client_move_into_a_pause.sql', 'supabase/198_no_client_move_into_a_pause_test.sql'], runs: [
     { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
     { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '1280,390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c01', env: { SIZES: '390,1280', PERSONA: 'c01', RUN: '2' } }] },

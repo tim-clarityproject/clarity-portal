@@ -28,15 +28,15 @@ test('B485: Make a single-use link instead carries the lead it was opened from (
 });
 
 test('B485: 198\'s part fills an empty lead email from the booking, keeps a lead\'s own, and is safe to run twice', () => {
-  const sql = read('supabase/198_part_leads.sql');
+  const sql = read('supabase/migrations/198_no_client_move_into_a_pause.sql');
   assert.match(sql, /create or replace function public\.coach_bookings_fill_lead_email\(\)/);
   assert.match(sql, /drop trigger if exists coach_bookings_fill_lead_email on public\.coach_bookings;/);
   assert.match(sql, /after insert on public\.coach_bookings/);
   assert.match(sql, /nullif\(btrim\(coalesce\(l\.email, ''\)\), ''\) is null/);
   assert.match(sql, /l\.coach_id = new\.coach_id/);
   assert.match(sql, /set search_path = ''/);
-  assert.doesNotMatch(sql, /record_migration/, 'a part the lead folds into 198, which records itself');
-  const t = read('supabase/198_part_leads_test.sql');
+  assert.match(sql, /record_migration\(198, /, 'folded into 198, which records itself');
+  const t = read('supabase/198_no_client_move_into_a_pause_test.sql');
   assert.match(t, /rollback;/);
   assert.match(t, /a lead''s own email was replaced/);
 });

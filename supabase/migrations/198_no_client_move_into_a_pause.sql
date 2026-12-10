@@ -22,6 +22,8 @@
 --      oneoff.where, carried from its engagement since cycle 36) is a non-money part, so a client an organisation funds
 --      reads it on the Read and the PDF beside the day and "In person", as the self-funded client does. Still never its
 --      price, deposit, settling or instalments. _agreement_client_view() and quote_open() call it, unchanged.
+--   4. coach_bookings_fill_lead_email (B485): a booking into a lead with no email fills the lead's email; a lead's own
+--      email is kept.
 -- Each copy is word for word but for the lines marked 198. Nothing changes who reads what. Safe to run twice.
 -- Needs 118, 195 and 196. Test: supabase/198_no_client_move_into_a_pause_test.sql (ends 198 CHECKS PASSED).
 -- =============================================================================
@@ -231,6 +233,33 @@ as $$
 $$;
 revoke all on function public._funded_oneoff(jsonb) from public, anon, authenticated, service_role;
 
--- (Room here for anything else the lead adds to 198 before it is recorded.)
+-- 4. B485 (S35-1, B340 reopened; NEXT.md 10 Dec 17:22 answer 1): a booking into a lead that has no email fills the
+--    lead's email from the booking, as Calendly and HubSpot fill the contact from the booking form. A lead that already
+--    has an email keeps it, and only the booking's own lead (same coach) is touched. A trigger, so 184's booking_make
+--    stays as it is.
+create or replace function public.coach_bookings_fill_lead_email()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.lead_id is not null and nullif(btrim(coalesce(new.email, '')), '') is not null then
+    update public.coach_leads l
+       set email = lower(btrim(new.email))
+     where l.id = new.lead_id
+       and l.coach_id = new.coach_id
+       and nullif(btrim(coalesce(l.email, '')), '') is null;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.coach_bookings_fill_lead_email() from public, anon, authenticated;
+drop trigger if exists coach_bookings_fill_lead_email on public.coach_bookings;
+create trigger coach_bookings_fill_lead_email after insert on public.coach_bookings
+  for each row execute function public.coach_bookings_fill_lead_email();
+comment on function public.coach_bookings_fill_lead_email() is
+  'B485 (198): a booking into a lead with no email fills the lead''s email from the booking; a lead''s own email is kept.';
+
 
 select public.record_migration(198, '198_no_client_move_into_a_pause');
