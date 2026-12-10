@@ -77,7 +77,8 @@ export function buttonProblems({ phone, scale = 1 }) {
       // The booking page's Continue and Book my call (.cc-book-go) are the example's .btn.full.big, as tall as the boxes
       // (Polish 1, 25 Nov; booking.css; B415, cycle 34).
       const big = el.matches('.si-btn, .hc-out-big, .cc-book-go') || (phone && el.matches('.hc-out-begin .ds-btn'));
-      const want = big ? (phone ? 52 : 56) : phone ? 44 : 40;
+      // Finances › Invoices' Filter matches its 44px search box at every width (B415, cycle 37; NEXT.md 10 Dec 16:22 answer 3e).
+      const want = big ? (phone ? 52 : 56) : phone || el.matches('.fin-search .ds-filter > .ds-btn') ? 44 : 40;
       if (lines <= 1 && !near(b.height, want, 0.6)) bad.push(`${Math.round(b.height * 10) / 10}px high, not ${want}`);
     }
     const filled = el.matches(PRIMARY);
@@ -526,7 +527,9 @@ export function controlsFamily({ phone, scale = 1 }) {
     const r = parseFloat(st.borderTopLeftRadius) || 0;
     const bad = [];
     if (!near(r, 12)) bad.push(`corners ${st.borderTopLeftRadius}, not 12px`);
-    const wantHere = el.matches('.si-btn, .si-google, .hc-out-big') /* sign-in buttons 56px, 52 on a phone (Polish 1), Continue with Google too */ || (phone && el.matches('.hc-out-begin .ds-btn')) ? (phone ? 52 : 56) : want;
+    const wantHere = el.matches('.si-btn, .si-google, .hc-out-big') /* sign-in buttons 56px, 52 on a phone (Polish 1), Continue with Google too */ || (phone && el.matches('.hc-out-begin .ds-btn')) ? (phone ? 52 : 56)
+      // Finances › Invoices' Filter beside its 44px search box, at every width (B415, cycle 37; NEXT.md 10 Dec 16:22 answer 3e).
+      : el.matches('.fin-search .ds-filter > .ds-btn') ? 44 : want;
     if (!near(b.height, wantHere, 0.6)) bad.push(`${Math.round(b.height * 10) / 10}px high, not ${wantHere}`);
     if (bad.length) out.push(`button ${name(el)}: ${bad.join(', ')}`);
   }
