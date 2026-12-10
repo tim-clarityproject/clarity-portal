@@ -96,7 +96,7 @@ async function toCheck(page) {
     asked.push(now);
     await page.waitForTimeout(450);
     if (/^Does this read right\?/.test(now)) return { asked, check: await page.locator('main').innerText() };
-    await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click();
+    await page.getByRole('button', { name: /^(Next|Save my edit)$/ }).last().click();
     await until(async () => (await q()) !== now, 4000);
   }
   return { asked, check: '' };
