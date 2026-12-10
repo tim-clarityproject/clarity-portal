@@ -283,6 +283,22 @@ async function paidByCard(api, inv, minor) {
 const money = (minor, currency) => `${(Number(minor) / 100).toFixed(2)} ${currency}`;
 const escape = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/**
+ * B389 (cycle 31): whether an email is this invoice's own credit note email. The server sends it to the invoice's own
+ * `payer_email` (tellRecipient in refundTell.js, read by the invoice's id, never an organisation's name); the driver had
+ * taken another scenario's refund email on the same stand-in for it when the invoice had no number yet (`!number`
+ * matched every email) or when one number starts another ("CLARITY-1011" inside "CLARITY-10111"), and the organisations
+ * shared by name across scenarios (client.mjs) made the two addresses look like a wrong lookup. Matched by the credit
+ * note's own number first, else the invoice's, each as a whole number; with neither, nothing matches.
+ */
+export function creditMailIsFor(m, { noteNumber = '', invoiceNumber = '' } = {}) {
+  const text = [m?.subject || '', ...(m?.words || []), ...(m?.files || [])].join(' ');
+  const whole = (n) => new RegExp(`${escape(n)}(?![0-9])`).test(text);
+  if (noteNumber) return whole(noteNumber);
+  if (invoiceNumber) return /refund|credit/i.test(m?.subject || '') && whole(invoiceNumber);
+  return false;
+}
+
 /** Put the invoice right as a coach would: Refund (all or part), Void, or a credit note, on the invoice's own page. */
 export async function correction({ page, s, rec: r, app, state, api, rest }) {
   const c = s.values.correction;
@@ -359,7 +375,7 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     r.note('creditNote', { number: noteL.number, amount_minor: noteL.amount_minor, currency: noteL.currency, kind: noteL.kind, reason: noteL.reason });
     if (Number(noteL.amount_minor) !== amountL) r.wrong('credit-amount-wrong', `${money(amountL, inv.currency)} wanted, ${money(noteL.amount_minor, noteL.currency)} kept`);
     if (noteL.currency !== inv.currency) r.wrong('credit-in-another-currency', `${inv.currency} invoice, credit note in ${noteL.currency}`);
-    const mailOfL = () => (sentFrom(api) || []).slice(beforeL).find((m) => !number || String(m.subject || '').includes(number) || (m.words || []).join(' ').includes(number));
+    const mailOfL = () => (sentFrom(api) || []).slice(beforeL).find((m) => creditMailIsFor(m, { noteNumber: noteL.number, invoiceNumber: number }));
     await until(() => mailOfL(), 8000);
     if (!mailOfL()) r.wrong('credit-note-email-not-sent', `nothing to ${String(inv.payer_email || '').toLowerCase()}`);
     return;
@@ -408,7 +424,7 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     }
     // This invoice's own email: the subject names its number since cycle 4 ("Your refund for invoice CLARITY-0153"), so
     // another worker's refund on the same stand-in is never taken for it.
-    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /refund|credit/i.test(m.subject || '') && (!number || String(m.subject || '').includes(number) || (m.words || []).join(' ').includes(number)));
+    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => creditMailIsFor(m, { noteNumber: note?.number, invoiceNumber: number }));
     await until(() => mailOf(), 8000);
     const mail = mailOf();
     if (!mail) r.wrong('credit-note-email-not-sent', `nothing to ${tellTo}`);
