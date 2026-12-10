@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useRefusalInView } from './refusalInView.js';
+import { reminderPauseFor, reminderPauseKey } from '../../lib/billing/invoicePayer.js';
 import { AddButton, Bar, Button, Card, ChartTips, Chevron, DatePicker, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
 import { loadCoach, newId, noteRows, removeRow, rowNow, rowsOf, saveChange, saveRow, saveRows } from '../../lib/coach/store';
 import { ask as askServer } from '../../lib/agreements/askClient';
@@ -417,6 +419,7 @@ export function ReceiptField({ file, onChange }) {
   const ref = useRef(null);
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const take = (f) => {
     if (!f) return;
     const p = receiptProblem(f);
@@ -525,6 +528,7 @@ export function InvoicePanels({ panel, onClose }) {
   const busy = useRef(false);
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   // B282: the last reminder's time when Send a reminder now asks "Send another?" first (within 24 hours of it).
   const [askAgain, setAskAgain] = useState(null);
   const lineKey = useRef(1);
@@ -752,12 +756,14 @@ export function InvoicePanels({ panel, onClose }) {
   }
   // A sent invoice (overdue or not, B144): its reminders, Pause reminders, and Send a reminder now.
   const rem = reminderLines({ invoice: inv, reminders: invoiceReminders, today: todayKey, now: Date.now() });
-  const pause = (reminderPauses || []).find((p) => (inv.organisation_id ? p.organisation_id === inv.organisation_id : p.profile_id === inv.profile_id)) || null;
+  // B377 (cycle 31): keyed by the invoice's own payer, so a client-billed invoice for an organisation's client pauses
+  // that client's reminders only, never every one of the organisation's.
+  const pause = reminderPauseFor(inv, reminderPauses);
   const firstWord = String(who).split(/\s+/)[0] || who;
   const togglePause = async (on) => {
     try {
       if (on) {
-        const row = { id: newId(), coach_id: coach.id, profile_id: inv.organisation_id ? null : inv.profile_id, organisation_id: inv.organisation_id || null };
+        const row = { id: newId(), coach_id: coach.id, ...reminderPauseKey(inv) };
         await saveRow(userId, 'invoice_reminder_pauses', row);
         toast.saved({ message: 'On', onUndo: () => removeRow(userId, 'invoice_reminder_pauses', row.id), long: true });
       } else if (pause) {
@@ -817,6 +823,7 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
   const done = useDone();
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const once = panel?.kind === 'oneoff';
   const rates = useRates(Boolean(panel) && once);
   const before = panel?.id ? (outgoings || []).find((o) => o.id === panel.id) : null;
@@ -838,11 +845,12 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
   const conv = cur !== 'GBP' && paidMinor != null ? paidInPounds(paidMinor, cur, rates, { today: todayKey }) : null;
   const save = async () => {
     const amount = cur === 'GBP' ? paidMinor : conv && !conv.problem ? conv.poundsMinor : null;
-    if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
-    if (paidMinor == null) { setProblem(amountProblem(form.amount, '95', { currency: cur })); return; }
-    if (conv?.problem) { setProblem(conv.problem); return; }
-    if (!form.group) { setProblem('Pick a group to carry on.'); return; }
-    if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
+    // B371 (cycle 31): each refusal under the box it's about, brought into view with that box focused (refusalInView.js).
+    if (!form.name.trim()) { setProblem({ at: 'name', words: 'Type what it is to carry on.' }); return; }
+    if (paidMinor == null) { setProblem({ at: 'amount', words: amountProblem(form.amount, '95', { currency: cur }) }); return; }
+    if (conv?.problem) { setProblem({ at: 'amount', words: conv.problem }); return; }
+    if (!form.group) { setProblem({ at: 'group', words: 'Pick a group to carry on.' }); return; }
+    if (!once && form.ends && form.ends < form.day) { setProblem({ at: 'ends', words: 'Pick an end on or after the day it starts.' }); return; }
     let receipt = before?.receipt_path || null;
     if (form.file) {
       try { receipt = await uploadReceipt(userId, form.file); } catch (error) { setProblem(error.message); return; }
@@ -862,8 +870,9 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
     const ok = await done(async () => { await removeRow(userId, 'finance_outgoings', before.id); return 'saved'; }, 'Deleted', () => saveRow(userId, 'finance_outgoings', before));
     if (ok) onClose();
   };
+  const outAt = (key) => (problem && typeof problem === 'object' && problem.at === key ? <p className="cc-problem" role="alert">{problem.words}</p> : null);
   const title = once ? (before ? 'Edit one-off cost' : 'Add one-off cost') : (before ? 'Edit recurring outgoing' : 'Add recurring outgoing');
-  const nameField = <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>;
+  const nameField = <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} />{outAt('name')}</div>;
 
   return (
     <SlidePanel open onClose={onClose} title={title} draftKey={`fin-outgoing:${before?.id || (once ? 'new-once' : 'new')}`}
@@ -878,19 +887,20 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
         {once ? <div data-field="cost-currency"><CurrencyEdit currency={cur} onCurrency={(c) => { setForm((f) => ({ ...f, currency: c })); setProblem(null); }} /></div>
           : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
       </div>
+      {problem?.at === 'amount' && <div data-line="amount-problem">{outAt('amount')}</div>}
       {once && cur !== 'GBP' && paidMinor != null && <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}</p>}
       {once && <div className="cc-field"><DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       {once && nameField}
       <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} />
         {/* An old Your pay outgoing (18:22 answer 4): no group picked, and the reason, until one is chosen. */}
-        {!form.group && retiredGroupLine(before?.group_name) && <p className="cc-note" data-line="retired-group">{retiredGroupLine(before.group_name)}</p>}</div>
+        {!form.group && retiredGroupLine(before?.group_name) && <p className="cc-note" data-line="retired-group">{retiredGroupLine(before.group_name)}</p>}{outAt('group')}</div>
       <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
       {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}
-      {!once && <div className="cc-field"><DatePicker label="Until when?" value={form.ends || ''} min={form.day} placeholder="It carries on" clearLabel="It carries on" onChange={(ends) => { setForm({ ...form, ends: ends || '' }); setProblem(null); }} /></div>}
+      {!once && <div className="cc-field"><DatePicker label="Until when?" value={form.ends || ''} min={form.day} placeholder="It carries on" clearLabel="It carries on" onChange={(ends) => { setForm({ ...form, ends: ends || '' }); setProblem(null); }} />{outAt('ends')}</div>}
       {once && <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />}
       {once && !form.file && before?.receipt_path && <p className="cc-note">A receipt is attached.</p>}
-      {problem && <p className="cc-problem" role="alert">{problem}</p>}
+      {typeof problem === 'string' && <p className="cc-problem" role="alert">{problem}</p>}
     </SlidePanel>
   );
 }

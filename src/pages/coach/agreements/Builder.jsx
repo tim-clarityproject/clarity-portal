@@ -241,8 +241,12 @@ function AgreementQuestions({ d }) {
   useEffect(() => {
     // Priced from the engagement in their currency: the £ side follows today's rate once it's read.
     const now = termsRef.current;
-    if (rate && (now.currency || 'GBP') !== 'GBP' && pricedByEngagement(now) && !(Number(now.gbpMinor) > 0)) {
-      save({ ...now, gbpMinor: gbpValue(mainPrice(now), now.currency, rate) || 0 }, { quiet: true });
+    // B375 (cycle 31): a figure typed in their currency before the rate came (gbpMinor and, for hours, gbpRateMinor left
+    // empty) takes its pound value now, never before.
+    const hoursRateWaits = feeInTheirs(now) && kindOf(now) === 'hours' && now.gbpRateMinor == null && Number(now.hours?.rateMinor) > 0;
+    if (rate && (now.currency || 'GBP') !== 'GBP' && pricedByEngagement(now) && (!(Number(now.gbpMinor) > 0) || hoursRateWaits)) {
+      save({ ...now, gbpMinor: Number(now.gbpMinor) > 0 ? now.gbpMinor : gbpValue(mainPrice(now), now.currency, rate) || 0,
+        ...(hoursRateWaits ? { gbpRateMinor: gbpValue(now.hours.rateMinor, now.currency, rate) } : {}) }, { quiet: true });
       return;
     }
     if (!rate || (terms.currency || 'GBP') === 'GBP' || terms.localMode === 'own') return;

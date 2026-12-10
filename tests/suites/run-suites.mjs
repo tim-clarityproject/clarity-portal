@@ -121,6 +121,8 @@ const SUITES = [
   // Cycle 29 (money; NEXT.md 9 Dec 18:22): C27-ELENA's exclusion (176), New invoice's new organisation, ready line and
   // suggested currency, the part-settled row on a phone, an old Your pay outgoing, and Payment added with Undo (B334).
   { name: 'c29-money', file: 'tests/coach/c29-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
+  // Cycle 31 money (NEXT.md 9 Dec 23:22): B371's refusal brought into view and focused (New invoice, a one-off cost, Add client, Book a call), B377's payer named and paused by Nina.
+  { name: 'c31-money', file: 'tests/coach/c31-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
   { name: 'c25-kinds', file: 'tests/coach/c25-kinds.mjs', sql: ['tests/scenarios/seed-scenarios.sql'] },

@@ -24,6 +24,7 @@ import { Back, TextLink, useCoachPortal } from '../parts';
 import { useMoneyBack } from './MoneyBack';
 import { InvoicePanels } from '../financeParts';
 import { chaseActions } from '../../../lib/billing/invoiceChase';
+import { billedToOrganisation, invoicePayerName } from '../../../lib/billing/invoicePayer.js';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
 
@@ -101,7 +102,7 @@ export default function InvoiceSent() {
   // The payments name how it was settled (B70); a pending Mark as settled names its own way (22a).
   const way = waiting?.way || null;
   const rows = imported ? stripeHistoryRows({ invoice: inv, creditNotes: p.creditNotes || [], today: p.todayKey })
-    : sentRows({ invoice: shown, profile, orgName: org?.name || '', today: p.todayKey, payments: rowsOf(p.state, 'payments'), method: way });
+    : sentRows({ invoice: shown, profile, orgName: org?.name || '', clientName: client?.name || '', today: p.todayKey, payments: rowsOf(p.state, 'payments'), method: way });
   const settled = shown.status === 'paid';
   const voided = inv.status === 'void' || Boolean(inv.voided_at);
   const { remind: canRemind, sendAgain: canSendAgain } = chaseActions(inv, { settled, voided, imported });
@@ -185,7 +186,10 @@ export default function InvoiceSent() {
   });
   // Polish 1, Stage C (C2): the page opening (its one button, Mark as settled, while it isn't), then where it is as the
   // reference's card, with Send again and their supplier portal as rows that open.
-  const who = org?.name || client?.name || inv.payer_name || '';
+  // B377 (cycle 31): its payer, so a client-billed invoice for an organisation's client names the client, and Back goes
+  // to the client (invoicePayer.js).
+  const who = invoicePayerName(inv, { orgName: org?.name || '', clientName: client?.name || '' });
+  const backOrg = billedToOrganisation(inv) || !client ? org : null;
   const sentLog = reminderLog(rowsOf(p.state, 'invoice_reminders').filter((r) => r.invoice_id === inv.id), p.todayKey);
   // What can be done with it, as Stripe's invoice page offers (cycle 6): nothing while a Mark as settled waits for its
   // Undo (the toast has Undo); Refund (and Lower what's owed and Void, while they apply) and Download the PDF otherwise.
@@ -207,7 +211,7 @@ export default function InvoiceSent() {
   return (
     <div className="cc-page">
       <div className="cc-col cc-money-page">
-        <Back to={org ? org.name : client ? client.name : 'Today'} onClick={() => (org ? navigate(`/coach/organisations/${org.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
+        <Back to={backOrg ? backOrg.name : client ? client.name : 'Today'} onClick={() => (backOrg ? navigate(`/coach/organisations/${backOrg.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
         <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(shown, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
           action={settled || voided || settling || check ? null : <Button variant="primary" data-action="mark-settled" onClick={openSettle}>Mark as settled</Button>} />
         <div className="ds-cols">

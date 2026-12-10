@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { reminderPauseFor, reminderPauseKey } from '../../../lib/billing/invoicePayer.js';
 import { owedMinor, payerToday, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, InlineChoice, SlidePanel, TextBox, TextField, useToast } from '../../../components/design';
@@ -276,11 +277,11 @@ function OverdueBody({ item, close }) {
     // The true days overdue today, as the server says it when it goes (Stage D, F3).
     daysOverdue: inv.due_on && p.todayKey ? Math.max(0, daysBetween(inv.due_on, payerToday(inv, p.todayKey, p.now))) : null,
   })) : null), [inv, r, first, left, org, p.clients, p.coach.display_first_name, p.todayKey, p.now]);
-  const pause = (p.reminderPauses || []).find((x) => (org ? x.organisation_id === org.id : x.profile_id === inv?.profile_id)) || null;
+  const pause = reminderPauseFor(inv, p.reminderPauses); // B377: keyed by the invoice's own payer
   const togglePause = async () => {
     try {
       if (!pause) {
-        const row = { id: newId(), coach_id: p.coach.id, profile_id: org ? null : inv.profile_id, organisation_id: org ? org.id : null };
+        const row = { id: newId(), coach_id: p.coach.id, ...reminderPauseKey(inv) };
         await saveRow(p.userId, 'invoice_reminder_pauses', row);
         toast.saved({ message: `Reminders paused for ${first}.`, long: true, onUndo: () => removeRow(p.userId, 'invoice_reminder_pauses', row.id).catch(() => {}) });
         close();

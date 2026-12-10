@@ -1,4 +1,5 @@
 import { copyText } from '../../lib/copyText';
+import { useRefusalInView } from './refusalInView.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, FreeMonth, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast, WhereBox } from '../../components/design';
@@ -57,6 +58,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const now = opened.from;
   const [d, setD] = useState(() => blank(start, data));
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const [holidays, setHolidays] = useState([]);
   const busy = useRef(false);
   const startKey = JSON.stringify(start || {});
@@ -326,6 +328,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
   const navigate = useNavigate();
   const [d, setD] = useState(null);
   const [problem, setProblem] = useState(null);
+  useRefusalInView(problem); // B371: a refusal is brought into view, its box focused
   const [made, setMade] = useState(null);
   const busy = useRef(false);
   const startKey = JSON.stringify(start || {});
