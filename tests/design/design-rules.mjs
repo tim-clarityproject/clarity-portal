@@ -523,10 +523,33 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   }
 
   // card-gap: 20px between cards one above another, 32px from the page opening to the first card.
+  // B494 (cycle 36): where a card's column steps aside (display: contents) so the cards of two columns are ordered as one
+  // list by CSS `order` (Home's stacked order, B442), the card above it on screen is the one measured, not its neighbour
+  // in the page's source, which may be drawn far below.
+  const flowSiblings = (el) => {
+    let box = el.parentElement;
+    while (box && box !== top && getComputedStyle(box).display === 'contents') box = box.parentElement;
+    const out = [];
+    const walk = (p) => { for (const c of p.children) { if (getComputedStyle(c).display === 'contents') walk(c); else out.push(c); } };
+    if (box) walk(box);
+    return out;
+  };
+  const visualPrev = (card) => {
+    const b = card.getBoundingClientRect();
+    let best = null; let bestBottom = -Infinity;
+    for (const x of flowSiblings(card)) {
+      if (x === card || !vis(x)) continue;
+      const r = x.getBoundingClientRect();
+      if (r.bottom > b.top + 1 || !near(r.left, b.left, 1)) continue;
+      if (r.bottom > bestBottom) { best = x; bestBottom = r.bottom; }
+    }
+    return best;
+  };
   for (const card of top.querySelectorAll('.ds-card')) {
     if (!vis(card)) continue;
     let prev = card.previousElementSibling;
     while (prev && !vis(prev)) prev = prev.previousElementSibling;
+    if (card.parentElement && getComputedStyle(card.parentElement).display === 'contents') prev = visualPrev(card);
     if (!prev) continue;
     const a = prev.getBoundingClientRect();
     const b = card.getBoundingClientRect();
