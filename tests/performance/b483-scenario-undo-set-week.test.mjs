@@ -39,3 +39,11 @@ test('stand-in.mjs runs in the set week unless --real-date, the snapshot named b
   // The offset reaches the seed, every stand-in and the runner.
   assert.equal((src.match(/\.\.\.clockEnv/g) || []).length >= 3, true);
 });
+
+test('the setup benchmark counts a new paying organisation\'s billing email (NEXT.md 10 Dec 12:22, 3c), never for one paying themselves', () => {
+  const s = (payer) => ({ values: { payer, engagement: 'set_sessions', invoicing: payer === 'split' ? 'split_invoices' : 'upfront_full', lifecycle: 'new' }, facts: {} });
+  assert.equal(bestSteps('setup', s('themselves')), 11);
+  assert.equal(bestSteps('setup', s('organisation')), 12);
+  assert.equal(bestSteps('setup', s('sponsor')), 12);
+  assert.equal(bestSteps('setup', s('split')), 17);
+});

@@ -11,7 +11,10 @@ export const BEST = {
   add: { tool: 'Pipedrive, Add person (and Google Calendar\'s time zone search)', base: 3, email: 1, org: 2, phone: 1, secondEmail: 2, zone: 2, traveller: 1 },
   // Stripe Billing from the customer (Create subscription, product by search, email invoice, Create) and DocuSign's
   // Use a template (Start, Use a template, the template, name, email, Send).
-  setup: { tool: 'Stripe Billing (subscription or invoice from a saved price) and DocuSign (send from a template)', docusign: 6, stripe: 5, startDate: 2, split: 5, deposit: 4 },
+  // A new paying organisation's billing email (+1; NEXT.md 10 Dec 12:22, answer 3c): Stripe can't email a new customer
+  // without one either. Since B433 every Add client scenario makes its own organisation, so it is always new here; where
+  // the organisation already has a contact on record the email is picked, not typed, and the +1 wouldn't apply.
+  setup: { tool: 'Stripe Billing (subscription or invoice from a saved price) and DocuSign (send from a template)', docusign: 6, stripe: 5, startDate: 2, split: 5, deposit: 4, orgEmail: 1 },
   // Google Calendar: click the slot, More options, title, guest by search, add Zoom, Save, Send. Length other than the
   // default hour: drag or pick the end (1). In person: Location (1). Phone: the number in Location (1). A day in a later
   // month: Google's own "Next month" presses to reach it, one a month from the month it opens on (NEXT.md 9 Dec 18:22,
@@ -68,7 +71,8 @@ export function bestSteps(part, s) {
       // picker opened, the day), as Google Calendar and Calendly ask an event's day; pro bono too, as its day is asked.
       const day = v(s, 'lifecycle') === 'mid_month_start' || v(s, 'engagement') === 'team_workshop' ? b.startDate : 0;
       if (v(s, 'payer') === 'pro_bono') return b.docusign + (v(s, 'engagement') === 'team_workshop' ? b.startDate : 0);
-      return b.docusign + b.stripe + day + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
+      const newOrg = ['organisation', 'sponsor', 'split'].includes(v(s, 'payer')) ? b.orgEmail : 0;
+      return b.docusign + b.stripe + day + newOrg + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
     }
     case 'book': {
       const b = BEST.book;
