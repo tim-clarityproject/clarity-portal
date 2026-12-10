@@ -733,6 +733,13 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 36, helper book: B490 (a client can't move a session into a pause, My coaching and the session link, the
+  // paused line over the times after it; migration 198 run again with its test on the snapshot; the coach still moves
+  // it) and B491 (a workshop's words), c01 and c04 at 1280 and 390, twice.
+  { name: 'c36-book', file: 'tests/c36/book.mjs', setWeek: false, sql: ['supabase/migrations/198_no_client_move_into_a_pause.sql', 'supabase/198_no_client_move_into_a_pause_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.

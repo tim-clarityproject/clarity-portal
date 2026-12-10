@@ -3,7 +3,7 @@ import { planName } from '../levels.js';
 import { hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blocksText } from './pricing.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
-import { isOngoing, isPerSession, kindOf, minMonths, perSessionMinutes, PLACES, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, kindOf, minMonths, oneoffWhere, perSessionMinutes, PLACES, selfFunded } from './terms.js';
 import { blockMinutes } from './hours.js';
 import { DIRECT_DEBIT_ON, SETTLE_WAYS } from '../billing/directDebit.js';
 
@@ -85,7 +85,7 @@ export const STANDARD = {
     const k = kindOf(t);
     if (k === 'oneoff') {
       const on = t.oneoff?.on ? `, on ${dayKeyWords(t.oneoff.on, { year: true })}` : '';
-      return { title: 'The work', paragraphs: [P(`${String(t.work || '').replace(/\.$/, '')}${on}, ${t.oneoff?.place === 'inperson' ? 'in person' : 'on Zoom'}.`)] };
+      return { title: 'The work', paragraphs: [P(`${String(t.work || '').replace(/\.$/, '')}${on}, ${oneoffWhere(t, { lower: true })}.`)] };
     }
     if (k === 'hours') {
       // CLAUDE: M28 draws the block of hours' builder and the client's balance, not its wording.

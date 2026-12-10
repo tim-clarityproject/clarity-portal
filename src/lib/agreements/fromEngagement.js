@@ -199,7 +199,12 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   // A monthly retainer (152): its sessions a month; a block of hours its hours; a workshop its day and place.
   if (engagement.kind === 'retainer' && Number(engagement.sessions_a_month) > 0) carried.perMonth = Number(engagement.sessions_a_month);
   if (engagement.kind === 'hours' && hoursOf(engagement)) carried.hours = hoursOf(engagement);
-  if (engagement.kind === 'workshop') carried.workshop = { on: engagement.starts_on || null, name: String(engagement.name || '').trim() || null };
+  // B491 (cycle 36): an in-person workshop's typed place ("Lakeshore Rowing Club, Chicago") goes with it, so the agreement
+  // says where, never only "In person".
+  if (engagement.kind === 'workshop') {
+    carried.workshop = { on: engagement.starts_on || null, name: String(engagement.name || '').trim() || null,
+      where: engagement.place_kind === 'in_person' ? String(engagement.place || '').trim().slice(0, 200) || null : null };
+  }
   // B438 (cycle 33): a workshop in instalments carries how many, so its agreement is settled the same way.
   if (engagement.kind === 'workshop' && engagement.invoicing === 'instalments' && [2, 3, 4, 6, 12].includes(Number(engagement.instalments))) carried.instalments = Number(engagement.instalments);
   // B452 (cycle 34): a workshop paid "A deposit, then the rest" carries the deposit the engagement drafts (the same
@@ -232,6 +237,11 @@ export function nearestTerm(starts, ends) {
 }
 
 const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
+/**
+ * B491 (cycle 36): a workshop with no name of its own. A workshop agreement is for one client (a team's is the team
+ * kind), so never "A team workshop".
+ */
+export const WORKSHOP_NAME = 'A workshop';
 /** A per-session agreement's name (SU), unless the coach gives it another. */
 export const PER_SESSION_NAME = 'Coaching, session by session';
 /** The minutes an older sessions line says ("Up to 2 a month, 60 minutes each": 60), else 60. */
@@ -289,9 +299,10 @@ export function withCarriedShape(t) {
     const wasCarried = own.settle === 'equal' || (own.settle === 'after' && own.depositMinor != null);
     const was = wasCarried || c.settle === 'full' ? 'before' : own.settle;
     const { depositMinor: _dm, restOn: _ro, ...rest } = own;
-    const oneoff = { ...rest, on: c.workshop.on || own.on || null, place: c.place === 'inperson' ? 'inperson' : 'zoom', settle: parts ? 'equal' : dep ? 'after' : was || 'before', instalments: parts,
+    const inPerson = c.place === 'inperson';
+    const oneoff = { ...rest, on: c.workshop.on || own.on || null, place: inPerson ? 'inperson' : 'zoom', where: inPerson ? c.workshop.where || own.where || null : null, settle: parts ? 'equal' : dep ? 'after' : was || 'before', instalments: parts,
       ...(dep ? { depositMinor: dep.minor, restOn: dep.restOn } : {}) };
-    return withCarriedPrice({ ...t, work: c.workshop.name || (String(t.work || '').trim() && !/^Team Workshop$/i.test(t.work) ? t.work : 'A team workshop'), oneoff, offerUpfront: false });
+    return withCarriedPrice({ ...t, work: c.workshop.name || (String(t.work || '').trim() && !/^Team Workshop$/i.test(t.work) ? t.work : WORKSHOP_NAME), oneoff, offerUpfront: false });
   }
   if (k === 'retainer') {
     let next = t;

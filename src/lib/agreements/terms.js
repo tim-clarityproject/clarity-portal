@@ -27,7 +27,7 @@ import { DEFAULT_RHYTHM, isRhythm, sessionCount, suggestEnd } from './endDate.js
 //                 at signing, and either side ends it with notice (isPerSession).
 //   team          { people: [{ name, email, profileId }], sessions: '12 of 60 minutes each', totalMinor,
 //                   settle: 'deposit' | 'equal' | 'full', needsPO, invoicesEmail, sponsor: { name, role, email } }
-//   oneoff        { on, place: 'zoom' | 'inperson', totalMinor, settle: 'before' | 'after' };  work: what it is
+//   oneoff        { on, place: 'zoom' | 'inperson', where (B491: the typed place, in person), totalMinor, settle: 'before' | 'after' };  work: what it is
 //   hours         { work, rateMinor, blockMinor, owner: 'client' | 'coach', tellAt80 }
 //   goals, clientName, clientFirst, coachName, coachFirst, orgName, personalNote, needsPO (a sponsor's version)
 //   Polish 1, Stage C (M28 version 6's questionnaire; every key optional, so earlier versions read as before):
@@ -59,9 +59,19 @@ export const FUNDED_KEYS = Object.freeze(['coaching', 'sessions', 'minutes', 'pl
   'kind', 'blocks', 'level', 'noticeHours', 'pausing', 'work']);
 /**
  * B473 (196): keys that hold money beside what a funded reader may see, kept only in part: a workshop's day and place,
- * never its price, deposit, settling or instalments (196's _funded_oneoff).
+ * never its price, deposit, settling or instalments (196's _funded_oneoff; B491, 198: its typed place, `where`, too).
  */
-export const FUNDED_PARTS = Object.freeze({ oneoff: Object.freeze(['on', 'place']) });
+export const FUNDED_PARTS = Object.freeze({ oneoff: Object.freeze(['on', 'place', 'where']) });
+
+/**
+ * B491 (cycle 36): where a workshop is, in words: "In person at Lakeshore Rowing Club, Chicago" with the place typed for
+ * it (`oneoff.where`, from its engagement), "In person" without one, or "On Zoom". `lower`: inside a sentence.
+ */
+export function oneoffWhere(t, { lower = false } = {}) {
+  const o = t?.oneoff || {};
+  const where = o.place === 'inperson' ? (String(o.where || '').trim() ? `In person at ${String(o.where).trim().replace(/\.$/, '')}` : 'In person') : 'On Zoom';
+  return lower ? where.charAt(0).toLowerCase() + where.slice(1) : where;
+}
 
 /** Whether the client settles it themselves (no organisation funds it). */
 export const selfFunded = (t) => !t?.fundedBy && t?.funder !== 'org' && t?.funder !== 'none';

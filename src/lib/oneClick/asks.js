@@ -1,6 +1,6 @@
 // The one-click link pages' asks (073, M29). The page holds only the link's token: every ask goes to 073's checked
 // functions, which decide everything from the link itself (whose it is, what it opens, whether it still works).
-//   openLink, linkTimes, bookByLink, moveByLink, cancelByLink, askChangeByLink, signByLinkHere: the database's own.
+//   openLink, linkTimes, bookByLink, moveByLink, pauseByLink, cancelByLink, askChangeByLink, signByLinkHere: the database's own.
 //   askLinkServer: the server's part (api/_routes/one-click.js): signing with the signed copy emailed, the first
 //   invoice's Stripe page, the signed PDF, Send my new link, a session's calendar invite. Off the live site (the
 //   local stand-in, a developer's machine) the server isn't there: it answers { ok: false, here: false }, and the page
@@ -37,6 +37,8 @@ export async function linkTimes(token, from, to, minutes = null) {
 export const whoCallsByLink = (token) => supabase.rpc('link_who_calls', { p_token: token }).then(({ data, error }) => (!error && data === 'client' ? 'client' : 'coach'), () => 'coach');
 export const bookByLink = (token, start, minutes = null) => rpc('link_book', { p_token: token, p_start: iso(start), ...(minutes ? { p_minutes: minutes } : {}) });
 export const moveByLink = (token, start, lateOk = false) => rpc('link_move', { p_token: token, p_start: iso(start), p_late_ok: lateOk });
+/** B490 (198's link_pause): the pause today is inside ({ from, to }) for a booking or session link, else null; null before 198 or on any problem. */
+export const pauseByLink = (token) => supabase.rpc('link_pause', { p_token: token }).then(({ data, error }) => (!error && data && typeof data === 'object' ? data : null), () => null);
 export const cancelByLink = (token, lateOk = false) => rpc('link_cancel', { p_token: token, p_late_ok: lateOk });
 /** The coach's cut-off for a session link, in hours (follow-up 17, 099's link_change_cutoff); null before 099 or when it can't be read. */
 export async function cutoffByLink(token) {
