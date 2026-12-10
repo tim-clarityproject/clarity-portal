@@ -542,6 +542,19 @@ const SUITES = [
   { name: 'c29-commits', file: 'tests/tools/c29-commits.mjs', sql: ['supabase/migrations/169_health_check_link_30_days.sql', 'supabase/169_health_check_link_30_days_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 30 (tools): B348 the wash's line moves on every screen, B349 its step's day and time, B365 a first peak review's
   // next chance (once through the queue), B366, B361 straight in, B364 a guest's Prepare time at sign-up (183), item 7.
+  // Cycle 31, clients: B373 (the close page's header on a planned close), B374 (a group with no engagement), FC22 and C50
+  // (an automation's to-do names the lead), B385 (a straight-in save's next step filed on sign-up, 187), each at 1280 and
+  // 390 by two coaches; 187 run again with its test on the snapshot. B380 is c30-agree's O6.
+  { name: 'c31-clients', file: 'tests/coach/c31-clients.mjs', sql: ['supabase/migrations/187_claim_files_commits.sql', 'supabase/187_claim_files_commits_test.sql'], runs: [
+    { tag: 'close-c01-1280', env: { PART: 'close', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'close-c04-390', env: { PART: 'close', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'group-c01-1280', env: { PART: 'group', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'group-c04-390', env: { PART: 'group', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'auto-c04-390', env: { PART: 'auto', WIDTH: '390', PERSONA: 'c04' } },
+    { tag: 'auto-c01-1280', env: { PART: 'auto', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'claim-c01-1280', env: { PART: 'claim', WIDTH: '1280', PERSONA: 'c01' } },
+    { tag: 'claim-c04-390', env: { PART: 'claim', WIDTH: '390', PERSONA: 'c04' } },
+  ] },
   { name: 'c30-tools', file: 'tests/tools/c30-tools.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 28 (client): B244 the Health Check link's 30 days (Rowan Pell's list, Send a new link, the guest's ended page),
   // B257 "Clients see:" on Your details, the Monthly review's skippable commit and its line (B312), at 1280 and 390.

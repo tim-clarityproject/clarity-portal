@@ -263,6 +263,9 @@ export const LINK_WORDS = Object.freeze({
   accepted: 'Accepted. Now read and sign your agreement.',
   needsAccount: 'Accepted. We’ve emailed you a link to set up your account, then you can read and sign your agreement.',
   sponsorEnded: (coachFirst) => `This link has ended. Ask ${text(coachFirst) || 'your coach'} to send a new one.`,
+  // B380 (cycle 31): an organisation's agreement the coach withdrew before the sponsor signed (B174; 187's 'withdrawn'
+  // state) says so in B303's approved words (oneClick/words.js withdrawnLine), never that a new link would help.
+  sponsorWithdrawn: (coachFirst) => `${text(coachFirst) || 'Your coach'} withdrew this agreement, so it can’t be signed. Ask ${text(coachFirst) || 'your coach'} if you have any questions.`,
   offline: 'This page needs a connection, so try again when you’re back online.',
   didntLoad: 'The page didn’t load. Check your connection and try again.',
   questionSent: (coachFirst) => `Sent to ${text(coachFirst) || 'your coach'}. They’ll reply by email.`,
