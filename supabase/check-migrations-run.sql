@@ -5,8 +5,11 @@
 --   Reads only: it changes nothing and makes nothing, so it is safe on any database, the live one included.
 --   One list, one row per migration:
 --     * every migration recorded in public.migration_log (025 on), with how it was recorded;
---     * for 021, 033 and 058 to 082, a check of something that migration makes (a table, a column, a function, a
---       scheduled job, a row), so a migration that ran without being recorded, or was recorded but is missing, shows.
+--     * for 021, 033 and 058 to 092, a check of something that migration makes (a table, a column, a function, a
+--       scheduled job, a row), so a migration that ran without being recorded, or was recorded but is missing, shows;
+--     * from 093 on (cycle 32; NEXT.md 10 Dec 00:22, "On MERGE-READY.md" 1), every migration in the repo, each with the
+--       first thing it makes where it makes something new (scripts/make-migration-checks.mjs writes these rows), so
+--       one that hasn't run shows as MISSING even when migration_log doesn't list it at all.
 --
 -- HOW TO RUN
 --   Supabase, the project, SQL Editor, New query: paste this whole file and press Run. Read the "verdict" column:
@@ -14,6 +17,7 @@
 --     ran (recorded)         recorded; nothing extra to check for it
 --     ran, NOT RECORDED      its part is there but migration_log doesn't list it (run the migration's last line)
 --     MISSING                not recorded and its part isn't there: it hasn't run
+--     MISSING (not in the log)  093 on, with nothing extra to check: migration_log doesn't list it, so it hasn't run
 --     RECORDED BUT MISSING   recorded, but its part isn't there: tell Claude
 --     not recorded           listed in migration_log as not run, with nothing extra to check
 --     listed, not checked    one of the early migrations 025 listed without knowing; nothing extra to check
@@ -92,6 +96,152 @@ with checks (number, name, what, query) as (values
    'select (exists (select 1 from pg_trigger where tgname = ''alignment_partner_shared_091'' and tgrelid = ''public.alignment_sessions''::regclass))::int as n'),
   (92, '092_partner_agreement', 'tables partner_details, partner_agreement_versions (version 1), partner_agreement_signatures; partner_code_ok asks for the signature',
    'select (to_regclass(''public.partner_agreement_signatures'') is not null and exists (select 1 from public.partner_agreement_versions where version = 1) and exists (select 1 from pg_proc where proname = ''_partner_session_ok'' and pronamespace = ''public''::regnamespace))::int as n')
+  -- BEGIN 093 onwards: made by scripts/make-migration-checks.mjs (node scripts/make-migration-checks.mjs --write)
+  ,(94, '094_coach_health_checks_and_contact_email', 'function coach_hc_create',
+   'select (exists (select 1 from pg_proc where proname = ''coach_hc_create'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(95, '095_session_notices', 'table coach_session_notices',
+   'select (to_regclass(''public.coach_session_notices'') is not null)::int as n')
+  ,(96, '096_split_working_hours', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(97, '097_stripe_history', 'column client_profiles.stripe_customer_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''stripe_customer_id''))::int as n')
+  ,(98, '098_places_engagements_organisations', 'column client_profiles.time_zone_place',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''time_zone_place''))::int as n')
+  ,(99, '099_cutoff_open_week_and_portal_alerts', 'function _cal_cutoff_hours',
+   'select (exists (select 1 from pg_proc where proname = ''_cal_cutoff_hours'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(100, '100_app_errors', 'table app_errors',
+   'select (to_regclass(''public.app_errors'') is not null)::int as n')
+  ,(101, '101_engagement_invoicing', 'column engagements.invoicing',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''invoicing''))::int as n')
+  ,(102, '102_coach_todos_todoist', 'column coach_todos.priority',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''coach_todos'' and column_name = ''priority''))::int as n')
+  ,(103, '103_per_session_booking', 'function my_booking_state',
+   'select (exists (select 1 from pg_proc where proname = ''my_booking_state'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(104, '104_setup_carry', 'column client_profiles.cc_email',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''cc_email''))::int as n')
+  ,(105, '105_invoiced_from', 'column engagements.invoiced_from',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''invoiced_from''))::int as n')
+  ,(106, '106_workshop_and_poll_notices', 'table coach_invite_notices',
+   'select (to_regclass(''public.coach_invite_notices'') is not null)::int as n')
+  ,(107, '107_todo_day_and_time', 'column todos.planned_on',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''todos'' and column_name = ''planned_on''))::int as n')
+  ,(111, '111_credit_note_before_settling', 'column invoices.lowered_minor',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''invoices'' and column_name = ''lowered_minor''))::int as n')
+  ,(112, '112_draft_invoice_note', 'column invoices.note',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''invoices'' and column_name = ''note''))::int as n')
+  ,(114, '114_engagement_invoicing_ways', 'column engagements.sessions_a_month',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''sessions_a_month''))::int as n')
+  ,(116, '116_send_a_tool_to_people', 'column guest_links.network_person_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''guest_links'' and column_name = ''network_person_id''))::int as n')
+  ,(118, '118_engagement_lengths_and_place', 'column engagements.session_lengths',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''session_lengths''))::int as n')
+  ,(123, '123_invite_emailed', 'column client_profiles.invite_emailed_at',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''invite_emailed_at''))::int as n')
+  ,(125, '125_link_notices_and_top_ups', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(126, '126_org_asks_link', 'function _org_name_key',
+   'select (exists (select 1 from pg_proc where proname = ''_org_name_key'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(127, '127_settle_on_the_server', 'column invoices.settle_pending',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''invoices'' and column_name = ''settle_pending''))::int as n')
+  ,(128, '128_refund_and_credit_note_ids', 'column credit_notes.stripe_refund_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''credit_notes'' and column_name = ''stripe_refund_id''))::int as n')
+  ,(130, '130_who_calls', 'column engagements.who_calls',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''who_calls''))::int as n')
+  ,(131, '131_engagement_prices', 'column engagements.price_per',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''price_per''))::int as n')
+  ,(132, '132_health_check_link_emailed', 'column alignment_sessions.link_emailed_at',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''alignment_sessions'' and column_name = ''link_emailed_at''))::int as n')
+  ,(133, '133_objective_progress_from_start', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(134, '134_todos_without_strategy', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(135, '135_workshop_paste_confirm', 'column workshop_attendees.confirm',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''workshop_attendees'' and column_name = ''confirm''))::int as n')
+  ,(136, '136_lead_quote', 'column coach_leads.quote_profile_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''coach_leads'' and column_name = ''quote_profile_id''))::int as n')
+  ,(137, '137_app_day', 'function app_day_rollover_hour',
+   'select (exists (select 1 from pg_proc where proname = ''app_day_rollover_hour'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(138, '138_lead_person_and_call_booked', 'column coach_leads.first_name',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''coach_leads'' and column_name = ''first_name''))::int as n')
+  ,(140, '140_booking_price', 'function _engagement_session_price',
+   'select (exists (select 1 from pg_proc where proname = ''_engagement_session_price'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(142, '142_my_coach_email', 'function my_coach_email',
+   'select (exists (select 1 from pg_proc where proname = ''my_coach_email'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(146, '146_outgoings_business_or_me', 'column finance_outgoings.paid_by',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''finance_outgoings'' and column_name = ''paid_by''))::int as n')
+  ,(147, '147_fathom_choose_client', 'table fathom_match_rules',
+   'select (to_regclass(''public.fathom_match_rules'') is not null)::int as n')
+  ,(148, '148_opening_round_and_lead_signs', 'function coach_opening',
+   'select (exists (select 1 from pg_proc where proname = ''coach_opening'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(149, '149_session_length_prices_and_rates', 'column engagements.length_prices',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''length_prices''))::int as n')
+  ,(150, '150_guest_coach_contact', 'function _guest_claim_steps',
+   'select (exists (select 1 from pg_proc where proname = ''_guest_claim_steps'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(151, '151_recovery_codes_one_pending_set', 'table coach_recovery_pending',
+   'select (to_regclass(''public.coach_recovery_pending'') is not null)::int as n')
+  ,(152, '152_engagement_kinds', 'column engagements.pro_bono',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''pro_bono''))::int as n')
+  ,(154, '154_guest_first_name_poll_zone', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(155, '155_admin_clients_agreement_waits', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(156, '156_coach_ended_links', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(158, '158_date_hours_and_offered_times', 'column coach_booking_links.offered',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''coach_booking_links'' and column_name = ''offered''))::int as n')
+  ,(159, '159_outgoing_currency', 'column finance_outgoings.paid_minor',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''finance_outgoings'' and column_name = ''paid_minor''))::int as n')
+  ,(162, '162_invite_preview', 'function invite_preview',
+   'select (exists (select 1 from pg_proc where proname = ''invite_preview'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(163, '163_app_day_own_zone', 'function person_zone',
+   'select (exists (select 1 from pg_proc where proname = ''person_zone'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(164, '164_fathom_extra_emails', 'column client_profiles.fathom_emails',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''fathom_emails''))::int as n')
+  ,(165, '165_coach_email_and_poll_zone', 'function poll_zone',
+   'select (exists (select 1 from pg_proc where proname = ''poll_zone'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(166, '166_guest_steps_on_their_day', 'function _guest_claim_day_ok',
+   'select (exists (select 1 from pg_proc where proname = ''_guest_claim_day_ok'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(167, '167_workshop_busy', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(168, '168_fathom_remember_only_when_asked', 'function _fathom_forget_coach_own',
+   'select (exists (select 1 from pg_proc where proname = ''_fathom_forget_coach_own'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(169, '169_health_check_link_30_days', 'function _alignment_link_over',
+   'select (exists (select 1 from pg_proc where proname = ''_alignment_link_over'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(170, '170_organisation_currency_from_billing', 'function _org_billing_currency',
+   'select (exists (select 1 from pg_proc where proname = ''_org_billing_currency'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(171, '171_travel_zone', 'column client_profiles.travel_zone',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''travel_zone''))::int as n')
+  ,(172, '172_withdrawn_agreement_link', 'function link_withdrawn',
+   'select (exists (select 1 from pg_proc where proname = ''link_withdrawn'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(173, '173_workshop_place_cancel', 'column workshop_attendees.coach_cancelled_at',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''workshop_attendees'' and column_name = ''coach_cancelled_at''))::int as n')
+  ,(174, '174_reminder_send_log', 'column invoice_reminders.sends',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''invoice_reminders'' and column_name = ''sends''))::int as n')
+  ,(175, '175_straight_in_tool_links', 'table coach_tool_links',
+   'select (to_regclass(''public.coach_tool_links'') is not null)::int as n')
+  ,(176, '176_engagement_left_agreement', 'column engagements.left_agreement_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''engagements'' and column_name = ''left_agreement_id''))::int as n')
+  ,(179, '179_health_check_link_send_again', 'function hc_link_send_again',
+   'select (exists (select 1 from pg_proc where proname = ''hc_link_send_again'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(180, '180_agreement_signer_link_kept', 'column sponsor_sign_links.token',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''sponsor_sign_links'' and column_name = ''token''))::int as n')
+  ,(181, '181_fathom_forget_on_email_change', 'function fathom_forget_on_sign_in_email',
+   'select (exists (select 1 from pg_proc where proname = ''fathom_forget_on_sign_in_email'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(182, '182_org_invoices_six_years', 'table org_invoices_kept',
+   'select (to_regclass(''public.org_invoices_kept'') is not null)::int as n')
+  ,(183, '183_guest_prepare_when_time', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(184, '184_lead_link_by_id', 'column coach_booking_links.lead_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''coach_booking_links'' and column_name = ''lead_id''))::int as n')
+  ,(185, '185_booking_hours_zone', 'function _cal_hours_zone',
+   'select (exists (select 1 from pg_proc where proname = ''_cal_hours_zone'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(186, '186_straight_in_health_check', 'column coach_tool_links.client_id',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''coach_tool_links'' and column_name = ''client_id''))::int as n')
+  ,(187, '187_claim_files_commits', 'nothing extra to check (it makes earlier things again)',
+   null)
+  ,(188, '188_client_zone_fallback', '_link_row falls back to _cal_hours_zone',
+   'select coalesce(pg_get_functiondef(to_regprocedure(''public._link_row(text)'')) like ''%_cal_hours_zone%'', false)::int as n')
+  -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 89 agreement_versions, 92 partner_agreement_versions, 021
@@ -133,6 +283,8 @@ select
     when f.number = 21 and f.there then 'ran (021 never records itself)'
     when f.there is null and r.status = 'ran' then 'ran (recorded)'
     when f.there is null and r.status = 'not checked' then 'listed, not checked (from before 025)'
+    -- 093 onwards (cycle 32): every migration has a row, so one not in migration_log at all shows.
+    when f.there is null and r.number is null and f.number >= 93 then 'MISSING (not in the log)'
     when f.there is null then 'not recorded'
     when f.there and r.status = 'ran' then 'ran'
     when f.there then 'ran, NOT RECORDED'
