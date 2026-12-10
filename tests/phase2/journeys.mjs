@@ -363,53 +363,96 @@ const FIRST_STEP = 'Plan the referral list on Monday';
 const DAY_ONE = 'Send the workshop invitations on Monday';
 // ------------------------------------------------------------------ 1. build
 let at = 'build mission';
+// B480 (cycle 35): journey 1 drives today's Build your plan (the list rows of NEXT.md 8 Dec 00:00 to 08:35, as
+// tests/ipp/build-plan.mjs drives them) and then Start a sprint, where "Start my first sprint" now leads.
+const tapGuard = () => page.waitForTimeout(450); // the guided tool's double-tap guard (TOOL_TAP_GUARD_MS)
+const guideNext = async () => { await tapGuard(); await page.locator('.ds-guide').getByRole('button', { name: /^(Next|Save my Mission)$/ }).first().click(); await page.waitForTimeout(300); };
+const question = async () => ((await page.locator('.ds-guide-question').first().textContent().catch(() => '')) || '').trim();
+const objRow = (i) => page.locator('.ds-lrows-list .ds-lrow').nth(i);
+/** A date chip's day: the month-and-year jump (one tap a month), then the day. */
+const pickObjectiveDate = async (i, name, monthLabel, dayLabel) => {
+  await objRow(i).locator('.ds-lrow-chip').nth(2).click();
+  const sheet = page.getByRole('dialog', { name });
+  await sheet.waitFor();
+  await sheet.locator('.ds-cal-title-jump').click();
+  const year = Number(monthLabel.split(' ')[1]);
+  for (let n = 0; n < 3 && !(await sheet.getByRole('button', { name: monthLabel, exact: true }).count()); n += 1) {
+    const shown = Number((await sheet.locator('.ds-cal-month-pick').first().getAttribute('aria-label')).split(' ')[1]);
+    await sheet.getByRole('button', { name: shown < year ? 'Next year' : 'Previous year', exact: true }).click();
+  }
+  await sheet.getByRole('button', { name: monthLabel, exact: true }).click();
+  await sheet.getByRole('button', { name: dayLabel, exact: true }).click();
+  await sheet.waitFor({ state: 'hidden' });
+};
 try {
-  await page.waitForSelector('.ds-guide', { timeout: 30000 });
+  await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
   await calm(page);
-  await page.getByLabel('My Mission').fill('Help leaders stay calm and clear under pressure');
-  await savedShown(page);
-  await next(page);
+  await page.getByRole('textbox', { name: 'My Mission' }).fill('Help leaders stay calm and clear under pressure');
+  await guideNext();
 
-  const card = (i) => page.locator('.ds-objed').nth(i);
-  const pickDate = async (i, label, months) => {
-    await card(i).locator('.ds-date').click();
-    for (let m = 0; m < months; m += 1) await page.getByRole('button', { name: 'Next month' }).click();
-    await page.getByRole('button', { name: label, exact: true }).click();
-    await page.getByRole('button', { name: 'Next month' }).waitFor({ state: 'hidden' });
-  };
-  await card(0).locator('textarea').fill(O1);
-  await card(0).getByLabel('Where are you now?').fill('12');
-  await card(0).getByLabel('What’s your target?').fill('20');
-  await pickDate(0, '15 June 2027', 8);
-  await page.getByRole('button', { name: 'Add an objective' }).click(); // walk item 4: the card's add is named "Add an objective"
-  await card(1).locator('textarea').fill(O2);
-  await card(1).getByRole('radio', { name: 'I’ll rate it from Poor to Excellent' }).click();
-  await pickWord(page, card(1), 'Where are you now?', 'Good');
-  await pickWord(page, card(1), 'What’s your target?', 'Very good');
-  await pickDate(1, '30 April 2027', 6);
+  // Outcome Objectives: rows typed with Enter; each row's chips set how it's tracked, its target and its date.
+  at = 'build objectives';
+  pass('build: the objectives step asks for 2 to 4 results', /What 2 to 4 results/.test(await question()), await question());
+  const newObjective = page.locator('#plan-objective-new');
+  await newObjective.click();
+  for (const name of [O1, O2]) { await page.keyboard.type(name); await page.keyboard.press('Enter'); await page.waitForTimeout(150); }
+  {
+    await objRow(0).locator('.ds-lrow-chip').nth(1).click();
+    const sheet = page.getByRole('dialog', { name: O1 });
+    await sheet.waitFor();
+    await sheet.locator('input').nth(0).fill('12');
+    await sheet.locator('input').nth(1).fill('20');
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+  }
+  await pickObjectiveDate(0, O1, 'June 2027', '15 June 2027');
+  {
+    await objRow(1).locator('.ds-lrow-chip').nth(0).click();
+    const kind = page.getByRole('dialog', { name: O2 });
+    await kind.waitFor();
+    await kind.getByRole('radio', { name: 'I’ll rate it from Poor to Excellent' }).click();
+    await kind.getByRole('button', { name: 'Done' }).click();
+    await kind.waitFor({ state: 'hidden' });
+    await objRow(1).locator('.ds-lrow-chip').nth(1).click();
+    const sheet = page.getByRole('dialog', { name: O2 });
+    await sheet.waitFor();
+    await sheet.getByRole('radio', { name: 'Good', exact: true }).first().click();
+    await sheet.getByRole('radio', { name: 'Very good', exact: true }).last().click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+  }
+  await pickObjectiveDate(1, O2, 'April 2027', '30 April 2027');
+  const chips = async (i) => (await objRow(i).locator('.ds-lrow-chip').allInnerTexts()).join(' · ');
+  pass('build: the rows read their kind, target and date', (await chips(0)) === 'Number · 12 to 20 · By 15 Jun 2027' && (await chips(1)) === 'Poor to Excellent · Good to Very good · By 30 Apr 2027', `${await chips(0)} | ${await chips(1)}`);
+  await guideNext();
   await until(async () => {
     const o = await q(db.from('outcome_objectives').select('name, target_value').eq('user_id', me).is('archived_at', null));
     return o.some((x) => x.name === O1 && Number(x.target_value) === 20) && o.some((x) => x.name === O2 && Number(x.target_value) === 7.5);
   });
-  await savedShown(page);
-  await next(page);
 
-  // One Strategy for each objective.
-  await page.getByRole('button', { name: 'Add a Strategy' }).click(); // walk item 4: the card's add is named "Add a Strategy"
-  await page.getByLabel('Strategy 1').fill(S1);
-  await next(page);
-  const strategyBoxes = await page.getByLabel(/Strategy \d/).count();
-  await page.getByRole('button', { name: 'Add a Strategy' }).click(); // walk item 4: the card's add is named "Add a Strategy"
-  await until(async () => (await page.getByLabel(/Strategy \d/).count()) > strategyBoxes, 10000);
-  await page.getByLabel(/Strategy \d/).last().fill(S2);
+  // Strategies: one screen, a section per Objective; one Strategy in each.
+  at = 'build strategies';
+  pass('build: one Strategies screen with a section per objective', (await question()) === 'How will you achieve each of these?' && JSON.stringify(await page.locator('.plan-strategy-head').allInnerTexts()) === JSON.stringify([O1, O2]), await question());
+  const section = (i) => page.locator('.plan-strategy-section').nth(i);
+  for (const [i, name] of [[0, S1], [1, S2]]) {
+    await section(i).getByRole('button', { name: /^Add a Strategy/ }).click();
+    const box = section(i).locator('[id^=plan-strategy-new-]');
+    await box.waitFor();
+    await page.waitForTimeout(200);
+    await box.fill(name);
+    await box.press('Enter');
+    await page.waitForTimeout(250);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.waitForTimeout(250);
+  }
   await until(async () => {
     const st = await q(db.from('plan_strategies').select('name').eq('user_id', me).is('archived_at', null));
     return st.some((x) => x.name === S1) && st.some((x) => x.name === S2);
   });
-  await savedShown(page);
-  await next(page);
+  await guideNext();
 
-  // Habits: two under each Strategy (daily yes or no and weekly; count and rating).
+  // Habits: two under each Strategy (daily yes or no with a target and weekly yes or no; a count and a rating).
+  at = 'build habits';
   const habit = (i) => page.locator('.ds-habed').nth(i);
   const measure = async (i, name) => {
     await habit(i).locator('.ds-dd').click();
@@ -418,19 +461,20 @@ try {
   };
   const forStrategy = async (name) => {
     const dd = page.locator('.ds-guide-body > div > .ds-choice .ds-dd').first();
-    if (await dd.count()) {
+    if (!(await dd.innerText()).includes(name)) {
       await dd.click();
       await page.getByRole('option', { name }).click();
       await page.getByRole('option').first().waitFor({ state: 'hidden' });
       await calm(page);
     }
   };
+  pass('build: the habits step asks about the first Strategy', (await question()).includes(S1), await question());
   await forStrategy(S1);
-  await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
+  await page.getByRole('button', { name: 'Add a habit' }).click();
   await habit(0).locator('textarea').fill('Thank-you notes sent');
   await measure(0, 'I’ll say yes or no each day');
   await habit(0).getByLabel('What’s the target?').fill('4');
-  await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
+  await page.getByRole('button', { name: 'Add a habit' }).click();
   await habit(1).locator('textarea').fill('Weekly referral review');
   await measure(1, 'I’ll say yes or no once a week');
   const habitsSaved = (want) => until(async () => {
@@ -439,42 +483,65 @@ try {
   });
   await habitsSaved([['Thank-you notes sent', 'yes_no_days_target', 4], ['Weekly referral review', 'yes_no_weekly', null]]);
   await forStrategy(S2);
-  await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
+  await page.getByRole('button', { name: 'Add a habit' }).click();
   await habit(0).locator('textarea').fill('Practice runs');
   await habit(0).getByLabel('What’s the target?').fill('3');
-  await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
+  await page.getByRole('button', { name: 'Add a habit' }).click();
   await habit(1).locator('textarea').fill('Energy');
   await measure(1, 'I’ll rate it each day, from Poor to Excellent');
   await pickWord(page, habit(1), 'What’s the target?', 'Very good');
   await habitsSaved([['Thank-you notes sent', 'yes_no_days_target', 4], ['Weekly referral review', 'yes_no_weekly', null], ['Practice runs', null, 3], ['Energy', 'rating', 4]]);
-  await savedShown(page);
   const habits = await q(db.from('habits').select('name, measure, target, strategy_id').eq('user_id', me));
   pass('build: four habits saved, two per Strategy', habits.length === 4 && new Set(habits.map((h) => h.strategy_id)).size === 2, JSON.stringify(habits));
-  await next(page);
+  await guideNext();
 
-  // Working days (Monday to Friday), a 3-week sprint from today, 85%.
-  pass('build: working days step', (await heading(page)) === 'Which days do you work?', await heading(page));
-  await next(page);
-  await page.getByRole('radio', { name: 'Other', exact: true }).click(); // Polish 1: answer boxes, one line each
-  await page.getByLabel('How many weeks?').fill('3');
-  await next(page);
-  await page.getByRole('radio', { name: /^Today/ }).click();
-  await next(page);
-  await page.getByRole('radio', { name: '85%', exact: true }).click().catch(() => null);
-  await next(page);
+  // Your first sprint: one screen of four rows (working days, length, start, standard); Edit opens a sheet.
+  at = 'build first sprint';
+  pass('build: "Does your first sprint look right?"', /Does your first sprint look right/.test(await question()), await question());
+  const sprintRowsText = await page.locator('.ds-guide').innerText();
+  pass('build: Monday to Friday, from today, 85% to start with', /Monday to Friday/.test(sprintRowsText) && /Today/.test(sprintRowsText) && /85%/.test(sprintRowsText), sprintRowsText.replace(/\s+/g, ' ').slice(0, 300));
+  await page.getByRole('button', { name: 'Edit length' }).click();
+  {
+    const sheet = page.getByRole('dialog').last();
+    await sheet.waitFor();
+    await sheet.getByRole('radio', { name: 'Other', exact: true }).click();
+    await sheet.getByLabel('How many weeks?').fill('3');
+    const done = sheet.getByRole('button', { name: /^(Done|Save)$/ });
+    if (await done.count()) await done.first().click();
+    await sheet.waitFor({ state: 'hidden' }).catch(() => null);
+  }
+  await until(async () => /3 weeks/.test(await page.locator('.ds-guide').innerText()), 5000);
+  pass('build: the length reads 3 weeks', /3 weeks/.test(await page.locator('.ds-guide').innerText()), (await page.locator('.ds-guide').innerText()).replace(/\s+/g, ' ').slice(0, 300));
+  await guideNext();
+
   // The commit question (Stage D, Draft 11) comes before Ready and can't be skipped (as tests/phase2/build-plan.mjs).
-  pass('build: the commit question', (await heading(page)) === 'What will you do first, and when?', await heading(page));
+  at = 'build first step';
+  pass('build: the commit question', (await question()) === 'What will you do first, and when?', await question());
   await page.locator('.ds-guide-body textarea').first().fill(FIRST_STEP);
-  // Its day is picked (cycle 5, B68).
-  await page.locator('.ds-guide-body button.ds-date').first().click();
-  await page.locator('.ds-cal-grid button[aria-label$=", today"]').first().click();
-  await next(page);
+  // Its day is picked (cycle 5, B68): today, from the calendar.
+  await tapGuard();
+  await page.locator('.ds-guide-body button.ds-date, .ds-guide-tool button.ds-date').first().click();
+  const cal = page.locator('[role="dialog"]').filter({ has: page.locator('.ds-cal-grid') }).last();
+  await cal.waitFor();
+  await cal.locator('.ds-cal-grid button[aria-label$=", today"]').first().click();
+  await page.waitForTimeout(250);
+  await guideNext();
+
+  at = 'build ready';
+  await until(async () => /Your plan and first sprint/.test(await question()), 5000);
   const ready = await bodyText(page);
-  pass('build: Ready lists both objectives with their figures', ready.includes('12 now, target 20, by 15 Jun 2027') && ready.includes('Good now, target Very good, by 30 Apr 2027'), ready.slice(0, 300));
-  pass('build: Ready says 3 weeks from today', ready.includes('3 weeks') && /Today/.test(ready));
+  pass('build: Ready lists both objectives with their figures', ready.includes('12 now, target 20, by 15 Jun 2027') && ready.includes('Good now, target Very good, by 30 Apr 2027'), ready.slice(0, 400));
+  pass('build: Ready says 3 weeks from today', ready.includes('3 weeks') && /Today/.test(ready), ready.slice(0, 400));
   await shot(page, '1-ready');
-  await pastTapGuard(page);
+  await tapGuard();
   await page.getByRole('button', { name: 'Start my first sprint' }).click();
+
+  // Start a sprint's hand-over (where "Start my first sprint" leads, tests/phase2/start-sprint.mjs item 1): Sprint 1 is
+  // made at once from the first-sprint screen, with every habit in the plan, and the sprint page opens.
+  at = 'start first sprint';
+  await page.waitForURL(/\/performance-sprint(\/start)?$/, { timeout: 30000 });
+  const v10 = await q(db.from('plan_versions').select('major, minor').eq('user_id', me));
+  pass('build: version 1.0', v10.length === 1 && v10[0].major === 1 && v10[0].minor === 0, JSON.stringify(v10));
   await page.waitForURL(/\/performance-sprint$/, { timeout: 30000 });
   await page.waitForSelector('.ds-sdial--running', { timeout: 30000 });
   const s1 = await runningSprint();
@@ -482,17 +549,22 @@ try {
   pass('build: Sprint 1 runs from today for 3 weeks at 85%', s1 && s1.number === 1 && s1.start_on === today && s1.length_weeks === 3 && s1.standard === 85, JSON.stringify(s1));
   const sh = await q(db.from('sprint_habits').select('name').eq('sprint_id', s1.id));
   pass('build: the sprint copied the four habits', sh.length === 4, JSON.stringify(sh));
-  const v10 = await q(db.from('plan_versions').select('major, minor').eq('user_id', me));
-  pass('build: version 1.0', v10.length === 1 && v10[0].major === 1 && v10[0].minor === 0, JSON.stringify(v10));
 
-  // Edit: a new target is a minor change.
+  // Edit: a new target is a minor change (the objective's target chip, its sheet's second figure).
   at = 'edit open';
   await page.goto(`${APP}/performance-plan/edit`);
-  await page.waitForSelector('.ds-guide');
+  await page.waitForSelector('.ds-guide-question');
   await calm(page);
-  for (let i = 0; i < 3 && !/What 2 to 4 results/.test(await heading(page)); i += 1) await next(page);
+  for (let i = 0; i < 3 && !/What 2 to 4 results/.test(await question()); i += 1) await guideNext();
   at = 'edit target';
-  await card(0).getByLabel('What’s your target?').fill('22');
+  await objRow(0).locator('.ds-lrow-chip').nth(1).click();
+  {
+    const sheet = page.getByRole('dialog', { name: O1 });
+    await sheet.waitFor();
+    await sheet.locator('input').nth(1).fill('22');
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await sheet.waitFor({ state: 'hidden' });
+  }
   await until(async () => (await q(db.from('outcome_objectives').select('name, target_value').eq('user_id', me).is('archived_at', null))).some((x) => x.name === O1 && Number(x.target_value) === 22));
   await savedShown(page);
   at = 'edit close';
@@ -504,7 +576,7 @@ try {
   pass('edit: closing says Version 1.1', (await bodyText(page)).includes('Your plan is now Version 1.1.'));
   const plan = await activePlan();
   pass('edit: the plan is 1.1', plan.major === 1 && plan.minor === 1, `${plan.major}.${plan.minor}`);
-  pass('edit: the plan page shows the new target', (await bodyText(page)).includes('of 22'));
+  pass('edit: the plan page shows the new target', (await bodyText(page)).includes('aiming for 22'), (await bodyText(page)).slice(0, 300)); // "12, aiming for 22 (started at 12)" (cycle 6);
 
   at = 'history';
   await page.goto(`${APP}/performance-plan/history`);
@@ -516,9 +588,10 @@ try {
   await page.locator('.plan-page .ds-mission-card-text, .plan-page .ipp-mission-text').first().waitFor({ timeout: 15000 });
   await calm(page);
   const old = await bodyText(page);
-  pass('version 1.0 still shows the old target and the mission', old.includes('Help leaders stay calm') && /\b20\b/.test(old) && !/of 22/.test(old), old.slice(0, 300));
+  pass('version 1.0 still shows the old target and the mission', old.includes('Help leaders stay calm') && /\b20\b/.test(old) && !/aiming for 22/.test(old), old.slice(0, 300));
   await shot(page, '1-version-1-0');
 } catch (e) {
+  if (page) await shot(page, '1-stopped').catch(() => {});
   pass('journey 1 ran to the end', false, `${at}: ${e.message.split('\n')[0]}`);
 }
 
@@ -839,7 +912,10 @@ try {
   await page.waitForSelector('.ds-guide', { timeout: 20000 });
   await calm(page);
   pass('start: opens on the steps for Sprint 2', (await page.locator('.ds-guide').textContent()).includes('Performance Sprint') && /How long is this sprint\?/.test(await heading(page)), await heading(page));
+  // A step's answers take no press for 400ms after it opens (B223, GuidedTool's guardAnswer), as a person's double tap.
+  await page.waitForTimeout(450);
   await page.getByRole('radio', { name: '4 weeks', exact: true }).click();
+  await until(async () => (await page.getByRole('radio', { name: '4 weeks', exact: true }).getAttribute('aria-checked')) === 'true', 3000);
   await page.getByLabel('What do you want to call it?').fill('Workshop month');
   await next(page);
   at = 'start day';
@@ -866,6 +942,13 @@ try {
   // The list-row pattern (NEXT.md 8 Dec 00:07): typed, Enter, the next row ready.
   await page.getByRole('textbox', { name: 'Add a habit' }).fill('Workshop invitations');
   await page.keyboard.press('Enter');
+  // B480 (cycle 35): with two Strategies an added habit's Strategy choices open under its row, nothing picked, and Next
+  // waits until one is (cycle 6; tests/performance-sprint/habits-step.mjs "converted").
+  {
+    const added = page.locator('.shs-list .shs-row').filter({ hasText: 'Workshop invitations' }).first();
+    if (await added.locator('.shs-pick').count()) await added.locator('.shs-pick').getByRole('radio', { name: S2 }).click();
+    await page.waitForTimeout(300);
+  }
   await next(page);
   // The sprint's peak moments (M18) come before Ready: none added here.
   at = 'start peak moments';
@@ -898,7 +981,7 @@ try {
   pass('end: no to-do lost (all four still saved)', todos.length === 4 && todos.every((t) => !t.deleted_at), JSON.stringify(todos.map((t) => [t.text, t.sprint_id === firstSprint.id, t.planned_week])));
   await page.goto(`${APP}/performance-plan`);
   // Its last device copy shows first, then it refreshes quietly.
-  pass('the plan page shows the new target', Boolean(await until(async () => (await bodyText(page)).includes('of 25'), 15000)), (await bodyText(page)).slice(0, 400));
+  pass('the plan page shows the new target', Boolean(await until(async () => (await bodyText(page)).includes('aiming for 25'), 15000)), (await bodyText(page)).slice(0, 400));
   await visit(page, '/performance-sprint/year', 'performance-year');
   const yTips = await page.locator('[data-tip]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || ''));
   pass('View your year: Sprint 1’s weeks are kept', yTips.some((t) => /Sprint 1/.test(t)), yTips.slice(-6).join(' | '));
