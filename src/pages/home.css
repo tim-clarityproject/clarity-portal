@@ -1,6 +1,6 @@
 /* Home (Polish 1, example-pages-25nov.html "Home"): the page opening, then two columns on a
    laptop (Log today and Today on the left; What needs you and Upcoming on the right); on a
-   phone What needs you and Upcoming first (ds-cols--needs-first). The cards, rows and controls
+   phone Today's to-dos first, then What needs you and Upcoming, then the rest (B442, below). The cards, rows and controls
    are the shared blocks (blocks.css); this file only places them. Every value is a token. */
 
 .ui-root .home-page {
@@ -182,3 +182,23 @@
 }
 /* The weekly habits' sentence inside Home's This week fold (cycle 6): 13px grey, over the rows. */
 .ui-root .home-fold-sentence { margin: 0 0 var(--space-2); font-size: var(--fs-small); color: var(--text-2); }
+
+/* B442 (cycle 33; NEXT.md 10 Dec 09:22, "What confused"): wherever the columns stack (a phone, and a narrow panel under
+   the 924px container width blocks.css uses), Today's to-dos come first, as Todoist opens on Today, then What needs you
+   and Upcoming, then Log today, Your plan, Carry on and Get help in their order. The columns step aside (display:
+   contents) so the cards of both can be ordered as one list; the card gap is each card's own. This replaces Home's
+   ds-cols--needs-first order (rule 12's Polish 1 note, What needs you first). */
+@container (max-width: 923.98px) {
+  .ui-root .ds-cols.home-cols { flex-direction: column; align-items: stretch; }
+  .ui-root .ds-cols.home-cols > div { display: contents; }
+  .ui-root .ds-cols.home-cols > div > .home-today { order: -3; }
+  .ui-root .ds-cols.home-cols > div > .home-needs { order: -2; }
+  .ui-root .ds-cols.home-cols > div > .home-upcoming { order: -1; }
+}
+@media (max-width: 1023px) {
+  .ui-root .ds-cols.home-cols { flex-direction: column; align-items: stretch; }
+  .ui-root .ds-cols.home-cols > div { display: contents; }
+  .ui-root .ds-cols.home-cols > div > .home-today { order: -3; }
+  .ui-root .ds-cols.home-cols > div > .home-needs { order: -2; }
+  .ui-root .ds-cols.home-cols > div > .home-upcoming { order: -1; }
+}
