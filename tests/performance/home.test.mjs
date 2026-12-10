@@ -33,7 +33,8 @@ const running = (over = {}) => ({
   debrief: null,
   dates: { start: '2026-10-05', end: '2026-11-29' },
   calendar: { weeks: [] },
-  habits: [],
+  // One habit to log (B488: a sprint with none never offers "Log today").
+  habits: [{ id: 'h1' }],
   ...over,
 });
 const base = (over = {}) => ({ today: TODAY, hour: 9, person: 'sprint', sprintView: running(), dayPlanned: false, reviewed: false, ...over });
