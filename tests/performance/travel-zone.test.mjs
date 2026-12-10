@@ -85,8 +85,11 @@ test('Home\'s suggestion reads the person\'s clock: 16:30 in London is 10:30 for
 
 test('The saved zone is never moved by the device: readSettings and zoneInStep save it only when none is saved', () => {
   const api = read('src/lib/performance/api.js');
+  // zoneInStep lives in src/lib/zoneInStep.js since cycle 32 (the claims wait for it too); the same rule.
+  const step = read('src/lib/zoneInStep.js');
   assert.match(api, /if \(zone && !isZone\(row\?\.time_zone\)/);
-  assert.match(api, /if \(!isZone\(data\?\.\[0\]\?\.time_zone\)\)/);
+  assert.match(step, /if \(!isZone\(data\?\.\[0\]\?\.time_zone\)\)/);
+  assert.doesNotMatch(step, /data\?\.\[0\]\?\.time_zone !== zone/);
   assert.doesNotMatch(api, /settings\?\.time_zone !== zone/);
   assert.doesNotMatch(api, /data\?\.\[0\]\?\.time_zone !== zone/);
   // The day reads the travel zone first.
