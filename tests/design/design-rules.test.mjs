@@ -220,6 +220,19 @@ test('card-gap (item 22): 20px between cards and 32px under the opening pass, la
   assert.match(r.problems.join('; '), /card-gap: 32px between/);
 });
 
+test('card-gap (B494, cycle 36): columns that step aside (display: contents) and are ordered by CSS measure the card above on screen', async () => {
+  // Home's stacked order (B442): the left column's second card is drawn after the right column's cards, so its neighbour
+  // in the source is far above it; the gaps on screen are 20px and pass.
+  const named = (label) => CARD.replace('What needs you', label);
+  const cols = (shift = '') => `<div style="display:flex;flex-direction:column"><div style="display:contents">${named('Log today').replace('class="ds-card"', 'class="ds-card" style="order:0"')}${named('Today').replace('class="ds-card"', 'class="ds-card" style="order:-3"')}${named('Your plan').replace('class="ds-card"', `class="ds-card" style="order:0${shift}"`)}</div><div style="display:contents">${named('Needs').replace('class="ds-card"', 'class="ds-card" style="order:-2"')}${named('Upcoming').replace('class="ds-card"', 'class="ds-card" style="order:-1"')}</div></div>`;
+  for (const phone of [false, true]) {
+    const r = await check(OPENING + cols(), { phone });
+    assert.ok(!rules(r).includes('card-gap'), r.problems.join('; '));
+  }
+  const r = await check(OPENING + cols(';margin-top:32px'));
+  assert.match(r.problems.join('; '), /card-gap: 52px between "LOG TODAY/i);
+});
+
 test('empty-box (item 31): an empty outlined box with no role fails; the important mark and a tick box pass', async () => {
   const r = await check('<div style="width:80px;height:12px;border:1px solid var(--field-line);border-radius:12px"></div><span class="ds-mark-row"><span class="ds-important-mark" aria-hidden="true"></span>Call Robin</span><span class="ds-check-box" role="checkbox" aria-checked="false" aria-label="Done"><span></span></span>');
   const boxes = r.problems.filter((p) => p.startsWith('empty-box'));

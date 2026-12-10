@@ -381,6 +381,12 @@ function suggestionInTurn(input) {
   // M2 afternoon. UNDEFINED: "2 of 3 to-dos done so far." is a count the
   // methods don't define, so the card leaves it out (the to-dos show their ticks).
   function todaySoFar() {
+    // B488 (NEXT.md 10 Dec 17:22 answer 4, a guard only): a sprint with no habits has nothing to log, so "Log today"
+    // would only scroll to "This sprint has no habits to log.". The next real step leads instead: the daily plan while
+    // the day isn't planned, and otherwise no main button (today's to-dos lead), until the review from 17:00.
+    if (Array.isArray(v?.habits) && v.habits.length === 0) {
+      return dayPlanned ? null : { key: 'plan', question: 'Ready to plan your day?', lines: [], time: TIMES.planMyDay, action: { label: 'Start my daily plan', to: '/daily-plan' } };
+    }
     return {
       key: 'today',
       // The heading names what the one button does, with no line about a

@@ -32,7 +32,7 @@ import {
 } from '../../components/design';
 import { useCachedLoad } from '../../lib/pageCache';
 import { loadDashboard, saveSharing } from '../../lib/performance/api';
-import { DASHBOARD_CACHE, DASHBOARD_TITLE, SLEEP_EMPTY, SLEEP_LABEL, SPANS, dashboardView } from '../../lib/performance/dashboard';
+import { DASHBOARD_CACHE, DASHBOARD_TITLE, SLEEP_EMPTY, SLEEP_LABEL, SPANS, dashboardView, showsBehind } from '../../lib/performance/dashboard';
 import { useLatestWhenSuperseded } from '../../lib/performance/hooks';
 import { openRecovery } from '../../lib/performance/rows';
 import { AppTodayGate } from '../../lib/performance/AppToday';
@@ -137,7 +137,9 @@ function DashboardOn({ today }) {
     const sections = {
       // Hidden until there's an objective or a Strategy to show (declutter, Tim, 5 Nov).
       chain: !settings.hidden.chain && (view.chain.objectives.rows.length > 0 || view.chain.strategies.rows.length > 0) && <ChainSection key="chain" view={view} closed={closed} toggle={toggle} span={span} setSpan={setSpan} phone={phone} />,
-      more: !settings.hidden.more && <BehindSection key="more" view={view} closed={closed} toggle={toggle} phone={phone} target={target} changeTarget={changeTarget} coach={coach} shared={shared} setShared={setShared} navigate={navigate} go={go} hidePattern={pat.hide} />,
+      // Left out until it has a row (B499, NEXT.md 10 Dec 17:22 answer 8): a sprint's first week has nothing behind it yet,
+      // and an empty section is a dead end.
+      more: !settings.hidden.more && showsBehind(view) && <BehindSection key="more" view={view} closed={closed} toggle={toggle} phone={phone} target={target} changeTarget={changeTarget} coach={coach} shared={shared} setShared={setShared} navigate={navigate} go={go} hidePattern={pat.hide} />,
     };
     body = (
       <>
