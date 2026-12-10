@@ -1,8 +1,10 @@
 // Cycle 28 (client): B272 everywhere (NEXT.md 9 Dec 17:22, answer 10). No tool ever pre-picks a Strategy. Each tool is
 // walked to its commit as a person would, by someone with two Strategies and a sprint running: "Add to my to-dos" is
-// ticked once the day is picked, "Which Strategy does it serve?" starts on "Choose a Strategy", Next (or Finish) with
-// nothing picked says "Choose a Strategy to carry on." and makes no to-do, and once the second Strategy is picked the
-// one to-do is filed under it. (The Time audit's own walk is c26-small's audit part.)
+// ticked once the day is picked, "Which Strategy does it serve?" starts on "Choose a Strategy".
+// Cycle 31, B378 (NEXT.md 9 Dec 22:22 rule 9 point 3): the Strategy is optional. "None of these" is offered, Next (or
+// Finish) with nothing picked carries on, and the one to-do is saved with no Strategy on its day, outside the sprint's
+// weeks; a tool in PICK (default the Meeting planner) picks the second Strategy and is filed under it. (The Time audit's
+// own walk is c26-small's audit part; the peak review, team check and Health Check's are walk-c29's commits.)
 //   meeting, premortem, pressure, prepare, aar, feedback
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> [SIZES=1280,390] [TOOLS=meeting,…] \
@@ -114,25 +116,26 @@ async function answerBoxes(page, w) {
 const nextBtn = (page) => page.locator('.ds-guide-next:visible').first();
 
 
-// B272: the picker starts on "Choose a Strategy"; the press with none picked is refused, nothing is made; then the
-// second Strategy is picked by the person.
-async function strategyFirst(page, me, t, press) {
+// B272: the picker starts on "Choose a Strategy". B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3): it is optional,
+// "None of these" is offered last, and the commit carries on with nothing picked (no "Choose a Strategy to carry on.").
+// A tool listed with `pick` has the person pick the second Strategy, so filing under a picked one stays checked.
+async function strategyFirst(page, me, t, key) {
   const pick = page.locator('.d6-commit-todo button.ds-dd').first();
   const shown = await words(pick);
   check(`${t}: "Which Strategy does it serve?" starts on "Choose a Strategy"`, shown === 'Choose a Strategy', shown);
+  await pick.click();
+  await page.locator('[role=listbox]:visible [role=option]').first().waitFor({ timeout: 4000 }).catch(() => {});
+  const offered = (await page.locator('[role=listbox]:visible [role=option]').allInnerTexts()).map((x) => x.trim());
+  check(`${t}: "None of these" is offered last (B378)`, offered.at(-1) === 'None of these', offered.join(' | '));
+  if (PICK.includes(key)) await page.getByRole('option', { name: 'Give the team room to decide' }).click();
+  else { await page.keyboard.press('Escape'); await page.waitForTimeout(250); if (await page.locator('[role=listbox]:visible').count()) await page.locator('[role=dialog]:visible button[aria-label^="Close"], .ds-sheet:visible button[aria-label^="Close"]').first().click().catch(() => {}); }
   await shot(page, `${t}-choose`);
   await page.waitForTimeout(450);
-  await press();
-  await page.waitForTimeout(900);
-  const said = await words(page.locator('.ds-guide-problem, .d6-commit-todo .ds-error').first());
-  check(`${t}: Next with none picked says "Choose a Strategy to carry on."`, /Choose a Strategy to carry on\.$/.test(said), said);
-  const none = await sql(`select count(*)::int as n from public.todos where user_id = ${q(me.uid)} and deleted_at is null`);
-  check(`${t}: nothing is made while no Strategy is picked`, none[0].n === 0, JSON.stringify(none));
-  await shot(page, `${t}-needs`);
-  await pick.click();
-  await page.getByRole('option', { name: 'Give the team room to decide' }).click();
-  await page.waitForTimeout(500);
 }
+const PICK = (process.env.PICK || 'meeting').split(',');
+const picked = (key) => PICK.includes(key);
+// The toast a commit's to-do says: "Added to this week" under a Strategy; on its own day with none ("Added to Sat 12 Dec.").
+const addedRight = (key, toast) => (picked(key) ? /^Added to this week/.test(toast || '') : /^Added to (today|[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?)\./.test(toast || ''));
 
 // One GuidedTool walked: every screen answered, the commit's day picked. Resolves { day, summary } once at the summary.
 async function walk(page, key, today, t, me) {
@@ -155,11 +158,12 @@ async function walk(page, key, today, t, me) {
         await page.waitForTimeout(300);
         commitSeen = true;
         check(`${t}: the commit step has "Add to my to-dos", ticked once a day is picked`, (await tick.count()) === 1 && await tick.isChecked().catch(() => false));
-        await strategyFirst(page, me, t, () => nextBtn(page).click());
+        await strategyFirst(page, me, t, key);
         await shot(page, `${t}-commit`);
         await nextBtn(page).click();
         const toast = await until(async () => { const w = (await page.locator('.ds-toast').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim()).find((x) => /Added to/.test(x)); return w || null; }, 6000);
-        check(`${t}: Next at the commit says "Added to this week"`, toast && /^Added to this week/.test(toast), toast);
+        check(`${t}: Next at the commit carries on and says where it went`, addedRight(key, toast), toast);
+        check(`${t}: never "Choose a Strategy to carry on."`, !(await page.getByText('Choose a Strategy to carry on.').count()));
         continue;
       }
     }
@@ -181,6 +185,13 @@ async function walk(page, key, today, t, me) {
   return { day, commitSeen, lost: true };
 }
 
+// Filed as the person chose: under the picked Strategy, or with none (strategy_id null, outside the sprint's weeks).
+async function filedRight(me, t, key) {
+  const filed = await sql(`select s.name, t.strategy_id is null as none, t.sprint_id is null as out from public.todos t left join public.plan_strategies s on s.id = t.strategy_id where t.user_id = ${q(me.uid)} and t.deleted_at is null`);
+  if (picked(key)) check(`${t}: filed under the Strategy the person picked`, filed.length === 1 && filed[0].name === 'Give the team room to decide', JSON.stringify(filed));
+  else check(`${t}: saved with no Strategy (B378), on its day outside the sprint's weeks`, filed.length === 1 && filed[0].none && filed[0].out, JSON.stringify(filed));
+}
+
 async function oneTool(key, p, width) {
   const t = `${key} ${p.id.slice(0, 3)} ${width} r${RUN}`;
   const me = await person(p);
@@ -193,10 +204,9 @@ async function oneTool(key, p, width) {
     const { day, commitSeen, lost } = await walk(page, key, me.today, t, me);
     check(`${t}: walked to the summary through the commit`, commitSeen && !lost, `question: ${await question(page)}`);
     // The to-do is there before anything is saved: made at the commit step, not by a link on the summary.
-    const rows = await until(async () => { const r = await sql(`select id::text, text, planned_on::text as d, source, source_id::text as s, sprint_id is not null as in_sprint from public.todos where user_id = ${q(me.uid)} and deleted_at is null`); return r.length ? r : null; }, 10000) || [];
-    check(`${t}: one to-do in todos from the commit step, on the day picked`, rows.length === 1 && rows[0].d === day && rows[0].in_sprint, JSON.stringify(rows));
-    const filed = await sql(`select s.name from public.todos t join public.plan_strategies s on s.id = t.strategy_id where t.user_id = ${q(me.uid)} and t.deleted_at is null`);
-    check(`${t}: filed under the Strategy the person picked`, filed.length === 1 && filed[0].name === 'Give the team room to decide', JSON.stringify(filed));
+    const rows = await until(async () => { const r = await sql(`select id::text, text, planned_on::text as d, source, source_id::text as s, sprint_id is not null as in_sprint, strategy_id is null as no_strategy from public.todos where user_id = ${q(me.uid)} and deleted_at is null`); return r.length ? r : null; }, 10000) || [];
+    check(`${t}: one to-do in todos from the commit step, on the day picked`, rows.length === 1 && rows[0].d === day && rows[0].in_sprint === picked(key), JSON.stringify(rows));
+    await filedRight(me, t, key);
     await shot(page, `${t}-summary`);
     check(`${t}: the summary has no second way to add it`, (await page.getByRole('button', { name: /^(Add it to my week|Add to this week|Edit where it goes)$/ }).count()) === 0);
     await page.getByRole('button', { name: TOOL[key].finish }).click();
@@ -239,18 +249,17 @@ async function feedback(page, me, t) {
   const tick = page.getByRole('checkbox', { name: 'Add to my to-dos' });
   await tick.waitFor({ timeout: 8000 }).catch(() => {});
   check(`${t}: the commit step has "Add to my to-dos", ticked once a day is picked`, (await tick.count()) === 1 && await tick.isChecked());
-  await strategyFirst(page, me, t, () => page.locator('.ds-tool-foot .ds-btn--primary').first().click());
+  await strategyFirst(page, me, t, 'feedback');
   await shot(page, `${t}-commit`);
   // Watched from before the press: on a phone the summary follows at once.
   const seen = until(async () => { const w = (await page.locator('.ds-toast').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim()).find((x) => /Added to/.test(x)); return w || null; }, 9000);
   await nextIn();
   const toast = await seen;
-  check(`${t}: Finish at the commit says "Added to this week"`, toast && /^Added to this week/.test(toast), toast);
+  check(`${t}: Finish at the commit carries on and says where it went`, addedRight('feedback', toast), toast);
   await page.waitForURL(/give-difficult-feedback\/summary/, { timeout: 20000 }).catch(() => {});
   const rows = await until(async () => { const r = await sql(`select text, planned_on::text as d, source_id::text as s from public.todos where user_id = ${q(me.uid)} and deleted_at is null`); return r.length ? r : null; }, 10000) || [];
   const [dec] = await sql(`select id::text as id from public.decisions where user_id = ${q(me.uid)} and tool_type = 'tough-conversation' order by updated_at desc limit 1`);
-  const filed = await sql(`select s.name from public.todos t join public.plan_strategies s on s.id = t.strategy_id where t.user_id = ${q(me.uid)} and t.deleted_at is null`);
-  check(`${t}: filed under the Strategy the person picked`, filed.length === 1 && filed[0].name === 'Give the team room to decide', JSON.stringify(filed));
+  await filedRight(me, t, 'feedback');
   check(`${t}: one to-do in todos, on the day picked, linked to the entry`, rows.length === 1 && rows[0].d === day && dec && rows[0].s === dec.id, JSON.stringify({ rows, dec }));
   await shot(page, `${t}-saved`);
 }

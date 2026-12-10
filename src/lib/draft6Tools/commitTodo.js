@@ -1,4 +1,5 @@
 import { clock, dateKey, quote, text } from './shared.js';
+import { COMMIT_MAX, NONE_OF_THESE } from '../performance/commitQuestions.js';
 
 // The commit to-do of Draft 6's rebuilt tools (NEXT.md 19:25 item 2, Claude's
 // decision): the Meeting planner, Pre-mortem and Pressure plan end on one
@@ -18,25 +19,44 @@ import { clock, dateKey, quote, text } from './shared.js';
 // Deleting the plan asks whether to keep the to-do (SavedItemActions).
 
 export const TICK_LABEL = 'Add to my to-dos';
-// B272 (cycle 26): a commit whose Strategy is never picked for the person starts here, and says the second if Finish
-// comes first (Quick add's own words, `TODO_NEEDS.strategy`).
+// B272 (cycle 26): a commit's Strategy is never picked for the person; the picker starts here.
 export const CHOOSE_STRATEGY = 'Choose a Strategy';
-export const STRATEGY_TO_CARRY_ON = 'Choose a Strategy to carry on.';
 
 /**
- * The Strategy a commit's to-do serves (B272): the one kept, while it still exists; else, with `choose`, the only one
- * when there is exactly one and nothing (the picker asks) when there are several; without `choose`, the first, as before.
+ * The Strategy a commit's to-do serves (B272; B378, cycle 31): the one kept, while it still exists; "None of these"
+ * (NONE_OF_THESE) is none; else, with `choose`, the only one when there is exactly one and nothing when there are
+ * several; without `choose`, the first, as before.
  */
 export function commitStrategyOf(keptId, strategies = [], choose = false) {
   const ids = strategies.map((s) => s.value ?? s.id).filter(Boolean);
+  if (keptId === NONE_OF_THESE) return null;
   if (keptId && ids.includes(keptId)) return keptId;
   if (choose && ids.length > 1) return null;
   return ids[0] || null;
 }
 
-/** True while a `choose` commit wants its to-do and has no Strategy yet (Finish then says STRATEGY_TO_CARRY_ON). */
-export const commitStrategyMissing = ({ choose, canAdd, ticked, strategies = [], strategyId }) =>
-  Boolean(choose && canAdd && ticked && strategies.length > 1 && !strategyId);
+/**
+ * B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3, and 23:22): the Strategy is optional in every commit. Nothing
+ * picked, or "None of these", and the step is still kept: a to-do with no Strategy on its own day (134's no-Strategy
+ * to-dos, as Get unstuck files one, 20:22). So no commit is ever held for a Strategy: this is always false, and kept
+ * only so older callers read the same.
+ */
+export const commitStrategyMissing = () => false;
+
+/** The picker's value for a kept choice (B378): "None of these" when that was picked, else the Strategy, or nothing. */
+export const pickValue = (kept, strategyId) => (kept === NONE_OF_THESE ? NONE_OF_THESE : strategyId || null);
+
+/**
+ * The to-do a commit's words become (B378): { text, strategyId } where strategyId is a Strategy that still exists or
+ * null (no Strategy: filed on its day), or null when there are no words. Unlike commitTodo (the held plan screens'),
+ * it never falls back to the first Strategy.
+ */
+export function commitTodoOf(words, strategyId, strategies = []) {
+  const t = String(words || '').replace(/\s+/g, ' ').trim().slice(0, COMMIT_MAX).trim();
+  if (!t) return null;
+  const ids = strategies.map((s) => s.value ?? s.id).filter(Boolean);
+  return { text: t, strategyId: strategyId && ids.includes(strategyId) ? strategyId : null };
+}
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
 export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool', prepare: 'other_tool', aar: 'other_tool', healthcheck: 'other_tool' });
@@ -163,13 +183,19 @@ const weekOf = (row) => (row && Number.isInteger(row.planned_week) ? row.planned
  */
 export function commitStep({ wanted, add, had, live, row, target }) {
   const there = Boolean(had?.id && live);
-  if (!add || !wanted?.text || !wanted?.strategyId) return { kind: there && !add ? 'remove' : 'none', words: false, move: null, when: false };
+  // B378 (cycle 31): words are enough; a Strategy is optional (none files it on its day, outside the sprint's weeks).
+  if (!add || !wanted?.text) return { kind: there && !add ? 'remove' : 'none', words: false, move: null, when: false };
   if (!there) return { kind: 'make', words: true, move: null, when: false };
-  const words = wanted.text !== had.text || wanted.strategyId !== had.strategyId;
+  const sid = (v) => (v && v !== NONE_OF_THESE ? v : null);
+  const words = wanted.text !== had.text || sid(wanted.strategyId) !== sid(had.strategyId);
   let move = null;
   // A new day moves it, only while it still sits where the tool put it (the person's own move always wins).
   const still = Boolean(row && weekOf(row) === had.week);
-  if (wanted.date !== had.date && still && (target ?? null) !== weekOf(row)) move = { week: target ?? null };
+  // With no Strategy its place is its day alone, never a sprint week (134); a Strategy given later puts it in its
+  // day's week, as one made with it would be.
+  const goal = sid(wanted.strategyId) ? (target ?? null) : null;
+  const strategyNow = Boolean(sid(wanted.strategyId)) !== Boolean(sid(had.strategyId));
+  if ((wanted.date !== had.date || strategyNow) && still && goal !== weekOf(row)) move = { week: goal };
   // A new day or time is written on the to-do (its planned_on and planned_time, 107) while it still sits where the
   // tool put it; once the person has moved it, their move wins and the tool leaves its day alone.
   const when = (wanted.date !== had.date || (wanted.time || '') !== (had.time || '')) && still;

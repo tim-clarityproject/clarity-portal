@@ -31,6 +31,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { designProblems } from '../design/design-rules.mjs';
+import { standIn } from '../personas/lib/standin.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54720';
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4727').replace(/\/$/, '');
@@ -135,6 +136,9 @@ async function screen(page, phone) {
 
 /** Answers what the screen asks with the person's own words: boxes, one answer per group, the first to-do or answer. */
 async function answer(page, words, n) {
+  // The Emotional wash's "what will you do" (B378, cycle 31): Sam acts on a thought, so its commit makes a to-do.
+  const act = page.locator('.ds-guide-page :is([role=radio], .ds-answer):visible', { hasText: 'I’ll act on it.' }).first();
+  if (await act.count() && (await act.getAttribute('aria-checked').catch(() => null)) !== 'true' && (await act.getAttribute('aria-pressed').catch(() => null)) !== 'true') { await act.click().catch(() => {}); return; }
   const boxes = page.locator('.ds-tool textarea:visible, .ds-tool input[type=text]:visible:not(.ds-tp-box), .ds-tool input:not([type]):visible, .ds-guide textarea:visible, .ds-guide input[type=text]:visible:not(.ds-tp-box)');
   const count = await boxes.count();
   for (let k = 0; k < count; k += 1) {
@@ -172,14 +176,19 @@ async function answer(page, words, n) {
   const addPerson = page.getByRole('button', { name: /^Add person$/ }).first();
   if (await addPerson.count() && !(await page.locator('.ds-tool, .ds-guide-page').first().innerText().catch(() => '')).includes('Priya')) {
     for (const [who, role] of [['Priya Nair', 'Head of risk'], ['Tom Ellery', 'Analyst']]) {
+      // B386 (cycle 31): the first person's panel closing still counted as visible, so Tom's name went into it and
+      // the second panel stayed open on "Type their name to carry on." (1280). One panel at a time, as a person sees it.
+      await page.locator('[role=dialog]:visible').first().waitFor({ state: 'hidden', timeout: 4000 }).catch(() => {});
       await addPerson.click().catch(() => {});
-      const panel = page.locator('[role=dialog]:visible').last();
+      const panel = page.locator('[role=dialog]:visible').filter({ has: page.getByRole('button', { name: 'Add this person' }) }).last();
       await panel.waitFor({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(350);
       const fields = panel.locator('input:visible, textarea:visible');
       if (await fields.count()) await fields.nth(0).fill(who).catch(() => {});
       if (await fields.count() > 1) await fields.nth(1).fill(role).catch(() => {});
       await panel.getByRole('button', { name: 'Add this person' }).click().catch(() => {});
-      await page.waitForTimeout(500);
+      await page.locator('[role=dialog]:visible').first().waitFor({ state: 'hidden', timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(300);
     }
   }
   // On a phone a long answer opens in its writing view (rule 18's focus mode): Done brings the step back.
@@ -217,16 +226,8 @@ async function answer(page, words, n) {
       await page.getByRole('button', { name: /Next month/ }).first().click().catch(() => {});
     }
   }
-  // The commit's Strategy (B162, NEXT.md 8 Dec 15:22 §3.8): nothing is pre-filled, so the person picks one of their
-  // Strategies (the first), or None of these when there are none, from the drop-down.
-  const strategy = page.getByRole('combobox', { name: 'Which Strategy does it serve?' }).first();
-  if (await strategy.count() && /ds-dd--empty/.test(await strategy.getAttribute('class').catch(() => '') || '')) {
-    await strategy.click().catch(() => {});
-    const opts = page.locator('[role=listbox]:visible [role=option]');
-    await opts.first().waitFor({ timeout: 3000 }).catch(() => {});
-    if (await opts.count()) await opts.first().click().catch(() => {});
-    await page.waitForTimeout(300);
-  }
+  // The commit's Strategy (B162; B378, cycle 31, NEXT.md 9 Dec 22:22 rule 9 point 3): nothing is pre-filled and it is
+  // optional, so the person leaves it on "Choose a Strategy" and every tool still walks on to its end with none.
   const groups = page.locator('[role=radiogroup]:visible');
   for (let g = 0; g < await groups.count(); g += 1) {
     const grp = groups.nth(g);
@@ -270,6 +271,7 @@ async function walk(person, key, tool, width, { finish }) {
     }
     let shown = null; // the line after the last move on
     let backTried = false;
+    let afterBack = false;
     let stuck = 0;
     let lastQ = '';
     for (let n = 0; n < 60; n += 1) {
@@ -293,6 +295,10 @@ async function walk(person, key, tool, width, { finish }) {
       if (s.line != null) check(`${tag} #${n}: screen readers hear how far along, never a step count`, /^\d+% done$/.test(s.lineSaid || ''), s.lineSaid);
       if (n > 0 && s.q && s.q !== record[0].q) check(`${tag} #${n}: Back is at the top left beside the name`, s.back, s.q);
       if (shown != null && s.line != null) check(`${tag} #${n}: the line never shows less after a move on`, s.line >= shown, `${shown} then ${s.line} at ${s.q}`);
+      // B386 (cycle 31): the team check's line moves on with every Next, the first one after the list included (it held
+      // 17, 17 once two people were added), and is full on its last screen (the Guided tool frame, 8 Dec 04:25 answer 13).
+      if (key === 'team-check' && shown != null && s.line != null && !afterBack && record[record.length - 2]?.q !== s.q) check(`${tag} #${n}: the team check's line moves on`, s.line > shown, `${shown} then ${s.line} at ${s.q}`);
+      afterBack = false;
       if (s.line != null) shown = s.line;
       // A one-screen tool (the Journal, the Time audit) has no line: nothing to go through.
       if (n === 0 && s.line == null && s.q && !(await footButton(page, NEXTISH))) {
@@ -323,12 +329,16 @@ async function walk(person, key, tool, width, { finish }) {
         check(`${tag}: Back at the top goes back`, was.q !== before && was.q.length > 0, `${before} then ${was.q}`);
         // Back shows the earlier step's own share; the next move on starts from there.
         shown = was.line;
+        afterBack = true;
         continue;
       }
       await answer(page, person.words, n);
       await page.waitForTimeout(350);
       // A one-tap answer has already moved the tool on: the next screen is recorded as it is.
-      if ((await screen(page, phone)).q !== s.q) { lastQ = s.q; stuck = 0; continue; }
+      // B386 (cycle 31): a screen is its question and its line, since the Monthly review's Software screens all ask "How
+      // often was this true?" (their statements differ): a one-tap answer that moved on was read as stuck.
+      const here = (x) => `${x.q}|${x.line}`;
+      if (here(await screen(page, phone)) !== here(s)) { lastQ = here(s); stuck = 0; continue; }
       const next = await footButton(page, NEXTISH);
       if (next) {
         await next.click().catch(() => {});
@@ -345,9 +355,9 @@ async function walk(person, key, tool, width, { finish }) {
         }
       }
       await settle(page, 450);
-      const now = (await screen(page, phone)).q;
-      if (now === lastQ && now === s.q) stuck += 1; else stuck = 0;
-      lastQ = s.q;
+      const now = here(await screen(page, phone));
+      if (now === lastQ && now === here(s)) stuck += 1; else stuck = 0;
+      lastQ = here(s);
       if (stuck >= 2) {
         // Still blocked: a to-do to pick or a row to tick first.
         const pick = page.locator('.ds-tool [role=checkbox][aria-checked=false]:visible, .ds-guide-page [role=checkbox][aria-checked=false]:visible, .ds-tool .ds-answer[aria-pressed=false]:visible').first();
@@ -367,6 +377,11 @@ async function walk(person, key, tool, width, { finish }) {
   return record;
 }
 
+// The commit tools whose step-frame walk ends on a commit that makes its to-do before the summary (B378).
+const NO_STRATEGY_COMMITS = list(process.env.NO_STRATEGY_COMMITS, 'emotional-wash,after-action,prepare-conversation,meeting-planner,pre-mortem,pressure-plan,monthly-review,team-check');
+const db = standIn(API.replace(/\/$/, ''));
+const noStrategyTodos = async (email) => Number((await db.sql(`select count(*)::int as n from public.todos t join public.profiles p on p.id = t.user_id where p.email = '${email.replace(/'/g, "''")}' and t.strategy_id is null and t.deleted_at is null`))[0]?.n || 0);
+
 const summary = [];
 try {
   for (const width of SIZES) {
@@ -383,7 +398,15 @@ try {
     if (process.env.EXTRA === '1') {
       for (const [key, tool] of Object.entries(EXTRAS)) {
         console.log(`${tool.name}: Sam Okafor at ${width} (item 6)`);
+        const before = NO_STRATEGY_COMMITS.includes(key) ? await noStrategyTodos(PEOPLE.sam.email) : null;
         const rec = await walk(tool.words ? { ...PEOPLE.sam, words: tool.words } : PEOPLE.sam, key, tool, width, { finish: false });
+        // B378 (cycle 31): Sam leaves the commit's Strategy on "Choose a Strategy" (Sam has several), and the commit still
+        // makes its to-do, with no Strategy.
+        if (before != null) {
+          await new Promise((r) => setTimeout(r, 1500));
+          const after = await noStrategyTodos(PEOPLE.sam.email);
+          check(`${key} Sam ${width}: the commit saved its to-do with no Strategy (B378)`, after > before, `${before} then ${after}`);
+        }
         summary.push({ tool: tool.name, person: 'Sam Okafor', width, screens: rec.filter((r) => r.q).length, finished: null });
       }
     }

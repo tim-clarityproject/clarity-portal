@@ -49,12 +49,12 @@ export const strategyChoices = (strategies = []) => [...strategies, { value: NON
 
 /**
  * Where a written first step goes (B161, B162): { strategyId, own } where `own` files it on its day with no Strategy.
- * No Strategies at all (no plan): always own. Otherwise only a picked Strategy that still exists, or None of these;
- * null while nothing is picked (the step then asks for one, never guessing).
+ * A picked Strategy that still exists; anything else is own: no Strategies at all (no plan), None of these, and since
+ * B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3) nothing picked too, so the step is never held for a Strategy
+ * and none is ever guessed.
  */
 export function stepStrategy(picked, strategies = []) {
-  if (!strategies.length || picked === NONE_OF_THESE) return { strategyId: null, own: true };
-  return strategies.some((s) => s.value === picked) ? { strategyId: picked, own: false } : null;
+  return picked && picked !== NONE_OF_THESE && strategies.some((s) => s.value === picked) ? { strategyId: picked, own: false } : { strategyId: null, own: true };
 }
 
 /** The toast for a step filed on its day (B161): "Added to today." or "Added to Thu 10 Dec.". */

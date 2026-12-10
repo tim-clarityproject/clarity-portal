@@ -32,16 +32,16 @@ test('B272: no commit ever starts on the first Strategy; one Strategy is the one
   assert.equal(commitStrategyOf(null, [S[0]], true), 's1');
 });
 
-test('B272: every tool using useCommitTodo holds its commit until a Strategy is picked', () => {
+test('B272, B378: every tool using useCommitTodo uses the one hook, which never holds a commit for a Strategy', () => {
   const hook = src('src/pages/toolFocus/useCommitTodo.jsx');
   assert.doesNotMatch(hook, /choose = false/, 'the hook no longer has an off switch');
   assert.match(hook, /const choose = true;/);
-  assert.match(hook, /problem: strategyMissing \? STRATEGY_TO_CARRY_ON : null/);
+  assert.match(hook, /problem: null/, 'B378 (cycle 31): a Strategy is optional');
   assert.match(hook, /<CommitStrategyPick /, 'the one shared picker');
   for (const [file, wired] of Object.entries(COMMIT_TOOLS)) {
     const s = src(file);
     assert.match(s, /useCommitTodo\(/, `${file} uses the shared hook`);
-    assert.match(s, wired, `${file} holds its commit until a Strategy is picked`);
+    assert.match(s, wired, `${file} asks the shared hook (which never holds it for a Strategy since B378)`);
     assert.doesNotMatch(s, /choose: (true|false)/, `${file} passes no choose`);
   }
   // Every caller of the hook is listed here, so a new tool can't slip by.
@@ -63,7 +63,7 @@ test('B272: Get unstuck and the Monthly review never file under the first Strate
   const ck = src('src/pages/performance/CheckIn.jsx');
   assert.doesNotMatch(ck, /planStrategies\[0\]\?\.value/);
   assert.match(ck, /commitStrategyOf\(answers\._firstStrategy, planStrategies, true\)/);
-  assert.match(ck, /planStrategies\.length > 1 && !firstStrategy \? STRATEGY_TO_CARRY_ON/);
+  assert.doesNotMatch(ck, /STRATEGY_TO_CARRY_ON/, 'B378: never held for a Strategy');
 });
 
 // ---------------------------------------------------------------- the Monthly review's commit (sweep slice 3, 7)

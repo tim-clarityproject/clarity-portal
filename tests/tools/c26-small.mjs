@@ -2,9 +2,9 @@
 // tests/personas/people, each a fresh account.
 //
 //   audit    B272 (NEXT.md 9 Dec 11:22): the Time audit's commit never picks a Strategy for the person: with two
-//            Strategies "Which Strategy does it serve?" starts on "Choose a Strategy", Finish with none says "Choose a
-//            Strategy to carry on." under it and saves nothing, and the to-do is filed under the one picked. Its Time is
-//            picked from a list in 15-minute steps, never typed (no keyboard: the box can't be typed into).
+//            Strategies "Which Strategy does it serve?" starts on "Choose a Strategy". Since B378 (cycle 31; 22:22 rule 9
+//            point 3) it is optional: "None of these" is offered and Finish with nothing picked saves the to-do with no
+//            Strategy on its day (sweep job K41). Its Time is picked from a list in 15-minute steps, never typed.
 //   journal  B276: on a phone, writing mode's one Done finishes a one-box Journal entry (saved, back to the list); on a
 //            laptop the foot's Done does, as before.
 //
@@ -122,21 +122,24 @@ async function audit(p) {
     const strat = page.locator('.d6-commit-todo button.ds-dd');
     const shown = (await strat.innerText().catch(() => '')).trim();
     check(`${t}: "Which Strategy does it serve?" starts on "Choose a Strategy" (B272)`, shown === 'Choose a Strategy', shown);
-    await shot(page, 'b272-commit');
-    await page.getByRole('button', { name: 'Finish' }).last().click();
-    await page.waitForTimeout(800);
-    const err = (await page.locator('.d6-commit-todo .ds-error').innerText().catch(() => '')).trim();
-    check(`${t}: Finish with none says "Choose a Strategy to carry on." under it`, err.endsWith('Choose a Strategy to carry on.'), err);
-    const none = await db.sql(`select count(*)::int as n from public.todos where user_id = ${q(me.uid)} and deleted_at is null`);
-    check(`${t}: nothing saved yet`, none[0].n === 0 && /time-audit$/.test(page.url()), JSON.stringify(none));
-    await shot(page, 'b272-needs');
+    // B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3, 23:22 K41): the Strategy is optional. "None of these" is
+    // offered, and Finish with nothing picked saves: the to-do has no Strategy, on the day and time picked.
     await strat.click();
-    await page.getByRole('option', { name: 'Hand over what others can own' }).click();
-    check(`${t}: the mistake goes once one is picked`, (await page.locator('.d6-commit-todo .ds-error').count()) === 0);
+    await page.locator('[role=listbox]:visible [role=option]').first().waitFor({ timeout: 4000 }).catch(() => {});
+    const offered = await page.locator('[role=listbox]:visible [role=option]').allInnerTexts();
+    check(`${t}: "None of these" is offered last (B378)`, offered.map((x) => x.trim()).at(-1) === 'None of these', offered.join(' | '));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    if (await page.locator('[role=listbox]:visible').count()) await page.locator('[role=dialog]:visible button[aria-label^="Close"], .ds-sheet:visible button[aria-label^="Close"]').first().click().catch(() => {});
+    await page.waitForTimeout(300);
+    check(`${t}: still nothing picked`, (await strat.innerText().catch(() => '')).trim() === 'Choose a Strategy');
+    await shot(page, 'b378-commit');
     await page.getByRole('button', { name: 'Finish' }).last().click();
     await page.waitForURL(/time-audit\/summary/, { timeout: 20000 }).catch(() => {});
-    const rows = await until(async () => { const r = await db.sql(`select t.text, t.planned_on::text as d, to_char(t.planned_time, 'HH24:MI') as at, s.name as strategy from public.todos t left join public.plan_strategies s on s.id = t.strategy_id where t.user_id = ${q(me.uid)} and t.deleted_at is null`); return r.length ? r : null; }, 10000) || [];
-    check(`${t}: one to-do, under the Strategy picked, on the day and time picked`, rows.length === 1 && rows[0].strategy === 'Hand over what others can own' && rows[0].d === day && rows[0].at === '09:15', JSON.stringify(rows));
+    check(`${t}: Finish with no Strategy goes on to the summary (K41)`, /time-audit\/summary/.test(page.url()), page.url());
+    check(`${t}: no "Choose a Strategy to carry on." anywhere`, !(await page.getByText('Choose a Strategy to carry on.').count()));
+    const rows = await until(async () => { const r = await db.sql(`select t.text, t.planned_on::text as d, to_char(t.planned_time, 'HH24:MI') as at, t.strategy_id, t.sprint_id from public.todos t where t.user_id = ${q(me.uid)} and t.deleted_at is null`); return r.length ? r : null; }, 10000) || [];
+    check(`${t}: one to-do with no Strategy, on the day and time picked, outside the sprint's weeks`, rows.length === 1 && rows[0].strategy_id == null && rows[0].sprint_id == null && rows[0].d === day && rows[0].at === '09:15', JSON.stringify(rows));
     await settle(page, 500);
     await shot(page, 'b272-saved');
   } finally { await ctx.close(); }

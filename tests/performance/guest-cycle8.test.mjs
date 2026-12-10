@@ -66,8 +66,9 @@ test('B166: the claim’s line says where the filed next step is', async () => {
 test('B162, B161: a first step’s Strategy is never guessed, None of these and no plan file it on its day', async () => {
   const { NONE_OF_THESE, stepStrategy, strategyChoices, ownDayToast, STRATEGY_NEEDED } = await import('../../src/lib/performance/commitQuestions.js');
   const mine = [{ value: 's1', label: 'Write the thesis before every trade' }, { value: 's2', label: 'Protect Sunday evenings' }];
-  assert.equal(stepStrategy(undefined, mine), null, 'nothing picked: nothing pre-filled, the step asks');
-  assert.equal(stepStrategy('gone', mine), null, 'a Strategy no longer there is never kept');
+  // B378 (cycle 31): optional, so nothing picked is the same as None of these (never held, never guessed).
+  assert.deepEqual(stepStrategy(undefined, mine), { strategyId: null, own: true }, 'nothing picked: nothing pre-filled, on its day');
+  assert.deepEqual(stepStrategy('gone', mine), { strategyId: null, own: true }, 'a Strategy no longer there is never kept');
   assert.deepEqual(stepStrategy('s2', mine), { strategyId: 's2', own: false });
   assert.deepEqual(stepStrategy(NONE_OF_THESE, mine), { strategyId: null, own: true });
   assert.deepEqual(stepStrategy(undefined, []), { strategyId: null, own: true }, 'no plan: on its day (B161)');

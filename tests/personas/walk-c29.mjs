@@ -524,7 +524,7 @@ async function typeInto(page, loc, w) {
   await page.waitForTimeout(150);
 }
 // The commit, as the person does it: the words, the day, then "Which Strategy does it serve?" on "Choose a Strategy";
-// pressed on before picking, it says so and makes nothing; then the second Strategy.
+// since B378 (cycle 31) left unpicked, and pressed on: the to-do is kept with no Strategy.
 async function commitStep(page, me, t, who, { words, press, scope }) {
   const box = scope.locator('textarea:visible, input[type="text"]:visible').first();
   if (words && await box.count() && !(await box.inputValue())) await typeInto(page, box, words);
@@ -534,22 +534,22 @@ async function commitStep(page, me, t, who, { words, press, scope }) {
   const shown = flat(await pick.innerText().catch(() => ''));
   await screen(page, 'commits', who, `${t}-commit`);
   check(`B272 ${t} ${who}: the Strategy starts on "Choose a Strategy" (nothing pre-picked)`, shown === 'Choose a Strategy', shown);
+  // B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3): optional. "None of these" is offered; nothing is picked, and
+  // pressing on carries on and saves the to-do with no Strategy on its day.
+  await pick.click();
+  await page.locator('[role=listbox]:visible [role=option]').first().waitFor({ timeout: 4000 }).catch(() => {});
+  const offered = (await page.locator('[role=listbox]:visible [role=option]').allInnerTexts().catch(() => [])).map(flat);
+  check(`B378 ${t} ${who}: "None of these" is offered last`, offered.at(-1) === 'None of these', offered.join(' | '));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  if (await page.locator('[role=listbox]:visible').count()) await page.locator('[role=dialog]:visible button[aria-label^="Close"], .ds-sheet:visible button[aria-label^="Close"]').first().click().catch(() => {});
   await page.waitForTimeout(450);
   await press();
-  await page.waitForTimeout(900);
-  const said = flat(await page.locator('.ds-guide-problem, .d6-commit-todo .ds-error, .ds-error').allInnerTexts().then((a) => a.join(' ')).catch(() => ''));
-  check(`B272 ${t} ${who}: pressed on with none picked, it says "Choose a Strategy to carry on."`, /Choose a Strategy to carry on\./.test(said), said);
-  const none = await db.sql(`select count(*)::int as n from public.todos where user_id = ${q(me.uid)} and deleted_at is null`);
-  check(`B272 ${t} ${who}: nothing is made before the pick`, none[0].n === 0, JSON.stringify(none));
-  await screen(page, 'commits', who, `${t}-needs-strategy`);
-  await pick.click();
-  await page.getByRole('option', { name: PICKED }).click();
-  await page.waitForTimeout(400);
-  await press();
-  const rows = await until(async () => { const r = await db.sql(`select t.planned_on::text as d, s.name from public.todos t left join public.plan_strategies s on s.id = t.strategy_id where t.user_id = ${q(me.uid)} and t.deleted_at is null`); return r.length ? r : null; }, 10000) || [];
+  const rows = await until(async () => { const r = await db.sql(`select t.planned_on::text as d, t.strategy_id is null as none, t.sprint_id is null as out from public.todos t where t.user_id = ${q(me.uid)} and t.deleted_at is null`); return r.length ? r : null; }, 10000) || [];
   await settle(page, 400);
   await screen(page, 'commits', who, `${t}-after`);
-  check(`B272 ${t} ${who}: one to-do, on the day picked, under the Strategy they picked`, rows.length === 1 && rows[0].d === day && rows[0].name === PICKED, JSON.stringify(rows));
+  check(`B378 ${t} ${who}: never "Choose a Strategy to carry on."`, !(await page.getByText('Choose a Strategy to carry on.').count()));
+  check(`B378 ${t} ${who}: one to-do, on the day picked, with no Strategy, outside the sprint's weeks`, rows.length === 1 && rows[0].d === day && rows[0].none && rows[0].out, JSON.stringify(rows));
 }
 async function commits() {
   const p = PHONE ? P('p05') : P('p04');
@@ -558,7 +558,9 @@ async function commits() {
   {
     const me = await person(p, 'peak');
     const id = randomUUID();
-    const y = addDay(me.today, -1);
+    // Yesterday in the app's day (04:00 to 03:59 in their zone, time-zones.md rule 13): walked between midnight and
+    // 04:00 (cycle 31), the calendar's yesterday was still the app's today, so the moment was "Coming up".
+    const y = addDay(dayIn(p.timeZone, new Date(Date.now() - 4 * 3600000)), -1);
     await db.exec(`insert into public.peak_moments (id, user_id, name, area, kind, starts_on, ends_on, shared) values (${q(id)}, ${q(me.uid)}, 'Cup quarter-final', 'work', 'perform', '${y}', '${y}', false)`);
     const { ctx, page } = await pageAs(me.email, p.timeZone);
     try {

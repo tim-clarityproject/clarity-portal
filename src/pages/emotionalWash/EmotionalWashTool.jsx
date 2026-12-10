@@ -14,6 +14,7 @@ import {
 import { useStartChat } from '../../components/coach/startChat';
 import StrategyInPlace from '../../components/design/StrategyInPlace';
 import CommitDay from '../toolFocus/CommitDay';
+import { NONE_OF_THESE, strategyChoices } from '../../lib/performance/commitQuestions';
 import { clockText } from '../../components/design/clockTimes';
 import { WHEN_LABELS } from '../../lib/getUnstuck/model';
 import { newId } from '../../lib/syncQueue';
@@ -221,7 +222,7 @@ export default function EmotionalWashTool({
     if (!todo.ready) return;
     const { where, strategyId } = placeOf(th);
     const now = { ...th, where, strategyId };
-    onWash((w) => setThought(w, th.id, { where, strategyId }));
+    onWash((w) => setThought(w, th.id, { where, strategyId: th.strategyId === NONE_OF_THESE ? NONE_OF_THESE : strategyId }));
     const wanted = wantedTodo(now);
     const made = wash.todos?.[th.id] || null;
     if (sameTodo(made, wanted)) return;
@@ -229,12 +230,15 @@ export default function EmotionalWashTool({
       onTodoGone?.(made.id);
       onWash((w) => withTodo(w, th.id, null));
     }
-    if (!wanted || !wanted.strategyId) return;
+    // B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3): a Strategy is optional. With none (nothing picked, or None
+    // of these) the step is kept on its own day as a to-do with no Strategy (134), as Get unstuck's.
+    if (!wanted) return;
     committing.current.add(th.id);
     try {
       const saved = await todo.add({
         text: wanted.text,
         strategyId: wanted.strategyId,
+        own: !wanted.strategyId,
         where: wanted.where,
         when: wanted.when,
         time: wanted.time,
@@ -245,7 +249,10 @@ export default function EmotionalWashTool({
       });
       if (saved?.id) madeHere.current.add(saved.id);
       if (saved?.id) {
-        onWash((w) => withTodo(w, th.id, { id: saved.id, text: wanted.text, where: saved.where, strategyId: wanted.strategyId, when: wanted.when, time: wanted.time,
+        // One with no Strategy is kept on its day outside the sprint's weeks, so it sits in the Backlog with its day
+        // (B378): said so, and the step's own choice follows, so the next Next doesn't make it again.
+        const at = saved.where === 'day' ? WHERE.backlog : saved.where;
+        onWash((w) => withTodo(at === wanted.where ? w : setThought(w, th.id, { where: at }), th.id, { id: saved.id, text: wanted.text, where: at, strategyId: wanted.strategyId, when: wanted.when, time: wanted.time,
           week: saved.week ?? null, later: saved.week != null && saved.week !== todo.currentWeek }));
       }
     } finally {
@@ -385,7 +392,7 @@ export default function EmotionalWashTool({
         question: question('c', th),
         // The commit question: the one screen that can't be skipped (question rule 34).
         required: true,
-        check: () => requiredMessage('c', th, { needsStrategy: adds(th) && !strategyId }),
+        check: () => requiredMessage('c', th),
         onNext: () => { commit(th); },
         render: () => (
           <div className="ew-commit">
@@ -414,8 +421,8 @@ export default function EmotionalWashTool({
                 {where !== WHERE.none && todo.strategies.length > 1 && (
                   <Choice
                     label="Which Strategy does it serve?"
-                    options={todo.strategies}
-                    value={strategyId}
+                    options={strategyChoices(todo.strategies)}
+                    value={th.strategyId === NONE_OF_THESE ? NONE_OF_THESE : strategyId}
                     onChange={(id) => onWash((w) => setThought(w, th.id, { strategyId: id }))}
                     form="dropdown"
                   />
