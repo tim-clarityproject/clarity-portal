@@ -9,8 +9,11 @@
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> SIZES=1280|390 SHOTS=<folder> \
 //     node --import ./tests/scores/register.mjs tests/agree/c32-setup.mjs   (or run-suites --only c32-setup)
+// Cycle 33 (r2walk, rule 13): the same walk played by other coaches. COACH_ZONE (the browser's and the coach's zone,
+// e.g. America/Chicago for c04 Joaquín), CLIENT (an invented name), CLIENT_ZONE, CURRENCY (GBP or USD) and PRICE (major
+// units). RECORD=<file.json> keeps every screen's words. The defaults are the suite's own (Alex, Priya, London, £180).
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -33,15 +36,24 @@ const WHO = process.env.WALKER ? `${process.env.WALKER}-` : '';
 const shot = (page, name) => page.screenshot({ path: join(SHOTS, `c32-${WHO}${name}-${SIZE}.png`) }).catch(() => {});
 const settle = (page, ms = 600) => page.waitForLoadState('networkidle').catch(() => {}).then(() => page.waitForTimeout(ms));
 const tag = Date.now().toString(26).replace(/[0-9]/g, (d) => 'qrstuvwxyz'[d]).slice(-4);
-const NAME = `Priya Raman ${tag}`;
+const COACH_ZONE = process.env.COACH_ZONE || 'Europe/London';
+const CLIENT_ZONE = process.env.CLIENT_ZONE || 'Europe/London';
+const CURRENCY = process.env.CURRENCY || 'GBP';
+const PRICE = Number(process.env.PRICE || 180);
+const FIRST = (process.env.CLIENT || 'Priya Raman').split(' ')[0].toLowerCase();
+const NAME = `${process.env.CLIENT || 'Priya Raman'} ${tag}`;
+const SIGN = { GBP: '£', USD: '\\$', EUR: '€' }[CURRENCY] || '';
+const record = [];
+const note = async (page, step) => { record.push({ step, words: (await words(page)).slice(0, 1500) }); };
 // The package's own way: the Leadership Sprint on the stand-in is billed in monthly instalments (up front reads "billed
 // for a package up front", tests/performance/c32-b143-package-invoicing.test.mjs).
 const CHANGED = /Invoicing changes to: billed for a package (up front|in monthly instalments)/;
 
+const restore = [];
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const errors = [];
 const session = await db.session('local-coach-owner@example.com');
-const ctx = await browser.newContext({ viewport: { width: SIZE, height: PHONE ? 844 : 900 }, isMobile: PHONE, hasTouch: PHONE, reducedMotion: 'reduce', colorScheme: 'light', timezoneId: 'Europe/London' });
+const ctx = await browser.newContext({ viewport: { width: SIZE, height: PHONE ? 844 : 900 }, isMobile: PHONE, hasTouch: PHONE, reducedMotion: 'reduce', colorScheme: 'light', timezoneId: COACH_ZONE });
 await ctx.addInitScript(({ v }) => { try { localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(session) });
 const page = await ctx.newPage();
 page.setDefaultTimeout(20000);
@@ -63,24 +75,27 @@ async function toCheck() {
 try {
   const owner = (await db.sql(`select id, user_id from public.coaches where role = 'owner' limit 1`))[0];
   const priya = { id: randomUUID() };
+  const zoneWas = (await db.sql(`select time_zone from public.coach_settings where coach_id = ${q(owner.id)}`))?.[0]?.time_zone ?? null;
+  if (process.env.COACH_ZONE) await db.exec(`update public.coach_settings set time_zone = ${q(COACH_ZONE)} where coach_id = ${q(owner.id)}`);
+  restore.push(() => db.exec(`update public.coach_settings set time_zone = ${zoneWas == null ? 'null' : q(zoneWas)} where coach_id = ${q(owner.id)}`));
   await db.exec(`insert into public.client_profiles (id, coach_id, user_id, name, email, time_zone, status, getting_started, created_by)
-    values (${q(priya.id)}, ${q(owner.id)}, null, ${q(NAME)}, ${q(`priya.${tag}@example.com`)}, 'Europe/London', 'active', '{}', ${q(owner.user_id)})`);
+    values (${q(priya.id)}, ${q(owner.id)}, null, ${q(NAME)}, ${q(`${FIRST}.${tag}@example.com`)}, ${q(CLIENT_ZONE)}, 'active', '{}', ${q(owner.user_id)})`);
   await db.exec(`insert into public.engagements (coach_id, profile_id, kind, default_minutes, starts_on, price_minor, currency, invoicing, status)
-    values (${q(owner.id)}, ${q(priya.id)}, 'pay_as_you_go', 60, (now() at time zone 'Europe/London')::date, 18000, 'GBP', 'per_session', 'active')`);
+    values (${q(owner.id)}, ${q(priya.id)}, 'pay_as_you_go', 60, (now() at time zone 'Europe/London')::date, ${Math.round(PRICE * 100)}, ${q(CURRENCY)}, 'per_session', 'active')`);
 
   await page.goto(`${APP}/coach/agreements/new`);
   const who = page.getByRole('combobox', { name: 'Who is it for?' });
   await until(() => who.isVisible());
-  await who.fill(`Priya Raman ${tag}`);
-  await page.getByRole('option', { name: new RegExp(`Priya Raman ${tag}`) }).first().click();
+  await who.fill(NAME);
+  await page.getByRole('option', { name: new RegExp(NAME) }).first().click();
   await until(async () => /\/coach\/agreements\/[0-9a-f-]{36}\/edit/.test(page.url()));
   const agreementId = page.url().match(/agreements\/([0-9a-f-]{36})/)?.[1];
   await until(async () => /Does this read right\?/.test(await words(page)));
   await settle(page, 800);
   let t = await words(page);
-  check('B143 the per-session start opens at the check, invoiced after each session', /£180\/session, invoiced after each session/.test(t), t.slice(0, 600));
+  check('B143 the per-session start opens at the check, invoiced after each session', new RegExp(`${SIGN}${PRICE}/session, invoiced after each session`).test(t), t.slice(0, 600));
   check('B143 with nothing picked, there is no change line', !t.includes('Invoicing changes to'));
-  await shot(page, 'b143-start');
+  await shot(page, 'b143-start'); await note(page, 'b143-start');
 
   // Pick the Leadership Sprint package (Edit what you're offering).
   await page.getByRole('button', { name: 'Edit what you’re offering' }).click();
@@ -98,7 +113,7 @@ try {
   const edit = page.getByRole('button', { name: 'Edit how it’s invoiced' });
   check('B143 the line has its Edit', await edit.isVisible().catch(() => false));
   await edit.scrollIntoViewIfNeeded().catch(() => {});
-  await shot(page, 'b143-changed');
+  await shot(page, 'b143-changed'); await note(page, 'b143-changed');
   const v = await until(async () => { const r = await db.sql(`select terms->>'settle' as settle, terms->'carried'->>'settleWas' as was from public.agreement_versions where agreement_id = ${q(agreementId)} order by version desc limit 1`); return ['full', 'equal'].includes(r?.[0]?.settle) && r[0]; }, 8000);
   check('B143 the draft keeps the package’s own way, never after each session', ['full', 'equal'].includes(v?.settle) && v?.was === 'delivered', JSON.stringify(v) + fee);
 
@@ -107,14 +122,14 @@ try {
   await until(async () => /settle it\?/.test(await words(page)));
   const after = page.getByRole('radio', { name: /^After each session/ }).first();
   check('B143 Edit opens how it’s settled, with After each session to pick', Boolean(await until(() => after.isVisible(), 6000)), (await words(page)).slice(0, 400));
-  await shot(page, 'b143-settle');
+  await shot(page, 'b143-settle'); await note(page, 'b143-settle');
   await after.click();
   await page.waitForTimeout(600);
   await toCheck();
   await settle(page, 800);
   t = await words(page);
   check('B143 picked back, the change line goes and it is invoiced after each session', !t.includes('Invoicing changes to') && /invoiced after each session/.test(t), t.slice(0, 900));
-  await shot(page, 'b143-back');
+  await shot(page, 'b143-back'); await note(page, 'b143-back');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check('B143 no sideways scroll', !wide);
 
@@ -126,6 +141,8 @@ try {
   console.log(`FAIL the walk stopped: ${String(e?.message || e).slice(0, 300)}`);
   await shot(page, 'stopped');
 }
+for (const r of restore) await r().catch(() => {});
+if (process.env.RECORD) writeFileSync(process.env.RECORD, JSON.stringify({ size: SIZE, zone: COACH_ZONE, client: NAME, currency: CURRENCY, record }, null, 1));
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
