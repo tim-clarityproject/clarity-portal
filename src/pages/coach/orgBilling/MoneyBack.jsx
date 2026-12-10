@@ -6,7 +6,7 @@ import { Row } from '../../../components/design/Blocks';
 import { ask } from '../../../lib/agreements/askClient';
 import { oneOffActions, settledInvoices } from '../../../lib/agreements/duringAgreement';
 import { CURRENCY, moneyText } from '../../../lib/agreements/currency';
-import { loadCoach, rowsOf } from '../../../lib/coach/store';
+import { loadCoach, noteRows, rowsOf } from '../../../lib/coach/store';
 import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
 import { LOWER_REASONS, REFUND_REASONS, VOID_SESSION_CHOICES, amountBoxText, amountFromBox, lowerProblem, lowerRouteWords, lowerState, refundRouteWords, tellName, voidSessionsLine } from '../../../lib/billing/refundTell';
 import { useCoachPortal } from '../parts';
@@ -72,7 +72,14 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     if (answer.notLive || answer.standIn) return ' Emails go from the live site only, so nothing was sent.';
     return ` The email didn’t go, so let ${tellWho} know.`;
   };
-  const after = () => { loadCoach(p.userId, { again: true }).catch(() => {}); if (onDone) onDone(); };
+  // B420 (cycle 33): the server's own rows (the invoice and its credit notes, as kept) go into the device's copy at once,
+  // so the title reads refunded the moment Stripe would show it, never "Invoice settled" until the next whole read.
+  const keepAnswer = (answer) => {
+    const pairs = [answer?.invoice?.id && ['invoices', answer.invoice], answer?.creditNote?.id && ['credit_notes', answer.creditNote],
+      answer?.lowered?.creditNote?.id && ['credit_notes', answer.lowered.creditNote]].filter(Boolean);
+    if (pairs.length) noteRows(p.userId, pairs);
+  };
+  const after = (answer) => { keepAnswer(answer); loadCoach(p.userId, { again: true }).catch(() => {}); if (onDone) onDone(); };
 
   // A part payment on an invoice still sent (B24): a refund puts it back on what's owed (04:25 answer 5).
   const openInvoice = inv.status === 'sent' && !inv.voided_at;
@@ -89,7 +96,7 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     shut();
     const owedAgain = openInvoice && !acts.byBank ? (answer.lowered ? ` ${refundMoney} taken off what’s owed too.` : ` They owe ${refundMoney} again.`) : '';
     toast.saved({ message: `${answer.number ? `Refunded ${refundMoney}, with credit note ${answer.number}.` : `Refunded ${refundMoney}.`}${owedAgain}${said}` });
-    after();
+    after(answer);
   });
   // All that's owed on an invoice nobody has settled any of is a void instead (B25): said, with Void right here.
   const allOfIt = checking === 'lower' && pence === lowering.owed && lowering.wholeIsVoid && acts.canVoid;
@@ -103,18 +110,19 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     const left = Number(answer.owedMinor);
     shut();
     toast.saved({ message: `${refundMoney} taken off${answer.number ? `, with credit note ${answer.number}` : ''}. ${Number.isFinite(left) && left > 0 ? `${moneyText(left, currency)} is still owed.` : 'Nothing more is owed on it.'}${said}` });
-    after();
+    after(answer);
   });
   const voidIt = () => once(async () => {
     // Cycle 5, 22b: an agreement's invoice, or one drawn from sessions, says what happens to them first.
     if (acts.asksSessions && !sessions) { setProblem('Choose what happens to its sessions to carry on.'); return; }
     const answer = await ask('billing', 'void', { invoiceId: inv.id, tell, ...(acts.asksSessions ? { sessions } : {}) });
     if (!answer.ok) { if (/what happens to its sessions/.test(answer.message || '')) setMustAsk(true); setProblem(answer.message); return; }
-    const said = emailWords(answer, 'an email saying so');
+    // Cycle 33: "… has been told by email.", never "has an email saying so by email" (the run-through's toast).
+    const said = emailWords(answer, 'been told');
     const after2 = acts.asksSessions ? ` ${voidSessionsLine(sessions)}` : '';
     shut();
     toast.saved({ message: `Voided. Nothing is owed on it now.${after2}${said}` });
-    after();
+    after(answer);
   });
 
   const check = checking === 'refund' ? (
