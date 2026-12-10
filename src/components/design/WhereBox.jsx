@@ -1,5 +1,6 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
+import { keepShown } from '../../lib/keepPlace';
 import { WHERE_LABEL, WHERE_PLACEHOLDER, typedChoice, whereSuggestions, whereWords } from '../../lib/coach/whereBox.js';
 import './zoneSearch.css';
 
@@ -16,13 +17,28 @@ export default function WhereBox({ label = WHERE_LABEL, value, onChange, places 
   const boxId = id || autoId;
   const listId = `${boxId}-list`;
   const [query, setQuery] = useState(null); // null: showing the choice
+  // B381 (cycle 31): tapped, the box keeps what's chosen, selected, as Google Calendar's Location does, so typing
+  // replaces it and leaving puts nothing new; every place is listed until something is typed.
+  const [typed, setTyped] = useState(false);
   const [active, setActive] = useState(-1);
   const input = useRef(null);
+  const list = useRef(null);
   const picked = useRef(false);
+  const keepSelection = useRef(false);
   const open = query != null;
-  const options = useMemo(() => (open ? whereSuggestions(query, { places, theirPhone, coachMobile, allowNone }) : []), [open, query, places, theirPhone, coachMobile, allowNone]);
+  const asked = typed ? query : '';
+  const options = useMemo(() => (open ? whereSuggestions(asked, { places, theirPhone, coachMobile, allowNone }) : []), [open, asked, places, theirPhone, coachMobile, allowNone]);
+  // B381 (rule 29aq): on a phone the list opened under a sheet's foot, out of view. Once it shows, the sheet (or the
+  // page) scrolls just enough to show it, the box kept in view; never a jump.
+  const shownList = open && options.length > 0;
+  useEffect(() => {
+    if (!shownList) return undefined;
+    const frame = requestAnimationFrame(() => keepShown(input.current, list.current));
+    return () => cancelAnimationFrame(frame);
+  }, [shownList]);
   const pick = (o) => { picked.current = true; onChange?.(o.choice); setQuery(null); setActive(-1); };
   const keepTyped = () => {
+    if (!typed) return;
     const c = typedChoice(query);
     if (c) onChange?.(c);
   };
@@ -43,21 +59,28 @@ export default function WhereBox({ label = WHERE_LABEL, value, onChange, places 
         aria-activedescendant={open && options[active] ? `${boxId}-o${active}` : undefined}
         placeholder={WHERE_PLACEHOLDER}
         value={query ?? whereWords(value)}
-        onFocus={() => { picked.current = false; setQuery(''); setActive(-1); }}
-        onBlur={() => { if (!picked.current && query) keepTyped(); setQuery(null); }}
-        onChange={(e) => { setQuery(e.target.value); setActive(-1); }}
+        onFocus={(e) => {
+          picked.current = false; setTyped(false); setActive(-1);
+          setQuery(e.target.value);
+          e.target.select();
+          keepSelection.current = true;
+        }}
+        // A tap's own mouseup would put the caret in the words just selected: the first one after focus is let go.
+        onMouseUp={(e) => { if (keepSelection.current) { keepSelection.current = false; e.preventDefault(); } }}
+        onBlur={() => { if (!picked.current && query) keepTyped(); setQuery(null); setTyped(false); keepSelection.current = false; }}
+        onChange={(e) => { setQuery(e.target.value); setTyped(true); setActive(-1); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && options.length) { e.preventDefault(); setActive((a) => Math.min(options.length - 1, a + 1)); }
           else if (e.key === 'ArrowUp' && options.length) { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
           else if (e.key === 'Enter' && open) {
             e.preventDefault();
             if (options[active]) pick(options[active]);
-            else if (query) { picked.current = true; keepTyped(); setQuery(null); }
+            else if (query && typed) { picked.current = true; keepTyped(); setQuery(null); }
             input.current?.blur();
           } else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); picked.current = true; setQuery(null); input.current?.blur(); }
         }}
       />
-      <div className="ds-zs-list" id={listId} role="listbox" aria-label="Places you can choose" hidden={!open || !options.length}>
+      <div ref={list} className="ds-zs-list" id={listId} role="listbox" aria-label="Places you can choose" hidden={!open || !options.length}>
         {open && options.map((o, i) => (
           <div
             key={o.key}

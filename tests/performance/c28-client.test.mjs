@@ -153,7 +153,7 @@ test('B244: 169 ends an unstarted sent link after 30 days in every guest call, a
 // ---------------------------------------------------------------- B124 and B257
 test('B124: on a phone the price line sits in the foot with Book; on a laptop where it was', () => {
   const s = src('src/pages/coaching/CoachingSessions.jsx');
-  assert.match(s, /<div className="coaching-acts">\s*\{priceLine && <p className="coaching-note coaching-price--foot"/);
+  assert.match(s, /<div (?:ref=\{actsRef\} )?className="coaching-acts"(?: data-foot="booking")?>\s*\{priceLine && <p className="coaching-note coaching-price--foot"/);
   const css = src('src/pages/coaching/coaching.css');
   assert.match(css, /\.ui-root \.coaching-price--foot \{ display: none; \}/);
   assert.match(css, /@media \(max-width: 600px\) \{\s*\.ui-root \.coaching-price--page \{ display: none; \}/);

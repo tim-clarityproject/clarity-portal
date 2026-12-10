@@ -60,6 +60,22 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   }, [opened, loaded]);
   const [chosen, setChosen] = useState(null);
   const [problem, setProblem] = useState(null);
+  // B390 (cycle 31; NEXT.md 9 Dec 23:22, rule 9 point 4): a button the client must press never sits under the Breathe
+  // band. Once a time is chosen (Book or Move), the step asks again with a late move, or Cancel asks, the step's foot is
+  // brought just into view above the band (showOpened measures it), never a jump to the top (rule 29aq).
+  const actsRef = useRef(null);
+  const cancelRef = useRef(null);
+  const cancelling = mode?.kind === 'cancel';
+  const askedLate = Boolean(mode?.late);
+  useEffect(() => {
+    const el = cancelling ? cancelRef.current : chosen || askedLate ? actsRef.current : null;
+    if (!el) return undefined;
+    // Once the step has drawn, and again once the page has settled (the times redraw as one is chosen, and the browser
+    // keeps its place round them), as keepPlaceOnReveal does: the second look scrolls only if the foot is still hidden.
+    const frame = requestAnimationFrame(() => showOpened(el));
+    const later = setTimeout(() => showOpened(el), 350);
+    return () => { cancelAnimationFrame(frame); clearTimeout(later); };
+  }, [chosen, cancelling, askedLate, starts]); // and again if the times redraw under a chosen one
   const busy = useRef(false);
   const [cutoff, setCutoff] = useState(null);
   const load = useCallback(() => loadMySessions().then(setState).catch(() => setState((was) => was || { there: true, data: [], down: true })), []);
@@ -203,7 +219,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
                 is on screen whenever Book is; at 1280 it stays here, as built. */}
             {priceLine && <p className="coaching-note coaching-price--page" data-line="booking-price">{priceLine}</p>}
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}
-            <div className="coaching-acts">
+            <div ref={actsRef} className="coaching-acts" data-foot="booking">
               {priceLine && <p className="coaching-note coaching-price--foot" data-line="booking-price-foot">{priceLine}</p>}
               {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
               {mode.kind === 'move' && <Button variant="outline" onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
@@ -212,7 +228,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
           </div>
         )}
         {mode?.kind === 'cancel' && (
-          <div className="coaching-book" role="group" aria-label="Cancel the session">
+          <div ref={cancelRef} className="coaching-book" role="group" aria-label="Cancel the session">
             <p className="coaching-ask-line">Cancel the session on {mySessionWords(mode.session, zone)}?</p>
             <p className="coaching-late" role="status">{late ? late.line : `${coachName || 'Your coach'} is told, and the time is free again.`}</p>
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}

@@ -569,6 +569,13 @@ const SUITES = [
   { name: 'walk-c30', file: 'tests/personas/walk-c30.mjs', runs: [
     { tag: '1280-a', env: { SIZES: '1280', PARTS: 'where,partner' } }, { tag: '1280-b', env: { SIZES: '1280', PARTS: 'words,poll' } },
     { tag: '390-a', env: { SIZES: '390', PARTS: 'where,partner' } }, { tag: '390-b', env: { SIZES: '390', PARTS: 'words,poll' } }] },
+  // Cycle 31 (booking, Tim's job J1; NEXT.md 9 Dec 23:22): B370 (a visitor's move alerts "… moved their Discovery call to
+  // …", the booked line never names the moved time), FM18 (a stale tab's move is refused, one notice; two tabs, then two
+  // devices), B390 (a client's Book, Move and Cancel fully pressable above the Breathe band) and B381 (the Where? list in
+  // view on a sheet, the box's words kept and selected).
+  { name: 'c31-booking', file: 'tests/coach/c31-booking.mjs', sent: true, runs: [
+    { tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
+    { tag: 'devices', env: { SIZES: '1280,390', PARTS: 'tabs', TWO: 'devices', DEVICE: 'America/Chicago' } }] },
 ];
 
 if (flag('list')) {

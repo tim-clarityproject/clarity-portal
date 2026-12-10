@@ -79,6 +79,10 @@ function viewOf(scroller, x) {
   if (orb && orb.getClientRects().length && getComputedStyle(orb).visibility !== 'hidden') {
     const o = orb.getBoundingClientRect();
     if (o.height > 0 && o.top < bottom && o.bottom > window.innerHeight / 2) bottom = o.top;
+    // B390 (cycle 31): its band, the page's colour across the whole width, starts a little above the button itself.
+    const band = orb.querySelector('.ds-orb-band');
+    const b = band && band.getClientRects().length ? band.getBoundingClientRect() : null;
+    if (b && b.height > 0 && b.top < bottom && b.bottom > window.innerHeight / 2) bottom = b.top;
   }
   return { top: head ? head.bottom : 0, bottom };
 }
@@ -93,6 +97,24 @@ export function scrollNeeded({ triggerTop, regionBottom, viewTop, viewBottom, ga
   if (!(need > 1)) return 0;
   const room = triggerTop - viewTop - gap;
   return Math.max(0, Math.min(need, room));
+}
+
+/**
+ * B381 (cycle 31): for a part that opens as it is focused rather than pressed (a combobox's list, where the press has
+ * already set aria-expanded by the time the click arrives), the same "just enough" scroll as a reveal: what opened shows
+ * above anything pinned or floating at the foot (a sheet's foot included: the sheet's own scrolling is used), its box
+ * never leaving the top.
+ */
+export function keepShown(trigger, region) {
+  if (!shown(trigger) || !shown(region)) return;
+  const scroller = scrollerOf(trigger);
+  // On a layer with no scrolling of its own the page behind it never moves.
+  if (!scroller && onLayer(trigger)) return;
+  const t = trigger.getBoundingClientRect();
+  const view = viewOf(scroller, t.left + t.width / 2);
+  const by = scrollNeeded({ triggerTop: t.top, regionBottom: region.getBoundingClientRect().bottom, viewTop: view.top, viewBottom: view.bottom });
+  if (by < 1) return;
+  (scroller || window).scrollBy({ top: by, left: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
 }
 
 function keepInView(trigger, region) {
