@@ -5,7 +5,7 @@ import { rowsOf } from '../../lib/coach/store';
 import { firstName, possessive } from '../../lib/coach/model';
 import { averageSince, belowStandard, comingUp, fromLastTime, isLink, joinStillOpen, lastSession, lengthPlace, prepLine, SESSION_KINDS, sharedReview, standardSince, whenWords, writeUpNow } from '../../lib/coach/day';
 import { clientTimeWords, coachZoneOf } from '../../lib/coach/calendar';
-import { deviceZone, isZone, sameZone } from '../../lib/time';
+import { deviceZone, isZone, sameZone, zonePlace } from '../../lib/time';
 import { useBriefData } from '../../lib/coach/dayData';
 import { saveAction } from '../../lib/coach/sessionActions';
 import { reviewRows } from '../../lib/peakMoments/model';
@@ -130,7 +130,9 @@ function BriefContent({ session, client }) {
 function briefWhen(session, client, settings, todayKey, items = [], onTime = null) {
   const coachZone = coachZoneOf(settings, deviceZone());
   const theirs = isZone(client.time_zone) && !sameZone(client.time_zone, coachZone) ? `${clientTimeWords(session.starts_at, client.time_zone, coachZone)} time` : '';
-  const when = whenWords(session.starts_at, todayKey);
+  // B466 (cycle 35): beside the client's own time the coach's names its place too ("Fri 18 Dec, 10:00 Chicago time",
+  // "16:00 UK time"), never a bare 10:00.
+  const when = `${whenWords(session.starts_at, todayKey)}${theirs ? ` ${zonePlace(coachZone)} time` : ''}`;
   // Cycle 6 (08:35 answer 3): on the calendar the time is a tap that opens the call with its time picker open, as
   // Google Calendar's event lets you click its time.
   return (

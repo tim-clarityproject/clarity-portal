@@ -43,7 +43,9 @@ test('Finances: no "£0/month" over an empty list, and a monthly figure is spoke
 });
 
 test('boxes side by side stay level: a custom repeat’s Every and its unit, a session’s What happened? and Length', () => {
-  assert.match(read('src/pages/coach/calendarPanels.jsx'), /cc-two cc-two--feet/);
+  // B477 (cycle 35): a custom repeat's Every is now a Stepper on its own line above its unit (picked, never typed), so
+  // there is no typed box beside the unit to line up; the feet rule stays for the other boxes side by side.
+  assert.match(read('src/pages/coach/calendarPanels.jsx'), /<Stepper label="Every"/);
   assert.match(read('src/pages/coach/coach.css'), /\.cc-two\.cc-two--feet \{ align-items: end; \}/);
   assert.match(read('src/pages/coach/sessions.css'), /\.cc-ses-top \{ grid-template-rows: none; align-items: end; \}/);
 });

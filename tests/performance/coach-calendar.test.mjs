@@ -52,7 +52,7 @@ test('a New York client’s Monday 07:30 series keeps 07:30 there through 25 Oct
   // And inside its block the client's own time is shown, 12-hour for the US.
   const [first] = view({ items: [series] }, '2026-10-26', '2026-10-26');
   assert.equal(first.clientWords, '7:30 am New York');
-  assert.deepEqual(cal.entryLines(first, { coachZone: LON }), { title: 'Tyson Reed', line: '11:30, 7:30 am New York', time: '11:30', oneLine: false });
+  assert.deepEqual(cal.entryLines(first, { coachZone: LON }), { title: 'Tyson Reed', line: '11:30 UK · 7:30 am New York', time: '11:30', oneLine: false });
 });
 
 test('Phoenix, Sydney, Kolkata and St John’s clients show the right UK time on both sides of every clock change in a year', () => {
@@ -113,7 +113,7 @@ test('a Sydney Monday-morning call shows both days', () => {
   assert.equal(uk(e.startsAt), '21:00');
   assert.equal(e.fromDay, '2026-11-15');
   assert.equal(e.clientWords, 'Mon 16 Nov, 08:00 Sydney');
-  assert.equal(cal.entryLines(e, { coachZone: LON }).line, '21:00, Mon 16 Nov, 08:00 Sydney');
+  assert.equal(cal.entryLines(e, { coachZone: LON }).line, '21:00 UK · Mon 16 Nov, 08:00 Sydney');
   assert.equal(cal.bothTimes(e.startsAt, sydney, LON), 'Mon 16 Nov, 08:00 Sydney time (Sun 15 Nov, 21:00 UK time)');
   assert.deepEqual(cal.suggestionWords(e.startsAt, { coachZone: LON, clientZone: sydney, name: 'Mia Chen' }), { when: 'Sun 15 Nov, 21:00', theirs: 'Mon 16 Nov, 08:00 for Mia in Sydney' });
   assert.equal(cal.movedNote({ e, starts_at: at('2026-11-17', '08:00', sydney), coachFirstName: 'Tim', coachZone: LON }).body,
@@ -303,7 +303,7 @@ test('what to draw for a week: each kind, its colour, the client’s own time, a
   assert.equal(by['training:2026-11-17'].repeats, true);
   // The client's own time inside the block, 12-hour for the US; a client in the coach's own zone has none.
   assert.equal(by.jordan.clientWords, '9:45 am Chicago');
-  assert.deepEqual(cal.entryLines(by.jordan, { coachZone: LON }), { title: 'Jordan Reyes', line: '15:45, 9:45 am Chicago', time: '15:45', oneLine: false });
+  assert.deepEqual(cal.entryLines(by.jordan, { coachZone: LON }), { title: 'Jordan Reyes', line: '15:45 UK · 9:45 am Chicago', time: '15:45', oneLine: false });
   assert.equal(cal.entryLines(by.jordan, { coachZone: LON, narrow: true }).line, '9:45 am Chicago');
   assert.equal(cal.entryLines(by.sam, { coachZone: LON }).line, 'Zoom, 12:30 to 13:30');
   assert.equal(cal.entryLines(by.kestrel, { coachZone: LON }).line, 'Group, 14:00 to 15:30');
@@ -446,7 +446,7 @@ test('the views: day, week with or without weekends, month and the Schedule', ()
   const sched = cal.scheduleDays(entries, { days: cal.viewRange('week', '2026-11-17', { weekends: true }).days, coachZone: LON, todayKey: '2026-11-17' });
   assert.deepEqual(sched.map((d) => d.title), ['Mon 16 Nov', 'Today, Tue 17 Nov', 'Wed 18 Nov', 'Thu 19 Nov', 'Fri 20 Nov']);
   const tue = sched[1].rows;
-  assert.deepEqual(tue.find((r) => r.title === 'Jordan Reyes'), { entry: tue.find((r) => r.title === 'Jordan Reyes').entry, time: '15:45', title: 'Jordan Reyes', lines: ['9:45 am Chicago', 'Zoom'], length: '1 hour', square: { className: 'cc-cal-tile--client', dashed: false, edged: false } });
+  assert.deepEqual(tue.find((r) => r.title === 'Jordan Reyes'), { entry: tue.find((r) => r.title === 'Jordan Reyes').entry, time: '15:45 UK', title: 'Jordan Reyes', lines: ['9:45 am Chicago', 'Zoom'], length: '1 hour', square: { className: 'cc-cal-tile--client', dashed: false, edged: false } });
   assert.equal(tue.find((r) => r.title === 'Parents’ evening').square.dashed, true);
   assert.equal(sched[3].rows[0].time, 'All day');
   assert.equal(cal.scheduleDays([], { days: ['2026-11-17'], coachZone: LON, todayKey: '2026-11-17' })[0].empty, 'Nothing is planned today.');

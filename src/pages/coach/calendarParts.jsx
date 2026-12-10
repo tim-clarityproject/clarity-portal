@@ -624,7 +624,9 @@ export function CalSchedule({ days, entries, cal, onOpen }) {
           {d.rows.map((r) => (
             <button key={r.entry.key} type="button" className={`cc-sched-row${r.entry.done ? ' cc-sched-row--done' : ''}`} onClick={(ev) => onOpen?.(r.entry, ev.currentTarget)} aria-label={entryLabel(r.entry, cal.coachZone)}>
               <span className={`cc-sched-square ${r.square.className}${r.square.dashed ? ' cc-sched-square--dashed' : ''}${r.square.edged ? ' cc-sched-square--edged' : ''}`} aria-hidden="true" />
-              <span className="cc-sched-time">{r.time}</span>
+              {/* B466: a call's time names the coach's place beside the client's ("10:00" over "Chicago"), its place on a
+                  second line so every row's name still starts at the same edge. */}
+              <span className="cc-sched-time">{/^\d{2}:\d{2} /.test(r.time) ? <>{r.time.slice(0, 5)}<small>{r.time.slice(6)}</small></> : r.time}</span>
               <span className="cc-sched-words">
                 <b>{r.title}</b>
                 <small>{[...r.lines, r.length].filter(Boolean).map((w) => <span key={w}>{w}</span>)}</small>

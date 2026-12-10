@@ -329,7 +329,8 @@ async function run() {
     pass(`${tag}: the brief gives Tim's time and hers, with her day: "Mon 23 Nov, 08:00 Sydney time"`, /21:00/.test(brief) && brief.includes('Mon 23 Nov, 08:00 Sydney time'), brief);
     await dialog(page).getByRole('button', { name: 'Edit the call' }).click(); await settle(page, 900);
     const panel = await dialog(page).textContent();
-    pass(`${tag}: the call's own panel says "Isla’s time: Mon 23 Nov, 08:00 Sydney."`, panel.includes('Isla’s time: Mon 23 Nov, 08:00 Sydney.') && (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '21:00', panel.slice(0, 160));
+    // B466 (cycle 35): the coach's own time names its place beside hers, never a bare 21:00.
+    pass(`${tag}: the call's own panel says "Isla’s time: Mon 23 Nov, 08:00 Sydney · your time: 21:00 UK."`, panel.includes('Isla’s time: Mon 23 Nov, 08:00 Sydney · your time: 21:00 UK.') && (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '21:00', panel.slice(0, 160));
     await closePanel(page);
     await t.go('/coach/calendar?view=schedule&day=2026-11-22');
     const sched = (await page.locator('.cc-sched-row', { hasText: 'Isla Brooks' }).first().textContent().catch(() => '')) || '';

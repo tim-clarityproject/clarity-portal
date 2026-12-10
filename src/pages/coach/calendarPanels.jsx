@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
+  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, Stepper, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { loadCoach, newId, rowsOf } from '../../lib/coach/store';
@@ -9,7 +9,7 @@ import { movedElsewhereWords, RELOAD } from '../../lib/coach/movedElsewhere.js';
 import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
-  allDayItem, entryPerson, panelTitle, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
+  allDayItem, entryPerson, ownTimeWords, panelTitle, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
   gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
@@ -145,7 +145,7 @@ function draftRule(d) {
     : { ...CAL_REPEATS.find((r) => r.value === d.repeat).rule };
   if (d.ends === 'until') { if (!d.until) return { problem: 'Choose the last day to carry on.' }; base.until = d.until; }
   if (d.ends === 'count') base.count = Number(d.count);
-  if (!repeatOk(base)) return { problem: d.ends === 'count' ? 'Type a number of times from 1 to 730.' : 'Type a number from 1 to 52.' };
+  if (!repeatOk(base)) return { problem: d.ends === 'count' ? 'Type a number of times from 1 to 730.' : 'Choose a number from 1 to 52.' };
   return { rule: base };
 }
 
@@ -372,7 +372,8 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
       )}
       {conflict && <p className="cc-note" role="status">{conflict}</p>}
       {i && <MovedInGoogle item={cal.calItems.find((x) => x.id === i.id) || null} />}
-      {e?.clientWords && <p className="cc-quiet">{possessive(firstName(entryPerson(e)))} time: {e.clientWords}.</p>}
+      {/* B466: both times name their place ("Jordan’s time: 16:00 UK · your time: 10:00 Chicago."), never a bare 10:00. */}
+      {e?.clientWords && <p className="cc-quiet" data-line="both-times">{possessive(firstName(entryPerson(e)))} time: {e.clientWords} · your time: {ownTimeWords(e.startsAt, cal.coachZone)}.</p>}
       {/* Phase 6b run 3: Group D's "What happened?" for an item with a coaching session (M28 s-cal-session). */}
       {e?.session && <WhatHappened cal={cal} entry={e} />}
       {link && <div className="cc-acts"><a className="ds-link" href={link} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
@@ -405,12 +406,10 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
           )}
           {!i?.series_id && d.repeat === 'custom' && (
             <>
-              {/* B415 (cycle 34): the boxes sit level at their feet, so the unit's label wrapping to two lines in a 460px panel
-                  never drops its box below Every's (boxes side by side line up). */}
-              <div className="cc-field cc-two cc-two--feet">
-                <TextField label="Every" inputMode="numeric" value={d.interval} onChange={(ev) => set({ interval: ev.target.value.replace(/\D/g, '').slice(0, 2) })} />
-                <Dropdown label="Days, weeks, months or years" options={EVERY} value={d.every} onChange={(v) => set({ every: v })} />
-              </div>
+              {/* B477 (cycle 35; rule 2): Every is picked, never typed, as Google Calendar's custom recurrence counts it up and
+                  down, on its own line above the unit (B415's side-by-side boxes needed a typed box to line up with). */}
+              <div className="cc-field" data-field="every"><span className="cc-field-label" aria-hidden="true">Every</span><Stepper label="Every" value={Math.min(52, Math.max(1, Number(d.interval) || 1))} min={1} max={52} onChange={(n) => set({ interval: String(n) })} lessLabel="Repeat less often" moreLabel="Repeat more often" /></div>
+              <div className="cc-field"><Dropdown label="Days, weeks, months or years" options={EVERY} value={d.every} onChange={(v) => set({ every: v })} /></div>
               {d.every === 'week' && (
                 <div className="cc-field">
                   <span className="cc-field-label">On these days</span>
