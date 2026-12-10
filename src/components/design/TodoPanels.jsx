@@ -142,8 +142,9 @@ export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, we
             {needs && !form.text.trim() && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.text}</ErrorMessage></div>}
           </div>
           <div>
+            {/* B502 (NEXT.md 10 Dec 19:22): with the Strategy optional, no "Every to-do serves one of your Strategies…" line. */}
             {tool && !strategies.length && onAddStrategy
-              ? <StrategyInPlace label={strategyOptional ? COMMIT_STRATEGY_OPTIONAL : 'Which Strategy does it serve?'} onAdd={onAddStrategy} onAdded={(s) => set({ strategyId: s.value })} />
+              ? <StrategyInPlace label={strategyOptional ? COMMIT_STRATEGY_OPTIONAL : 'Which Strategy does it serve?'} line={strategyOptional ? null : undefined} onAdd={onAddStrategy} onAdded={(s) => set({ strategyId: s.value })} />
               : strategyOptional
                 ? <Dropdown label={COMMIT_STRATEGY_OPTIONAL} options={strategyChoices(strategies)} value={form.strategyId || null} onChange={(strategyId) => set({ strategyId })} placeholder="Choose a Strategy" />
                 : tool
