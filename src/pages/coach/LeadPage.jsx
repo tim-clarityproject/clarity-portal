@@ -10,7 +10,8 @@ import { clean, fieldValue, fieldWords, isEmail, quickContacts } from '../../lib
 import { mobileForLinks } from '../../lib/coach/network';
 import { bookingLines, coldRows, discoveryRows, isWonLead, LEAD_GONE, LEAD_SOURCES, leadCard, leadOwnFields, leadTimeline, readiness, sourceWords, whereTitle } from '../../lib/coach/crm';
 import { leadFirst, leadOrgName, leadPerson, leadWhoLine } from '../../lib/coach/leadWho';
-import { CURRENCY_LIST } from '../../lib/agreements/currency';
+import { CURRENCY_OPTIONS } from '../../lib/agreements/currency';
+
 import OrganisationPick from './OrganisationPick';
 import { Back, Detail, EditCell, EditTitle, InlineLink, MenuItem, PopMenu, TextLink, TimelineRow, useCoachPortal } from './parts';
 import { MORE, StageBar, useLeadActions, useLeadData, useStartStages } from './leadParts';
@@ -22,6 +23,10 @@ import SendTool from './SendTool';
 import { rowsOf } from '../../lib/coach/store';
 import { leadQuoteState, leadQuoteWords } from '../../lib/coach/leadQuote';
 import { typedOrgNames } from '../../lib/coach/orgTypedNames';
+
+// B415 (cycle 34): a lead's currency reads as every currency choice in the portal does ("Pounds, GBP", CURRENCY_OPTIONS),
+// never the bare code.
+const currencyLabel = (c) => CURRENCY_OPTIONS.find((o) => o.value === c)?.label || c;
 
 // A lead's own page (M11 seq 77: "A lead", "A lead with emails", "A lead:
 // where they are"): who they are and how to reach them (Email and WhatsApp
@@ -195,7 +200,7 @@ export default function LeadPage() {
             </Detail>
           )}
           <Detail label="Value" edit><EditCell label="Value" money value={lead.value == null ? '' : String(lead.value)} words={card.valueWords} empty="Add" onSave={(typed) => actions.value(lead, typed)} /></Detail>
-          <Detail label="Currency" edit><EditCell label="Currency" kind="choice" required options={CURRENCY_LIST} value={lead.currency || 'GBP'} onSave={(v) => { actions.saveLead(lead, { ...lead, currency: v }); return true; }} /></Detail>
+          <Detail label="Currency" edit><EditCell label="Currency" kind="choice" required options={CURRENCY_OPTIONS} value={lead.currency || 'GBP'} words={currencyLabel(lead.currency || 'GBP')} onSave={(v) => { actions.saveLead(lead, { ...lead, currency: v }); return true; }} /></Detail>
           {leadOwnFields(leadFields).map((f) => {
             const v = fieldValue(f, values, lead.id);
             return <Detail key={f.id} label={f.name} edit><EditCell label={f.name} value={v} words={fieldWords(f, v, todayKey)} kind={f.kind} options={f.options || []} onSave={(typed) => actions.field(lead, f, typed, values)} /></Detail>;

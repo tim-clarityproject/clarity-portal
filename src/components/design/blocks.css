@@ -433,6 +433,9 @@
 /* Back's chevron ink --back-gap (10px) from its word (rule 29t; backGaps): the link's 6px gap less the chevron's own inset. */
 /* The chevron stands in its line (.ds-chevron-line, centred on the word since Stage D), so the line carries the space. */
 .ui-root .ds-more .ds-chevron-line:has(.ds-more-back) { margin-right: calc(var(--back-gap) - var(--space-px6) - var(--chev-right-inset)); }
+/* B415 (cycle 34; rule 29t): a Back's chevron stands with its visible edge on the content's left edge, as .ui-back-link's
+   does (the booking page's "Edit the time" was 2px in). */
+.ui-root .ds-more > .ds-chevron-line:first-child:has(.ds-more-back) { margin-left: calc(-1 * var(--chev-left-inset)); }
 
 /* ---------- List rows (.li, rule 14) ---------- */
 .ui-root .ds-li {
@@ -641,6 +644,9 @@
 .ui-root .ds-qa {
   margin: var(--space-2) 0 var(--space-3);
 }
+/* B415 (cycle 34; fix list 1 (d)): under a head with the square add, an open Quick add starts 14px down, clear of the
+   square's 44px tap area (6px round its 32px), wherever the head's own spacing leaves it (Leads measured 6px over). */
+.ui-root .ds-card-head:has(.ds-addsq) + .ds-qa { margin-top: calc(var(--space-2) + var(--space-px6)); }
 
 .ui-root .ds-qa-box {
   all: unset;
@@ -959,7 +965,9 @@
 .ui-root .ds-calbar--compact { flex-direction: row-reverse; flex-wrap: nowrap; margin-bottom: var(--space-2); }
 .ui-root .ds-calbar--compact .ds-calbar-title { flex-basis: auto; }
 
-.ui-root .ds-btn.ds-btn--square {
+/* B415 (cycle 34): `:not(#_)` so the square's own padding wins over buttons.css' outline padding (18px a side, with its
+   own `:not(#_)`), which left the chevron 4px of room in a 40px button: drawn off centre, 1.5px low, and "cut off". */
+.ui-root .ds-btn.ds-btn--square:not(#_) {
   width: var(--btn-h);
   padding: 0 !important;
 }

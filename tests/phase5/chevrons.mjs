@@ -107,6 +107,9 @@ function collect(only = null) {
     // The step frame's Back at the top (NEXT.md 8 Dec 00:00, item 3) is the chevron alone: the tool's name after it isn't
     // its words (its place is design-rules' `tool-frame`; C5-12).
     if (!lines.length && control.matches('.ds-tool-backtop')) { skip('no words'); continue; }
+    // A calendar's previous and next (`.ds-btn--square`) have no words on their row (rule 29ao: "a calendar's arrows leave
+    // `beside` out"): the Today button after Next isn't its words (B415, cycle 34).
+    if (!lines.length && control.matches('.ds-btn--square')) { skip('no words'); continue; }
     if (!lines.length && !control.textContent.trim() && control.nextElementSibling && vis(control.nextElementSibling)) {
       const after = document.createTreeWalker(control.nextElementSibling, NodeFilter.SHOW_TEXT);
       for (let n = after.nextNode(); n; n = after.nextNode()) {

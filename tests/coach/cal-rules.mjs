@@ -61,8 +61,12 @@ export function readCalRules(o) {
   const out = { found: {}, colours: [], corners: [], small: [], contrast: [], hatch: [], gradients: [], open: [], squares: [], keys: [], clientTime: [], cut: [] };
 
   // ---- Tiles (the week, the day, a banner, the month's items): their colours, corners, sizes and contrast.
-  const tiles = all('.cc-cal-tile, .cc-month-item').filter((t) => vis(t) && !t.matches('.cc-cal-tile--new'));
+  // "+2 more" (`.cc-cal-more`; Thursday 3 Dec, part 4: a day's column holds only as many side by side as fit, the rest in
+  // "+N more") is a control over the tiles, not a tile of a kind, so its colours aren't a kind's (B415, cycle 34).
+  const tiles = all('.cc-cal-tile, .cc-month-item').filter((t) => vis(t) && !t.matches('.cc-cal-tile--new, .cc-cal-more'));
   out.found.tiles = tiles.length;
+  // The month is the one month grid (rule 17; Polish 1, MonthGrid): its days with something on, and the chosen day's list.
+  out.found.monthDays = all('.ds-cal-day--has').filter(vis).length;
   out.found.kinds = [...new Set(tiles.map(kindOf))].filter(Boolean);
   for (const t of tiles) {
     const kind = kindOf(t);
@@ -416,7 +420,9 @@ export async function todoOnCalendar(page, { settle, hover = true, key, title, c
     return {
       one: el.classList.contains('cc-cal-tile--one'), h: b.height, left: b.left, right: b.right, top: b.top, bottom: b.bottom,
       title: inside(t), tick: inside(tick), time: inside(time), timeText: time ? time.textContent.trim() : '',
-      ellipsis: ts ? ts.textOverflow === 'ellipsis' && ts.whiteSpace === 'nowrap' && ts.overflow.includes('hidden') : false,
+      // C5-6 (cycle 6; NEXT.md 8 Dec): a tile 96px wide or less cuts its title at its edge with no "…", as Google Calendar
+      // draws it (calendar.css), so there the cut is clip; wider, the title ends with "…" (B415, cycle 34: the week's 7 days).
+      ellipsis: ts ? (ts.textOverflow === 'ellipsis' || (b.width <= 96.5 && ts.textOverflow === 'clip')) && ts.whiteSpace === 'nowrap' && ts.overflow.includes('hidden') : false,
       cut: t ? t.scrollWidth > t.clientWidth + 0.5 : false, text: t ? t.textContent.trim() : '',
       lineHigh: ts ? parseFloat(ts.lineHeight) || parseFloat(ts.fontSize) * 1.2 : 0, tickRole: tick ? `${tick.getAttribute('role')} ${tick.getAttribute('aria-checked')}` : '',
     };
@@ -425,7 +431,7 @@ export async function todoOnCalendar(page, { settle, hover = true, key, title, c
   if (!r.tick || !r.tick.shown) out.push('it has no tick'); else if (!/^checkbox (true|false)$/.test(r.tickRole)) out.push(`its tick is “${r.tickRole}”`);
   if (r.title && r.tick && r.tick.right > r.title.left + 0.5) out.push('the tick isn’t before the title');
   if (r.title && r.title.bottom - r.title.top > r.lineHigh * 1.6) out.push('the title runs to a second line');
-  if (!r.ellipsis) out.push('a title too long for the tile wouldn’t end with “…”');
+  if (!r.ellipsis) out.push('a title too long for the tile wouldn’t end with “…” (or, 96px or narrower, be cut at its edge)');
   if (r.text !== title) out.push(`the title reads “${r.text}”`);
   if (r.time && r.time.shown) {
     // The time shows only when it fits: whole, inside the tile, after the title.
@@ -497,7 +503,14 @@ export function readBooking(o) {
   const seen = filled.filter(inView);
   if (seen.length > 1) out.coral.push(`${seen.length} coral buttons in view: ${seen.map((b) => `“${b.innerText.trim().slice(0, 24)}”`).join(', ')}`);
   if (filled.length > 1) out.coral.push(`${filled.length} coral buttons on the page: ${filled.map((b) => `“${b.innerText.trim().slice(0, 24)}”`).join(', ')}`);
+  // The one ZoneSearch (follow-up 16, Tim, 7 Dec; CLAUDE.md): its chosen zone reads "Eastern Time · 4:00 am (GMT−5)" and
+  // its results "Dubuque, Iowa, US · Central Time · 07:23 (GMT−6)", the offset kept by decision; the page's own words
+  // are read without it (B415, cycle 34).
+  const zs = [...root.querySelectorAll('.ds-zs')];
+  const was = zs.map((el) => el.style.display);
+  zs.forEach((el) => { el.style.display = 'none'; });
   const text = root.innerText || '';
+  zs.forEach((el, i) => { el.style.display = was[i]; });
   const times = [...root.querySelectorAll('.cc-book-time')].filter(vis);
   out.found.times = times.length;
   const LETTERS = /\b(EST|EDT|CST|CDT|MST|MDT|PST|PDT|GMT|BST|UTC|CET|CEST|ET|CT|PT|NY|CHI|LA|LON)\b/;

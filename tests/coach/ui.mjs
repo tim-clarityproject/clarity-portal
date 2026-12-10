@@ -92,12 +92,17 @@ function measure(appSelector) {
     // The shared date picker's own days (`DatePicker`, the design reference's part: seven days share its 360px, so each is
     // 44px tall and 41 to 43px wide with its neighbours touching, and a wider tap area would overlap them). Only a day of that
     // picker's own grid, a full 44px tall and never under 40.5 wide.
-    if (el.matches('.ds-cal .ds-cal-grid .ds-cal-day, .ds-cal .ds-cal-day') && b.height >= 43.5 && b.width >= 40.5) continue;
+    // B415 (cycle 34): the client's own booking month at 400px shares 280px of a card's width, so its days are 40px wide,
+    // touching; no wider tap area fits without lying over the next day.
+    if (el.matches('.ds-cal .ds-cal-grid .ds-cal-day, .ds-cal .ds-cal-day') && b.height >= 43.5 && b.width >= 39.5) continue;
     // A placed to-do's tick sits inside its calendar tile, which is as tall as its minutes (15 minutes is 11px), so a 44px
     // area can't fit without covering the tile it sits in and its neighbours (run 3; M11 draws it so). Only the tick of a
     // to-do's own tile, never smaller than the 11px box it is drawn as, and only where the tile itself (which opens the
     // to-do, where it can be ticked at full size) is a control around it.
     if (el.matches('.cc-cal-tile--todo .cc-cal-tick') && b.width >= 10.5 && b.height >= 10.5 && el.closest('.cc-cal-tile--todo').matches('[role=button], button, [tabindex]')) continue;
+    // A calendar event keeps its time's height (a 15-minute call 22px, as Google Calendar draws it) and is a tap target at
+    // least 44px wide (Thursday 3 Dec, part 4; coach-portal.md rule 27's note): only its width is held, "+N more" too (B415).
+    if (el.matches('.cc-cal-tile') && b.width >= 43.5) continue;
     // A link inside a sentence carries its own 44px strip.
     if (el.matches('.cc-inline-link') && ra.h >= 43.5) continue;
     small.push(`${label(el)} ${Math.round(tapW)}x${Math.round(tapH)}`);
@@ -139,7 +144,8 @@ const CAL_MUST = {
   kinds: (c) => KINDS_ON_THE_WEEK.every((k) => c.found.kinds.includes(k)),
   hatch: (c) => c.found.hatch > 0,
   squares: (c) => c.found.squares > 5,
-  month: (c) => c.found.tiles + c.found.squares > 5,
+  // B415 (cycle 34): the month is the one month grid (rule 17; Polish 1 MonthGrid), days marked as having something on.
+  month: (c) => c.found.tiles + c.found.squares > 5 || c.found.monthDays > 5,
   'client-time': (c) => c.found.clientTimes > 0,
   'open-times': (c) => c.found.kinds.includes('open'),
   weekends: (c) => /\bSat\b/.test(c.found.said) && /\bSun\b/.test(c.found.said),
@@ -158,6 +164,8 @@ const MUST = {
   // Today's Finances line (Phase 6b run 2): this month's name and what came in, from the device's own rows.
   finances: (r) => /\b(January|February|March|April|May|June|July|August|September|October|November|December) £[\d,]+/.test(r.text),
   'capacity-row': (r) => /Capacity/i.test(r.text) && r.text.includes('Coaching hours each week'),
+  // Today's This week row over capacity (B415, cycle 34; NEXT.md 7 Dec 20:35 item 5): "17 of 15, 2 over".
+  'week-over': (r) => /Coaching hours booked this week[\s\S]{0,80}?\b\d+(\.\d+)? of \d+(\.\d+)?, \d+(\.\d+)? over\b/.test(r.text),
   'hidden-help': (r) => r.text.includes('Hidden help') && r.text.includes('Nothing is hidden.'),
   // Run 4, Leads.
   // On a phone a card is its name and one grey line (M11's calm phone; tidy follow-up 3): the parts that don't fit are left out.
@@ -165,7 +173,9 @@ const MUST = {
     ? ['£31,500', '£15,750 likely', 'No value yet'].every((w) => r.text.includes(w)) && r.cardLines.length > 0 && r.cardLines.every((n) => n === 1)
     : ['£31,500', '£15,750 likely', 'No value yet', 'Opened 3 times', 'Quiet for 19 days', 'Still to find out: when', 'Ready to decide'].every((w) => r.text.includes(w))),
   'lead-waiting': (r) => r.text.includes('You emailed Sarah Kent, who isn’t in the portal yet.') && r.text.includes('Chris Doyle may be in here twice.'),
-  'lead-page': (r) => ['Nearly there. Still to find out: when.', 'Referred by', 'Hannah Wells', 'Leadership Accelerator. Opened 3 times.', 'Not known yet'].every((w) => r.text.includes(w)),
+  // B415 (cycle 34): on a phone a timeline row is its line alone and a Who's who row its name and role (tidy follow-up 3,
+  // run 6's 33: M11's calm phone), so the proposal's "Opened 3 times" and a contact's note are the laptop's.
+  'lead-page': (r) => ['Nearly there. Still to find out: when.', 'Referred by', 'Hannah Wells', ...(r.phone ? [] : ['Leadership Accelerator. Opened 3 times.']), 'Not known yet'].every((w) => r.text.includes(w)),
   // Run 4, step 3: Automations, Boards, emails logged, past clients' check-ins, the account map.
   automations: (r) => ['When a lead moves to Proposal sent, add the to-do “Follow up on the proposal”, 3 days later.', 'Ran 4 times in November', 'When a Discovery call is booked, add the to-do “Read their booking answers”, the day before.', 'Off', 'Automations add to-dos and move stages. They never send anything.'].every((w) => r.text.includes(w)) && !/add tags|keep people in touch/.test(r.text),
   'automations-link': (r) => r.text.includes('Automations') && r.text.includes('Cold leads'),
@@ -175,29 +185,32 @@ const MUST = {
   'email-addresses': (r) => /todo\.[a-z0-9.]+@in\.example\.invalid/.test(r.text) && /log\.[a-z0-9.]+@in\.example\.invalid/.test(r.text) && (r.text.match(/\bCopy\b/g) || []).length >= 2,
   'past-due': (r) => ['Suggest check-ins at 3, 6 and 12 months', 'Check-ins due', 'Grace Liu', '6-month check-in', 'Ben Ortiz', '3-month check-in', 'Leah Moran', '12-month check-in', 'Everyone', 'Omar Haddad'].every((w) => new RegExp(w.replace(/[-,]/g, '[-,]'), 'i').test(r.text)),
   'keep-in-touch': (r) => /keep in touch/i.test(r.text) && ['Ben Ortiz', '3-month check-in', 'Grace Liu', '6-month check-in'].every((w) => r.text.includes(w)),
-  'account-map': (r) => ['Dana Whitfield', 'Sponsor', 'Jo Mensah', 'HR', 'Asked about team workshops', 'Leadership Accelerator for Sam', '£13,460', 'Portal seats', '20 seats', '£640/month', 'Team workshops for the leadership team', 'Proposal sent', 'Opened 2 times', '6 of 20 seats are free.', 'Offer the seats', 'Add to the pipeline', 'Next renewal'].every((w) => r.text.includes(w)) && /who’s who/i.test(r.text) && /agreements and proposals/i.test(r.text) && /room to grow/i.test(r.text),
+  'account-map': (r) => ['Dana Whitfield', 'Sponsor', 'Jo Mensah', 'HR', ...(r.phone ? [] : ['Asked about team workshops']), 'Leadership Accelerator for Sam', '£13,460', 'Portal seats', '20 seats', '£640/month', 'Team workshops for the leadership team', 'Proposal sent', 'Opened 2 times', '6 of 20 seats are free.', 'Offer the seats', 'Add to the pipeline', 'Next renewal'].every((w) => r.text.includes(w)) && /who’s who/i.test(r.text) && /agreements and proposals/i.test(r.text) && /room to grow/i.test(r.text),
   // An associate: only the board the owner shared, read only; the owner's other board isn't there at all.
   'shared-board': (r) => r.text.includes('Speaking') && !r.text.includes('Partners') && !r.text.includes('New board'),
   'read-only': (r) => r.text.includes('You can see it and can’t edit it.') && r.text.includes('CIPD Festival of Work') && !r.text.includes('Edit this board') && !r.text.includes('Add card'),
   'board-gone': (r) => r.text.includes('This board isn’t here any more.') && !r.text.includes('Quillmark'),
   // Run 4, step 4: Network (Actions, Table, Map, one person), Today's Keep in touch, the menu's count and search.
-  'net-actions': (r) => has(r, ['Due now', 'Sofia Marsh', 'Key contact', 'Every 3 months', '9 days overdue', '7 days overdue', 'Show all 9', 'Coming up', 'Due Sun 29 Nov', 'Add someone', '3 people have had no contact for 18 months and aren’t in a focus list.', 'Review them', 'Not now']),
+  'net-actions': (r) => has(r, ['Due now', 'Sofia Marsh', 'Key contact', 'Every 3 months', '9 days overdue', '7 days overdue', 'Show all 9', 'Coming up', 'Due Sun 29 Nov', '3 people have had no contact for 18 months and aren’t in a focus list.', 'Review them', 'Not now']),
   'net-ready': (r) => has(r, ['Ready to archive?', '3 people', 'No contact for 18 months, and not in a focus list.', 'Bea Reeves', 'Harbour City FC', 'Last spoke', 'Cancel', 'Archive 3']),
   'net-person': (r) => has(r, ['David Stark', 'Chief medical officer, Citadel', 'You last spoke on Sun 15 Nov.', 'How often?', 'Every 2 months', 'I spoke to David today', 'Email', 'WhatsApp', 'Not now, in 2 weeks', 'Stop keeping in touch', 'Contact', 'Edit contact details', 'How it is', 'Invest', 'They matter, and there’s room to build trust.', 'Trust in you', '6/10', 'Edit ratings', 'What you’ve given', 'You’ve given once and haven’t asked yet.', 'An idea', 'Log what you gave', 'What you’ve asked', 'Nothing asked yet.', 'Log an ask', 'Move to Leads', 'Archive']),
   'net-ratings': (r) => has(r, ['Edit ratings', 'Dana Whitfield', 'How much influence do they have?', 'How much do they trust you?', 'How much value do you deliver to them?', 'How much do you get from it?', 'Every change is kept with its date.', 'Cancel', 'Save']),
-  'net-table': (r) => has(r, ['18 people', 'Name', 'Organisation', 'Role', 'Email', 'Phone', 'Where to focus', 'Influence', 'Trust in you', 'Value delivery', 'What you get', 'Rhythm', 'Last spoke', 'Next due', 'Given', 'Asked', 'Sector', 'Sofia Marsh', '9 days overdue', 'Add someone', 'Import a spreadsheet', 'Export', 'Show or hide columns', 'Archived, 2']) && !/Showing \d/.test(r.text),
+  'net-table': (r) => has(r, ['18 people', 'Name', 'Organisation', 'Role', 'Email', 'Phone', 'Where to focus', 'Influence', 'Trust in you', 'Value delivery', 'What you get', 'Rhythm', 'Last spoke', 'Next due', 'Given', 'Asked', 'Sector', 'Sofia Marsh', '9 days overdue', 'Import a spreadsheet', 'Export', 'Show or hide columns', 'Archived, 2']) && !/Showing \d/.test(r.text),
   'net-colmenu': (r) => has(r, ['Sort', 'Keep close first', 'Rebalance? first', 'Show only', 'Keep close', 'Maintain', 'Invest', 'Rebalance?', 'No list']),
   'net-rating': (r) => /0\s+1\s+2\s+3\s+4\s+5\s+6\s+7\s+8\s+9\s+10/.test(r.text),
   'net-focus': (r) => has(r, ['Where to focus, 1', 'of 18 people', 'Clear', 'Keep close']) && !r.text.includes('Sofia Marsh'),
   'net-columns': (r) => has(r, ['Columns', 'Organisation', 'Where they work.', 'How much they trust you, 0 to 10.', 'Worked out from the rhythm and when you last spoke.', 'How many times you’ve asked for something.', 'Sector', 'Add column']),
   'net-import': (r) => has(r, ['Import a spreadsheet', 'Drop an Excel or CSV file here', 'Choose a file', 'Duplicates show before anyone is added.', '1 person to add. 1 may already be here. 1 row has no name, so it is left out.', 'Possible duplicates', 'Dana Whitfield, Kestrel Group, is already in your contacts, with the same email.', 'Add anyway', 'Your columns', 'Nell Okoye', 'Add 1 person']),
-  'net-archive': (r) => has(r, ['Network', '2 archived', 'Adam Ford', 'Priyesh Young']) && !r.text.includes('Import a spreadsheet') && !r.text.includes('Sofia Marsh'),
+  // B415 (cycle 34): Network is Contacts (CM, cycle 5; NEXT.md 7 Dec 20:30 item 9); "Add someone" is the card head's
+  // square, named only for a screen reader (Stage C walk, 27 Nov), so it isn't among the words read; the menu shows no
+  // counts (Polish 1 "Frame and menu"); a search result names its kind, Contact.
+  'net-archive': (r) => has(r, ['Contacts', '2 archived', 'Adam Ford', 'Priyesh Young']) && !r.text.includes('Import a spreadsheet') && !r.text.includes('Sofia Marsh'),
   'net-map': (r) => has(r, ['Everyone', 'Influence', 'Trust', '7 or more', 'How to read the map']) && !r.text.includes('Showing'),
   'net-map-help': (r) => has(r, ['How to read the map', 'Up and across', 'A green dot with a fine ring', 'Keep close: their trust in you and what you get are both 7 or more.', 'An outline', 'A solid dot in the text colour', 'A dashed grey outline', 'A number', 'A pale dot with a number', 'A plain grey dot', 'Don’t show me this again']),
   'net-found': (r) => r.text.includes('David Stark'),
   'net-today': (r) => has(r, ['Keep in touch', 'Sofia Marsh', 'Key contact', 'Dana Whitfield', 'Hannah Wells', 'Show all 9', 'Ben Ortiz', '3-month check-in']),
-  'net-menu': (r) => /Network\s*9\b/.test(r.text),
-  'net-search': (r) => has(r, ['Sofia Marsh', 'Network']),
+  'net-menu': (r) => /\bContacts\b/.test(r.text) && !/Contacts\s*\d/.test(r.text),
+  'net-search': (r) => has(r, ['Sofia Marsh', 'Contact']),
   'net-searched': (r) => /\b\d+ of 18 people\b/.test(r.text) && r.text.includes('Clear') && r.text.includes('Dana Whitfield') && !r.text.includes('Sofia Marsh'),
   // Show narrows the map to one list: the count says so ("3 of 18 people"), or the calm line when nobody is in it.
   'net-only': (r) => /\b\d+ of 18 people\b/.test(r.text) || r.text.includes('Nobody in this list is on the map.'),
@@ -239,7 +252,7 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
     const broken2 = await page.evaluate(brokenWords);
     report.pass(`${tag}: at twice the text size, no word is broken across lines`, broken2.length === 0, broken2.slice(0, 4).join('; '));
     if (group === 'public' || group === 'signin') {
-      const al = await page.evaluate(centredGroups, { root: group === 'public' ? '.cc-col' : '.si-col' });
+      const al = await page.evaluate(centredGroups, { root: group === 'public' ? '.cc-book-col, .cc-col' : '.si-col' });
       report.pass(`${tag}: at twice the text size, one left edge (sign-in rule 49; ${al.align === 'centre' ? 'a message, centred' : 'on the left edge'})`, centringProblems(al).length === 0, centringProblems(al).slice(0, 4).join('; '));
     }
     await picture(page, `twice-${name}.${role}.${size}.${theme}`, false);
@@ -309,7 +322,10 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
   const overlaps = (await page.evaluate(overlappingTaps)).filter((o) => !/^cc-net-dot .* \+ cc-net-dot /.test(o));
   report.pass(`${tag}: no two tap areas overlap`, overlaps.length === 0, overlaps.slice(0, 4).join('; '));
   // A toast never covers a button or link fixed to the screen: the select-several bar, the session bar, a panel's foot (tidy pass item 2).
-  const covered = await page.evaluate(toastCovers);
+  // B415 (cycle 34): since h11 (NEXT.md 8 Dec 04:25: "a toast never covers content or buttons"; toastPlace.js) a toast is
+  // placed when it shows, clear of what is under it, so only a toast really showing is read; where none shows, the place
+  // a toast would take is the design check's `toast-clear` (tests/design/toast-clear.mjs), not a probe at the old foot.
+  const covered = (await page.locator('.ds-toast-region .ds-toast').count()) ? await page.evaluate(toastCovers) : [];
   report.pass(`${tag}: a toast covers no button or link`, covered.length === 0, covered.slice(0, 4).join('; '));
   const pops = await page.evaluate(checkPopups);
   report.pass(`${tag}: every pop-up is one short line (${pops.checked} read)`, pops.problems.length === 0, pops.problems.slice(0, 3).join('; '));
@@ -408,7 +424,8 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
   // One left edge (Tim, 23 Nov 2026, 17:40; sign-in rule 49): a page with a form or a list is on the column's left
   // edge, the brand above it included; a short message is centred throughout; never a mix.
   if (group === 'public' || group === 'signin') {
-    const al = await page.evaluate(centredGroups, { root: group === 'public' ? '.cc-col' : '.si-col' });
+    // B415 (cycle 34): the booking pages' column has been .cc-book-col since Polish 1, Stage A (25 Nov, the example's .book).
+    const al = await page.evaluate(centredGroups, { root: group === 'public' ? '.cc-book-col, .cc-col' : '.si-col' });
     rule(`one left edge, or a short message centred throughout (sign-in rule 49; ${al.rows.length} rows ${al.align === 'centre' ? 'centred' : 'on the left edge'})`, centringProblems(al));
   }
   if (group === 'public') {

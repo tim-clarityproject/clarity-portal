@@ -121,8 +121,8 @@
 @media (max-width: 600px) {
   .ui-root .cc-todo-bar { margin-top: var(--space-px22); }
   .ui-root .cc-qadd-go .ds-btn { width: 100%; }
-  /* Once choosing has begun the round tick takes the tick box's place. */
-  .ui-root .cc-picking .cc-pick-row .cc-todo.ds-todo { grid-template-columns: minmax(0, 1fr); }
+  /* Once choosing has begun the round tick takes the tick box's place, in the tick box's own column (B415, cycle 34: the
+     one column left here from before follow-up 18 put the title in a 44px column of its own, a word a line). */
   .ui-root .cc-picking .cc-pick-row .cc-todo .ds-check-box { display: none; }
   /* With its tick box gone, Important is the small soft coral box before the title, drawn as the tick box's square (.ds-important-mark; Tim, 18 Nov, 12:55); while a list holds one, its other rows keep the box's space, so the titles line up. */
   .ui-root .cc-picking:has(.ds-todo--important) .cc-pick-row .cc-todo .ds-todo-open { display: grid; grid-template-columns: var(--checkbox-box) minmax(0, 1fr); column-gap: var(--important-mark-gap); }
@@ -233,6 +233,9 @@
 /* New list (follow-up 18, F18.6) and a list's client (F18.7). */
 .ui-root .cc-list-new { margin-top: var(--space-px12); }
 .ui-root .cc-list-client { margin-top: var(--space-2); max-width: var(--cc-pop-min, 100%); }
+/* B415 (cycle 34; fix list 2): on a phone the list's Client box and the card's "Add heading" under it met by 6px of their
+   tap areas; 8px more between them. */
+@media (max-width: 600px) { .ui-root .cc-list-client { margin-bottom: var(--space-2); } }
 /* Each chip is tapped over 44px, its look kept (fix list 2's tap44). */
 .ui-root .ds-chip.cc-qa-chip::after { inset: auto 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
 /* Controls in a row are 44px on a phone (Polish 1, "Controls"). */

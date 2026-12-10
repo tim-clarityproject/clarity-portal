@@ -336,3 +336,9 @@
 
 /* B280 (cycle 27): the reminders' line is whole sentences, so it wraps at every width rather than ending in "…". */
 .ui-root .fin-row--sentences .fin-row-facts > span { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* B415 (cycle 34; fix list 2): on a phone the chart's "How to read the chart" in the card's head and the Each month and
+   Running total switch under it met by 7px of their tap areas; the switch starts 8px further down. */
+@media (max-width: 600px) {
+  .ui-root .ds-card-head:has(.ds-explain-link) + .fin-ctl { margin-top: calc(var(--space-px18) + var(--space-2)); }
+}

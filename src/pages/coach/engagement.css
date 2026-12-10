@@ -22,6 +22,10 @@
    "· Edit" ends its last line on a phone, never a line of its own. */
 .ui-root .cc-currency-line--words { display: block; min-height: 0; padding-block: var(--space-2); }
 .ui-root .cc-currency-line--words .cc-currency-edit { white-space: nowrap; }
+/* B415 (cycle 34; fix list 2): the currency's "Edit" is drawn as its word and tapped 44 by 44, an invisible ::after
+   centred on it, so the short word never makes a tap area under 44px wide. */
+.ui-root .cc-currency-line [data-action="edit-currency"] { position: relative; }
+.ui-root .cc-currency-line [data-action="edit-currency"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--tap-min); height: var(--tap-min); transform: translate(-50%, -50%); }
 .ui-root .cc-length-price + .cc-length-price { border-top: 1px solid var(--line); }
 /* B149: the payer's settled invoices from the same months, beside the earlier sessions. */
 .ui-root .cc-eng-earlier-paid { margin: 0 0 var(--space-2); padding: 0; list-style: none; color: var(--text-2); font-size: calc(13 * var(--u)); }

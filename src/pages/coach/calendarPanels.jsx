@@ -405,7 +405,9 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
           )}
           {!i?.series_id && d.repeat === 'custom' && (
             <>
-              <div className="cc-field cc-two">
+              {/* B415 (cycle 34): the boxes sit level at their feet, so the unit's label wrapping to two lines in a 460px panel
+                  never drops its box below Every's (boxes side by side line up). */}
+              <div className="cc-field cc-two cc-two--feet">
                 <TextField label="Every" inputMode="numeric" value={d.interval} onChange={(ev) => set({ interval: ev.target.value.replace(/\D/g, '').slice(0, 2) })} />
                 <Dropdown label="Days, weeks, months or years" options={EVERY} value={d.every} onChange={(v) => set({ every: v })} />
               </div>

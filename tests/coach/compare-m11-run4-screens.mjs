@@ -27,6 +27,9 @@ const D = '(Mon|Tue|Wed|Thu|Fri|Sat|Sun)';
 const M = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
 const DAY = `${D} \\d{1,2} ${M}( \\d{4})?`;
 const r = (s) => new RegExp(s);
+// B415 (cycle 34): B262 (cycle 26, BUILD-LIST B262): under 600px a lead's stage bar is one button, "Stage, Proposal sent.
+// Choose a stage", that opens the stages as a list with the current one ticked.
+const PHONE_STAGE = [/^name: Stage, .+\. Choose a stage$/, 'B262 (cycle 26): on a phone the stage bar is one button that opens the stages as a list', null, { on: 'p', say: 'Stage, Proposal sent. Choose a stage' }];
 
 const EDIT = 'every control that opens something to alter it says “Edit”, never “Change”, and names what it edits (5e rule 29am; BRIEF4: M11’s “Change stage” is “Edit stage”)';
 const SPOKEN = 'a control with its own words is read out by them; a row that opens is named for what it opens, to a screen reader';
@@ -125,6 +128,12 @@ const ORGPAGE = {
     // Cycle 23: B176's Use the Buyer as billing contact and the city's time zone, and B181's line naming coaching an
     // organisation funds with no agreement of its own yet (in the one Agreements and proposals card).
     [/^(Use .+|Use .+’s time zone|No agreement with .+ is signed yet\. Coaching without one: .+\.)$/, 'B176 and B181 (cycle 23): Use the Buyer, the city’s time zone, and the coaching with no agreement yet', null, { say: 'Use Lee Hart, Use London’s time zone' }],
+    // B415 (cycle 34): B176's offer now names what it does, "Make Lee Hart the billing contact" (BUILD-LIST B176, built in
+    // cycle 23: Who's who's Buyer offered as the billing contact in one tap), and the Invoices card's square add is named
+    // by what it adds (Stage C walk, 27 Nov), here an invoice for the organisation (follow-up 16: invoices go where
+    // orgBillTo says; cycle 28's organisation invoices).
+    [/^Make .+ the billing contact$/, 'B176 (cycle 23): Who’s who’s Buyer offered as the billing contact in one tap, named for what it does', null, { say: 'Make Lee Hart the billing contact' }],
+    [/^name: New invoice for .+$/, 'the Invoices card’s square add is named by what it adds (Stage C walk, 27 Nov; follow-up 16’s organisation invoices)', null, { say: 'New invoice for Kestrel Group' }],
     [/^(Sessions used|\d+ of \d+ sessions used|No agreement linked|Under .+|Sam Okafor)$/, 'B26 (cycle 4): Coaching funded lists the people the organisation funds, their sessions used and the agreement they are under', null, { say: 'Sessions used, 5 of 12 sessions used, No agreement linked' }],
     [/^(No access code is set\.|Make an access code)$/, HASHED], ['Delete', 'a document can be deleted, with Undo (run 1)'],
     [/^name: (Edit .+|Delete .+|Offer the seats: .+|Plan a renewal: .+|Add to the pipeline: .+)$/, 'each Edit, Delete and Room to grow action is named for what it is about (5e rule 29am)', null, { say: 'Edit Dana Whitfield, Offer the seeds: …' }]],
@@ -150,7 +159,8 @@ const P1_MENU = 'Polish 1’s frame menu (CLAUDE.md, Polish 1 “Frame and menu�
 const LEAD_C7_REASON = 'NEXT.md 8 Dec 12:40 and 12:45 (cycle 7, h3): the lead page’s action row, its stage bar (one tap, B109), its words naming the person or the whole organisation, and every value shown with its label and edited where it shows';
 const LEAD_C7_CHANGES = [[/^(Mark as won|Booking link|Edit details|Mark as cold|Not set yet)$/, null, 'NEXT.md 8 Dec 12:40 item 4 (cycle 7, h3): one action shape, Log a call, one row of Add note, Book a call, Send a tool, Send a quote and New agreement, and the rest under “…”; 12:45: Edit details went, as every value is edited where it shows', { maybe: true, say: 'Mark as won, Booking link, Edit details, Mark as cold' }]];
 const LEAD_C7_ADDED = [
-  [/^(LEAD|STAGE|Person|Role|Organisation|Currency|GBP|Notes|Where they came from|Referred by( .+)?|New|Call booked|Deciding|Proposal sent|Book a call|Send a quote|Send a tool|New agreement|Add note|Add|Open .+|.+ at .+\.)$/, LEAD_C7_REASON, null, { maybe: true, say: 'the lead page’s new lines' }],
+  // B415 (cycle 34): the lead's Currency reads "Pounds, GBP", as every currency choice does (CURRENCY_OPTIONS).
+  [/^(LEAD|STAGE|Person|Role|Organisation|Currency|GBP|Pounds, GBP|Notes|Where they came from|Referred by( .+)?|New|Call booked|Deciding|Proposal sent|Book a call|Send a quote|Send a tool|New agreement|Add note|Add|Open .+|.+ at .+\.)$/, LEAD_C7_REASON, null, { maybe: true, say: 'the lead page’s new lines' }],
   [/^name: (.+, where .+ is now|Move to .+|More for .+|(Lead’s name|Person’s name|Next step|Person|Role|Organisation|Email|Phone|Where they came from|Referred by|Value|Currency|Notes|Tags), .+\. Edit)$/, LEAD_C7_REASON, null, { maybe: true, say: 'the lead page’s spoken names' }],
 ];
 const LEAD_C7_MOVED = [[/^(chief operating officer|head of performance)$/, LEAD_C7_REASON, null, { maybe: true }]];
@@ -208,11 +218,11 @@ const ALL_ROWS = [
     moved: [...LEADS_PAGE.moved, [/./, TIM('the table opens soonest next step first (Tom’s overdue one at the top); M11 lists them in the order they were added'), null, { say: 'the table’s order' }]] },
   { name: 'A lead', m11: 'lead', built: 'lead-amy', ...OWNER,
     changes: [...LEAD_C7_CHANGES, ['iMessage', null, IMSG], seed('amy.cole@northfield.co', 'amy.cole@example.invalid', 'invented addresses in the tests are example.invalid'), [/^(Value|£13,500)$/, null, ONEVALUE, { say: 'the second Value' }]],
-    added: [...LEAD_C7_ADDED, [/^name: (Edit where Amy is|Email, .+\. Edit|Phone, .+\. Edit|Tags, .+\. Edit)$/, EDIT, null, { say: 'Edit where Amy is, Email … Edit' }]],  // On a phone the timeline is a line and one grey line, as M11 has it (tidy follow-up 3, run 6's 33): the notes and their order match now.
+    added: [...LEAD_C7_ADDED, PHONE_STAGE, [/^name: (Edit where Amy is|Email, .+\. Edit|Phone, .+\. Edit|Tags, .+\. Edit)$/, EDIT, null, { say: 'Edit where Amy is, Email … Edit' }]],  // On a phone the timeline is a line and one grey line, as M11 has it (tidy follow-up 3, run 6's 33): the notes and their order match now.
     moved: [...LEAD_C7_MOVED, [/^(today, 07:55|amy replied: our ceo is in on thursday|email)$/, NEWEST, null, { say: 'Amy’s reply above the proposal opened' }], ['northfield logistics', 'the organisation is its own link line under the title, as on a client’s page (builder C’s decision 8)', null, { maybe: true }], [/^(value|£13,500)$/, ONEVALUE, null, { say: 'Value' }]] },
   { name: 'A lead with emails', m11: 'lead2', built: 'lead-ruth', ...OWNER,
     changes: [...LEAD_C7_CHANGES, ['iMessage', null, IMSG], ['Send a proposal', null, PROPOSAL], ...LEAD_DATES, seed('ruth.adeyemi@harbourcityfc.co.uk', 'ruth@example.invalid', 'invented addresses'), [/^(Value|Add)$/, null, ONEVALUE, { say: 'the second Value' }]],
-    added: [...LEAD_C7_ADDED, ...LEAD_DATES_ADDED, [/^name: (Edit where Ruth is|Email, .+\. Edit|Phone, .+\. Edit|Tags, .+\. Edit)$/, EDIT, null, { say: 'Edit where Ruth is' }]],
+    added: [...LEAD_C7_ADDED, ...LEAD_DATES_ADDED, PHONE_STAGE, [/^name: (Edit where Ruth is|Email, .+\. Edit|Phone, .+\. Edit|Tags, .+\. Edit)$/, EDIT, null, { say: 'Edit where Ruth is' }]],
     moved: [...LEAD_C7_MOVED, ['harbour city fc', 'the organisation is its own link line under the title (builder C’s decision 8)', null, { maybe: true }], ['value', ONEVALUE], seeded(r(`^${DAY.toLowerCase()}$`), 'the timeline’s days are the seed’s')] },
   { name: 'An email on a timeline', m11: 'email', part: 'sheet', built: 'lead-email', ...OWNER,
     changes: [seed('Thanks for the details, Tim. Before Wednesday, can we start in January? Our season review lands in December and I want the staff free for it.', 'Thanks for the details. Before Wednesday, can we start in January? Our season review lands in December and I want the staff free for it.', 'the seed’s email doesn’t name the coach (the test’s coach is Alex)'),

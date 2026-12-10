@@ -173,6 +173,8 @@ const KEYS = {
   ...CAL_KEYS,
   // Leads, the CRM and Network (052).
   ...CRM_KEYS,
+  // Finances (062): one settings row per coach, as store.js keys it (B415, cycle 34: the finances group's bank balance).
+  finance_settings: ['coach_id'],
 };
 const TABLES = ['organisations', 'coach_settings', 'coach_profiles', 'coach_away', 'client_profiles', 'client_about', 'client_notes', 'client_files', 'client_view_requests',
   'coach_tags', 'coach_tag_links', 'coach_fields', 'coach_field_values', 'coach_views', 'organisation_contacts', 'organisation_documents', 'coach_groups',

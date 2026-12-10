@@ -77,6 +77,12 @@
 .ui-root .cc-ses .cc-part.ds-section, .ui-root .cc-brief .cc-part.ds-section { border-top: 0; padding-top: 0; }
 .ui-root .cc-ses .cc-part > .ds-section-head, .ui-root .cc-brief .cc-part > .ds-section-head { margin-bottom: 0; min-height: var(--tap-min); align-items: center; }
 .ui-root .cc-ses-top { margin-top: var(--space-px20); }
+/* B415 (cycle 34): Length (B179's one drop-down, inside its own wrapper) and What happened? sit with their boxes level at
+   their feet: the wrapper had broken the label-and-box subgrid, leaving Length's box a label's height above the other. */
+@media (min-width: 601px) {
+  .ui-root .cc-ses-top { grid-template-rows: none; align-items: end; }
+  .ui-root .cc-ses-top > * { display: block; grid-row: auto; }
+}
 /* Side by side, the choice of length is as tall as the drop-down beside it (rule 4a). */
 .ui-root .cc-ses-long .ds-inline { display: flex; min-width: 0; }
 /* Sized to its parts, the three equal (Tim's walk of Stage B, item 7), never stretched across the row it shares. */

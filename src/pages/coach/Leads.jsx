@@ -442,7 +442,9 @@ export default function Leads() {
               const cards = more[col.stage.id] ? col.cards : col.cards.slice(0, BOARD_FOLD);
               return (
                 <Card key={col.stage.id} label={col.stage.name} add={at === 0 ? addLink : undefined} quickAdd={at === 0 ? quick : undefined}>
-                  <div className="cc-plist cc-lead-rows">
+                  {/* B415 (cycle 34): B258's room for the tick while choosing reads `.cc-plist.cc-picking`, so the list itself
+                      carries it, as Clients' does (the tick's tap area no longer lies over each row's first 10px). */}
+                  <div className={`cc-plist cc-lead-rows${picking ? ' cc-picking' : ''}`}>
                     {cards.map((c) => (
                       <div key={c.id} className={`cc-pick-row${picked[c.id] ? ' cc-pick-row--on' : ''}`} onPointerDown={() => holdStart(c.id)} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}>
                         <PickTick on={Boolean(picked[c.id])} name={c.name} onChange={(on) => pick(c.id, on)} />

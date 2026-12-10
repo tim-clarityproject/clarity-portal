@@ -156,6 +156,11 @@ body:has(> #root .ui-root.cc-app) {
 /* The coach's role couldn't be read (tidy follow-up 4, part 2, item 6): the calm error, then Try again under it. */
 .ui-root .cc-role-problem { display: grid; justify-items: start; gap: var(--space-3); padding-block: var(--space-5); }
 .ui-root .cc-note { margin: var(--space-2) 0 0; font-size: var(--fs-note); color: var(--text-2); }
+/* B415 (cycle 34; fix list 2, every tap area 44 by 44 and none overlapping): a help line's ⓘ reaches 14px past its icon,
+   so a help line straight under a box keeps 12px clear of it, and a link after a sentence's ⓘ starts 12px on
+   (Settings › Booking's cut-off and pages lines). */
+.ui-root .cc-field + .cc-note[data-help] { margin-top: var(--space-px12); }
+.ui-root .cc-note > .ds-title-end:has(.ds-guide-i--end) + .cc-inline-link { margin-left: var(--space-px12); }
 .ui-root .cc-small-label { margin: var(--space-px22) 0 var(--space-px2); font-size: var(--fs-note); color: var(--text-2); }
 .ui-root .cc-problem { margin: var(--space-2) 0 0; font-size: var(--fs-note); color: var(--error-text); }
 
@@ -624,6 +629,7 @@ body:has(> #root .ui-root.cc-app) {
 .ui-root .cc-field-label { display: block; font-size: var(--fs-note); color: var(--text-2); margin-bottom: var(--space-2); }
 .ui-root .cc-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ui-root .cc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-px12); align-items: stretch; }
+.ui-root .cc-two.cc-two--feet { align-items: end; }
 .ui-root .cc-panel-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; flex-wrap: wrap; }
 .ui-root .cc-panel-foot--end { justify-content: flex-end; }
 .ui-root .cc-paste { box-sizing: border-box; width: 100%; min-height: var(--textbox-min-h); background: var(--card); border: var(--line-w) solid var(--field-line); border-radius: var(--radius-field); color: var(--text); font-family: var(--font-body); font-size: var(--fs-input); line-height: var(--lh-box); padding: var(--space-px14) var(--space-3); resize: vertical; }
@@ -751,7 +757,9 @@ body:has(> #root .ui-root.cc-app) {
   .ui-root .cc-fold-head--add .cc-fold-mark { grid-column: 3; }
 
   .ui-root .cc-pick { display: none; }
-  .ui-root .cc-picking .cc-pick-row { display: grid; grid-template-columns: var(--tap-min) minmax(0, 1fr); align-items: center; }
+  /* A to-do row keeps its own grid: its round tick takes the tick box's place inside the row (todos.css; B415, cycle 34:
+     this two-column row had put the whole to-do in the 44px tick column, a word a line). */
+  .ui-root .cc-picking .cc-pick-row:not(.cc-todo-row) { display: grid; grid-template-columns: var(--tap-min) minmax(0, 1fr); align-items: center; }
   .ui-root .cc-picking .cc-pick { display: flex; position: static; margin: 0; }
   .ui-root .cc-bulk { bottom: calc(var(--cc-phone-bar-h) + var(--space-3) + env(safe-area-inset-bottom, 0px)); }
   .ui-root .cc-toolbar-who { margin-left: 0; }

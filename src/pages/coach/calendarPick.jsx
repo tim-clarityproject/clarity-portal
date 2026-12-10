@@ -73,7 +73,9 @@ function PollStartPanel({ cal, open, start, onClose, onGo }) {
           ))}
         </div>
       )}
-      <div className="cc-field"><InlineChoice label="How long?" form="pills" options={LENGTHS} value={String(d.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
+      {/* B415 (cycle 34): five lengths since cycle 25 (30 to 120 minutes) are answer boxes (Polish 1: four or more), never a
+          joined switch forced to pills that runs out of its track. */}
+      <div className="cc-field"><InlineChoice label="How long?" options={LENGTHS} value={String(d.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
       <div className="cc-field"><InlineChoice label="Where?" form="pills" options={WHERE} value={d.where} onChange={(v) => set({ where: v })} /></div>
       <p className="cc-note">Each person sees the times in their own time zone.</p>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
