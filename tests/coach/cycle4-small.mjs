@@ -129,7 +129,8 @@ try {
       check(`cancel ${width}: no "Back" beside the main button`, (await panel.getByRole('button', { name: 'Back', exact: true }).count()) === 0 && (await panel.getByRole('link', { name: 'Back', exact: true }).count()) === 0, words.slice(-200));
       const close = panel.locator('.ds-panel-close, button[aria-label^="Close"]').first();
       check(`cancel ${width}: the × is there, the one way out`, (await close.count()) === 1 && await close.isVisible());
-      check(`cancel ${width}: one main button, Cancel the session`, (await panel.locator('.ds-btn--primary').count()) === 1 && /Cancel the session/.test(await panel.locator('.ds-btn--primary').innerText()));
+      // B484: one main button, "Cancel and tell Grace", with "Cancel without telling" beside it.
+      check(`cancel ${width}: one main button, Cancel and tell ${grace.name.split(' ')[0]}`, (await panel.locator('.ds-btn--primary').count()) === 1 && (await panel.locator('.ds-btn--primary').innerText()).trim() === `Cancel and tell ${grace.name.split(' ')[0]}` && (await panel.getByRole('button', { name: 'Cancel without telling', exact: true }).count()) === 1);
       await shot(page, 'cancel-no-back', `cancel-step-${width}`);
       await tap(page, close);
       // Cycle 6 (NEXT.md 8 Dec 04:25, answer 10): × closes only the cancel step and returns to the session's panel, as

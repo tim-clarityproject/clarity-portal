@@ -11,7 +11,7 @@
 //   3  the coach cancels with Tell unticked: the event and meeting go quietly, no email; the client cancels on My
 //      coaching (my_session_cancel): the cancellation and one "cancelled" email; 3b an agreement's calls cancelled
 //      together: ONE email listing them all
-//   4  the browser: the session panel's label and title, Cancel the session from its foot (Tell ticked) writes the
+//   4  the browser: the session panel's label and title, Cancel the session from its foot (Cancel and tell Grace) writes the
 //      cancelled notice; Edit the call says Cancel the session; Settings' weekly hours editor; at 1280 and 390
 //   5  the emails, light and as a dark mail app forces them, and the calendar invite as the client sees it, saved as
 //      pictures to SHOTS (default ~/Downloads/clarity-phase-6a/fu15-shots)
@@ -298,16 +298,18 @@ try {
     await page.screenshot({ path: join(SHOTS, `session-panel-${tag}.png`) });
     await panel.getByRole('button', { name: 'Cancel the session' }).click();
     await settle(page, 400);
-    const step = await panel.evaluate((d) => ({ q: d.querySelector('.cc-cancel-q')?.textContent, tick: d.querySelector('[role=checkbox]')?.getAttribute('aria-checked'), label: d.querySelector('.ds-check')?.textContent.trim(), names: [...d.querySelectorAll('button, a')].filter((x) => x.textContent.trim() === 'Cancel the session').length }));
-    check(`4 ${tag}: one confirm step, "Tell Grace" ticked, the action named once`, () => {
+    const step = await panel.evaluate((d) => ({ q: d.querySelector('.cc-cancel-q')?.textContent, ticks: d.querySelectorAll('[role=checkbox], input[type=checkbox]').length,
+      foot: [...d.querySelectorAll('.ds-dialog-foot button')].map((x) => [x.textContent.trim(), x.classList.contains('ds-btn--primary')]), names: [...d.querySelectorAll('button, a')].filter((x) => x.textContent.trim() === 'Cancel the session').length }));
+    // B484 (NEXT.md 10 Dec 18:22 answer 1): two buttons, no tick, telling the main one and first.
+    check(`4 ${tag}: one confirm step, "Cancel and tell Grace" (main) then "Cancel without telling", no tick`, () => {
       assert.match(step.q, /^Cancel \w+day \d+ \w+, 11:00 with Grace\?$/);
-      assert.equal(step.tick, 'true');
-      assert.match(step.label, /Tell Grace/);
-      assert.equal(step.names, 1);
+      assert.equal(step.ticks, 0);
+      assert.deepEqual(step.foot, [['Cancel and tell Grace', true], ['Cancel without telling', false]]);
+      assert.equal(step.names, 0);
     });
     await page.screenshot({ path: join(SHOTS, `cancel-step-${tag}.png`) });
     if (tag === '390') {
-      await panel.getByRole('button', { name: 'Cancel the session' }).click();
+      await panel.getByRole('button', { name: 'Cancel and tell Grace' }).click();
       await settle(page, 1500);
       const gone = ok(await server.from('coach_session_notices').select('what, tell').eq('item_id', paths.coach.id).eq('what', 'cancelled'), 'cancel notice');
       check('4 Cancel the session from the panel cancels the call: its notice is written, to tell Grace', () => {

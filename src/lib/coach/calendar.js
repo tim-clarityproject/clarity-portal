@@ -104,6 +104,18 @@ export function callsBack(p) {
   return (p?.undo?.save || []).filter(([t, row]) => t === T.items && removed.has(row.id) && noticeOwned(row)).map(([, row]) => row.id);
 }
 
+/**
+ * Cycle 37 (booking-0025): the Undo of a cancel made without telling puts the call back without telling either, as
+ * Google Calendar's Undo of a "Don't send" delete. The call goes back with tell_client false, so the 'booked' notice
+ * 095 writes for it says not to tell, whether or not 194 can take the cancellation back (it can't once the server has
+ * claimed it, after the 15 seconds); once the notices are dealt with, the row takes its own tell_client again
+ * (`quietBack`: [{ id, tell_client }], a write with no new time, which 095 never tells).
+ */
+export function quietUndo(p, item) {
+  const save = (p.undo?.save || []).map(([t, row]) => (t === T.items && row.id === item.id ? [t, { ...row, tell_client: false }] : [t, row]));
+  return { ...p, undo: { ...p.undo, save, quietBack: [{ id: item.id, tell_client: item.tell_client !== false }] } };
+}
+
 /** B443: what an Undo the database refused says. The screen goes back to the change, which still stands. */
 export const UNDO_REFUSED_CALL = 'That couldn’t be undone. The call is still cancelled.';
 export const UNDO_REFUSED = 'That couldn’t be undone. Your change is still in place.';
@@ -1459,7 +1471,8 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
 /**
  * Whether a drag (or a resize) asks first (T4, drag to move; Google Calendar's "Send update emails to guests?"): a call
  * the server tells its client about (095, `notices`), still to come, that the coach can move. The ask is
- * `moveQuestion` with "Tell Sam" ticked, then the move goes through moveEntry as Edit the call's does.
+ * `moveQuestion` with "Move and tell Sam" or "Move without telling" (B484), then the move goes through moveEntry as
+ * Edit the call's does.
  */
 export function moveAsks(e, { notices = false, now = null } = {}) {
   if (!notices || !e || e.type !== 'item' || e.allDay || !noticeOwned(e.item)) return false;
@@ -1470,14 +1483,16 @@ export function moveAsks(e, { notices = false, now = null } = {}) {
 /** "Move Tuesday 8 December, 10:00 with Sam to Wednesday 9 December, 11:30?" on the coach's own clock. */
 /** A resize (`endsAt` given, the start kept): "Move the end of Tuesday 8 December, 10:00 with Sam to 11:30?". */
 export function moveQuestion({ from, to, endsAt = null, zone, name, now = null }) {
-  const when = (t) => `${zoneDayWords(t, zone, { long: true, month: 'long', now })}, ${clockWords(t, zone)}`;
+  // Cycle 37 (B447, 24-hour for all; as cancelQuestion): the coach portal's own 24-hour clock, "10:15", never clockWords'
+  // 12-hour "10:15 am", which follows the zone's country (a Chicago coach saw "10:00 am").
+  const clock = (t) => wallClock(t, zone).time;
+  const when = (t) => `${zoneDayWords(t, zone, { long: true, month: 'long', now })}, ${clock(t)}`;
   const who = firstName(name) ? ` with ${firstName(name)}` : '';
-  if (endsAt) return `Move the end of ${when(from)}${who} to ${clockWords(endsAt, zone)}?`;
+  if (endsAt) return `Move the end of ${when(from)}${who} to ${clock(endsAt)}?`;
   const sameDay = wallClock(from, zone).date === wallClock(to, zone).date;
-  return `Move ${when(from)}${who} to ${sameDay ? clockWords(to, zone) : when(to)}?`;
+  return `Move ${when(from)}${who} to ${sameDay ? clock(to) : when(to)}?`;
 }
-/** The button under it: a coaching session's, or any other call's. */
-export const moveButton = (e) => (e?.kind === 'client_call' ? 'Move the session' : 'Move the call');
+/** The buttons under it are sessionNotice.js's moveTellWords and MOVE_QUIET (B484: two buttons, no tick). */
 
 /** An entry made longer or shorter from its bottom edge: `endMin` from the midnight of `endDay`, at least 15 minutes. */
 export function resizeEntry(e, { endDay, endMin }, ctx) {
@@ -1576,13 +1591,14 @@ export function deleteEntry(e, { data = {}, scope = 'one', newId, coachFirstName
     const parts = (data.items || []).filter((x) => x.travel_for === i.id).map((x) => [T.items, x.id]);
     const sessionRows = e.session && !e.session.outcome && !e.session.recap_sent_at ? [[T.sessions, e.session.id]] : [];
     if (e.session?.recap_sent_at) return refused(SENT_LINE);
-    return plan(data, {
+    const made = plan(data, {
       // A call moved quietly before (tell_client false) is told of its cancel when Tell is ticked now.
       save: tellClient ? (i.tell_client === false ? [[T.items, { ...i, tell_client: true }]] : []) : [[T.items, { ...i, tell_client: false }]],
       // The guests go after their call (the database deletes them with it), so 095's notice still reads who to tell.
       remove: [...parts, [T.items, i.id], ...(data.guests || []).filter((g) => g.item_id === i.id).map((g) => [T.guests, g.id]), ...sessionRows],
       words: cancelledWords({ name: e.title, tell: tellClient }),
     });
+    return tellClient ? made : quietUndo(made, i);
   }
   const sessionGone = (s) => (s && !s.outcome && !s.recap_sent_at ? [[T.sessions, s.id]] : []);
   if (e.type === 'session') return e.session.recap_sent_at ? refused(SENT_LINE) : plan(data, { remove: sessionGone(e.session), words: DELETED, tell });

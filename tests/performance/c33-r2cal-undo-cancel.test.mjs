@@ -45,7 +45,10 @@ for (const tell of [true, false]) {
     assert.equal(replay(plan.undo.save, { sessions: [], items: [] }), 'saved', 'the database takes every row back (no 42501)');
     const call = plan.undo.save.find(([t, r]) => t === T.items && r.id === ITEM.id)[1];
     assert.equal(call.meeting_link, ITEM.meeting_link, 'the Zoom link comes back with it');
-    assert.equal(call.tell_client, undefined, 'the call comes back exactly as it was (no "Tell" mark of the cancel)');
+    // Cycle 37 (booking-0025): a quiet cancel's call comes back quiet (tell_client false) and then takes its own again
+    // (quietBack); a told one comes back exactly as it was.
+    if (tell) assert.equal(call.tell_client, undefined, 'the call comes back exactly as it was (no "Tell" mark of the cancel)');
+    else { assert.equal(call.tell_client, false, 'put back without telling'); assert.deepEqual(plan.undo.quietBack, [{ id: ITEM.id, tell_client: true }]); }
     assert.deepEqual(plan.undo.remove, [], 'nothing the cancel made is left to take away');
     assert.deepEqual(cal.callsBack(plan), [ITEM.id], 'the call whose waiting cancellation is taken back (194)');
   });

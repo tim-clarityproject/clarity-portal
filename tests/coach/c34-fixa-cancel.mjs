@@ -7,7 +7,7 @@
 //         Jordan?", never "10:00 am", for a UK coach and a Chicago coach alike, and for an afternoon call ("15:30"):
 //         panel  a call's panel (the brief) › Cancel the session
 //         edit   the brief › Edit the call › Cancel the session
-//         The coach then cancels the afternoon one for real (Tell ticked): it's gone from the day and a cancellation waits
+//         The coach then cancels the afternoon one for real (Cancel and tell Sam): it's gone from the day and a cancellation waits
 //         to be told; the morning one is left as it was.
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> SIZES=1280|390 PERSONA=c01|c04 [RUN=1]
@@ -153,11 +153,13 @@ try {
     await settle(page, 400);
     said = await askedWords(panel);
     check(`B447 ${PERSONA} ${SIZE}: from Edit the call, "Cancel ${dayLong(day)}, 15:30 with Sam?"`, said === `Cancel ${dayLong(day)}, 15:30 with Sam?`, said);
-    const tick = panel.getByRole('checkbox').first();
-    check(`B447 ${PERSONA} ${SIZE}: Tell Sam is ticked`, (await tick.getAttribute('aria-checked')) === 'true');
+    // B484: two buttons, no tick; telling is the main one.
+    const tellBtn = panel.getByRole('button', { name: 'Cancel and tell Sam', exact: true });
+    check(`B484 ${PERSONA} ${SIZE}: "Cancel and tell Sam" is the main button, "Cancel without telling" beside it, no tick`,
+      (await tellBtn.count()) === 1 && /ds-btn--primary/.test(await tellBtn.getAttribute('class')) && (await panel.getByRole('button', { name: 'Cancel without telling', exact: true }).count()) === 1 && (await panel.getByRole('checkbox').count()) === 0);
     await shot(page, 'edit-check');
     // The job done: cancelled, told.
-    await panel.getByRole('button', { name: 'Cancel the session' }).last().click();
+    await tellBtn.click();
     await page.locator('.ds-toast-text').first().waitFor({ timeout: 10000 }).catch(() => null);
     const toast = (await page.locator('.ds-toast-text').allInnerTexts().catch(() => [])).join(' | ');
     check(`B447 ${PERSONA} ${SIZE}: the toast says Sam is told`, /Cancelled\. Sam gets an email and the calendar cancellation\./.test(toast), toast);

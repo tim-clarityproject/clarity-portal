@@ -17,12 +17,13 @@ import { fakeDb } from './_fakeDb.mjs';
 const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 // ---------------------------------------------------------------- 1: Cancel the session has one way out
-test('Cancel the session: the step\'s foot is the one main button; the panel\'s × is the way out, never "Back" as well', () => {
+test('Cancel the session: the step\'s foot is its two answers, one main; the panel\'s × is the way out, never "Back" as well', () => {
   const cancel = src('src/pages/coach/cancelSession.jsx');
-  const foot = cancel.slice(cancel.indexOf('export function CancelSessionFoot'), cancel.indexOf('export { CANCEL_SESSION }'));
+  const foot = cancel.slice(cancel.indexOf('export function TellChoiceFoot'), cancel.indexOf('export { CANCEL_SESSION }'));
   assert.doesNotMatch(foot, />Back</, 'no Back link in the foot');
-  assert.match(foot, /CANCEL_SESSION/);
-  assert.equal((foot.match(/<Button/g) || []).length, 1, 'one main button');
+  assert.match(foot, /cancelTellWords\(name\)/);
+  assert.equal((foot.match(/<Button variant="primary"/g) || []).length, 1, 'one main button');
+  assert.equal((foot.match(/<Button/g) || []).length, 2, 'B484: two buttons, tell or not');
 });
 
 // ---------------------------------------------------------------- 2: the invoice page's label

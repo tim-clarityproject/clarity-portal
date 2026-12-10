@@ -190,22 +190,25 @@ try {
         const toldOfEnd = sentNow().slice(sentBefore).some((m) => m.kind === 'early_end' && m.to === p.email);
         check(`${tt}: ${how === 'untold' ? 'nobody was emailed of the early end (no email on file)' : 'the client was emailed of the early end'}`, how === 'untold' ? !toldOfEnd && c1?.close?.early_end_told === false : toldOfEnd && c1?.close?.early_end_told === true, JSON.stringify(c1?.close));
         await go(page, `/coach/clients/${p.id}/close`);
-        await until(async () => /Keep \S+ as a client/.test(await words(page)), 20000);
+        await until(async () => /Keep \S+ as a client|Keep and tell /.test(await words(page)), 20000);
         await settle(page, 400);
-        const tick = page.getByRole('checkbox', { name: `Let ${first} know` });
+        // B484 (NEXT.md 10 Dec 18:22 answer 1, replacing B439's tick): told of the early end, Keep asks with two buttons,
+        // "Keep and tell …" (main) and "Keep without telling", Tim's two sentences above them; not told, the one Keep.
+        const tellBtn = page.getByRole('button', { name: `Keep and tell ${first}`, exact: true });
+        const quietBtn = page.getByRole('button', { name: 'Keep without telling', exact: true });
         const endingOn = (await sql(`select ending_on::text as d from public.agreements where id = '${p.agreement_id}'`))?.[0]?.d;
         const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: CAST.home }).format(new Date());
         const tim = `Your coaching carries on as before. The early end on ${dayKeyWords(endingOn, { year: true, today: todayKey })} is cancelled.`;
         const timMail = `Your coaching carries on as before. The early end on ${dayKeyWords(endingOn, { year: true })} is cancelled.`;
         if (how === 'untold') {
-          check(`${tt}: not told, so no "Let ${first} know"`, (await tick.count()) === 0 && !(await words(page)).includes('carries on as before'));
+          check(`${tt}: not told, so one Keep and no "Keep and tell ${first}"`, (await tellBtn.count()) === 0 && (await quietBtn.count()) === 0 && !(await words(page)).includes('carries on as before'));
         } else {
-          check(`${tt}: "Let ${first} know" is shown ticked, with Tim's two sentences`, (await tick.count()) === 1 && (await tick.isChecked()) && (await words(page, '[data-part="keep-tell"]')).includes(tim), await words(page, '[data-part="keep-tell"]'));
-          if (how === 'untick') { await tick.click(); check(`${tt}: the tick can be taken off`, !(await tick.isChecked())); }
+          check(`${tt}: "Keep and tell ${first}" (main) and "Keep without telling", with Tim's two sentences, no tick`, (await tellBtn.count()) === 1 && /ds-btn--primary/.test(await tellBtn.getAttribute('class')) && (await quietBtn.count()) === 1
+            && (await page.getByRole('checkbox').count()) === 0 && (await words(page, '[data-part="keep-tell"]')).includes(tim), await words(page, '[data-part="keep-tell"]'));
         }
         await shot(page, width, `keep-${first.toLowerCase()}-${how}`);
         const sentMid = sentNow().length;
-        await page.getByRole('button', { name: new RegExp(`^Keep ${first} as a client$`) }).click();
+        await (how === 'untold' ? page.getByRole('button', { name: new RegExp(`^Keep ${first} as a client$`) }) : how === 'tick' ? tellBtn : quietBtn).click();
         // B438 (cycle 33): Keep goes back to the client's page with its toast.
         await until(async () => new RegExp(`/coach/clients/${p.id}$`).test(page.url()), 15000);
         await settle(page, 600);

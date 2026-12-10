@@ -65,7 +65,8 @@ test('B391: Tim’s words, on the page and in the email', () => {
   assert.match(src('src/lib/agreements/askClient.js'), /'cancel-early-end', \{ agreementId: b\.agreementId, \.\.\.\(b\.keep === true \? \{ keep: true, tell: b\.tell === true \} : \{\}\) \}/);
   const page = src('src/pages/coach/ClosePage.jsx');
   assert.match(page, /tell: undoes\.told && tellKeep/);
-  assert.match(page, /\{undoes\?\.told && \(/, 'the tick only when they were told');
+  // B484 (cycle 37): told of the early end, two buttons replace the tick; not told, the one Keep.
+  assert.match(page, /\{undoes\?\.told \? \(/, 'the two buttons only when they were told');
 });
 
 test('Book a call: "Choose who it’s with" under its own box, brought into view with the box focused', () => {

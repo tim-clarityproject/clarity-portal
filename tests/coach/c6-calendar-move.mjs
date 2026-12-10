@@ -4,9 +4,9 @@
 //
 //   drag    (1280) a coming session dragged an hour later: while "Move … ?" is open the tile stands at its new time in
 //           its own colours with a dashed outline (never coral, never snapped back); × puts it back and moves nothing;
-//           dragged again and "Move the session": moved, Tell ticked.
-//   keys    (1280) a told session focused and moved with three arrow presses: one ask once the keys rest (14:22 §2), Enter at once; the same ask ("Move … to …?", Tell ticked),
-//           the tile shown 15 minutes later meanwhile; "Move the session" moves it and tells the client.
+//           dragged again and "Move and tell …": moved, told (B484).
+//   keys    (1280) a told session focused and moved with three arrow presses: one ask once the keys rest (14:22 §2), Enter at once; the same ask ("Move … to …?", "Move and tell …" the main button, B484),
+//           the tile shown 15 minutes later meanwhile; "Move and tell …" moves it and tells the client.
 //   time    (1280 and 390) the session's panel: its time is a tap that opens the call with the Starts picker open; a
 //           time picked and Save moves it: open, time, pick, Save (4 steps; Google's 5).
 //   book    (1280 and 390) Book a call's "What kind of session?" is six answer boxes, no drop-down; one tap picks one.
@@ -137,7 +137,7 @@ try {
     check('drag: × puts the tile back and moves nothing', Boolean(after) && Math.abs(after.top - before.top) < 2 && !/pending/.test(after.cls) && ms((await itemNow(c.id)).starts_at) === ms(c.starts_at));
     // Dragged again, and moved.
     await dragTile(page, c.id, day, 60);
-    await panel(page).getByRole('button', { name: 'Move the session', exact: true }).click();
+    await panel(page).getByRole('button', { name: /^Move and tell / }).click();
     const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 3600000 ? r : null; });
     check(`drag: moved an hour later, ${first} told`, Boolean(moved) && moved.tell_client === true, JSON.stringify(await itemNow(c.id)));
     await settle(page, 500);
@@ -163,16 +163,17 @@ try {
     const words = asked ? (await p.innerText()).replace(/\s+/g, ' ') : '';
     check(`keys: once the keys rest it asks once, "Move … with ${first} to ${clock(ms(c.starts_at) + 2700000)}?"`, asked && words.includes(`with ${first} to ${clock(ms(c.starts_at) + 2700000)}?`), words.slice(0, 160));
     check('keys: one ask, not three', (await page.locator('.ds-modal--shown .ds-dialog[role=dialog]').count()) === 1);
-    const tell = p.getByRole('checkbox', { name: `Tell ${first}` });
-    check(`keys: "Tell ${first}" is ticked`, asked && (await tell.isChecked().catch(() => false)));
+    // B484: two buttons, no tick; telling is the main one.
+    const tell = p.getByRole('button', { name: `Move and tell ${first}`, exact: true });
+    check(`keys: "Move and tell ${first}" is the main button, with "Move without telling", no tick`, asked && (await tell.count()) === 1 && /ds-btn--primary/.test(await tell.getAttribute('class')) && (await p.getByRole('button', { name: 'Move without telling', exact: true }).count()) === 1 && (await p.getByRole('checkbox').count()) === 0);
     check('keys: nothing has moved before the coach says so', ms((await itemNow(c.id)).starts_at) === ms(c.starts_at));
     const during = await tileLook(page, c.id);
     check('keys: the tile shows 45 minutes later, dashed, meanwhile', Boolean(during) && during.top > before.top && /cc-cal-tile--pending/.test(during.cls), `${before?.top} → ${during?.top}`);
     await shot(page, 'keys-ask-1280');
     if (asked) {
-      await p.getByRole('button', { name: 'Move the session', exact: true }).click();
+      await p.getByRole('button', { name: /^Move and tell / }).click();
       const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 2700000 ? r : null; });
-      check('keys: "Move the session" moves it 45 minutes and the server is told to tell the client', Boolean(moved) && moved.tell_client === true && (await until(() => lastNotice(c.id)))?.tell === true, JSON.stringify(await itemNow(c.id)));
+      check('keys: "Move and tell …" moves it 45 minutes and the server is told to tell the client', Boolean(moved) && moved.tell_client === true && (await until(() => lastNotice(c.id)))?.tell === true, JSON.stringify(await itemNow(c.id)));
       // Enter asks at once, without waiting for the rest.
       await settle(page, 800);
       await tileOf(page, c.id).focus();

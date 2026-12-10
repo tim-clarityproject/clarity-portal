@@ -10,7 +10,7 @@ import { keptHolidays, onHolidays } from '../../lib/coach/holidayMarks';
 import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
-  activeHolidays, bannerRows, calendarEntries, callsBack, undoRefusedWords, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleShown, hoursTimeShown, layoutDay, monthCell, monthGrid,
+  activeHolidays, bannerRows, calendarEntries, callsBack, T, undoRefusedWords, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleShown, hoursTimeShown, layoutDay, monthCell, monthGrid,
   moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, shownToHoursMinutes, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS, zoneMenuSaves,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
@@ -137,9 +137,11 @@ export function useCalendar() {
     const undo = async () => {
       last.current = null;
       setTell(null);
+      let back = [];
       try {
         for (const [table, id] of plan.undo.remove) await removeRow(userId, table, id);
-        if (plan.undo.save.length) await saveRows(userId, syncNow.current.sync.restored(plan.undo.save));
+        back = plan.undo.save.length ? syncNow.current.sync.restored(plan.undo.save) : [];
+        if (back.length) await saveRows(userId, back);
       } catch {
         // The change again, as run() made it (its saves, then its removes), so whatever the Undo had put back goes.
         const again = plan.save.filter(([t, row]) => !plan.remove.some(([rt, id]) => rt === t && id === row.id));
@@ -150,6 +152,12 @@ export function useCalendar() {
         return false;
       }
       for (const id of callsBack(plan)) await withdrawCallNotices(id);
+      // Cycle 37 (booking-0025): a call put back quietly (quietUndo) takes its own tell_client again, with no new time.
+      const quiet = plan.undo.quietBack || [];
+      if (quiet.length) {
+        const again = back.filter(([t, row]) => t === T.items && quiet.some((q) => q.id === row.id)).map(([t, row]) => [t, { ...row, tell_client: quiet.find((q) => q.id === row.id).tell_client }]);
+        if (again.length) await saveRows(userId, again).catch(() => {});
+      }
       syncNow.current.sync.after();
       syncNow.current.sync.askNotices();
       return true;

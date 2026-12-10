@@ -22,9 +22,9 @@ test('Google Calendar\'s count: 3 to cancel, told or not (Send and Don\'t send a
   assert.equal(bestSteps('cancel', s('not_told', 'undo')), 4);
 });
 
-test('the booking driver unticks Tell when not told, presses Undo, and checks nobody is told', () => {
+test('the booking driver presses "Cancel without telling" when not told (B484), presses Undo, and checks nobody is told', () => {
   const src = readFileSync(new URL('../scenarios/drivers/next/booking.mjs', import.meta.url), 'utf8');
-  assert.match(src, /rec\.step\('unticked Tell'\)/);
+  assert.match(src, /rec\.step\('Cancel without telling'\)/);
   assert.match(src, /rec\.step\('Undo'\)/);
   assert.match(src, /client-told-when-not-asked/);
   assert.match(src, /undo-did-not-bring-back-the-session/);

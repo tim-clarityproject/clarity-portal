@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, FieldLabel, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, Stepper, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
+  Button, Chip, ChipRow, DatePicker, Dropdown, FieldLabel, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, Stepper, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { loadCoach, newId, rowsOf } from '../../lib/coach/store';
@@ -10,7 +10,7 @@ import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
   allDayItem, entryPerson, ownTimeWords, panelTitle, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
@@ -21,9 +21,9 @@ import { CALENDAR_GROUPS } from '../../lib/coach/googleBusy';
 import { CAL_HOOKS, CalGrid, gridPoint, TodosToPlace, useBeside, useCalendar } from './calendarParts';
 import { CalendarTodoAdd, TodoPanel, useTodoActions } from './todoParts';
 import { CalendarDeepLink, opensWhatHappened, WhatHappened, WhatHappenedPanel } from './calendarWhatHappened';
-import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, useCancelStep } from './cancelSession';
+import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, TellChoiceFoot, useCancelStep } from './cancelSession';
 import { possessive } from '../../lib/possessive';
-import { tellLabel } from '../../lib/coach/sessionNotice';
+import { MOVE_QUIET, moveTellWords } from '../../lib/coach/sessionNotice';
 
 // The calendar's panels (Phase 6a run 3; M11): the quick add beside a new
 // item, one item in its side panel with More options, My calendars, the
@@ -229,31 +229,28 @@ function planFromDraft(d, { entry, cal }) {
 
 /**
  * T4, drag to move: the one step before a dragged call moves, as Cancel the session's (Google Calendar asks whether
- * to send guests the update): "Move Tuesday 8 December, 10:00 with Sam to 11:30?", "Tell Sam" ticked, then the one
- * main button. The panel's × keeps the call where it was.
+ * to send guests the update): "Move Tuesday 8 December, 10:00 with Sam to 11:30?", then two buttons (B484, NEXT.md
+ * 10 Dec 18:22 answer 1, Google's Send / Don't send): "Move and tell Sam" (main) and "Move without telling". The
+ * panel's × keeps the call where it was.
  */
 function MoveAskPanel({ cal, asking, onClose }) {
   const shown = useRef(asking);
   if (asking) shown.current = asking;
   const a = shown.current;
-  const [tell, setTell] = useState(true);
-  const busy = useRef(false);
   const head = useRef(null);
-  useEffect(() => { if (asking) { setTell(true); setTimeout(() => head.current?.focus({ preventScroll: true }), 0); } }, [asking]);
-  const go = async () => {
-    if (busy.current || !asking) return;
-    busy.current = true;
-    try { if (await cal.run(asking.plan(tell))) onClose(); } finally { busy.current = false; }
+  useEffect(() => { if (asking) setTimeout(() => head.current?.focus({ preventScroll: true }), 0); }, [asking]);
+  const go = async (tell) => {
+    if (!asking) return;
+    if (await cal.run(asking.plan(tell))) onClose();
   };
   return (
     <SlidePanel open={Boolean(asking)} onClose={onClose} eyebrow={a?.e?.session || a?.e?.kind === 'client_call' ? 'Coaching session' : (a ? CALL_LABEL[a.e.kind] || null : null)} title={(a && panelTitle(a.e)) || 'Move the call'}
-      footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" className="ds-panel-go" onClick={go}>{moveButton(a?.e)}</Button></div>}>
+      footer={<TellChoiceFoot tellWords={moveTellWords(a?.e?.title)} quietWords={MOVE_QUIET} onChoose={go} />}>
       {a && (
         <div className="cc-cancel-step cc-move-step">
           <h3 ref={head} tabIndex={-1} className="ds-q cc-cancel-q">
             {moveQuestion({ from: a.e.startsAt, to: a.to, endsAt: a.ends || null, zone: cal.coachZone, name: a.e.title, now: cal.now })}
           </h3>
-          <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{tellLabel(a.e.title)}</Checkbox></div>
         </div>
       )}
     </SlidePanel>
@@ -354,7 +351,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
       // A call's panel is named by the person (follow-up 15, item 8): the label says what it is, the name is the title.
       eyebrow={e && CALL_LABEL[e.kind] ? (e.session ? 'Coaching session' : CALL_LABEL[e.kind]) : null}
       title={e ? panelTitle(e) : 'Add to calendar'} // B417: the label says Discovery call, the title the person
-      footer={confirming ? <CancelSessionFoot step={step} onCancel={(tell) => act(cancelPlan(cal, e, tell))} /> : (
+      footer={confirming ? <CancelSessionFoot name={e.title} onCancel={(tell) => act(cancelPlan(cal, e, tell))} /> : (
         <div className="cc-panel-foot">
           {e ? <TextLink onClick={() => (isSession ? step.start() : act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' })))}>{isSession ? CANCEL_SESSION : removeLabel(e)}</TextLink> : <span />}
           {e && !todo && <TextLink onClick={() => act(duplicateEntry(e, { ...cal.ctx, days }))}>Duplicate</TextLink>}
@@ -362,7 +359,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
         </div>
       )}
     >
-      {confirming && <CancelSessionStep step={step} startsAt={e.startsAt} zone={cal.coachZone} name={e.title} />}
+      {confirming && <CancelSessionStep startsAt={e.startsAt} zone={cal.coachZone} name={e.title} />}
       {!confirming && <>
       {stale && (
         <div ref={staleRef} className="cc-stale" role="alert">

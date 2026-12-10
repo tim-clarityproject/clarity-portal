@@ -3,11 +3,11 @@
 // the browser as a coach would, on the LOCAL STAND-IN only (working rules 1, 5, 8 and 13), with Alex Morgan's seeded
 // practice (invented clients), at 1280 and 390. Google Calendar is the best tool.
 //
-//   drag     (1280) three of Alex's coming sessions dragged on the week: the first an hour later with "Tell …" ticked
+//   drag     (1280) three of Alex's coming sessions dragged on the week: the first an hour later with "Move and tell …" (B484)
 //            (the call, its session and the server's 'moved' notice with tell, 095), the second to another day with
-//            Tell unticked (the notice says not to tell), the third dragged and then the ask closed with × (nothing moves).
+//            "Move without telling" (the notice says not to tell), the third dragged and then the ask closed with × (nothing moves).
 //            Each move snaps to the quarter hour and keeps its length.
-//   phone    (390) the day view: press and hold a session, drag it down an hour, the same ask, Tell ticked.
+//   phone    (390) the day view: press and hold a session, drag it down an hour, the same ask, "Move and tell …".
 //   pickers  (1280 and 390) Edit the call's Starts and Ends (F1, the end following the start), Add session's What time? with the
 //            client's own clock beside it (F2), Book a call's own time (F3), the weekly hours (Settings, Working hours)
 //            and Add open time (the end following the start): TimePick everywhere, no time box and no select.
@@ -113,7 +113,7 @@ try {
     check('drag: Alex has three coming Zoom sessions to move', calls.length === 3, calls.length);
     const { ctx, page } = await pageAs(OWNER, { width: 1280 });
     const go = async (day) => { await page.goto(`${APP}/coach/calendar?view=week&day=${day}`); await page.locator('.cc-cal').first().waitFor(); await settle(page, 900); };
-    // 1. An hour later, dropped 7 minutes off the quarter: Tell ticked.
+    // 1. An hour later, dropped 7 minutes off the quarter: Move and tell (B484).
     {
       const c = calls[0]; const day = keyOf(new Date(c.starts_at));
       await go(day);
@@ -124,11 +124,12 @@ try {
       const words = (await p.innerText()).replace(/\s+/g, ' ');
       const first = c.title.split(' ')[0];
       check(`drag 1280: the ask names the session and the new time ("Move … with ${first} to ${clock(ms(c.starts_at) + 3600000)}?")`, words.includes(`with ${first} to ${clock(ms(c.starts_at) + 3600000)}?`), words.slice(0, 200));
-      const tick = p.getByRole('checkbox', { name: `Tell ${first}` });
-      check('drag 1280: "Tell …" is ticked', (await tick.getAttribute('aria-checked')) === 'true' || (await tick.isChecked().catch(() => false)));
+      // B484: two buttons, no tick; telling is the main one.
+      const tellBtn = p.getByRole('button', { name: `Move and tell ${first}`, exact: true });
+      check('drag 1280: "Move and tell …" is the main button, "Move without telling" beside it, no tick', (await tellBtn.count()) === 1 && /ds-btn--primary/.test(await tellBtn.getAttribute('class')) && (await p.getByRole('button', { name: 'Move without telling', exact: true }).count()) === 1 && (await p.getByRole('checkbox').count()) === 0);
       check('drag 1280: nothing has moved before the coach says so', ms((await itemNow(c.id)).starts_at) === ms(c.starts_at));
       await shot(page, 'drag-1-ask-1280');
-      await p.getByRole('button', { name: 'Move the session', exact: true }).click();
+      await p.getByRole('button', { name: /^Move and tell / }).click();
       const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 3600000 ? r : null; });
       check('drag 1280: the call moved an hour, snapped to the quarter hour, its length kept', Boolean(moved) && ms(moved.ends_at) - ms(moved.starts_at) === ms(c.ends_at) - ms(c.starts_at), JSON.stringify(await itemNow(c.id)));
       check('drag 1280: the row says to tell the client', moved?.tell_client === true);
@@ -140,7 +141,7 @@ try {
       check(`drag 1280: the toast says ${first} gets the new time`, toast.includes(`${first} gets the new time`), toast);
       await shot(page, 'drag-1-moved-1280');
     }
-    // 2. To the next day, Tell unticked.
+    // 2. To the next day, Move without telling (B484).
     {
       const c = calls[1]; const day = keyOf(new Date(c.starts_at));
       const next = keyOf(new Date(ms(c.starts_at) + 86400000));
@@ -151,12 +152,11 @@ try {
       const first = c.title.split(' ')[0];
       const words = (await p.innerText()).replace(/\s+/g, ' ');
       check('drag 1280: to another day, the ask names both days', /^.*Move \w+day \d+ \w+, \d\d:\d\d with \S+ to \w+day \d+ \w+, \d\d:\d\d\?/.test(words), words.slice(0, 200));
-      await p.getByRole('checkbox', { name: `Tell ${first}` }).click();
-      await shot(page, 'drag-2-ask-untick-1280');
-      await p.getByRole('button', { name: 'Move the session', exact: true }).click();
+      await shot(page, 'drag-2-ask-quiet-1280');
+      await p.getByRole('button', { name: 'Move without telling', exact: true }).click();
       const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 86400000 + 1800000 ? r : null; });
       check('drag 1280: moved to the next day, half an hour later', Boolean(moved), JSON.stringify(await itemNow(c.id)));
-      check('drag 1280: Tell unticked: the row says not to tell', moved?.tell_client === false);
+      check('drag 1280: Move without telling: the row says not to tell', moved?.tell_client === false);
       const n = await until(() => lastNotice(c.id));
       check('drag 1280: the notice is "moved" without telling (Google and Zoom move quietly, no email)', n?.what === 'moved' && n.tell === false, JSON.stringify(n));
       const toast = (await page.locator('.ds-toast').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
@@ -213,7 +213,7 @@ try {
       check('phone 390: press and hold, then drag, asks the same question', asked);
       await shot(page, 'drag-phone-ask-390');
       if (asked) {
-        await p.getByRole('button', { name: 'Move the session', exact: true }).click();
+        await p.getByRole('button', { name: /^Move and tell / }).click();
         const moved = await until(async () => { const r = await itemNow(c.id); return ms(r.starts_at) === ms(c.starts_at) + 3600000 ? r : null; });
         check('phone 390: the session moved an hour later and the client is told', Boolean(moved) && moved.tell_client === true && (await until(() => lastNotice(c.id)))?.tell === true, JSON.stringify(await itemNow(c.id)));
         await shot(page, 'drag-phone-moved-390');

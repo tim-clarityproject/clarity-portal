@@ -2,8 +2,8 @@
 // (SIZES), walked by coach c01 Rowan (London) or c04 Joaquín (a UK coach working from Chicago) on the seed owner's
 // account (PERSONA). Invented clients only.
 //
-// PART close  B439: a close planned for the last session; reopened, one card "Planned": the planned line, "Let … know"
-//             (ticked) right above "Keep … as a client". B438: Keep goes back to the client's page with its toast
+// PART close  B439: a close planned for the last session; reopened, one card "Planned": the planned line, then (B484)
+//             "Keep and tell …" (main) and "Keep without telling", what the client hears right above them. B438: Keep goes back to the client's page with its toast
 //             ("… stays in your clients, and the agreement runs as before. … has been told."), never "When does it end?".
 //             09:22 answer 4e: "End today" asks first ("End …'s coaching today?" "This ends …'s coaching today and tells
 //             them." Keep as a client / End today); Keep as a client changes nothing; End today ends it.
@@ -128,15 +128,19 @@ try {
       await page.getByRole('button', { name: /^Move to Past clients on / }).click();
       await until(async () => ((await sql(`select getting_started -> 'close' ->> 'ends_on' as d from public.client_profiles where id = '${p.id}'`))?.[0]?.d ? 1 : null), 15000);
       await go(page, `/coach/clients/${p.id}/close`);
-      await until(async () => /Keep \S+ as a client/.test(await words(page)), 20000);
+      await until(async () => /Keep and tell \S+/.test(await words(page)), 20000);
       await settle(page, 400);
       const card = page.locator('.cc-part').filter({ has: page.getByRole('heading', { name: 'Planned' }) });
-      const tick = card.getByRole('checkbox', { name: `Let ${first} know` });
-      const keep = card.getByRole('button', { name: `Keep ${first} as a client` });
-      const tb = await tick.boundingBox().catch(() => null);
+      // B484 (NEXT.md 10 Dec 18:22 answer 1, replacing B439's tick): two buttons in the Planned card, "Keep and tell …"
+      // (main) and "Keep without telling", what the client hears right above them; no tick.
+      const keep = card.getByRole('button', { name: `Keep and tell ${first}`, exact: true });
+      const quiet = card.getByRole('button', { name: 'Keep without telling', exact: true });
+      const note = card.locator('[data-part="keep-tell"]');
+      const tb = await note.boundingBox().catch(() => null);
       const kb = await keep.boundingBox().catch(() => null);
-      check(`B439 ${t}: "Let ${first} know" (ticked) and Keep are in one card, "Planned"`, (await card.count()) === 1 && (await tick.count()) === 1 && (await keep.count()) === 1 && (await tick.isChecked()));
-      check(`B439 ${t}: the tick sits right above Keep`, Boolean(tb && kb) && kb.y > tb.y && kb.y - (tb.y + tb.height) < 90, JSON.stringify({ tb, kb }));
+      check(`B484 ${t}: "Keep and tell ${first}" (main) and "Keep without telling" are in one card, "Planned", no tick`, (await card.count()) === 1 && (await keep.count()) === 1 && (await quiet.count()) === 1
+        && /ds-btn--primary/.test(await keep.getAttribute('class')) && (await card.getByRole('checkbox').count()) === 0);
+      check(`B439 ${t}: what ${first} hears sits right above the buttons`, Boolean(tb && kb) && kb.y > tb.y && kb.y - (tb.y + tb.height) < 90, JSON.stringify({ tb, kb }));
       await keep.scrollIntoViewIfNeeded().catch(() => {});
       await shot(page, width, 'planned-card');
       await keep.click();

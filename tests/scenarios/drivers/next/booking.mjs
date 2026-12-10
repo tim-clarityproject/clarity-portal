@@ -1,8 +1,8 @@
 // Screen driver: book, move and cancel a coaching session, as `next` draws it (8b38a746): the client page's "Book a
 // coaching session" opens Book a call (unchanged from main: who, kind, where, how long, when); moving is a drag on the
-// Calendar's week then "Move the session" (cycle 6), or where the week can't show it the session's time in its panel
+// Calendar's week then "Move and tell …" (cycle 6; B484), or where the week can't show it the session's time in its panel
 // (the day and Starts, Save); cancelling is follow-up 15's "Cancel the
-// session" in the session panel's foot, one step with "Tell [client]" ticked. What the client is told is follow-up 15's
+// session" in the session panel's foot, then "Cancel and tell …" or "Cancel without telling" (B484, cycle 37). What the client is told is follow-up 15's
 // server work (095's outbox, api/_sessionNotices.js), run here against the stand-in by notices.mjs.
 import { esc, instantIn, wallIn, until, addDaysKey } from '../../lib/util.mjs';
 import { pickFrom } from './add.mjs';
@@ -393,7 +393,7 @@ const gridPoint = (page, day, minutes) => page.evaluate(([d, m]) => {
 }, [day, minutes]);
 
 /**
- * Moving on the Calendar is a drag, then "Move the session" in the ask (Tell ticked): 2 steps, as Google Calendar's drag
+ * Moving on the Calendar is a drag, then "Move and tell …" in the ask (B484): 2 steps, as Google Calendar's drag
  * then Send (NEXT.md 8 Dec 08:35, answer 3). Returns false when the week can't show the drag (the new day or hour isn't
  * on the grid), so the panel's path is taken instead.
  */
@@ -432,13 +432,14 @@ async function dragMove({ page, app, rec, state, old, to }) {
   await page.mouse.move(from.x, from.y); await page.mouse.down();
   await page.mouse.move((from.x + dest.x) / 2, (from.y + dest.y) / 2, { steps: 6 }); await page.mouse.move(dest.x, dest.y, { steps: 6 });
   await page.mouse.up(); rec.step('dragged the session');
-  const ask = page.locator('.ds-modal--shown').getByRole('button', { name: 'Move the session', exact: true });
+  // B484 (cycle 37): the ask answers with two buttons, "Move and tell …" (main) and "Move without telling".
+  const ask = page.locator('.ds-modal--shown').getByRole('button', { name: /^Move and tell / });
   if (!(await ask.waitFor({ timeout: 6000 }).then(() => true, () => false))) { rec.workaround('drag-did-not-ask', 'a dragged session moved without asking whether to tell the client'); return true; }
   const question = (await page.locator('.ds-modal--shown').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
   rec.note('moveQuestion', question.slice(0, 200));
-  const tell = page.locator('.ds-modal--shown').getByRole('checkbox', { name: /^Tell / }).first();
-  if (await tell.count() && !(await tell.isChecked())) rec.wrong('tell-not-ticked', 'Tell the client starts unticked after a drag');
-  await ask.click(); rec.step('Move the session');
+  if (!(await page.locator('.ds-modal--shown').getByRole('button', { name: 'Move without telling', exact: true }).count())) rec.workaround('no-way-not-to-tell', 'the drag\'s ask has no "Move without telling"');
+  if (!/ds-btn--primary/.test(await ask.getAttribute('class').catch(() => ''))) rec.wrong('tell-not-the-main-button', '"Move and tell …" isn\'t the main button');
+  await ask.click(); rec.step('Move and tell');
   return true;
 }
 
@@ -497,20 +498,21 @@ export async function cancel({ page, s, rec, app, rest: r, state, api }) {
   // B483 (cycle 35; B443): told or not told, then Undo or not.
   const told = s.values.tell !== 'not_told';
   const undo = s.values.undo === 'undo';
-  // Follow-up 15, item 7: "Cancel the session" in the session panel's foot, one confirm step with "Tell [client]" ticked.
+  // Follow-up 15, item 7: "Cancel the session" in the session panel's foot, one confirm step; B484 (cycle 37): it
+  // answers "tell them?" with two buttons, as Google Calendar's Send / Don't send: "Cancel and tell …" (the main one)
+  // or "Cancel without telling", one press either way.
   await page.goto(`${app}/coach/calendar?item=${state.session.id}`); rec.step('opened the session');
   const link = page.getByRole('button', { name: 'Cancel the session' }).first();
   await link.waitFor({ timeout: 10000 });
   await link.click(); rec.step('Cancel the session');
-  const tell = page.getByRole('checkbox', { name: /^Tell / }).first();
-  if (await tell.count() && !(await tell.isChecked())) rec.wrong('tell-not-ticked', 'Tell the client starts unticked');
-  if (!told) {
-    // Not told: Tell unticked (Google Calendar asks Send or Don't send as two buttons; here it is the tick, then Cancel).
-    if (!(await tell.count())) rec.workaround('no-way-not-to-tell', 'the cancel has no "Tell" choice, so the client is told whatever the coach wants');
-    else { await tell.click(); rec.step('unticked Tell'); }
-    if (await tell.count() && (await tell.isChecked())) rec.wrong('tell-stays-ticked', 'Tell the client stayed ticked after unticking it');
-  }
-  await page.locator('.ds-modal--shown').getByRole('button', { name: 'Cancel the session' }).last().click(); rec.step('Cancel the session (confirm)');
+  const modal = page.locator('.ds-modal--shown');
+  const tellBtn = modal.getByRole('button', { name: /^Cancel and tell / }).last();
+  const quietBtn = modal.getByRole('button', { name: 'Cancel without telling', exact: true }).last();
+  if (!(await tellBtn.count())) rec.wrong('no-cancel-and-tell', 'the cancel has no "Cancel and tell …"');
+  else if (!/ds-btn--primary/.test(await tellBtn.getAttribute('class').catch(() => ''))) rec.wrong('tell-not-the-main-button', '"Cancel and tell …" isn\'t the main button');
+  if (await modal.getByRole('checkbox').count()) rec.wrong('tell-still-a-tick', 'the cancel still has a tick');
+  if (!told && !(await quietBtn.count())) rec.workaround('no-way-not-to-tell', 'the cancel has no "Cancel without telling", so the client is told whatever the coach wants');
+  if (told || !(await quietBtn.count())) { await tellBtn.click(); rec.step('Cancel and tell'); } else { await quietBtn.click(); rec.step('Cancel without telling'); }
   let session = null;
   let item = null;
   await until(async () => {

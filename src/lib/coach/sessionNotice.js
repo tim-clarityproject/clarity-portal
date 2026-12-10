@@ -153,8 +153,15 @@ export const CANCEL_SESSION = 'Cancel the session';
  * 12-hour "10:00 am", which follows the zone's country and is for the client's own words (rule 5).
  */
 export const cancelQuestion = ({ startsAt, zone, name, now = null }) => `Cancel ${dayWords(startsAt, zone, { long: true, month: 'long', now })}, ${wallClock(startsAt, zone).time}${first(name) ? ` with ${first(name)}` : ''}?`;
-/** The tick under it: "Tell Sam", ticked unless the coach unticks it. */
-export const tellLabel = (name) => `Tell ${first(name) || 'them'}`;
+/**
+ * B484 (NEXT.md 10 Dec 18:22 answer 1; Google Calendar's Send / Don't send): the check answers whether to tell with
+ * two buttons, never a tick. Telling is the main button and comes first: "Cancel and tell Sam"; the other, "Cancel
+ * without telling". A move asked the same way: "Move and tell Sam", "Move without telling".
+ */
+export const cancelTellWords = (name) => `Cancel and tell ${first(name) || 'them'}`;
+export const CANCEL_QUIET = 'Cancel without telling';
+export const moveTellWords = (name) => `Move and tell ${first(name) || 'them'}`;
+export const MOVE_QUIET = 'Move without telling';
 /** The toast once it is cancelled. */
 export const cancelledWords = ({ name, tell }) => (tell && first(name) ? `Cancelled. ${first(name)} gets an email and the calendar cancellation.` : 'Cancelled.');
 /** A move's toast once the server tells the client: "Moved to Wed 9 Dec, 10:00. Sam gets the new time." */
@@ -188,7 +195,13 @@ export function noticeJobs(rows = []) {
     if (head.what === 'booked' && !lastCancel) { jobs.push({ kind: 'booked', itemId, ids, was: null, tell: last.tell !== false, snapshot: null, from: null }); continue; }
     // A move (or an Undo after a delete): the client last knew the first time of these.
     const was = head.what === 'moved' ? head.was_starts_at : head.what === 'cancelled' ? (head.snapshot?.notice_starts_at || head.was_starts_at) : null;
-    jobs.push({ kind: 'moved', itemId, ids, was, tell: last.tell !== false, snapshot: lastCancel?.snapshot || null, from: null });
+    // Cycle 37 (booking-0025): a call cancelled without telling and put back by Undo (the 'booked' rows after the
+    // quiet cancel are the Undo's own) is put back quietly too, as Google Calendar's Undo of a "Don't send" delete
+    // sends nothing; a told change after the Undo still tells. `restored`: the time the client last knew is the
+    // server's own (the cancel's snapshot), never the row the device put back, whose notice_starts_at may be stale.
+    const after = lastCancel ? list.slice(list.lastIndexOf(lastCancel) + 1) : [];
+    const quietBack = Boolean(lastCancel) && lastCancel.tell === false && after.length > 0 && after.every((r) => r.what === 'booked');
+    jobs.push({ kind: 'moved', itemId, ids, was, tell: quietBack ? false : last.tell !== false, snapshot: lastCancel?.snapshot || null, from: null, restored: Boolean(lastCancel) });
   }
   // A late move: a call cancelled and another booked for the same client in the same moment (051's and 073's moves
   // inside the notice keep the old session as a late cancellation and book a new one) is told as one move.

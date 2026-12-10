@@ -277,7 +277,9 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       item = { ...item, ...carried };
     }
     const toldBefore = Boolean(job.pending?.notice_sent_at && job.pending.notice_starts_at && ms(job.pending.notice_starts_at) === ms(item.starts_at));
-    const told = item.notice_starts_at || job.was;
+    // Cycle 37 (booking-0025): a call put back after a cancel reads what the client last knew from the cancel's own
+    // snapshot (job.was), never the row the device put back, whose notice_starts_at may be an older copy.
+    const told = (job.restored && job.was) || item.notice_starts_at || job.was;
     if (job.kind === 'moved' && told && !movedSince(told, item) && !job.from) return { step: 'same_time' };
     const coach = await coachOf(item.coach_id);
     if (!coach) return { step: 'no_coach' };

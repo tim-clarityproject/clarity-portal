@@ -112,16 +112,16 @@ try {
     const saved = await sql(`select getting_started -> 'close' ->> 'ends_on' as ends_on, status from public.client_profiles where id = '${who}'`);
     check('C2 the close is planned for that day, the client still active', /^\d{4}-\d{2}-\d{2}$/.test(saved?.[0]?.ends_on || '') && saved?.[0]?.status === 'active', JSON.stringify(saved));
     await go(page, `/coach/clients/${who}/close`);
-    await until(async () => /Keep \S+ as a client/.test(await words(page)));
+    await until(async () => /Keep \S+ as a client|Keep and tell \S+/.test(await words(page)));
     await settle(page, 400);
     await shot(page, '3-reopened');
     const after = await words(page, '.cc-col');
     const header = /, (\w{3} \d{1,2} \w{3}(?: \d{4})?) to (\w{3} \d{1,2} \w{3}(?: \d{4})?)/.exec(after);
     check(`C3 reopened, the header ends on the planned day (${lastDay}), never the old end (${old?.[2]})`, header?.[2] === lastDay && header?.[1] === old?.[1], header?.[0] || after.slice(0, 300));
-    // B439 (cycle 33): the planned line, "Let … know" when they were told, then Keep, in one card.
-    check('C3 the planned line names the same day, with Keep as a client', new RegExp(`moves to Past clients on ${lastDay}, after their last session\\.[^]*?Keep \\S+ as a client`).test(after), after.slice(0, 400));
+    // B439 (cycle 33): the planned line, then Keep, in one card (B484: "Keep and tell …" when they were told).
+    check('C3 the planned line names the same day, with Keep as a client', new RegExp(`moves to Past clients on ${lastDay}, after their last session\\.[^]*?(Keep \\S+ as a client|Keep and tell \\S+)`).test(after), after.slice(0, 400));
     // Keep as a client puts the old end back, and goes back to the client's page (B438, cycle 33).
-    await page.getByRole('button', { name: /^Keep \S+ as a client$/ }).click();
+    await page.getByRole('button', { name: /^Keep \S+ as a client$|^Keep and tell \S+$/ }).click();
     await until(async () => new RegExp(`/coach/clients/${who}$`).test(page.url()));
     await go(page, `/coach/clients/${who}/close`);
     await until(async () => /When does it end\?/.test(await words(page)));

@@ -29,15 +29,16 @@ test('B438: after Keep, the close page goes back to the client’s page, never t
   assert.match(keep, /if \(!\(await saveClose\(\{ ends_on: null \}, stays\)\)\) return;/);
 });
 
-test('B439: "Let … know" sits right above Keep, in the same card', () => {
+test('B439, B484: what the client hears sits right above Keep\'s two buttons, in the same card', () => {
   const src = read('src/pages/coach/ClosePage.jsx');
   const card = src.slice(src.indexOf('{planned && ('), src.indexOf('{!past && !planned && (facts.booked'));
   assert.match(card, /<Part title="Planned">/);
   const tick = card.indexOf('data-part="keep-tell"');
   const keep = card.indexOf('data-part="keep"');
-  assert.ok(tick > 0 && keep > tick, 'the tick comes before Keep');
+  assert.ok(tick > 0 && keep > tick, 'the words come before Keep');
   assert.ok(!/TextLink onClick=\{keepClient\}/.test(src), 'Keep is no longer a link inside the line above');
-  assert.match(card, /<Button variant="outline" onClick=\{keepClient\}>\{`Keep \$\{first\} as a client`\}<\/Button>/);
+  assert.match(card, /<Button variant="outline" onClick=\{\(\) => keepClient\(false\)\}>\{`Keep \$\{first\} as a client`\}<\/Button>/);
+  assert.match(card, /<Button variant="primary" onClick=\{\(\) => keepClient\(true\)\}>\{`Keep and tell \$\{first\}`\}<\/Button>/);
 });
 
 // ---------------------------------------------------------------- 09:22 answer 4e

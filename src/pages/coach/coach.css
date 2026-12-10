@@ -632,6 +632,13 @@ body:has(> #root .ui-root.cc-app) {
 .ui-root .cc-two.cc-two--feet { align-items: end; }
 .ui-root .cc-panel-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; flex-wrap: wrap; }
 .ui-root .cc-panel-foot--end { justify-content: flex-end; }
+/* B484: "Cancel and tell Sam" and "Cancel without telling" (and the drag's Move): side by side at the right on a laptop,
+   the main one first; on a phone one under the other, full width, the main one on top. */
+.ui-root .ds-dialog--phone .cc-panel-foot.cc-tell-foot:has(> .ds-btn) { flex-direction: column; align-items: stretch; }
+.ui-root .ds-dialog--phone .cc-panel-foot.cc-tell-foot > .ds-btn { width: 100%; flex: none; margin-left: 0; }
+@media (max-width: 600px) {
+  .ui-root .cc-panel-foot.cc-tell-foot:has(> .ds-btn) { flex-direction: column; }
+}
 .ui-root .cc-paste { box-sizing: border-box; width: 100%; min-height: var(--textbox-min-h); background: var(--card); border: var(--line-w) solid var(--field-line); border-radius: var(--radius-field); color: var(--text); font-family: var(--font-body); font-size: var(--fs-input); line-height: var(--lh-box); padding: var(--space-px14) var(--space-3); resize: vertical; }
 .ui-root .cc-paste:focus { outline: 0; border-color: var(--text-2); }
 .ui-root .cc-preview { margin-top: var(--space-3); }

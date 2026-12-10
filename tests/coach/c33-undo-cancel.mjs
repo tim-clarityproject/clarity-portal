@@ -4,10 +4,10 @@
 //
 //   B443  (NEXT.md 10 Dec 10:22 answer 1; sweep slice 3's S33-1; Google Calendar's Undo puts the event back and tells
 //         nobody) for a call with its session, a guest and a Zoom link:
-//         told   Cancel the session with "Tell Jordan" ticked, then Undo: the session, the call, its guest and its Zoom
+//         told   Cancel the session › "Cancel and tell Jordan" (B484), then Undo: the session, the call, its guest and its Zoom
 //                link are back in the database and after a reload; nothing of the call waits to be told; the stand-in's
 //                notices round (/__notices) emails nobody
-//         quiet  the same with Tell unticked (Sam)
+//         quiet  the same with "Cancel without telling" (Sam)
 //         (NO194=1: the same before 194 runs, the cancel and the call put back told as nothing by 095's notices)
 //         refused  the Undo's write is refused (403, as RLS refused it before the fix): the page says "That couldn't be
 //                undone. The call is still cancelled.", and after a reload the call is still gone (the screen was true)
@@ -139,11 +139,12 @@ async function cancelThenUndo({ person, tell, tag, refuse = false }) {
     await shot(page, `${tag}-panel`);
     await panel.getByRole('button', { name: 'Cancel the session' }).first().click();
     await settle(page, 400);
-    const tick = panel.getByRole('checkbox').first();
-    if ((await tick.getAttribute('aria-checked')) !== String(tell)) await tick.click();
-    check(`B443 ${tag} ${SIZE}: the check asks with "Tell ${first}" ${tell ? 'ticked' : 'unticked'}`, (await tick.getAttribute('aria-checked')) === String(tell));
+    // B484: the check answers with two buttons, no tick: "Cancel and tell …" (main) or "Cancel without telling", one press.
+    const answer = panel.getByRole('button', { name: tell ? `Cancel and tell ${first}` : 'Cancel without telling', exact: true });
+    check(`B443 ${tag} ${SIZE}: the check asks with "Cancel and tell ${first}" and "Cancel without telling", no tick`, (await answer.count()) === 1 && (await panel.getByRole('checkbox').count()) === 0
+      && (await panel.getByRole('button', { name: `Cancel and tell ${first}`, exact: true }).count()) === 1 && (await panel.getByRole('button', { name: 'Cancel without telling', exact: true }).count()) === 1);
     await shot(page, `${tag}-check`);
-    await panel.getByRole('button', { name: 'Cancel the session' }).last().click();
+    await answer.click();
     const undoBtn = page.locator('.ds-toast-undo', { hasText: 'Undo' }).first();
     await undoBtn.waitFor({ timeout: 10000 });
     const cancelled = await rowsOf(call);

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  calendarLinks, cancelQuestion, cancelledWords, eventDescription, noticeJobs, noticeOwned, sessionEvent, tellLabel, whatOf, zoomTopic,
+  calendarLinks, cancelQuestion, cancelledWords, cancelTellWords, CANCEL_QUIET, eventDescription, noticeJobs, noticeOwned, sessionEvent, whatOf, zoomTopic,
 } from '../../src/lib/coach/sessionNotice.js';
 import { sessionNoticeEmail, sessionsCancelledEmail } from '../../src/lib/email/emails.js';
 import { renderEmail } from '../../src/lib/email/template.js';
@@ -65,9 +65,10 @@ test('Add to calendar links are Google\'s and Outlook\'s own pages, filled in', 
   assert.match(l.outlook, /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
 });
 
-test('the coach\'s words: one question, Tell ticked, a calm toast', () => {
+test('the coach\'s words: one question, two buttons (B484: telling the main one), a calm toast', () => {
   assert.equal(cancelQuestion({ startsAt: ITEM.starts_at, zone: LON, name: 'Sam Rivers', now: NOW }), 'Cancel Tuesday 8 December, 10:00 with Sam?');
-  assert.equal(tellLabel('Sam Rivers'), 'Tell Sam');
+  assert.equal(cancelTellWords('Sam Rivers'), 'Cancel and tell Sam');
+  assert.equal(CANCEL_QUIET, 'Cancel without telling');
   assert.equal(cancelledWords({ name: 'Sam Rivers', tell: false }), 'Cancelled.');
 });
 

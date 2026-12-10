@@ -176,7 +176,7 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, 
       title={client.name}
       sub={briefWhen(session, client, settings, todayKey, calItems, onTime)}
       className="cc-brief"
-      footer={confirming ? <CancelSessionFoot step={step} onCancel={async (tell) => { if (await cancel.onConfirm(tell)) onClose(); }} /> : (
+      footer={confirming ? <CancelSessionFoot name={client.name} onCancel={async (tell) => { if (await cancel.onConfirm(tell)) onClose(); }} /> : (
         <div className="cc-panel-foot cc-brief-foot">
           <TextLink onClick={() => { onClose(); navigate(`/coach/clients/${client.id}`); }}>Open {possessive(first)} page</TextLink>
           {aside}
@@ -187,7 +187,7 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, 
       )}
     >
       {confirming
-        ? <CancelSessionStep step={step} startsAt={session.starts_at} zone={coachZoneOf(settings, deviceZone())} name={client.name} />
+        ? <CancelSessionStep startsAt={session.starts_at} zone={coachZoneOf(settings, deviceZone())} name={client.name} />
         : (
           <>
             <MovedInGoogle item={item} />

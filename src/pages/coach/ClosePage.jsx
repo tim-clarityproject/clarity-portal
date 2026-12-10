@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { BottomBar, Button, Checkbox, Dropdown, InlineChoice, PageHeader, Sheet, useToast } from '../../components/design';
+import { BottomBar, Button, Dropdown, InlineChoice, PageHeader, Sheet, useToast } from '../../components/design';
 import { loadCoach, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { dayWords, firstName, possessive } from '../../lib/coach/model';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
@@ -46,7 +46,6 @@ export default function ClosePage() {
   const ended = useCoachingEnded();
   const [choice, setChoice] = useState('last');
   const [problem, setProblem] = useState(null);
-  const [tellKeep, setTellKeep] = useState(true); // B391: "Let {first name} know", ticked
   const [checking, setChecking] = useState(false); // 09:22 answer 4e: End today's check, first
 
   if (!profile) {
@@ -139,7 +138,9 @@ export default function ClosePage() {
   // server's own Cancel the early end; the client hears of it only when they were told of the early end and "Let …
   // know" stays ticked (Calendly's "notify invitee"). Nothing is sent otherwise.
   const undoes = keepUndoes({ running, close, planned });
-  const keepClient = async () => {
+  // B484 (NEXT.md 10 Dec 18:22 answer 1, replacing B439's tick): told of the early end, Keep asks with two buttons, as
+  // Google Calendar's Send / Don't send: "Keep and tell Dana" (main) and "Keep without telling".
+  const keepClient = async (tellKeep = true) => {
     if (busy.current) return;
     busy.current = true;
     setProblem(null);
@@ -171,20 +172,24 @@ export default function ClosePage() {
             a close planned for the last session ends it on that day, so the line names the planned end, never the old one. */}
         <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey, planned)].filter(Boolean)} />
         {past && <p className="cc-quiet">{first} is already in Past clients.</p>}
-        {/* B439 (NEXT.md 10 Dec 09:22): the planned move, "Let … know" and Keep are one card, the tick right above Keep, as
-            Calendly's "notify invitee" sits with its button. */}
+        {/* B439 (NEXT.md 10 Dec 09:22): the planned move and Keep are one card; B484: told of the early end, Keep asks
+            whether to tell with its two buttons, what the client would hear above them. */}
         {planned && (
           <Part title="Planned">
             <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)}</p>
-            {undoes?.told && (
-              <div className="cc-field cc-close-tell" data-part="keep-tell">
-                <Checkbox checked={tellKeep} onChange={setTellKeep}>{`Let ${first} know`}</Checkbox>
-                <p className="cc-note">{keepWords(dayKeyWords(undoes.endingOn, { year: true, today: todayKey }))}</p>
+            {undoes?.told ? (
+              <>
+                <p className="cc-note cc-close-tell" data-part="keep-tell">{keepWords(dayKeyWords(undoes.endingOn, { year: true, today: todayKey }))}</p>
+                <div className="cc-acts cc-close-keepbtn" data-part="keep">
+                  <Button variant="primary" onClick={() => keepClient(true)}>{`Keep and tell ${first}`}</Button>
+                  <Button variant="outline" onClick={() => keepClient(false)}>Keep without telling</Button>
+                </div>
+              </>
+            ) : (
+              <div className="cc-acts cc-close-keepbtn" data-part="keep">
+                <Button variant="outline" onClick={() => keepClient(false)}>{`Keep ${first} as a client`}</Button>
               </div>
             )}
-            <div className="cc-acts cc-close-keepbtn" data-part="keep">
-              <Button variant="outline" onClick={keepClient}>{`Keep ${first} as a client`}</Button>
-            </div>
             {problem && <MistakeLine>{problem}</MistakeLine>}
           </Part>
         )}

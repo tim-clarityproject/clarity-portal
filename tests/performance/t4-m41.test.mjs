@@ -45,8 +45,6 @@ test('the ask names the call and where it goes, on the coach’s clock; a resize
   assert.equal(cal.moveQuestion({ from: e.startsAt, to, zone: LON, name: 'Noor Haddad', now: NOW }), 'Move Tuesday 8 December, 10:00 with Noor to 11:30?');
   assert.equal(cal.moveQuestion({ from: e.startsAt, to: new Date(at('2026-12-09', '14:15')), zone: LON, name: 'Noor Haddad', now: NOW }), 'Move Tuesday 8 December, 10:00 with Noor to Wednesday 9 December, 14:15?');
   assert.equal(cal.moveQuestion({ from: e.startsAt, to: e.startsAt, endsAt: new Date(at('2026-12-08', '11:30')), zone: LON, name: 'Noor Haddad', now: NOW }), 'Move the end of Tuesday 8 December, 10:00 with Noor to 11:30?');
-  assert.equal(cal.moveButton(e), 'Move the session');
-  assert.equal(cal.moveButton({ kind: 'chemistry' }), 'Move the call');
 });
 
 test('a dragged move goes through moveEntry as Edit the call’s does: snapped to 15 minutes, its length kept, the session with it', () => {
@@ -78,11 +76,11 @@ test('Tell unticked: the row says so, so 095 moves Google’s event and Zoom qui
   assert.match(src('src/pages/coach/calendarPanels.jsx'), /i\.tell_client === false \? \{ tell_client: true \}/, 'Edit the call tells again after a quiet drag');
 });
 
-test('the calendar asks before a told call moves by drag or resize, with Tell ticked, through the one panel', () => {
+test('the calendar asks before a told call moves by drag or resize, with B484\'s two buttons, through the one panel', () => {
   const panels = src('src/pages/coach/calendarPanels.jsx');
   assert.match(panels, /function MoveAskPanel/);
   assert.match(panels, /moveAsks\(e, cal\.ctx\)/);
-  assert.match(panels, /tellLabel\(a\.e\.title\)/);
+  assert.match(panels, /<TellChoiceFoot tellWords=\{moveTellWords\(a\?\.e\?\.title\)\} quietWords=\{MOVE_QUIET\}/);
   assert.match(src('src/pages/coach/calendarParts.jsx'), /HOLD_MS = 450; \/\/ press and hold to drag on a phone/);
 });
 
