@@ -181,6 +181,8 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   const lengthRadio = dlg.getByRole('radio', { name: `${length} minutes` });
   if (await lengthRadio.count()) {
     if ((await lengthRadio.getAttribute('aria-checked')) !== 'true') { await lengthRadio.click(); rec.step('how long'); }
+  } else if (new RegExp(`^${length} minutes`).test(((await dlg.locator('[data-line="book-length"]').innerText().catch(() => '')) || '').trim())) {
+    // B415 (cycle 34): with one length on the engagement, How long? says it (no one-part switch), so nothing is picked.
   } else rec.workaround('session-length-not-offered', `${length} minutes: How long? offers ${(await dlg.getByRole('radiogroup', { name: /How long/ }).getByRole('radio').allInnerTexts().catch(() => [])).join(', ') || '30, 60 and 90 minutes'}`);
   // One session, booked, moved and cancelled (a series is the calendar's own job, not this one).
 
