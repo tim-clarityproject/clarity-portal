@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deviceKey, readJson, writeJson } from './deviceStore';
 import { isNetworkError, subscribeOnline } from './connection';
-import { changesMade, subscribeQueue, waitingToSend, whenSent } from './syncQueue';
+import { BACKOFF_FIRST_MS, backoffDelay, changesMade, subscribeQueue, waitingToSend, whenSent } from './syncQueue';
 
 // Instant pages (Tim, 26 Oct): a page shows the data it showed last time
 // straight away, from a copy on the device, then refreshes quietly in the
@@ -22,6 +22,18 @@ import { changesMade, subscribeQueue, waitingToSend, whenSent } from './syncQueu
 const STILL_MS = 1000; // longer than any page's save delay (700 to 800ms)
 const TRIES = 5;
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+// "Back online" refreshes follow the sync queue's back-off (cycle 33; CLAUDE.md "Smoothness"). One read failing at the
+// network level (a blocked or broken address) marks the connection lost, the next read that answers marks it found,
+// and every page's loader used to read again at once on each "found": with the person's settings row unreachable that
+// was about 450 requests in 6 seconds, until Chrome stopped with ERR_INSUFFICIENT_RESOURCES. Now a loader whose own
+// read failed tries again only after backoffDelay (about 2, 4, 8 seconds and on, ±20%), one try at a time, and one whose
+// read worked refreshes at most once every BACKOFF_FIRST_MS however often the connection flickers.
+/** How long a loader waits before its "back online" refresh: `fails` network failures in a row, the last `sinceFail` ms ago. */
+export function onlineRefreshWait({ fails, sinceFail, sinceRun }, random = Math.random) {
+  if (fails > 0) return Math.max(0, backoffDelay(fails - 1, random) - sinceFail);
+  return Math.max(0, BACKOFF_FIRST_MS - sinceRun);
+}
 
 export function readCache(userId, name) {
   if (!userId) return null;
@@ -58,11 +70,13 @@ export function useCachedLoad({ userId, name, load, deps = [] }) {
   const edits = useRef({ count: 0, at: 0 }); // changes made on the page (setData)
   const latest = useRef(0); // the newest refresh
   const afterQueue = useRef(false); // refresh once the waiting saves are sent
+  const net = useRef({ fails: 0, failAt: 0, runAt: 0, timer: null }); // network failures in a row, for the back-off
 
   const run = useCallback(async () => {
     if (!userId) return;
     latest.current += 1;
     const me = latest.current;
+    net.current.runAt = Date.now();
     try {
       for (let tries = 1; ; tries += 1) {
         // Read only after this window's saves have their answers.
@@ -80,6 +94,7 @@ export function useCachedLoad({ userId, name, load, deps = [] }) {
           return;
         }
         if (!changed) {
+          net.current.fails = 0;
           writeCache(userId, name, fresh);
           setState({ data: fresh, loading: false, error: null, offline: false });
           return;
@@ -97,6 +112,7 @@ export function useCachedLoad({ userId, name, load, deps = [] }) {
     } catch (error) {
       if (!live.current || me !== latest.current) return;
       const offline = isNetworkError(error);
+      if (offline) { net.current.fails += 1; net.current.failAt = Date.now(); }
       setState((prev) => (prev.data != null
         ? { ...prev, loading: false, offline }
         : { data: null, loading: false, error, offline }));
@@ -113,8 +129,17 @@ export function useCachedLoad({ userId, name, load, deps = [] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, name, ...deps]);
 
-  // Back online: refresh quietly.
-  useEffect(() => subscribeOnline((on) => { if (on) run(); }), [run]);
+  // Back online: refresh quietly, on the back-off (onlineRefreshWait), one waiting try at most.
+  useEffect(() => {
+    const n = net.current;
+    const stop = subscribeOnline((on) => {
+      if (!on || n.timer) return;
+      const now = Date.now();
+      const wait = onlineRefreshWait({ fails: n.fails, sinceFail: now - n.failAt, sinceRun: now - n.runAt });
+      n.timer = setTimeout(() => { n.timer = null; run(); }, wait);
+    });
+    return () => { stop(); if (n.timer) { clearTimeout(n.timer); n.timer = null; } };
+  }, [run]);
 
   // Saves that waited on the device have all been sent: refresh now.
   useEffect(() => subscribeQueue(() => {

@@ -34,7 +34,8 @@ import { useCachedLoad } from '../../lib/pageCache';
 import { loadDashboard, saveSharing } from '../../lib/performance/api';
 import { DASHBOARD_CACHE, DASHBOARD_TITLE, SLEEP_EMPTY, SLEEP_LABEL, SPANS, dashboardView } from '../../lib/performance/dashboard';
 import { useLatestWhenSuperseded } from '../../lib/performance/hooks';
-import { localToday, openRecovery } from '../../lib/performance/rows';
+import { openRecovery } from '../../lib/performance/rows';
+import { AppTodayGate } from '../../lib/performance/AppToday';
 import { recoveryLead } from '../../lib/performance/recovery';
 import { tripsWords } from '../../lib/performance/checkin';
 import { SLEEP_SUGGESTED_LINE } from '../../lib/performance/sleepChart';
@@ -81,10 +82,14 @@ import './dashboardCards.css';
 const pct = (v, top = 100) => `${Math.max(0, Math.min(100, (v / top) * 100))}%`;
 
 export default function Dashboard() {
+  // B429 widened: the dashboard's day is fixed only once the saved zone is known, and starts again on a new one.
+  return <AppTodayGate label="Loading your dashboard">{(today) => <DashboardOn key={today} today={today} />}</AppTodayGate>;
+}
+
+function DashboardOn({ today }) {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const userId = user?.id;
-  const [today] = useState(() => localToday());
   const loaded = useCachedLoad({ userId, name: DASHBOARD_CACHE, load: () => loadDashboard(userId, today) });
   useLatestWhenSuperseded(loaded.reload);
   const [target, changeTarget] = useSleepTarget();

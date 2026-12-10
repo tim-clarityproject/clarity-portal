@@ -36,7 +36,7 @@ import { PageOpening,
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { newId } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
-import { localToday } from '../../lib/performance';
+import { AppTodayGate, useGatedToday } from '../../lib/performance/AppToday';
 import { addDays, daysBetween, deviceZone, instantAt, offsetMinutes } from '../../lib/time/index.js';
 import { updatePreference, usePreferences } from '../../lib/menuPins';
 import { makeTravelPlan, replanFrom } from '../../lib/travel/plan';
@@ -117,7 +117,9 @@ const firstNameOf = (user) => String(user?.user_metadata?.first_name || user?.us
 const named = (words, first) => (first ? `${words}, ${first}` : words);
 
 export default function TravelPlan() {
+  // B429 widened: the travel plan's today is the app's day on the saved zone, fixed once it is known.
   return (
+    <AppTodayGate label="Loading your travel plan">
     <Routes>
       <Route index element={<TravelStart />} />
       <Route path="new" element={<TravelSetup />} />
@@ -125,6 +127,7 @@ export default function TravelPlan() {
       <Route path=":id/day/:date" element={<TravelDayPage />} />
       <Route path="*" element={<TravelStart />} />
     </Routes>
+    </AppTodayGate>
   );
 }
 
@@ -132,7 +135,7 @@ export default function TravelPlan() {
 function useTravel() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
-  const [today] = useState(() => localToday());
+  const today = useGatedToday();
   const peak = usePeakMoments(userId);
   const travel = useTravelPlans(userId, peak.moments);
   return { user, userId, today, peak, travel, first: firstNameOf(user) };
@@ -242,7 +245,7 @@ const flightPlace = ({ zone, place, city, code }) => ({ key: code || zone, code:
 // `after`: the day the flight before it lands (the outbound's, for the flight home), so an empty Leaves opens on that
 // month, as Google Flights opens the return (B235, cycle 25); an empty Lands opens on the day it leaves.
 function FlightFields({ flight, onChange, after = '' }) {
-  const today = localToday();
+  const today = useGatedToday();
   const [leaveDay, leaveTime] = whenParts(flight.leaves);
   const [landDay, landTime] = whenParts(flight.lands);
   const earliest = addDays(today, -366);
