@@ -528,7 +528,7 @@ export function homeQuestion(kind, name) {
   return `How are you protecting your energy for ${q}?`;
 }
 
-/** Where "Plan for it" goes: the Pressure plan (the older page until it is rebuilt). */
+/** Where "Plan for “…”" goes: the Pressure plan (the older page until it is rebuilt). */
 export const PLAN_FOR_IT = '/pressure-plan';
 
 /**
@@ -537,7 +537,7 @@ export const PLAN_FOR_IT = '/pressure-plan';
  * one card):
  *   - the review after, offered from the day after (REVIEW_OFFER_DAYS days);
  *   - in the 3 days before, the countdown: "Cup final, 3 days to go" with
- *     one button, Plan for it;
+ *     one button, Plan for “Cup final” (B469: Review “Cup final” after);
  *   - on the day: the same card, "Cup final is today". HOOK: once the
  *     Pressure plan is rebuilt (it is still the older page), a moment's
  *     built Pressure plan takes this card's place on the day (`onTheDay`).
@@ -556,7 +556,8 @@ export function homeCard(moments, reviews, today, dismissed = []) {
       question: reviewQuestion(due.moment.kind, due.moment.name),
       lines: [],
       time: REVIEW_TIME,
-      action: { label: 'Review it', to: reviewPath(due) },
+      // B469 (NEXT.md 10 Dec 15:22 point 3): the button names the moment, one line ending in "…" on a phone (`oneLine`).
+      action: { label: `Review ${quoted(due.moment.name)}`, to: reviewPath(due), oneLine: true },
       notNow: `review:${due.key}`,
     };
   }
@@ -570,7 +571,7 @@ export function homeCard(moments, reviews, today, dismissed = []) {
       label: countdownLine(soon.moment.name, soon.on, today),
       question: homeQuestion(soon.moment.kind, soon.moment.name),
       lines: [],
-      action: { label: 'Plan for it', to: PLAN_FOR_IT },
+      action: { label: `Plan for ${quoted(soon.moment.name)}`, to: PLAN_FOR_IT, oneLine: true },
       notNow: `lead:${soon.key}`,
       // The hook for a built Pressure plan (see above).
       onTheDay,

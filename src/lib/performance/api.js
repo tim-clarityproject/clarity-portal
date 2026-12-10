@@ -25,6 +25,7 @@ import { pickDebriefWeek } from './debrief';
 import { firstTodoPlace } from './sprintStart';
 import { CHECKIN_EXTRA_COLS, REVIEW_EXTRA_COLS, extrasReady, isMissingColumn } from './answerExtras';
 import { noteScaling } from './debriefScaling';
+import { noteWeekOf } from './weekOf';
 import { ownProfileQuery, ownSettingsQuery } from '../sharedReads';
 import {
   DAY_PLAN_COLS, DAY_PLAN_WITH, HABITS_WITH, OBJECTIVE_COLS, PLAN_COLS, RECOVERY_COLS, SPRINT_COLS, SPRINT_HABIT_COLS, STRATEGY_COLS, TODO_COLS,
@@ -171,7 +172,7 @@ export async function loadPlanPage(userId) {
  * not deleted. They wait there until they're planned into a week.
  */
 export function loadBacklogTodos(userId) {
-  return rows(backlogRead(userId));
+  return rows(backlogRead(userId)).then((r) => { noteWeekOf(r); return r; });
 }
 
 // What a read brings inside another's rows (pageReads.js HABITS_WITH,
@@ -272,7 +273,7 @@ export async function loadSprintWeekRows(userId, sprint, known = {}) {
 function readRunningWeek(userId, winsFrom, backlogTodos) {
   return Promise.all([
     rows(runningHabitsRead(userId)).then(habitsApart),
-    rows(runningTodosRead(userId)),
+    rows(runningTodosRead(userId)).then((r) => { noteWeekOf(r); return r; }),
     todoMovesQuery(userId),
     winsFromQuery(userId, winsFrom),
     backlogTodos,
@@ -957,6 +958,8 @@ export function saveTodo(userId, t) {
       source_id: t.sourceId || null,
       // The day and time a tool's commit picked (107; R3), sent only when there is one.
       ...(t.plannedOn ? { planned_on: t.plannedOn, planned_time: t.plannedTime || null } : {}),
+      // A week with no day (197, B460), sent only when there is one (and so only once 197 is known: weekOf.js).
+      ...(t.plannedWeekOf && !t.plannedOn ? { planned_week_of: t.plannedWeekOf } : {}),
     },
   });
 }

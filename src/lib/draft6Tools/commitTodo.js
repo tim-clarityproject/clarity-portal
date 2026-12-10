@@ -202,3 +202,16 @@ export function commitStep({ wanted, add, had, live, row, target }) {
   const when = (wanted.date !== had.date || (wanted.time || '') !== (had.time || '')) && still;
   return { kind: words || move || when || wanted.date !== had.date ? 'edit' : 'none', words, move, when };
 }
+
+/**
+ * B333 widened (NEXT.md 10 Dec 15:22 point 7): a tool whose commit made a to-do on this visit closes saying where it
+ * went, as Give difficult feedback does: "Added to today." or "Added to Fri 11 Dec." (its day), "Added to this week."
+ * (a week with no day), "Added to your backlog.". Null when this visit made none (an edit of one made before, or none
+ * at all), so the close says "Saved." as before. `startId`: the to-do's id when the tool opened.
+ */
+export function commitCloseToast(todo, { startId = null, today, dayWords = (d) => d } = {}) {
+  const t = cleanTodo(todo);
+  if (!t?.id || t.add === false || t.id === startId) return null;
+  if (t.date) return t.date > today ? `Added to ${dayWords(t.date)}.` : 'Added to today.';
+  return t.week == null ? 'Added to your backlog.' : 'Added to this week.';
+}

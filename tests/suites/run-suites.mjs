@@ -408,6 +408,18 @@ const SUITES = [
   // London account on a Chicago device at 23:45 on 30 Nov, and on 1 Dec) and B449 (no bare 0% on the Dashboard's average
   // or the debrief's habits with nothing logged; the chart's labels never overlap), at 1280 and 390, twice.
   { name: 'c34-fixa', file: 'tests/c34/fixa.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
+  // Cycle 35, helper client (NEXT.md 10 Dec 15:22 and 12:22): B446 (a straight-in save offers Create my free account,
+  // the email carried over, on the page and in the return email), B469 (Home's peak moment button names it), B333
+  // widened (three tools close with where the to-do went), B465 (the debrief's commit time picked), B478 (an Outcome
+  // Objective's value under its name at 390), B479 (a saved Monthly review shows its commit's step) and B460 (a later
+  // week with no Strategy keeps the week, no day; 197 run again with its test on the snapshot), at 390 and 1280.
+  { name: 'c35-client', file: 'tests/c35/client.mjs', sent: true, sql: ['supabase/migrations/197_week_of_todos_and_return_account.sql', 'supabase/197_week_of_todos_and_return_account_test.sql'], runs: [
+    { tag: 'guest', env: { PARTS: 'guest', SIZES: '390,1280' } },
+    { tag: 'home', env: { PARTS: 'peak,dash,weekof', SIZES: '390,1280' } },
+    { tag: 'tools-390', env: { PARTS: 'tools', SIZES: '390' } },
+    { tag: 'tools-1280', env: { PARTS: 'tools', SIZES: '1280' } },
+    { tag: 'reviews', env: { PARTS: 'debrief,review', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'guest,peak,dash,weekof,debrief', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },

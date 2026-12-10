@@ -658,7 +658,8 @@ function SprintBody({
                   key={x.id}
                   text={x.text}
                   strategyName={x.strategyName}
-                  lead={dayTimeWords(x.plannedOn, x.plannedTime) || undefined}
+                  // B460: a to-do in this week with no day yet reads "Week of Mon 14 Dec" until one is picked.
+                  lead={dayTimeWords(x.plannedOn, x.plannedTime) || (x.weekOf ? x.when : undefined) || undefined}
                   done={x.done}
                   disabled={x.movedOut}
                   tags={[

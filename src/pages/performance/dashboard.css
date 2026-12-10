@@ -887,6 +887,15 @@
   .ui-root .dash-crow-v .dash-crow-dl,
   .ui-root .dash-crow-v .dash-crow-cvl { flex-basis: 100%; }
   .ui-root .dash-crow-c { grid-area: c; }
+  /* B478 (cycle 35): an Outcome Objective's value moves under its name on a phone, so the name keeps whole words
+     beside nothing (design rule: list values under the name on a phone; the design check's `squeeze`). */
+  .ui-root .dash-crow.dash-crow--obj {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "n" "v" "c";
+    row-gap: var(--space-1);
+  }
+  /* Under the name it reads as one line of words ("340, aiming for 50"), so it flows inline, not as flex pieces. */
+  .ui-root .dash-crow.dash-crow--obj .dash-crow-v { display: block; text-align: left; padding-left: var(--space-px30); }
   /* A long figure ("Hardware 60, Software 71") takes half the row at most and
      wraps, so a long title beside it is never squashed to a letter a line. */
   .ui-root .dash-fold-h { grid-template-columns: minmax(0, 1fr) fit-content(50%) var(--tap-min); }

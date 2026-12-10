@@ -25,11 +25,14 @@ export default function CommitTodo({ question, text, onText, strategies = [], st
           <DayAnswers days={days} anotherDay={anotherDay} value={date || ''} onChange={onDate} />
           {onTime && <TimePick label="Time" optional value={time || ''} onChange={onTime} />}
         </>
-      ) : onDate && (
+      ) : onDate ? (
         <div className={`d6-when-row${onTime ? ' d6-when-row--two' : ''}`}>
           <DatePicker label={COMMIT_DAY_LABEL} value={date || ''} onChange={onDate} min={todayKey()} />
           {onTime && <TimePick label="Time" optional value={time || ''} onChange={onTime} />}
         </div>
+      ) : onTime && (
+        // The day is the question's own ("…first on Monday?"): its time only, picked (B465, the weekly debrief).
+        <TimePick label="Time" optional value={time || ''} onChange={onTime} />
       )}
       {/* The one Strategy picker (B272 everywhere): it starts on "Choose a Strategy" when nothing is picked. `none` (the
           Monthly review; B378 follow-ons, NEXT.md 10 Dec 02:22 answer 6): optional, with None of these, one Strategy

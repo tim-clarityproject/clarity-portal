@@ -336,7 +336,7 @@ try {
     const card = await until(async () => (await page.locator('.home-page .ds-open').innerText().catch(() => '')).replace(/\s+/g, ' '), 6000);
     const onHome = /Investor call was yesterday/.test(card || '');
     pass(`${tag}: Home offers the review after, or another card has its turn`, onHome || /debrief|Daily|log today|wind down/i.test(card || ''), card);
-    if (onHome) await page.getByRole('button', { name: 'Review it' }).click();
+    if (onHome) await page.getByRole('button', { name: 'Review “Investor call”' }).first().click(); // B469: the button names it
     else {
       const inv = saved.find((m) => m.name === 'Investor call');
       await page.goto(`${APP}/peak-moments/review/${inv.id}/${dayKey(-1)}`);

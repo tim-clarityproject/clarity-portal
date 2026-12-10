@@ -154,3 +154,21 @@ export function pickClients(clients, query) {
 
 /** B400 (NEXT.md 10 Dec 00:22 point 2): the one line the Tools page shows for the saved work, its rows behind it. */
 export const savedLine = (n) => `Saved from your links (${n})`;
+
+// B446 (NEXT.md 10 Dec 12:22 q; dead end, J8): once saved, a person with no account is offered "Create my free account"
+// under "Saved.", the email they saved with carried over (in the router's state, never the address: fix list 4, w), as
+// GuestLink's end offers it. The words are GuestLink's and the outside Health Check's, one set per tool.
+export const ACCOUNT_OFFER = Object.freeze({
+  grow: { line: 'Plan this into your week with The Clarity Portal, your personal performance tool.', sub: 'It’s free, and this plan moves into it.' },
+  'give-feedback': { line: 'Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool.', sub: 'It’s free, and this script moves into it.' },
+  'prepare-conversation': { line: 'Keep your plans and see them through with The Clarity Portal, your personal performance tool.', sub: 'It’s free, and this plan moves into it.' },
+  'health-check': { line: 'Keep all your work in The Clarity Portal, your personal performance tool.', sub: 'It’s free, and this Health Check moves into it.' },
+});
+export const accountOfferFor = (tool) => ACCOUNT_OFFER[tool] || ACCOUNT_OFFER.grow;
+/** Saved, and the email has no account yet (an account gets "Sign in to keep it with your other work" instead). */
+export const offersAccount = ({ saved, account }) => saved === true && account !== true;
+/** The return email's "Create my free account" opens the one-time link with this ending: it keeps the work in that
+ * browser and goes straight on to Create my account with the email (ComeBack); a used link goes there without it. */
+export const CREATE_ACCOUNT_HASH = '#create-account';
+/** The router state Create my account reads (CreateAccount.jsx: `location.state.email`). */
+export const signUpWith = (email) => ({ email: String(email || '').trim().slice(0, 254) });

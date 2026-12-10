@@ -56,6 +56,7 @@ import {
   moveTodo,
   saveWin,
   setTodoDeleted,
+  setTodoWhen,
   setWinDeleted,
 } from '../../lib/performance/api';
 import { useLatestWhenSuperseded } from '../../lib/performance/hooks';
@@ -690,14 +691,28 @@ function DebriefFlow({ userId, today, loaded, view }) {
     // The to-do it already made (answers, the rows on screen or this device), so a reopened debrief never makes a second.
     const inAnswers = answersRef.current.mondayTodo;
     const had = (inAnswers && commitLive(inAnswers) ? inAnswers : null) || madeCommit();
+    // B465 (NEXT.md 10 Dec 12:22, Need): the time is picked, never typed (Quick add's TimePick, as Todoist's), and kept
+    // on the to-do's day (107): Monday's, or a late debrief's picked day. Only this field changed.
+    const pickedDay = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
+    const time = /^\d{2}:\d{2}$/.test(answersRef.current.mondayTime || '') ? answersRef.current.mondayTime : null;
     if (had && had.text === t.text && (had.strategyId || null) === t.strategyId) {
       if (!answersRef.current.mondayTodo) change({ mondayTodo: had });
+      // Only the time changed: it moves on its to-do, the day kept (or Monday's when it had none).
+      const row = had.id ? [...(data?.todos || []), ...(data?.backlogTodos || [])].find((x) => x.id === had.id) : null;
+      const hadTime = row ? (row.planned_time ? String(row.planned_time).slice(0, 5) : null) : had.time || null;
+      if (had.id && hadTime !== time) {
+        const on = row?.planned_on || pickedDay || view.mondayOn || today;
+        const patch = (x) => (x.id === had.id ? { ...x, planned_on: on, planned_time: time } : x);
+        setData((d) => ({ ...d, todos: (d.todos || []).map(patch), backlogTodos: d.backlogTodos ? d.backlogTodos.map(patch) : d.backlogTodos }));
+        change({ mondayTodo: { ...had, time } });
+        sent(() => setTodoWhen(userId, had.id, { on, time }));
+      }
       return;
     }
     committingMonday.current = true;
     try {
       const commit = (id) => {
-        change({ mondayTodo: { id, text: t.text, strategyId: t.strategyId } });
+        change({ mondayTodo: { id, text: t.text, strategyId: t.strategyId, time } });
         keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
       };
       // An edit edits its to-do in place: only the words and Strategy, so a week or the Backlog the person moved it
@@ -715,7 +730,6 @@ function DebriefFlow({ userId, today, loaded, view }) {
         });
         // B434: a Strategy taken off takes it out of the sprint's weeks onto its day, as 134's own to-dos are (CheckIn's).
         if (!gone && !t.strategyId && had?.strategyId) {
-          const pickedDay = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
           const out = { sprintId: null, week: null, on: pickedDay || view.mondayOn || today };
           setData((d) => ({ ...d, ...withTodoMoved(d, editId, out) }));
           sent(() => moveTodo(userId, editId, out));
@@ -729,14 +743,15 @@ function DebriefFlow({ userId, today, loaded, view }) {
       // A late debrief's day (C7-T3): the to-do keeps the day picked, in the running week (or the Backlog after the
       // sprint's last week), as a tool's commit does (107). With no Strategy (B434) it is filed on its day: the picked
       // day, else Monday's.
-      const pickedOn = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
-      const plannedOn = own ? pickedOn || view.mondayOn || null : pickedOn;
-      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null || own ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null, planned_on: plannedOn, planned_time: null };
+      // A time needs its day (107): Monday's when none was picked.
+      const plannedOn = own || time ? pickedDay || view.mondayOn || null : pickedDay;
+      const plannedTime = plannedOn ? time : null;
+      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null || own ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null, planned_on: plannedOn, planned_time: plannedTime };
       setData((d) => ({ ...d, todos: [...(d.todos || []).filter((x) => x.id !== id), row] }));
       commit(id);
       await sent(async () => {
         const source = await ensureDebrief();
-        return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId: own ? null : sprintId, week, createdOn: today, source: 'debrief', sourceId: source, plannedOn });
+        return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId: own ? null : sprintId, week, createdOn: today, source: 'debrief', sourceId: source, plannedOn, plannedTime });
       });
     } finally {
       committingMonday.current = false;
@@ -1083,6 +1098,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
           text={answers.monday || ''}
           onText={(monday) => change({ monday })}
           {...(view.late && view.firstDays.length ? { days: view.firstDays, date: answers.mondayOn || '', onDate: (mondayOn) => change({ mondayOn }) } : {})}
+          time={answers.mondayTime || ''}
+          onTime={(mondayTime) => change({ mondayTime })}
           strategies={view.strategies}
           none
           strategyId={pickValue(answers.mondayStrategy, commitStrategyOf(answers.mondayStrategy, view.strategies, true))}

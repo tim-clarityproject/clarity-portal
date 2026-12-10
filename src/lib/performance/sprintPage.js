@@ -31,6 +31,7 @@ import {
 import { shownUnit, toShown } from '../units.js';
 import { backToday, openRecovery, recoveryEndOn, settingForWeek, sprintPause, sprintWeekResult, toMeasure, toRecoveries, toTodo } from './rows';
 import { habitMeasureLine, habitRatingWord, plainNumber } from './words';
+import { inWeekNoDay, weekOfWords } from './weekOf.js';
 
 const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -231,6 +232,21 @@ export function sprintTodos(d, calendar, number, today) {
       }
       continue;
     }
+    if (inWeekNoDay(row, d.todoMoves)) {
+      // B460 (197): a to-do kept in a week with no day yet, as Todoist keeps an undated task in its week: in this week
+      // from that week on, in Later before it ("Week of Mon 14 Dec"), ticked in the week it was done. Unscored (134).
+      const from = row.planned_week_of;
+      const words = weekOfWords(from, today);
+      if (t.doneOn) {
+        if (week.days.includes(t.doneOn)) { thisWeek.push({ ...base, done: true, weekOf: from, unscored: true }); onDay.add(t.id); }
+        continue;
+      }
+      if (from <= week.end) { thisWeek.push({ ...base, done: false, weekOf: from, unscored: true, when: words }); onDay.add(t.id); continue; }
+      const n = m0WeekOfDay(calendar.weeks, from);
+      later.push({ ...base, plannedWeek: n || 99, done: false, weekOf: from, unscored: true, when: words });
+      onDay.add(t.id);
+      continue;
+    }
     if (row.sprint_id == null) {
       // In the Backlog: here only if it left this week after it started.
       if (t.doneOn) continue;
@@ -387,7 +403,7 @@ export function todoWhereToast(where, week = null, current = null) {
  * sprint, or the Backlog (no sprint and no week, empty together).
  * @param {{ id, text, strategyId, impact, week?: number|null, sprintId?: string|null, today, source?, sourceId?, plannedOn?, plannedTime? }} t
  */
-export function newTodoRow({ id, text, strategyId, impact, week = null, sprintId = null, today, source = 'manual', sourceId = null, plannedOn = null, plannedTime = null }) {
+export function newTodoRow({ id, text, strategyId, impact, week = null, sprintId = null, today, source = 'manual', sourceId = null, plannedOn = null, plannedTime = null, plannedWeekOf = null }) {
   const planned = week != null && sprintId != null;
   return {
     id,
@@ -404,6 +420,8 @@ export function newTodoRow({ id, text, strategyId, impact, week = null, sprintId
     deleted_at: null,
     planned_on: plannedOn || null,
     planned_time: plannedOn && plannedTime ? plannedTime : null,
+    // A week with no day (197, B460): only on a row with no day of its own.
+    ...(plannedWeekOf && !plannedOn ? { planned_week_of: plannedWeekOf } : {}),
   };
 }
 

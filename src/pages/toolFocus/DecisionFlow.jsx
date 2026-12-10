@@ -9,6 +9,9 @@ import { newId, saveOrQueue } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
 import { clearProgress } from '../../lib/saveProgress';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
+import { commitCloseToast } from '../../lib/draft6Tools/commitTodo';
+import { localToday } from '../../lib/performance/rows';
+import { dayKeyWords } from '../../lib/time/words';
 import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
 import { ErrorMessage, LoadError, Loading, clearGuideDraft, useToast } from '../../components/design';
@@ -129,6 +132,8 @@ function Flow({ userId, asked, start, model, draftName, closeTo, children }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [item, setItem] = useState(start);
+  // B333 widened: the commit's to-do when the tool opened, so Finish says where a to-do made on this visit went.
+  const [startTodo] = useState(() => start?.answers?.todo?.id || null);
   const itemRef = useRef(item);
   itemRef.current = item;
   const busy = useRef(false); // one save per press
@@ -233,7 +238,11 @@ function Flow({ userId, asked, start, model, draftName, closeTo, children }) {
       navigate('/my-plans', { replace: true, state: { toast: 'Will sync' } });
       return true;
     }
-    navigate(model.SUMMARY_PATH, { replace: true, state: { decisionId: now.id, toast: 'Saved.' } });
+    // B333 widened (NEXT.md 10 Dec 15:22 point 7): "Added to Fri 11 Dec." when this visit's commit made a to-do, as
+    // Give difficult feedback closes; "Saved." otherwise.
+    const today = localToday();
+    const added = commitCloseToast(now.answers?.todo, { startId: startTodo, today, dayWords: (k) => dayKeyWords(k, { year: true, today }) });
+    navigate(model.SUMMARY_PATH, { replace: true, state: { decisionId: now.id, toast: added || 'Saved.' } });
     return true;
   };
 
