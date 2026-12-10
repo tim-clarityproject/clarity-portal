@@ -480,7 +480,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // Home's links come back to Home when the tool ends (Set my day, Close my day).
   // A second quick tap goes to the page the first already opened (break-it tester, 3 Nov).
   const go = (to) => navigate(to, { replace: alreadyOn(to), state: { from: '/welcome' } });
-  const cardAction = card?.action ? { label: card.action.label, onClick: () => (card.action.jump ? jumpToLog() : go(card.action.to)) } : null;
+  const cardAction = card?.action ? { label: card.action.label, oneLine: card.action.oneLine === true, onClick: () => (card.action.jump ? jumpToLog() : go(card.action.to)) } : null;
   const cardLink = card?.notTonight
     ? { label: 'Not tonight', onClick: () => { notTonightHere(card.notTonight); toast.show('You can wind down tomorrow evening.'); } }
     : card?.notNow ? { label: 'Not now', onClick: () => { addPeakNotNow(`${today}|${card.notNow}`); toast.show('We’ll ask again tomorrow.'); } }
@@ -574,7 +574,11 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       // you, whose label now carries the count, as the coach's Today does (follow-up 7, part 3).
       action={(cardAction || (cardLink && card?.action)) ? (
         <div className="home-act">
-          {cardAction && <Button variant="primary" onClick={cardAction.onClick}>{cardAction.label}</Button>}
+          {/* B469: a peak moment's button names it ("Review “World Rowing Cup regatta final”"): one line ending in "…" where
+              it won't fit, the whole name kept for screen readers and on hover. */}
+          {cardAction && (cardAction.oneLine
+            ? <Button variant="primary" className="home-act-one" aria-label={cardAction.label} title={cardAction.label} onClick={cardAction.onClick}><span className="home-act-words">{cardAction.label}</span></Button>
+            : <Button variant="primary" onClick={cardAction.onClick}>{cardAction.label}</Button>)}
           {cardAction && cardLink && <MoreLink bare onClick={cardLink.onClick}>{cardLink.label}</MoreLink>}
         </div>
       ) : null}

@@ -23,6 +23,17 @@
   gap: var(--space-px20);
 }
 
+/* B469 (NEXT.md 10 Dec 15:22 point 3): a peak moment's button names the moment; a long name ends in "…" on one line,
+   never wrapping inside the control. Its accessible name keeps the whole name. */
+.ui-root .home-act > .home-act-one { max-width: 100%; min-width: 0; }
+.ui-root .home-act-one .home-act-words {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (max-width: 600px) {
   .ui-root .home-act { flex-direction: column; align-items: stretch; gap: var(--space-1); }
   .ui-root .home-act > .ds-btn { width: 100%; }

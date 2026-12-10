@@ -170,7 +170,7 @@ test('Home: the countdown in the 3 days before, the day itself, then the review 
   const card = homeCard([cup], {}, TODAY);
   assert.equal(card.label, 'Cup final, 3 days to go');
   assert.equal(card.question, 'How are you protecting your energy for “Cup final”?');
-  assert.equal(card.action.label, 'Plan for it');
+  assert.equal(card.action.label, 'Plan for “Cup final”'); // B469: the button names the moment
   assert.equal(card.action.to, '/pressure-plan');
   assert.equal(homeCard([cup], {}, '2026-10-27'), null, '4 days before: nothing yet');
   const day = homeCard([cup], {}, '2026-10-31');
