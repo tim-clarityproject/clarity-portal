@@ -558,6 +558,11 @@ const SUITES = [
     { tag: 'claim-c04-390', env: { PART: 'claim', WIDTH: '390', PERSONA: 'c04' } },
   ] },
   { name: 'c30-tools', file: 'tests/tools/c30-tools.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 32 (tools; NEXT.md 10 Dec 02:22 answer 6 and 00:22 answer 7): B300 a dated to-do with no Strategy on its day
+  // (Home, the sprint's week, the Daily plan), B378 (c) Home's Quick add with the Strategy optional, Get unstuck's step
+  // starting empty under the option's words and "On <day> at 09:30.", at 1280 and 390. 191 is run a second time over
+  // the base (safe to run twice) with its test, and 187's test still passes after it.
+  { name: 'c32-tools', file: 'tests/tools/c32-tools.mjs', sql: ['supabase/migrations/191_claim_files_health_check_step.sql', 'supabase/191_claim_files_health_check_step_test.sql', 'supabase/187_claim_files_commits_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 28 (client): B244 the Health Check link's 30 days (Rowan Pell's list, Send a new link, the guest's ended page),
   // B257 "Clients see:" on Your details, the Monthly review's skippable commit and its line (B312), at 1280 and 390.
   { name: 'c28-client', file: 'tests/tools/c28-client.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
