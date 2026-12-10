@@ -726,6 +726,14 @@ const SUITES = [
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.
   { name: 'c35-inv', file: 'tests/c35/inv.mjs', setWeek: true, runs: [{ tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 35, helper "agree" (NEXT.md 10 Dec 12:22): B474 a workshop asks "Where is the workshop?"; B473 a club-funded
+  // workshop's Read and PDF keep its day and place, never the money (196, run twice here with its test); B482 m Sign and
+  // send with no price opens the box with "Add the price of a session first.", End today names the client; B482 r a
+  // package picked after a per-session start keeps its own price, "Package of 7 sessions, …", up front said once.
+  { name: 'c35-agree', file: 'tests/c35/agree.mjs', sql: ['supabase/migrations/196_funded_workshop_day.sql', 'supabase/196_funded_workshop_day_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago' } },
+    { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } },
+  ] },
 ];
 
 if (flag('list')) {

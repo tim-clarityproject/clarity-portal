@@ -47,6 +47,7 @@ const CAL = 'the calendar, not a person\'s day';
 // file: { n: how many matches at most, why }
 export const ALLOWED = {
   'src/lib/time/appDay.js': { n: 0, why: 'the helper itself' },
+  'supabase/migrations/196_funded_workshop_day.sql': { n: 1, why: 'B473: quote_open is 065\'s word for word (a quote\'s valid-until day is the London day, as 065 has it); 196 only adds a funded workshop\'s day and place' },
   'supabase/migrations/182_org_invoices_six_years.sql': { n: 2, why: 'B337: the 6-year clean-up\'s day is a legal retention date on UK time, as 087\'s (the redefined _profile_purge keeps 087\'s own line), never a person\'s day' },
   'src/lib/dateFormatter.js': { n: 1, why: `formatSavedDate's default today: a timestamp label ("Today", "Yesterday") read on the device's calendar, as its callers (sessions, agreements, partners) pass` },
   'src/components/design/dates.js': { n: 1, why: 'todayKey() is todayIn() with no argument by name: the date pickers\' calendar today (their earliest day and the today ring)' },

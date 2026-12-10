@@ -247,7 +247,9 @@ const AGREEMENT_PLACE = { zoom: 'zoom', in_person: 'inperson', phone: 'phone' };
  */
 export function carriedForPackage(c) {
   if (!c || !(c.perSession || c.settle === 'delivered')) return c;
-  const { perSession: _ps, settle: _s, ...rest } = c;
+  // B482 r (NEXT.md 10 Dec 12:22): the package's price wins (the coach picked the package, so that's what was agreed, as
+  // Stripe uses the price you choose): the session price carried from the engagement no longer reprices it.
+  const { perSession: _ps, settle: _s, price: _p, ...rest } = c;
   return { ...rest, settleWas: 'delivered' };
 }
 

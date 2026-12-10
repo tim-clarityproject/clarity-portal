@@ -163,7 +163,7 @@ try {
       const shown = await until(() => asks.isVisible(), 5000);
       await two.page.waitForTimeout(300);
       await shot(two.page, width, 'end-today-check');
-      check(`4e ${t}: End today asks first, "This ends ${efirst}’s coaching today and tells them."`, Boolean(shown) && (await asks.innerText()).includes(`This ends ${efirst}’s coaching today and tells them.`), shown ? await asks.innerText() : 'no check');
+      check(`4e ${t}: End today asks first, "This ends ${efirst}’s coaching today and lets ${efirst} know."`, Boolean(shown) && (await asks.innerText()).includes(`This ends ${efirst}’s coaching today and lets ${efirst} know.`), shown ? await asks.innerText() : 'no check');
       check(`4e ${t}: with End today and Keep as a client`, (await asks.getByRole('button', { name: 'End today', exact: true }).count()) === 1 && (await asks.getByRole('button', { name: 'Keep as a client', exact: true }).count()) === 1);
       await asks.getByRole('button', { name: 'Keep as a client', exact: true }).click();
       await until(async () => !(await asks.isVisible()), 4000);
@@ -277,7 +277,9 @@ try {
       await page.waitForTimeout(800);
       const focused = await page.evaluate(() => Boolean(document.activeElement?.closest?.('[data-part="check-fee"]')));
       check(`c27-agree ${t}: Sign and send sends nothing while it's missing, and takes the keyboard to the box`, /\/edit/.test(page.url()) && focused && (await sql(`select count(*)::int as n from public.agreement_versions where agreement_id = '${id}' and status = 'sent'`))?.[0]?.n === 0, page.url());
-      check(`c27-agree ${t}: it isn't said a second time at the foot`, (await page.locator('.ds-tool-step-body .ds-mistake, .ds-tool-step-body [role="alert"]').count()) === 0);
+      // B482 m (NEXT.md 10 Dec 12:22): pressed, the price box has "Add the price of a session first." beside it, said once.
+      const alerts = page.locator('.ds-tool-step-body .ds-mistake, .ds-tool-step-body [role="alert"]');
+      check(`c27-agree ${t}: B482 m pressed, "Add the price of a session first." beside the box, once`, (await alerts.count()) === 1 && (await fee.locator('[role="alert"]').innerText().catch(() => '')).trim() === 'Add the price of a session first.' && !(await words(page, '[data-part="check-fee"]')).startsWith('Add the price of a session.'), await words(page, '[data-part="check-fee"]'));
       await box.fill('150');
       await page.waitForTimeout(900);
       const row = await words(page, '[data-part="check-fee"]');

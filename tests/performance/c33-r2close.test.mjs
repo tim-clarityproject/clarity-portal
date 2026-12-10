@@ -43,12 +43,12 @@ test('B439: "Let … know" sits right above Keep, in the same card', () => {
 // ---------------------------------------------------------------- 09:22 answer 4e
 test('End today has its check first when it cancels sessions or ends the agreement, in Stripe’s cancel-now form', () => {
   const facts = closeChoices({ first: 'Dana', booked, running, todayKey: TODAY });
-  assert.deepEqual(endTodayCheck({ first: 'Dana', picked: 'today', facts }), { title: 'End Dana’s coaching today?', line: 'This ends Dana’s coaching today and tells them.' });
+  assert.deepEqual(endTodayCheck({ first: 'Dana', picked: 'today', facts }), { title: 'End Dana’s coaching today?', line: 'This ends Dana’s coaching today and lets Dana know.' });
   assert.equal(endTodayCheck({ first: 'Dana', picked: 'last', facts }), null, 'after the last session: no check, nothing goes today');
   const nothing = closeChoices({ first: 'Rhys', booked: [], running: null, todayKey: TODAY });
   assert.equal(endTodayCheck({ first: 'Rhys', picked: 'today', facts: nothing }), null, 'nothing booked or running: one press, with Undo');
   const onlyAgreement = closeChoices({ first: 'Rhys', booked: [], running, todayKey: TODAY });
-  assert.equal(endTodayCheck({ first: 'Rhys', picked: 'today', facts: onlyAgreement }).line, 'This ends Rhys’ coaching today and tells them.');
+  assert.equal(endTodayCheck({ first: 'Rhys', picked: 'today', facts: onlyAgreement }).line, 'This ends Rhys’ coaching today and lets Rhys know.');
   const src = read('src/pages/coach/ClosePage.jsx');
   assert.match(src, /if \(check && !checked\) \{ setChecking\(true\); return; \}/);
   assert.match(src, /<TextLink onClick=\{\(\) => setChecking\(false\)\}>Keep as a client<\/TextLink><Button variant="primary" onClick=\{\(\) => moveToPast\(\{ checked: true \}\)\}>End today<\/Button>/);
