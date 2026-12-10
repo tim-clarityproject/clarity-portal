@@ -63,7 +63,8 @@ export const GUEST_WORDS = {
   copyBoth: 'Copy link and code',
   copiedBoth: 'Copied the link and access code.',
   emailIt: (first) => `Email it to ${first || 'them'}`,
-  emailAgain: (first) => `Email it to ${first || 'them'} again`,
+  // B489 (S35-9; NEXT.md 9 Dec 22:22, 10 Dec 17:22 answer 6): the one resend label, "Send it again".
+  emailAgain: () => 'Send it again',
   emailed: (first) => `Emailed to ${first || 'them'}.`,
   emailedOn: (day) => `Emailed ${day}.`,
   notEmailedHere: 'Emails go from the live site only, so nothing was sent from here.',

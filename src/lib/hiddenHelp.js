@@ -66,6 +66,8 @@ export const HELP_KEYS = Object.freeze({
   // Two help lines (NEXT.md 10 Dec 09:22 answer 3): one sentence each, the rest behind an ⓘ. New, so no older title.
   'finance-export': [],
   'finance-year-export': [],
+  // B493 (cycle 36): Update all prices' rounding rule behind its ⓘ. New, so no older title.
+  'finance-price-rounding': [],
   'coach-booking-cutoff': [],
   'coach-booking-limits': [],
   'coach-booking-pages': [],

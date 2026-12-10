@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Loading, SlidePanel, useIsPhone } from '../../../components/design';
 import { ask } from '../../../lib/agreements/askClient';
-import { pageWords } from '../../../lib/agreements/orgInvoice';
+import { pageWords, previewSayWords } from '../../../lib/agreements/orgInvoice';
 import { TextLink } from '../parts';
 import { Problem } from '../needsYou/panels';
 import '../needsYou/needsyou.css';
@@ -32,7 +32,7 @@ async function localInvoice(input) {
   return { bytes, fileName };
 }
 
-export default function InvoicePreview({ open, onClose, body, onSend, sendLabel = 'Send to their finance team', local = null }) {
+export default function InvoicePreview({ open, onClose, body, onSend, sendLabel = 'Send to their finance team', local = null, coachName = '' }) {
   const isPhone = useIsPhone();
   const [made, setMade] = useState(null); // { url, fileName, pages } | { problem }
   const asked = useRef(null);
@@ -81,7 +81,8 @@ export default function InvoicePreview({ open, onClose, body, onSend, sendLabel 
         {made?.url && (
           <>
             <p className="ny-meta"><span>{made.fileName}</span><span>{pageWords(made.pages)}</span></p>
-            <p className="ny-say">{made.pages > 1 ? 'One file: the invoice, then the pages that go with it. It goes from your own email.' : 'One file, the invoice. It goes from your own email.'}</p>
+            {/* B344: who it goes from, as the email does ("It goes from Alex Morgan, and replies come to you."). */}
+            <p className="ny-say">{previewSayWords({ pages: made.pages, coachName })}</p>
             {made.standIn && <p className="ny-hint">Made on this device, off the live site. The live site sends the server’s own copy.</p>}
             {!isPhone && <iframe className="ny-pdf" src={made.url} title={made.fileName} />}
             {isPhone && <p className="ny-hint">Download the PDF to see every page.</p>}

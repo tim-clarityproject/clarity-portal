@@ -752,6 +752,12 @@ const SUITES = [
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.
+  // Cycle 36, helper "inv" (NEXT.md 10 Dec 17:22 answers 5 and 6): B360 an organisation invoice with no billing email
+  // asks who it goes to on the invoice (the Sent to picker, "Add an email", kept on their billing details) and is sent
+  // from the New invoice page; B489 "Send it again" and B344's "It goes from Alex Morgan, and replies come to you.";
+  // B493 a draft row says "for" once and Update all prices has one help line. Run 2: Joaquín, adding an email.
+  { name: 'c36-inv', file: 'tests/c36/inv.mjs', sent: true, setWeek: true, runs: [{ tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
   { name: 'c35-inv', file: 'tests/c35/inv.mjs', setWeek: true, runs: [{ tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
   // Cycle 35, helper "agree" (NEXT.md 10 Dec 12:22): B474 a workshop asks "Where is the workshop?"; B473 a club-funded

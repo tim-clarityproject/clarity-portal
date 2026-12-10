@@ -79,6 +79,15 @@ export function updateAllPrices({ packages = [], percent }) {
   return { packages: rows, preview, count, button: count === 1 ? 'Update 1 price' : `Update ${count} prices`, footnote: `${ROUNDING_RULE} Clients keep their price until they renew.` };
 }
 
+/**
+ * B493 (cycle 36; NEXT.md 10 Dec 09:22 answer 3's rule, one help line): the panel shows M11's footnote as one sentence,
+ * with the rounding rule behind its ⓘ (help key 'finance-price-rounding'), so its help never runs to two lines.
+ */
+export const SWEEP_NOTE = Object.freeze({
+  line: 'Clients keep their price until they renew.',
+  explain: { title: 'How prices round', lines: [ROUNDING_RULE, 'Clients keep their price until they renew.'] },
+});
+
 // 062's public.finance_name_says_charity, exactly: lower case, look-alike letters and digits read as Latin
 // (translate(..., 'асеорхуіıјѕνοτ401|!$@', 'aceopxyiijsvotaoliisa')), then letters only, then /ch?ar[il]t/.
 const LOOK_ALIKES = Array.from('асеорхуіıјѕνοτ401|!$@');

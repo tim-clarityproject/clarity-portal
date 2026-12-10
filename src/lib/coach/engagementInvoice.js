@@ -748,7 +748,7 @@ const PART_WORDS = {
 };
 /**
  * Needs you's title and line for a draft: "Invoice ready for Ellis", "2 coaching sessions in December, £300". A part
- * for a day still to come says the day ("The rest for 10 coaching sessions, £1,050, for Tue 12 Jan"); a split's share
+ * for a day still to come says the day ("The rest for 10 coaching sessions, £1,050, to send Tue 12 Jan"); a split's share
  * follows its amount ("…, £75, Harbour Rowing’s 50%"). `name`: the payer's name; `today` the coach's day key.
  */
 export function draftWords(d, name, { today = null } = {}) {
@@ -756,7 +756,9 @@ export function draftWords(d, name, { today = null } = {}) {
   const n = d.sessionIds.length;
   const title = `Invoice ready for ${name}`;
   const share = d.share ? `, ${possessive(d.share === 'organisation' ? name : String(name || '').split(' ')[0])} ${d.sharePercent}%` : '';
-  const later = d.later && d.day ? `, for ${dayKeyWords(d.day, { year: true, today: today || null })}` : '';
+  // B493 (cycle 36): the day still to come reads "to send Sat 9 Jan 2027", so the row says "for" once ("Instalment 2 of 3
+  // for workshop on …, £1,500, to send Sat 9 Jan 2027", never "…, for Sat 9 Jan 2027").
+  const later = d.later && d.day ? `, to send ${dayKeyWords(d.day, { year: true, today: today || null })}` : '';
   const pkg = (w) => w.replace(/^.*?(\d+ coaching sessions?)$/, '$1');
   if (d.part === 'package' || (!n && !d.part)) return { title, line: `${capital(pkg(d.whatFor.replace(/ \(.*% share\)$/, '')))} up front, ${total}${share}` };
   if (d.part === 'deposit' || d.part === 'rest') {

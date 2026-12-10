@@ -47,7 +47,7 @@ test('a deposit, then the rest: the deposit now, the rest for its own day, toget
   assert.equal(ds[0].lines[0].description, '10 coaching sessions: deposit, 30% of £1,500');
   assert.equal(ds[0].whatFor, 'the deposit for your 10 coaching sessions');
   assert.equal(draftWords(ds[0], 'Ines Varga').line, 'Deposit for 10 coaching sessions, £450');
-  assert.equal(draftWords(ds[1], 'Ines Varga', { today: TODAY }).line, 'The rest for 10 coaching sessions, £1,050, for Tue 12 Jan 2027');
+  assert.equal(draftWords(ds[1], 'Ines Varga', { today: TODAY }).line, 'The rest for 10 coaching sessions, £1,050, to send Tue 12 Jan 2027');
   // The deposit invoiced: only the rest is left; both invoiced, nothing. A voided deposit is offered again.
   const deposit = { id: 'i1', engagement_id: 'e1', engagement_part: 'deposit', status: 'sent', settles_to: 'client' };
   assert.deepEqual(engagementDrafts({ engagement: e, invoices: [deposit], today: TODAY, zone: ZONE }).map((d) => d.part), ['rest']);
