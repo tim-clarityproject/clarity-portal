@@ -707,6 +707,14 @@ const SUITES = [
   // help in coach_settings) and B456 (checked: the phone's bottom bar is the coach's menu). Run 2 swaps the coaches and
   // walks another guest.
   { name: 'c34-rules', file: 'tests/c34/rules.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
+  // Cycle 35, helper "agree" (NEXT.md 10 Dec 12:22): B474 a workshop asks "Where is the workshop?"; B473 a club-funded
+  // workshop's Read and PDF keep its day and place, never the money (196, run twice here with its test); B482 m Sign and
+  // send with no price opens the box with "Add the price of a session first.", End today names the client; B482 r a
+  // package picked after a per-session start keeps its own price, "Package of 7 sessions, …", up front said once.
+  { name: 'c35-agree', file: 'tests/c35/agree.mjs', sql: ['supabase/migrations/196_funded_workshop_day.sql', 'supabase/196_funded_workshop_day_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago' } },
+    { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } },
+  ] },
 ];
 
 if (flag('list')) {

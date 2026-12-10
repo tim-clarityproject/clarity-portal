@@ -3,7 +3,7 @@
 //
 //   B412  Rule 29am, the edit pattern: a question opened by Edit on "Does this read right?" saves with "Save my edit" and
 //         returns to the check. Priya Raman books when she likes; her agreement picks the Leadership Sprint package, so
-//         the check says "Invoicing changes to: …" with its Edit. That Edit opens "How will Priya settle it?" with
+//         the check says "Invoicing changes from after each session" with its Edit. That Edit opens "How will Priya settle it?" with
 //         "Save my edit" (never Next), and both pressing it and tapping another answer go straight back to the check,
 //         never on to "Any discount?". Edit when (a line that sums up the When group) still walks its questions,
 //         Next on each, "Save my edit" on the last, then the check.
@@ -39,7 +39,8 @@ const tag = Date.now().toString(26).replace(/[0-9]/g, (d) => 'qrstuvwxyz'[d]).sl
 const NAME = `Priya Raman ${tag}`;
 // The package's own way: the Leadership Sprint on the stand-in is billed in monthly instalments (up front reads "billed
 // for a package up front", tests/performance/c32-b143-package-invoicing.test.mjs).
-const CHANGED = /Invoicing changes to: billed for a package (up front|in monthly instalments)/;
+// B482 r (NEXT.md 10 Dec 12:22): the change line says what it changes from; the fee row names the new way.
+const CHANGED = /Invoicing changes from after each session/;
 
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const errors = [];
@@ -82,7 +83,7 @@ try {
   await settle(page, 800);
   await shot(page, '1-check');
 
-  // The Leadership Sprint package, so the check has its own "Invoicing changes to" line.
+  // The Leadership Sprint package, so the check has its own "Invoicing changes from after each session" line.
   await page.getByRole('button', { name: 'Edit what you’re offering' }).click();
   await until(async () => /What are you offering\?/.test(await words(page)));
   await page.getByRole('radio', { name: /^Leadership Sprint/ }).first().click();
@@ -126,7 +127,7 @@ try {
   check('B412 … never on to "Any discount?"', !seen.includes('Any discount?'), seen.join(' | '));
   await settle(page, 800);
   const t2 = await words(page);
-  check('B412 the check says the new way', /Invoicing changes to: billed for a package (up front|in monthly instalments)/.test(t2), t2.slice(0, 700));
+  check('B412 the check says the new way', CHANGED.test(t2) && /Package of \d+ sessions, [^\s]+, (all up front|[^\s]+\/month, invoiced monthly)/.test(t2), t2.slice(0, 700));
   await shot(page, '4-after-tap');
 
   // 3. The browser's Back from a question opened by Edit is the check again.

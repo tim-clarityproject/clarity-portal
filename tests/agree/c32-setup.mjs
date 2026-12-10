@@ -3,7 +3,7 @@
 //
 //   B143  Priya Raman books when she likes (pay as you go, £180 a session, invoiced after each). Her new agreement opens
 //         at the check, invoiced after each session, with no change line. Edit what you're offering, pick the Leadership
-//         Sprint package: back on the check one line reads "Invoicing changes to: billed for a package …" (its own way) with
+//         Sprint package: back on the check one line reads "Invoicing changes from after each session" (B482 r; the fee row names the package and its own way) with
 //         its Edit, and the fee never says "invoiced after each session". That Edit opens how it's settled; "After each
 //         session" takes it back, and the line goes (both ways).
 //
@@ -47,7 +47,9 @@ const record = [];
 const note = async (page, step) => { record.push({ step, words: (await words(page)).slice(0, 1500) }); };
 // The package's own way: the Leadership Sprint on the stand-in is billed in monthly instalments (up front reads "billed
 // for a package up front", tests/performance/c32-b143-package-invoicing.test.mjs).
-const CHANGED = /Invoicing changes to: billed for a package (up front|in monthly instalments)/;
+// B482 r (NEXT.md 10 Dec 12:22): the change line says what it changes from; the fee row names the package, its own price and the new way.
+const CHANGED = /Invoicing changes from after each session/;
+const PACKAGE_FEE = /Package of \d+ sessions, [^\d\s]*[\d,]+(\.\d\d)?, (all up front|invoiced up front|[^\s]+\/month, invoiced monthly)/;
 
 const restore = [];
 const browser = await chromium.launch({ args: ['--mute-audio'] });
@@ -94,7 +96,7 @@ try {
   await settle(page, 800);
   let t = await words(page);
   check('B143 the per-session start opens at the check, invoiced after each session', new RegExp(`${SIGN}${PRICE}/session, invoiced after each session`).test(t), t.slice(0, 600));
-  check('B143 with nothing picked, there is no change line', !t.includes('Invoicing changes to'));
+  check('B143 with nothing picked, there is no change line', !t.includes('Invoicing changes'));
   await shot(page, 'b143-start'); await note(page, 'b143-start');
 
   // Pick the Leadership Sprint package (Edit what you're offering).
@@ -107,7 +109,9 @@ try {
   check('B143 after the pick it comes back to the check', await toCheck(), (await words(page)).slice(0, 300));
   await settle(page, 800);
   t = await words(page);
-  check('B143 the check says "Invoicing changes to: billed for a package …" on one line', CHANGED.test(t), t.slice(0, 900));
+  check('B143 the check says "Invoicing changes from after each session" on one line', CHANGED.test(t), t.slice(0, 900));
+  check('B482 r the fee row says the package at its own price and the way', PACKAGE_FEE.test(t), t.slice(0, 900));
+  check('B482 r the up-front choice is said once', (t.match(/up front/g) || []).length <= 1, t.slice(0, 900));
   const fee = await page.locator('.ab-check .ds-row, .ab-check [class*="row"]').filter({ hasText: /\/month|in all|up front/ }).first().innerText().catch(() => '');
   check('B143 the package is never "invoiced after each session"', !/invoiced after each session/.test(t), t.slice(0, 900));
   const edit = page.getByRole('button', { name: 'Edit how it’s invoiced' });
@@ -128,7 +132,7 @@ try {
   await toCheck();
   await settle(page, 800);
   t = await words(page);
-  check('B143 picked back, the change line goes and it is invoiced after each session', !t.includes('Invoicing changes to') && /invoiced after each session/.test(t), t.slice(0, 900));
+  check('B143 picked back, the change line goes and it is invoiced after each session', !t.includes('Invoicing changes') && /invoiced after each session/.test(t), t.slice(0, 900));
   await shot(page, 'b143-back'); await note(page, 'b143-back');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check('B143 no sideways scroll', !wide);

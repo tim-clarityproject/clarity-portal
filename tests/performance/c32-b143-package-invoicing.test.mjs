@@ -35,7 +35,7 @@ test('B143: a set-sessions package picked after it is billed up front, said on o
   const keys = questionKeys(t);
   assert.ok(keys.includes('settle'), 'how it’s settled can be asked again');
   const line = checkLines(t, { first: 'Priya', keys }).find((l) => l.key === 'invoicing');
-  assert.equal(line?.text, 'Invoicing changes to: billed for a package up front');
+  assert.equal(line?.text, 'Invoicing changes from after each session', 'B482 r: the fee row names the new way, so the line says what it changes from');
   assert.equal(line?.edit, 'settle');
   assert.ok(!/invoiced after each session/.test(checkLines(t, { first: 'Priya', keys }).find((l) => l.key === 'fee').text), 'never "invoiced after each session" for the package');
   // The other way: Edit, then "After each session", takes it back and the line goes.
@@ -43,7 +43,7 @@ test('B143: a set-sessions package picked after it is billed up front, said on o
   assert.equal(settleOf(back), 'delivered');
   assert.equal(invoicingChangeLine(back), null);
   // Monthly instalments say so.
-  assert.equal(invoicingChangeLine(answer(t, 'settle', 'equal')), 'Invoicing changes to: billed for a package in monthly instalments');
+  assert.equal(invoicingChangeLine(answer(t, 'settle', 'equal')), 'Invoicing changes from after each session');
 });
 
 test('B143: a monthly package picked after it is billed monthly, never "£1,500/month, invoiced after each session"', () => {
@@ -51,7 +51,7 @@ test('B143: a monthly package picked after it is billed monthly, never "£1,500/
   assert.equal(t.retainer.perSession, undefined);
   assert.equal(settleOf(t), 'monthly');
   const lines = checkLines(t, { first: 'Priya' });
-  assert.equal(lines.find((l) => l.key === 'invoicing')?.text, 'Invoicing changes to: billed monthly for the monthly fee');
+  assert.equal(lines.find((l) => l.key === 'invoicing')?.text, 'Invoicing changes from after each session');
   assert.ok(!/invoiced after each session/.test(lines.find((l) => l.key === 'fee').text), lines.find((l) => l.key === 'fee').text);
 });
 

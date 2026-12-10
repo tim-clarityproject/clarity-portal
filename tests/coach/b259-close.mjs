@@ -111,7 +111,7 @@ try {
   await page.getByRole('button', { name: 'Move to Past clients', exact: true }).click();
   // NEXT.md 10 Dec 09:22 answer 4e (cycle 33): End today asks first, Stripe's cancel-now; End today goes on.
   const asks = page.getByRole('dialog', { name: 'End Rory’s coaching today?' });
-  check('T1 End today asks first: "This ends Rory’s coaching today and tells them."', Boolean(await until(() => asks.isVisible(), 5000)) && /This ends Rory’s coaching today and tells them\./.test(await asks.innerText()));
+  check('T1 End today asks first: "This ends Rory’s coaching today and lets Rory know."', Boolean(await until(() => asks.isVisible(), 5000)) && /This ends Rory’s coaching today and lets Rory know\./.test(await asks.innerText()));
   await asks.getByRole('button', { name: 'End today', exact: true }).click();
   await until(async () => /\/coach\/clients$/.test(page.url()));
   await settle(page, 1500);
