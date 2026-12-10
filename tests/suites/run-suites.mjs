@@ -749,6 +749,14 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 37, helper book: B484 (the cancel and the drag's move answer "tell them?" with two buttons, no tick), booking-0025
+  // (an Undo after the server dealt with a quiet cancel tells the client nothing), B512 (a client's Move offers the
+  // session's own day and time; migration 199 run again with its test on the snapshot) and B505 (Book is the main
+  // button), c01 and c04 at 1280 and 390, twice.
+  { name: 'c37-book', file: 'tests/c37/book.mjs', setWeek: false, sent: true, sql: ['supabase/migrations/199_move_shows_own_time.sql', 'supabase/199_move_shows_own_time_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.
