@@ -5,11 +5,11 @@
 --
 -- WHAT IT CHECKS (an invented client who books when he likes, one session 10 days on at 12:00; another of the coach's
 -- clients with a session at 14:30 the same day; the coach's hours that day 09:00 to 17:00)
---   a  without a session id, my_booking_times() leaves out the session's own 12:00 (it is busy), as before
---   b  with the client's own session id, 12:00 is offered, and so are 11:00 and 13:00 (the gap round the call goes too)
---   c  the other client's session still blocks: 14:30 and 13:30 are never offered, with or without the id
---   d  another client's session id leaves nothing out (12:00 stays busy), and a made-up id the same
---   e  the 3-argument form is gone and the 4-argument one is there, signed-in only; 199 is recorded
+--   a  my_booking_times() (195's, unchanged) leaves out the session's own 12:00 (it is busy), as before
+--   b  my_move_times() for the client's own session offers 12:00, and 11:00 and 13:00 (the gap round the call goes too)
+--   c  the other client's session still blocks: 14:30 and 13:30 are never offered
+--   d  my_move_times() for another client's session, or a made-up id, answers no times
+--   e  my_move_times is signed-in only; my_booking_times keeps its one form; 199 is recorded
 -- It ends with 199 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 begin;
@@ -78,15 +78,16 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', cl.user_id, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into plain from public.my_booking_times(t_from, t_to, null) x;
-  select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into own from public.my_booking_times(t_from, t_to, null, sess) x;
-  select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into theirs from public.my_booking_times(t_from, t_to, null, osess) x;
-  select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into madeup from public.my_booking_times(t_from, t_to, null, gen_random_uuid()) x;
+  select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into own from public.my_move_times(sess, t_from, t_to) x;
+  select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into theirs from public.my_move_times(osess, t_from, t_to) x;
+  select coalesce(array_agg(x.starts_at order by x.starts_at), '{}') into madeup from public.my_move_times(gen_random_uuid(), t_from, t_to) x;
   perform set_config('role', 'none', true);
 
   -- a
   if cardinality(plain) = 0 then f := f || 'a: no times at all that day (the day isn''t open as the check set it)'::text; end if;
   if at_ = any (plain) then f := f || 'a: 12:00 was offered with no session id, though the session is there'::text; end if;
   -- b
+  if cardinality(own) = 0 then f := f || 'b: my_move_times answered no times for the client''s own session'::text; end if;
   if not (at_ = any (own)) then f := f || 'b: 12:00, the session''s own time, was not offered to its Move'::text; end if;
   if not ((at_ - interval '1 hour') = any (own)) then f := f || 'b: 11:00 (the gap before the call) was not offered to its Move'::text; end if;
   if not ((at_ + interval '1 hour') = any (own)) then f := f || 'b: 13:00 (the gap after the call) was not offered to its Move'::text; end if;
@@ -94,14 +95,13 @@ begin
   if (at_ + interval '150 minutes') = any (own) or (at_ + interval '150 minutes') = any (plain) then f := f || 'c: 14:30, the other client''s session, was offered'::text; end if;
   if (at_ + interval '90 minutes') = any (own) then f := f || 'c: 13:30 (overlapping the other client''s gap) was offered'::text; end if;
   -- d
-  if at_ = any (theirs) then f := f || 'd: another client''s session id freed this client''s 12:00'::text; end if;
-  if (at_ + interval '150 minutes') = any (theirs) then f := f || 'd: another client''s session id freed that client''s own time'::text; end if;
-  if at_ = any (madeup) then f := f || 'd: a made-up session id freed 12:00'::text; end if;
+  if cardinality(theirs) > 0 then f := f || 'd: my_move_times answered times for another client''s session'::text; end if;
+  if cardinality(madeup) > 0 then f := f || 'd: my_move_times answered times for a made-up session'::text; end if;
   -- e
-  if to_regprocedure('public.my_booking_times(timestamptz, timestamptz, integer)') is not null then f := f || 'e: the 3-argument my_booking_times is still there'::text; end if;
-  if to_regprocedure('public.my_booking_times(timestamptz, timestamptz, integer, uuid)') is null then f := f || 'e: the 4-argument my_booking_times is missing'::text; end if;
-  if has_function_privilege('anon', 'public.my_booking_times(timestamptz, timestamptz, integer, uuid)', 'execute') then f := f || 'e: anon may call my_booking_times'::text; end if;
-  if not has_function_privilege('authenticated', 'public.my_booking_times(timestamptz, timestamptz, integer, uuid)', 'execute') then f := f || 'e: a signed-in client may not call my_booking_times'::text; end if;
+  if to_regprocedure('public.my_booking_times(timestamptz, timestamptz, integer)') is null then f := f || 'e: my_booking_times lost its form'::text; end if;
+  if (select count(*) from pg_proc where proname = 'my_booking_times' and pronamespace = 'public'::regnamespace) <> 1 then f := f || 'e: my_booking_times has more than one form'::text; end if;
+  if has_function_privilege('anon', 'public.my_move_times(uuid, timestamptz, timestamptz)', 'execute') then f := f || 'e: anon may call my_move_times'::text; end if;
+  if not has_function_privilege('authenticated', 'public.my_move_times(uuid, timestamptz, timestamptz)', 'execute') then f := f || 'e: a signed-in client may not call my_move_times'::text; end if;
   if not exists (select 1 from public.migration_log l where l.number = 199) then f := f || 'e: 199 is not recorded'::text; end if;
 
   if cardinality(f) > 0 then raise exception '199 FAILED: %', array_to_string(f, ' | '); end if;

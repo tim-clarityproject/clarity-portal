@@ -87,7 +87,7 @@ const go = async (page, path, ms = 1200) => { await page.goto(`${APP}${path}`); 
 const today = wallClock(new Date(), 'Europe/London').date;
 const weekdayOnOrAfter = (k) => { let d = k; while ([0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay())) d = addDays(d, 1); return d; };
 const clientFirst = 'Alex'; // the seed's owner as clients know him
-// The times a page was offered, read from its own ask's answer (my_booking_times or link_times).
+// The times a page was offered, read from its own ask's answer (my_move_times since 199, my_booking_times, or link_times).
 const timesOf = async (res) => { const j = await res.json().catch(() => []); return (Array.isArray(j) ? j : []).map((x) => new Date(typeof x === 'string' ? x : x.starts_at)); };
 // Stands in an old tab's list: the times ask answers with one time inside the pause.
 const offerOnly = async (page, fn, iso) => page.route(`**/rest/v1/rpc/${fn}`, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ starts_at: iso }]) }));
@@ -281,7 +281,7 @@ try {
     {
       const { ctx, page } = await pageAs(CHLOE.email, { zone: 'Europe/London' });
       await go(page, '/coaching', 2000);
-      const asked = page.waitForResponse((r) => r.url().includes('/rpc/my_booking_times'), { timeout: 20000 }).catch(() => null);
+      const asked = page.waitForResponse((r) => /\/rpc\/my_(move|booking)_times/.test(r.url()) && r.status() === 200, { timeout: 20000 }).catch(() => null);
       await page.getByRole('button', { name: /^Move the session on/ }).first().click();
       const res = await asked;
       await settle(page, 1000);
@@ -294,6 +294,8 @@ try {
       // An old tab's time inside the pause: refused, said, nothing moved.
       await page.getByRole('button', { name: 'Not now' }).first().click();
       await settle(page, 500);
+      // Cycle 37 (199, B512): a move asks my_move_times (my_booking_times before 199); both stand in the old tab's list.
+      await offerOnly(page, 'my_move_times', inside);
       await offerOnly(page, 'my_booking_times', inside);
       await page.getByRole('button', { name: /^Move the session on/ }).first().click();
       await settle(page, 1000);
@@ -304,6 +306,7 @@ try {
       check(`B490 ${SIZE}: a time inside the pause from an old list is refused with "${dated}"`, problem === dated, problem || (await text(page.locator('.coaching-section').first())).slice(0, 300));
       check(`B490 ${SIZE}: ... and the session stays where it was`, await unmoved(), String(await stillAt()));
       await shot(page, 'b490-my-refused');
+      await page.unroute('**/rest/v1/rpc/my_move_times');
       await page.unroute('**/rest/v1/rpc/my_booking_times');
       await ctx.close();
     }

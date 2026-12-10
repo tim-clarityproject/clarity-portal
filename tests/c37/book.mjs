@@ -11,7 +11,7 @@
 //           row takes its own tell_client again, and the notices round emails Sam nothing.
 //   move    B484: a session moved with the arrow keys (as a drag) asks "Move … to …?" with "Move and tell Sam" (main) and
 //           "Move without telling", no tick; "Move without telling" moves it quietly, one press.
-//   own     B512 (migration 199): Sam's My coaching › Move asks my_booking_times with the session's id; his session's own
+//   own     B512 (migration 199): Sam's My coaching › Move asks my_move_times with the session's id; his session's own
 //           day is pickable and its own time offered; Jordan's session that day still blocks its time.
 //   book    B505 (NEXT.md 10 Dec 19:22): Samir (books when he likes) picks a time; Book is the black main button, the
 //           only one on the page.
@@ -231,11 +231,12 @@ try {
       await shot(page, 'b484-move-ask');
       if (asked) {
         await panel.getByRole('button', { name: 'Move without telling', exact: true }).click();
+        const toastSaid = until(async () => { const t = (await page.locator('.ds-toast-text').allInnerTexts().catch(() => [])).join(' | '); return /isn’t told/.test(t) ? t : null; }, 10000);
         const moved = await until(async () => { const r = await one(`select starts_at, tell_client from public.coach_cal_items where id = '${call.iid}'`); return r && new Date(r.starts_at).getTime() === call.starts.getTime() + 15 * 60000 ? r : null; }, 10000);
         check(`B484 move ${SIZE}: "Move without telling", one press: moved 15 minutes, the row says not to tell`, moved?.tell_client === false, JSON.stringify(moved));
         const n = await until(async () => (await notices(call.iid)).find((x) => x.what === 'moved') || null, 8000);
         check(`B484 move ${SIZE}: its notice is "moved" without telling`, n?.tell === false, JSON.stringify(n));
-        const toast = (await page.locator('.ds-toast-text').allInnerTexts().catch(() => [])).join(' | ');
+        const toast = (await toastSaid) || (await page.locator('.ds-toast-text').allInnerTexts().catch(() => [])).join(' | ');
         check(`B484 move ${SIZE}: the toast says Sam isn't told`, /Sam isn’t told/.test(toast), toast);
         await shot(page, 'b484-move-quiet');
       }
@@ -268,8 +269,8 @@ try {
     const { ctx, page } = await pageAs(SAM.email, { zone });
     try {
       await go(page, '/coaching', 2000);
-      const ask = page.waitForRequest((r) => r.url().includes('/rpc/my_booking_times'), { timeout: 20000 }).catch(() => null);
-      const answer = page.waitForResponse((r) => r.url().includes('/rpc/my_booking_times') && r.status() === 200, { timeout: 20000 }).catch(() => null);
+      const ask = page.waitForRequest((r) => r.url().includes('/rpc/my_move_times'), { timeout: 20000 }).catch(() => null);
+      const answer = page.waitForResponse((r) => r.url().includes('/rpc/my_move_times') && r.status() === 200, { timeout: 20000 }).catch(() => null);
       await page.getByRole('button', { name: /^Move the session on/ }).first().click();
       const req = await ask;
       const res = await answer;

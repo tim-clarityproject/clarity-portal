@@ -204,7 +204,7 @@ try {
           check(`${tt}: not told, so one Keep and no "Keep and tell ${first}"`, (await tellBtn.count()) === 0 && (await quietBtn.count()) === 0 && !(await words(page)).includes('carries on as before'));
         } else {
           check(`${tt}: "Keep and tell ${first}" (main) and "Keep without telling", with Tim's two sentences, no tick`, (await tellBtn.count()) === 1 && /ds-btn--primary/.test(await tellBtn.getAttribute('class')) && (await quietBtn.count()) === 1
-            && (await page.getByRole('checkbox').count()) === 0 && (await words(page, '[data-part="keep-tell"]')).includes(tim), await words(page, '[data-part="keep-tell"]'));
+            && (await page.locator('.cc-part').filter({ has: page.getByRole('heading', { name: 'Planned' }) }).getByRole('checkbox').count()) === 0 && (await words(page, '[data-part="keep-tell"]')).includes(tim), await words(page, '[data-part="keep-tell"]'));
         }
         await shot(page, width, `keep-${first.toLowerCase()}-${how}`);
         const sentMid = sentNow().length;

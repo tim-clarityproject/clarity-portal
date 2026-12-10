@@ -158,24 +158,26 @@ test('booking-0025: the put-back row\'s older notice time (a stale device copy) 
 
 // ---------------------------------------------------------------- B512: Move offers the session's own time
 
-test('B512: migration 199 leaves only the caller\'s own session out, keeps the pause test, and records itself', () => {
+test('B512: migration 199\'s my_move_times leaves only the caller\'s own session out, keeps the pause test, and records itself', () => {
   const m = read('supabase/migrations/199_move_shows_own_time.sql');
-  assert.match(m, /drop function if exists public\.my_booking_times\(timestamptz, timestamptz, integer\);/);
-  assert.match(m, /create or replace function public\.my_booking_times\(p_from timestamptz, p_to timestamptz, p_minutes integer default null, p_session uuid default null\)/);
-  assert.match(m, /where x\.id = p_session and x\.profile_id = m\.profile_id and x\.coach_id = m\.coach_id and x\.outcome is null and x\.starts_at > now\(\)/);
-  assert.match(m, /5, p_from, p_to, v_item\) f\s*\n\s*-- 195 \(B467\)[^\n]*\n\s*where public\._client_pause_at\(m\.profile_id, m\.coach_id, f\) is null;/);
-  assert.match(m, /revoke all on function public\.my_booking_times\(timestamptz, timestamptz, integer, uuid\) from public, anon;/);
+  assert.match(m, /create or replace function public\.my_move_times\(p_session uuid, p_from timestamptz, p_to timestamptz\)/);
+  assert.match(m, /where x\.id = p_session and x\.profile_id = m\.profile_id and x\.coach_id = m\.coach_id and x\.outcome is null and x\.starts_at > now\(\);/);
+  assert.match(m, /select f from public\._cal_free_times\(m\.coach_id, 'hours', s\.minutes, 15, 15,[^;]*5, p_from, p_to, v_item\) f\s*\n\s*where public\._client_pause_at\(m\.profile_id, m\.coach_id, f\) is null;/);
+  assert.doesNotMatch(m.replace(/--.*$/gm, ''), /my_booking_times|drop function/, 'my_booking_times keeps its one form, so 195 can run again after 199');
+  assert.match(m, /revoke all on function public\.my_move_times\(uuid, timestamptz, timestamptz\) from public, anon;/);
   assert.match(m, /select public\.record_migration\(199, '199_move_shows_own_time'\);\s*$/);
+  // The move's own test of a new time (my_session_move, 198) is the same call, so what's offered is what's taken.
+  assert.match(read('supabase/migrations/198_no_client_move_into_a_pause.sql'), /_cal_free_times\(m\.coach_id, 'hours', s\.minutes, 15, 15,/);
   assert.match(read('supabase/MIGRATION_LOG.md'), /\| 199 \| `199_move_shows_own_time` \|.*\| ☐ \| ☐ \|/);
   assert.match(read('docs/rules/go-live.md'), /199_move_shows_own_time_test\.sql/);
   assert.match(read('supabase/199_move_shows_own_time_test.sql'), /199 CHECKS PASSED/);
 });
 
-test('B512: the client\'s Move asks with its session, and the older way when 199 isn\'t there', () => {
+test('B512: the client\'s Move asks my_move_times with its session, and the older way when 199 isn\'t there', () => {
   const acts = read('src/lib/coach/bookingActions.js');
   assert.match(acts, /export const loadMyTimes = async \(from, to, minutes = null, sessionId = null\) => \{/);
-  assert.match(acts, /ask\('my_booking_times', \{ \.\.\.base, p_session: sessionId \}\);\s*if \(answer\.there\) return starts\(answer\);/);
-  assert.match(acts, /return starts\(await ask\('my_booking_times', base\)\);/);
+  assert.match(acts, /ask\('my_move_times', \{ p_session: sessionId, p_from: iso\(from\), p_to: iso\(to\) \}\);\s*if \(answer\.there && Array\.isArray\(answer\.data\)\) return starts\(answer\);/);
+  assert.match(acts, /return starts\(await ask\('my_booking_times', \{ p_from: iso\(from\), p_to: iso\(to\), p_minutes: minutes \}\)\);/);
   const page = read('src/pages/coaching/CoachingSessions.jsx');
   assert.match(page, /await loadTimes\(ask, next\.kind === 'move' \? next\.session\?\.session_id \|\| null : null\);/);
   assert.match(page, /await loadTimes\(mode\.session\.minutes, mode\.session\.session_id\);/);
