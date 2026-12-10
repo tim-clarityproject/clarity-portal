@@ -31,7 +31,7 @@ async function ask(rpc, name) {
  * Resolves { guest, healthChecks }: how many moved in (0 when none, or when
  * it couldn't be asked).
  */
-export async function claimOutsideWork(userId, { rpc, storage = globalThis.sessionStorage } = {}) {
+export async function claimOutsideWork(userId, { rpc, storage = globalThis.sessionStorage, first = null } = {}) {
   const none = { guest: 0, healthChecks: 0 };
   if (!userId) return none;
   let done = {};
@@ -43,6 +43,9 @@ export async function claimOutsideWork(userId, { rpc, storage = globalThis.sessi
     // Storage blocked: ask once per page load instead.
     done = {};
   }
+  // `first` (claim.js: zoneInStep) is waited for before anything is asked: a claim files a step "today once its day
+  // has passed" on the person's saved zone, so a first visit's zone is saved before it (cycle 32 triage).
+  if (first && !(done.guest && done.healthChecks)) await Promise.resolve().then(first).catch(() => null);
   const [guest, healthChecks] = await Promise.all([
     done.guest ? null : ask(rpc, 'guest_claim'),
     done.healthChecks ? null : ask(rpc, 'alignment_claim'),
@@ -79,4 +82,23 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 function daysBetween(from, to) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from || ''))) return NaN;
   return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400000);
+}
+
+/**
+ * Work saved from a coach's standing tool link (175's tool_link_claim) moves into the account with the same confirmed
+ * email, once per sign-in per tab. Resolves how many moved (0 when none, or before 175 has run). `first` is waited for
+ * before it is asked (claim.js: zoneInStep), as above: 187 and 191 file its steps on the person's own day.
+ */
+export async function claimToolLinkSaves(userId, { rpc, storage = globalThis.sessionStorage, first = null } = {}) {
+  const key = `clarity-tool-link-claim:${userId}`;
+  try { if (!userId || storage?.getItem(key)) return 0; } catch { /* ask anyway */ }
+  try {
+    if (first) await Promise.resolve().then(first).catch(() => null);
+    const { data, error } = await rpc('tool_link_claim');
+    if (error) return 0;
+    try { storage?.setItem(key, '1'); } catch { /* nothing to remember */ }
+    return Number.isInteger(data) ? data : 0;
+  } catch {
+    return 0;
+  }
 }

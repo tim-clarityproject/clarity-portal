@@ -14,6 +14,7 @@
 // says so when it can't.
 
 import { supabase } from '../supabase';
+import { zoneInStep } from '../zoneInStep';
 import { loadMyCoach } from './myCoach';
 import { deviceZone, isZone, setAppDayZone } from '../time/index.js';
 import { zoneInUse } from '../time/travelZone.js';
@@ -105,36 +106,7 @@ async function readSettings(userId, cols) {
   return settings;
 }
 
-/**
- * Before the server is asked to judge a day (freeze_week and
- * make_sprint_summary read the database's own today, person_today(), from
- * the saved zone, or London when none is saved): a person with no zone saved
- * yet has the device's put on their row first, sent directly and waited for,
- * so the server's "today" is the client's own day even on a first visit. A
- * saved zone is never replaced here (a device abroad asks once instead;
- * travelZone.js). Once per visit; if it can't be saved the call goes ahead
- * as before.
- */
-const zoneSent = { userId: null, zone: null };
-async function zoneInStep() {
-  try {
-    const zone = deviceTimeZone();
-    if (!zone || zone.length > 64) return;
-    const { data: auth } = await supabase.auth.getSession();
-    const userId = auth?.session?.user?.id;
-    if (!userId || (zoneSent.userId === userId && zoneSent.zone === zone)) return;
-    const { data, error } = await supabase.from('person_settings').select('time_zone').eq('user_id', userId).limit(1);
-    if (error) return;
-    if (!isZone(data?.[0]?.time_zone)) {
-      const saved = await supabase.from('person_settings').upsert({ user_id: userId, time_zone: zone }, { onConflict: 'user_id' });
-      if (saved.error) return;
-    }
-    zoneSent.userId = userId;
-    zoneSent.zone = zone;
-  } catch {
-    // Offline or refused: the call that follows says so itself.
-  }
-}
+// Before the server judges a day, a person with no zone saved has the device's put first (src/lib/zoneInStep.js).
 
 // The person's own coach: in myCoach.js, so the header's Chat button can
 // load it without this whole file (the scale check, step 3).
