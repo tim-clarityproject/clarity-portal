@@ -157,7 +157,7 @@ async function run() {
       pass(`${tag}: the choice is kept in the coach's own settings`, chose?.second_time_zone === 'America/New_York' && chose?.calendars?.second_zone_chosen === true, JSON.stringify({ zone: chose?.second_time_zone, calendars: chose?.calendars }));
       await go(page, '/coach/calendar?view=week');
       pass(`${tag}: and the calendar opens on New York next time, not the next client's Chicago`, (await page.locator('.cc-cal-zone').first().textContent()) === 'New York');
-      pass(`${tag}: a client call shows the client's own time inside its block`, /9:45 am Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()));
+      pass(`${tag}: a client call shows the client's own time inside its block`, /09:45 Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()));
       // Polish 1 (25 Nov): Weekends is a quiet link in the calendar's foot ("Show weekends" / "Hide weekends"), no switch.
       await press(page, 'Show weekends');
       pass(`${tag}: Weekends on shows seven days`, (await heads()) === 7 && (await text()).includes('16 to 22 Nov'));

@@ -1058,6 +1058,45 @@ test('toast-clear: the shared placement makes room on a full phone page and on a
   }
 });
 
+// B514 (cycle 37): the scroll that made the toast's room is given back as the toast goes, unless the person scrolled.
+test('toast-clear: the room\'s scroll is given back as the toast goes; a person\'s own scroll since then stands', async () => {
+  for (const own of [false, true]) {
+    await check(`<main>${LONG}</main>${TOAST()}`, { phone: true, width: 390 });
+    await tab.evaluate(() => window.scrollTo(0, 400));
+    const r = await place();
+    assert.deepEqual(r.problems.filter((p) => p.startsWith('toast-clear')), [], r.problems.join('; '));
+    const during = await tab.evaluate(() => window.scrollY);
+    assert.ok(during > 400, `scrolled for its room: ${during}`);
+    if (own) { await tab.mouse.move(195, 300); await tab.mouse.wheel(0, -100); await tab.waitForTimeout(300); }
+    const mine = await tab.evaluate(() => window.scrollY);
+    await tab.evaluate(() => window.__placed(true));
+    await tab.waitForTimeout(900);
+    const after = await tab.evaluate(() => window.scrollY);
+    if (own) assert.ok(Math.abs(after - mine) <= 2, `the person's scroll stands: ${mine} → ${after}`);
+    else assert.ok(Math.abs(after - 400) <= 2, `given back: ${after}`);
+  }
+});
+
+// B476 (cycle 37; NEXT.md 10 Dec 16:22): in a phone sheet the toast takes the sheet's header line, clear of the ×, and
+// covers none of the body's fields; the sheet's title under it is given up on purpose (data-toast-place="sheet").
+const SHEET = `<div class="ui-root ds-modal--shown"><div class="ds-dialog ds-dialog--phone" style="position:fixed;left:0;right:0;top:20px;bottom:0;display:flex;flex-direction:column;background:var(--bg);z-index:5"><div class="ds-dialog-head" style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:68px;padding:0 16px"><h2 class="ds-dialog-title" style="margin:0">Setting up Ottilie</h2><button type="button" aria-label="Close" style="width:44px;height:44px">x</button></div><div class="ds-dialog-body" style="flex:1;overflow:auto;padding:0 16px">${LONG}</div></div></div>`;
+test('toast-clear: in a phone sheet the toast sits in its header line, clear of the × and of every field', async () => {
+  const before = await check(`<main></main>${SHEET}${TOAST('Ottilie Brennan is in your clients')}`, { phone: true, width: 390 });
+  assert.ok(before.problems.some((p) => p.startsWith('toast-clear')), 'at the foot it covers the sheet\'s rows');
+  const r = await place();
+  assert.deepEqual(r.problems.filter((p) => p.startsWith('toast-clear')), [], r.problems.join('; '));
+  const g = await tab.evaluate(() => {
+    const t = document.querySelector('.ds-toast').getBoundingClientRect();
+    const h = document.querySelector('.ds-dialog-head').getBoundingClientRect();
+    const x = document.querySelector('.ds-dialog-head button').getBoundingClientRect();
+    return { top: t.top, bottom: t.bottom, right: t.right, headTop: h.top, headBottom: h.bottom, xLeft: x.left, mark: document.querySelector('.ds-toast-region').getAttribute('data-toast-place') };
+  });
+  assert.ok(g.top >= g.headTop - 1 && g.top < g.headBottom && g.right <= g.xLeft, JSON.stringify(g));
+  assert.equal(g.mark, 'sheet');
+  await tab.evaluate(() => window.__placed(true));
+  assert.equal(await tab.evaluate(() => document.querySelector('.ds-toast-region').getAttribute('data-toast-place')), null, 'put back as it goes');
+});
+
 test('toast-clear: on a laptop page with room beside its column the toast moves to the free corner, nothing scrolled', async () => {
   await check(`<div class="ds-frame"><nav class="ds-frame-side"></nav><div class="ds-frame-main"><main style="max-width:520px">${LONG}</main></div></div>${TOAST()}`, { width: 1280 });
   await tab.evaluate(() => window.scrollTo(0, 400));

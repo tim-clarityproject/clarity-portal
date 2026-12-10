@@ -25,7 +25,7 @@ test('Rowan in Chicago, tick left off: Chicago is shown, the booking hours stay 
   const st = coachZoneState(rowan);
   const q = zoneQuestion({ ...st, device: CHICAGO });
   assert.equal(q.kind, 'ask');
-  assert.equal(zoneQuestionWords(q).moveHours, 'Move my booking hours to Chicago time too');
+  assert.equal(zoneQuestionWords(q).moveHours, 'Use these hours there too');
   const change = coachZoneChange({ settings: rowan, zone: CHICAGO, use: true, moveHours: false });
   assert.equal(change.time_zone, undefined, "Settings' own zone never moves");
   const after = apply(rowan, change);

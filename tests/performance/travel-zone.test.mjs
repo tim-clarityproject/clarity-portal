@@ -19,9 +19,10 @@ test('Tomasz (London) opens the portal in Chicago: asked once, in Google Calenda
   assert.equal(q.back, false);
   assert.deepEqual(zoneQuestionWords(q), {
     line: "You're on Chicago time.",
+    parts: { before: "You're on ", place: 'Chicago', after: ' time.' },
     use: 'Use it',
     keep: 'Keep UK time',
-    moveHours: 'Move my booking hours to Chicago time too',
+    moveHours: 'Use these hours there too',
   });
 });
 
@@ -44,7 +45,7 @@ test('Keep UK time: nothing moves, and Chicago is never asked again', () => {
 test('Home again after using Chicago: asked "again", and Use UK time ends the travel zone', () => {
   const q = zoneQuestion({ home: 'Europe/London', inUse: 'America/Chicago', answers: { 'America/Chicago': 'use' }, device: 'Europe/London' });
   assert.equal(q.back, true);
-  assert.deepEqual(zoneQuestionWords(q), { line: "You're back on UK time.", use: 'Use it', keep: 'Keep Chicago time', moveHours: null });
+  assert.deepEqual(zoneQuestionWords(q), { line: "You're back on UK time.", parts: { before: "You're back on ", place: 'UK', after: ' time.' }, use: 'Use it', keep: 'Keep Chicago time', moveHours: null });
   const next = answerZone({ home: 'Europe/London', inUse: 'America/Chicago', answers: { 'America/Chicago': 'use' }, zone: 'Europe/London', use: true });
   assert.equal(next.travelZone, null);
   // The older "use" is forgotten, so a later trip to Chicago is asked again, as Google asks each time.

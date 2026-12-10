@@ -420,7 +420,7 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
   rule('Open times are outlined in mint, never coral', cal.open);
   rule(`the Schedule’s square is 10px, the tile’s colour, edged or dashed as it should be, before the time (${cal.found.squares} read)`, cal.squares);
   rule('no key hint (⌘, Ctrl, Cmd, Esc, Shift) is shown or spoken', cal.keys);
-  rule(`a call’s block gives the client’s own time with a city, 12-hour for the US and Canada (${cal.found.clientTimes} read)`, cal.clientTime);
+  rule(`a call’s block gives the client’s own time with a city, 24-hour on the coach’s screen (B500) (${cal.found.clientTimes} read)`, cal.clientTime);
   // One left edge (Tim, 23 Nov 2026, 17:40; sign-in rule 49): a page with a form or a list is on the column's left
   // edge, the brand above it included; a short message is centred throughout; never a mix.
   if (group === 'public' || group === 'signin') {

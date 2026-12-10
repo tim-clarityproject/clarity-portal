@@ -111,7 +111,7 @@ test('F2: the session’s new time shows the client’s own clock beside it', ()
   const parts = src('src/pages/coach/sessionParts.jsx');
   assert.match(parts, /export function ClientTimeLine/);
   assert.match(src('src/pages/coach/SessionPage.jsx'), /<ClientTimeLine day=\{movedDay\} time=\{movedTime\}/);
-  assert.equal(cal.clientTimeWords(new Date(at('2026-12-08', '15:00')), NY, LON), '10:00 am New York');
+  assert.equal(cal.clientTimeWords(new Date(at('2026-12-08', '15:00')), NY, LON), '10:00 New York');
 });
 
 // ---------------------------------------------------------------- M41: the second time zone through ZoneSearch

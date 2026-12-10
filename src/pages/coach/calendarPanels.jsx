@@ -427,7 +427,9 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
             <>
               <div className="cc-field"><Dropdown label="When does it stop?" options={ENDS} value={d.ends} onChange={(v) => set({ ends: v })} /></div>
               {d.ends === 'until' && <div className="cc-field"><DatePicker label="Last day it repeats" value={d.until} min={d.day} format={(k) => dayKeyWords(k)} onChange={(k) => set({ until: k })} /></div>}
-              {d.ends === 'count' && <div className="cc-field"><TextField label="How many times" inputMode="numeric" value={d.count} onChange={(ev) => set({ count: ev.target.value.replace(/\D/g, '').slice(0, 3) })} /></div>}
+              {/* B477 (NEXT.md 10 Dec 18:22 4b): How many times is a stepper that also takes a typed number, as Google's custom
+                  repeat ("Ends after 13 occurrences"): pressed for a few, typed for 52 or 100; never typed only. */}
+              {d.ends === 'count' && <div className="cc-field" data-field="count"><div aria-hidden="true"><FieldLabel label="How many times" /></div><Stepper typed label="How many times" value={Math.min(730, Math.max(1, Number(d.count) || 1))} min={1} max={730} onChange={(n) => set({ count: String(n) })} lessLabel="Fewer times" moreLabel="More times" /></div>}
               {(() => { const r = draftRule(d); return r.rule ? <p className="cc-note">{calRepeatWords(r.rule, d.day)}.</p> : null; })()}
             </>
           )}

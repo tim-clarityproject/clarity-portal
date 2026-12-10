@@ -28,16 +28,16 @@ test('B326: offering to Marcus in Chicago puts Chicago in the first column; the 
 
 test('B324: the picked tile says B256’s words for the reader, on their clock', () => {
   const early = new Date('2026-12-11T11:15:00Z'); // 6:15 am Toronto
-  assert.equal(pickTileWords(early, { minutes: 60, coachZone: UK, people: [{ name: 'Hannah Price', zone: TOR }] }), '6:15 am in Toronto, early for Hannah');
+  assert.equal(pickTileWords(early, { minutes: 60, coachZone: UK, people: [{ name: 'Hannah Price', zone: TOR }] }), '06:15 in Toronto, early for Hannah');
   const late = new Date('2026-12-11T03:00:00Z'); // 9:00 pm Chicago
-  assert.equal(pickTileWords(late, { minutes: 60, coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] }), '9:00 pm in Chicago, late for Marcus');
+  assert.equal(pickTileWords(late, { minutes: 60, coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] }), '21:00 in Chicago, late for Marcus');
   const fine = new Date('2026-12-11T15:00:00Z'); // 9:00 am Chicago
-  assert.equal(pickTileWords(fine, { minutes: 60, coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] }), '9:00 am Chicago');
+  assert.equal(pickTileWords(fine, { minutes: 60, coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] }), '09:00 Chicago');
   // A poll asking two people: the first elsewhere heads it, each odd reader named.
-  assert.equal(pickTileWords(early, { minutes: 60, coachZone: UK, people: [{ name: 'Kwame Asante', zone: TOR }, { name: 'Lena Fischer', zone: CHI }] }), '6:15 am Toronto, early for Kwame, early for Lena');
+  assert.equal(pickTileWords(early, { minutes: 60, coachZone: UK, people: [{ name: 'Kwame Asante', zone: TOR }, { name: 'Lena Fischer', zone: CHI }] }), '06:15 Toronto, early for Kwame, early for Lena');
   // The tile itself carries the words.
   const [tile] = pickedEntries([early], 60, { coachZone: UK, people: [{ name: 'Hannah Price', zone: TOR }] });
-  assert.equal(tile.title, '6:15 am in Toronto, early for Hannah');
+  assert.equal(tile.title, '06:15 in Toronto, early for Hannah');
   assert.equal(tile.type, 'pick');
   // Nobody picked yet: the coach's own clock.
   assert.equal(pickedEntries([fine], 60, { coachZone: UK })[0].title, '15:00');
@@ -46,10 +46,10 @@ test('B324: the picked tile says B256’s words for the reader, on their clock',
 test('B324: one ask before a time at night for the reader is emailed, never a refusal', () => {
   const three = new Date('2026-12-11T09:00:00Z'); // 3:00 am Chicago
   const ask = nightAsk([three], { coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] });
-  assert.equal(ask.words, '3:00 am is night for Marcus in Chicago. Send it anyway?');
+  assert.equal(ask.words, '03:00 is night for Marcus in Chicago. Send it anyway?');
   assert.equal(nightSendWords(ask.count), 'Send it anyway');
   const two = nightAsk([three, new Date('2026-12-12T10:30:00Z')], { coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] });
-  assert.equal(two.words, '3:00 am and 4:30 am are night for Marcus in Chicago. Send them anyway?');
+  assert.equal(two.words, '03:00 and 04:30 are night for Marcus in Chicago. Send them anyway?');
   assert.equal(nightSendWords(two.count), 'Send them anyway');
   // 22:00 is night, 06:00 isn't; a time fine for the reader asks nothing.
   assert.ok(nightAsk([new Date('2026-12-11T04:00:00Z')], { coachZone: UK, people: [{ name: 'Marcus Webb', zone: CHI }] }));

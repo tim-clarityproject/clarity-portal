@@ -9,7 +9,7 @@
 // The coach (NEXT.md 9 Dec 20:22, answer 5): "Use Chicago time" changes what's shown and the coach's own day (to-dos,
 // Today, reminders: calendars.travel_zone, read first by coachZoneOf and 185's _cal_coach_zone), never their booking
 // hours, which stay on Settings' own zone (time_zone), as Calendly keeps an availability schedule in its own zone. One
-// tick, asked only after "Use it" (B464, HoursLine), "Move my booking hours to Chicago time too", moves Settings' zone as well, the
+// tick, asked only after "Use it" (B464, HoursLine), "Use these hours there too", moves Settings' zone as well, the
 // home zone and its place waiting in calendars.home_zone and home_place; coming home puts the hours back. The answers
 // are in calendars.zone_answers; a "keep" holds for that trip only (answersOnReturn).
 import { useEffect, useRef, useState } from 'react';
@@ -36,7 +36,10 @@ export function ZoneLine({ question, onAnswer }) {
   return (
     <section className="ds-zone-line" aria-label="Time zone" data-zone-ask={question.zone} data-zone-line="">
       <p className="ds-zone-line-q">
-        <span className="ds-zone-line-words">{words.line}</span>
+        {/* B464 (18:22 4d): on a phone the line stays one row; a long place is cut with "…", the whole line in its title. */}
+        <span className="ds-zone-line-words" title={words.line}>
+          <span className="ds-zone-line-fixed">{words.parts.before}</span><span className="ds-zone-line-place">{words.parts.place}</span><span className="ds-zone-line-fixed">{words.parts.after}</span>
+        </span>
         <span className="ds-zone-line-acts">
           <button type="button" className="ds-link ds-zone-line-use" onClick={() => onAnswer(true)}>{words.use}</button>
           <span className="ds-zone-line-dot" aria-hidden="true">·</span>

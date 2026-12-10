@@ -15,19 +15,21 @@ const between = (s, a, b) => s.slice(s.indexOf(a), b ? s.indexOf(b, s.indexOf(a)
 // ---------------------------------------------------------------- B464
 test('B464: the words are one line, "You\'re on New York time. Use it · Keep UK time", the zones named by place', () => {
   const rowan = zoneQuestion({ home: 'Europe/London', inUse: 'Europe/London', answers: {}, device: 'America/New_York' });
-  assert.deepEqual(zoneQuestionWords(rowan), { line: "You're on New York time.", use: 'Use it', keep: 'Keep UK time', moveHours: 'Move my booking hours to New York time too' });
+  // B464 (cycle 37; 18:22 4d): the tick reads "Use these hours there too", and the line comes in parts for the phone's cut.
+  assert.deepEqual(zoneQuestionWords(rowan), { line: "You're on New York time.", parts: { before: "You're on ", place: 'New York', after: ' time.' }, use: 'Use it', keep: 'Keep UK time', moveHours: 'Use these hours there too' });
   const joaquin = zoneQuestion({ home: 'Europe/London', inUse: 'Europe/London', answers: {}, device: 'America/Chicago' });
   assert.equal(`${zoneQuestionWords(joaquin).line} ${zoneQuestionWords(joaquin).use} · ${zoneQuestionWords(joaquin).keep}`, "You're on Chicago time. Use it · Keep UK time");
   // On the way home: "You're back on UK time. Use it · Keep Chicago time", and no tick (coming home puts the hours back).
   const home = zoneQuestion({ home: 'Europe/London', inUse: 'America/Chicago', answers: { 'America/Chicago': 'use' }, device: 'Europe/London' });
-  assert.deepEqual(zoneQuestionWords(home), { line: "You're back on UK time.", use: 'Use it', keep: 'Keep Chicago time', moveHours: null });
+  assert.deepEqual(zoneQuestionWords(home), { line: "You're back on UK time.", parts: { before: "You're back on ", place: 'UK', after: ' time.' }, use: 'Use it', keep: 'Keep Chicago time', moveHours: null });
 });
 
 test('B464: the line holds the words and the two answers only; the tick is its own line, asked after Use it', () => {
   const zq = read('src/components/ZoneQuestion.jsx');
   const line = between(zq, 'export function ZoneLine', 'export function HoursLine');
   assert.ok(!/Checkbox|IconButton|Sheet|role="dialog"/.test(line), 'no tick, no ×, nothing over the page');
-  assert.match(line, /<span className="ds-zone-line-words">\{words\.line\}<\/span>/);
+  assert.match(line, /<span className="ds-zone-line-words" title=\{words\.line\}>/);
+  assert.match(line, /<span className="ds-zone-line-place">\{words\.parts\.place\}<\/span>/);
   assert.match(line, /onClick=\{\(\) => onAnswer\(true\)\}>\{words\.use\}<\/button>/);
   assert.match(line, /<span className="ds-zone-line-dot" aria-hidden="true">·<\/span>/);
   assert.match(line, /onClick=\{\(\) => onAnswer\(false\)\}>\{words\.keep\}<\/button>/);

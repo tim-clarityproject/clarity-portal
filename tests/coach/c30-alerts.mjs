@@ -8,8 +8,9 @@
 //             open on a device in another zone, reads the coach's own clock (as the lead's line does)
 //   bookcall  B343: a lead named like a client ("Priya Shah"): Book a call opens on "Someone else" with the lead's
 //             name, a Discovery call, never the client
-//   remind    B342: a test call 8 minutes ahead: "Your call with … starts at HH:MM." on the coach's own clock; on a
-//             phone the next-call bar stays in view under the header with the toast showing, and after scrolling
+//   remind    B342: a test call 8 minutes ahead: "Your call with … starts at HH:MM." on the coach's own clock (on a
+//             laptop with the bar scrolled away: B497, cycle 37, never a toast over the bar); on a phone the next-call
+//             bar stays in view under the header, no toast repeating it, and after scrolling
 //   invite    B345: Ellis Varley (invited, a password set, no authenticator) reads "password set …, authenticator not on
 //             yet" on Settings › Coaches, with no Send the invite again (184's agreed_at)
 //   home      B347: a client's Home, Upcoming with a flight from New York among sessions: one clock setting for every
@@ -82,10 +83,10 @@ async function link(width) {
   const [b] = await sql(`insert into public.coach_leads (coach_id, name, source, created_at) values (${q(owner.id)}, ${q(name)}, 'other', now() - interval '1 day') returning id`);
   // Open for calls on the next weekdays, 09:00 to 17:00 on the coach's clock (seed part 6 has no open times).
   await exec(`insert into public.coach_open_blocks (coach_id, starts_at, ends_at, time_zone)
-    select ${q(owner.id)}, (d + time '09:00') at time zone ${q(COACH_TZ)}, (d + time '17:00') at time zone ${q(COACH_TZ)}, ${q(COACH_TZ)}
+    select ${q(owner.id)}, (d::date + time '09:00') at time zone ${q(COACH_TZ)}, (d::date + time '17:00') at time zone ${q(COACH_TZ)}, ${q(COACH_TZ)}
       from generate_series((now() at time zone ${q(COACH_TZ)})::date + 2, (now() at time zone ${q(COACH_TZ)})::date + 9, interval '1 day') g(d)
      where extract(isodow from d) < 6
-       and not exists (select 1 from public.coach_open_blocks o where o.coach_id = ${q(owner.id)} and o.starts_at = (d + time '09:00') at time zone ${q(COACH_TZ)})`);
+       and not exists (select 1 from public.coach_open_blocks o where o.coach_id = ${q(owner.id)} and o.starts_at = (d::date + time '09:00') at time zone ${q(COACH_TZ)})`);
   const { ctx, page } = await pageAs(OWNER, width);
   try {
     await page.goto(`${APP}/coach/leads/${b.id}`);
@@ -198,13 +199,30 @@ async function remind(width) {
   const who = `Marisol Ebbern ${tag}`;
   const { ctx, page } = await pageAs(OWNER, width);
   try {
-    await ctx.addInitScript(({ calls }) => { try { sessionStorage.setItem('clarity-coach-test-calls', calls); } catch { /* none */ } }, { calls: JSON.stringify([{ name: who, startsAt: startsAt.toISOString(), zoom: 'https://zoom.example.invalid/j/1' }]) });
-    await page.goto(`${APP}/coach`);
-    await page.waitForSelector('.cc-app');
+    const calls = JSON.stringify([{ name: who, startsAt: startsAt.toISOString(), zoom: 'https://zoom.example.invalid/j/1' }]);
     const coachClock = wallClock(startsAt, COACH_TZ).time;
     const deviceClock = wallClock(startsAt, DEVICE).time;
-    const said = await until(async () => { const w = await toastWords(page); return w.includes(who) ? w : null; }, 25000) || '';
-    check(`${t}: the reminder says ${coachClock}, the coach's own clock (B342; the device's is ${deviceClock})`, said.includes(`starts at ${coachClock}.`), said);
+    // B497 (cycle 37): the reminder toast comes only when the next-call bar isn't on screen. On a laptop the bar scrolls
+    // with the page, so the Schedule is scrolled down first and the call is given to the page then; on a phone the bar
+    // stays under the header, so no toast repeats it.
+    if (!phone) {
+      await page.goto(`${APP}/coach/calendar?view=schedule`);
+      await page.waitForSelector('.cc-app');
+      await settle(page, 1200);
+      await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+      await page.waitForTimeout(400);
+      await page.evaluate((v) => sessionStorage.setItem('clarity-coach-test-calls', v), calls);
+      const said = await until(async () => { const w = await toastWords(page); return w.includes(who) ? w : null; }, 25000) || '';
+      check(`${t}: the reminder says ${coachClock}, the coach's own clock (B342; the device's is ${deviceClock})`, said.includes(`starts at ${coachClock}.`), said);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    } else {
+      await ctx.addInitScript(({ c }) => { try { sessionStorage.setItem('clarity-coach-test-calls', c); } catch { /* none */ } }, { c: calls });
+      await page.goto(`${APP}/coach`);
+      await page.waitForSelector('.cc-app');
+      await settle(page, 17000);
+      const said = await toastWords(page);
+      check(`${t}: the bar on screen is the reminder: no toast repeats it (B497)`, !said.includes(who), said);
+    }
     await page.waitForTimeout(900);
     const inView = async () => page.evaluate(() => {
       const bar = document.querySelector('.cc-callbar');
@@ -215,7 +233,7 @@ async function remind(width) {
       return r.bottom > 0 && r.top < window.innerHeight && (!h || r.top >= h.bottom - 1) ? 'yes' : `top ${Math.round(r.top)}, head ${h ? Math.round(h.bottom) : '-'}`;
     });
     const first = await inView();
-    check(`${t}: the next-call bar is in view with the toast showing`, first === 'yes', first);
+    check(`${t}: the next-call bar is in view${phone ? '' : ' at the top of the page'}`, first === 'yes', first);
     await shot(page, `${t}-1-toast`);
     if (phone) {
       await page.evaluate(() => window.scrollBy(0, 500));

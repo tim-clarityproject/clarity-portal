@@ -1440,12 +1440,16 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
         return [[(x1 + x2) / 2, (y1 + y2) / 2], [x1, y1], [x2, y1], [x1, y2], [x2, y2]].some(([x, y]) => seenAt(el, x, y));
       };
       const toastWords = `"${(t.textContent || '').trim().slice(0, 36)}"`;
+      // B476 (cycle 37; NEXT.md 10 Dec 16:22): in a phone sheet the toast takes the sheet's header line on purpose
+      // (toastPlace.js marks it): the sheet's title and eyebrow under it are given up for its seconds; its × never is.
+      const inHead = skip.getAttribute('data-toast-place') === 'sheet';
+      const headWords = (el) => inHead && el.closest('.ds-dialog-head') && !el.closest('button, a[href], [role=button]');
       const covered = [];
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const el = n.parentElement;
-        if (!n.textContent.trim() || !el || skip.contains(el) || el.closest('script, style, noscript, template')) continue;
+        if (!n.textContent.trim() || !el || skip.contains(el) || el.closest('script, style, noscript, template') || headWords(el)) continue;
         range.selectNodeContents(n);
         if ([...range.getClientRects()].some((r) => meets(box, r) && seenIn(el, r))) covered.push(`"${n.textContent.trim().slice(0, 30)}"`);
       }

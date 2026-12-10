@@ -15,7 +15,7 @@
 //     words: the toast, problem: a calm line when nothing may be saved,
 //     tell: a drafted note for the client, never sent }
 import {
-  addDays, clockChanges, clockChangeLine, clockWords, dayKeyWords, daysBetween, holidayLine, instantAt, isZone, onQuarterHour,
+  addDays, clockChanges, clockChangeLine, clockWords, coachClockWords, dayKeyWords, daysBetween, holidayLine, instantAt, isZone, onQuarterHour,
   publicHolidayFor, sameZone, seriesCalls, seriesRule, sociable, wallClock, weekdayOf, zoneLabel, zonePlace, morningOf, inTheMorning,
   hourBeforeReminderAt, dayWords as zoneDayWords, timeWords, EARLY_AND_LATE_LABEL, GAP_MINUTES, zoneCountry,
 } from '../time/index.js';
@@ -355,12 +355,12 @@ export const FULL_TITLE_AFTER_MS = 300; // hovering a cut-off item shows its ful
 export const DEFAULT_TODO_MINUTES = TODO_DEFAULT_MINUTES;
 
 /**
- * A client's own time inside their call's block: "9:00 am New York" (12-hour
- * for the US and Canada), and the day too when it differs from the coach's:
+ * A client's own time inside their call's block: "09:00 New York" (24-hour on
+ * every coach screen, B500), and the day too when it differs from the coach's:
  * "Mon 16 Nov, 08:00 Sydney".
  */
 export function clientTimeWords(instant, clientZone, coachZone) {
-  const words = `${clockWords(instant, clientZone)} ${zonePlace(clientZone)}`;
+  const words = `${coachClockWords(instant, clientZone)} ${zonePlace(clientZone)}`;
   return wallClock(instant, clientZone).date === wallClock(instant, coachZone).date ? words : `${zoneDayWords(instant, clientZone)}, ${words}`;
 }
 
@@ -1074,7 +1074,7 @@ export function hourLabels(day, coachZone, otherZone, { fromHour = 0, toHour = 2
     const there = otherZone ? wallClock(at, otherZone) : null;
     const total = there ? daysBetween(day, there.date) * DAY_MINUTES + there.hour * 60 + there.minute : null;
     out.push({
-      hour, minutes: hour * 60, coach: `${p2(hour)}:00`, other: there ? there.time : '', otherWords: there ? clockWords(at, otherZone) : '', otherDay: there ? daysBetween(day, there.date) : 0,
+      hour, minutes: hour * 60, coach: `${p2(hour)}:00`, other: there ? there.time : '', otherWords: there ? coachClockWords(at, otherZone) : '', otherDay: there ? daysBetween(day, there.date) : 0,
       jump: before != null && total != null && total - before !== 60, skipped: here.hour !== hour,
     });
     before = total;
@@ -1483,14 +1483,11 @@ export function moveAsks(e, { notices = false, now = null } = {}) {
 /** "Move Tuesday 8 December, 10:00 with Sam to Wednesday 9 December, 11:30?" on the coach's own clock. */
 /** A resize (`endsAt` given, the start kept): "Move the end of Tuesday 8 December, 10:00 with Sam to 11:30?". */
 export function moveQuestion({ from, to, endsAt = null, zone, name, now = null }) {
-  // Cycle 37 (B447, 24-hour for all; as cancelQuestion): the coach portal's own 24-hour clock, "10:15", never clockWords'
-  // 12-hour "10:15 am", which follows the zone's country (a Chicago coach saw "10:00 am").
-  const clock = (t) => wallClock(t, zone).time;
-  const when = (t) => `${zoneDayWords(t, zone, { long: true, month: 'long', now })}, ${clock(t)}`;
+  const when = (t) => `${zoneDayWords(t, zone, { long: true, month: 'long', now })}, ${coachClockWords(t, zone)}`;
   const who = firstName(name) ? ` with ${firstName(name)}` : '';
-  if (endsAt) return `Move the end of ${when(from)}${who} to ${clock(endsAt)}?`;
+  if (endsAt) return `Move the end of ${when(from)}${who} to ${coachClockWords(endsAt, zone)}?`;
   const sameDay = wallClock(from, zone).date === wallClock(to, zone).date;
-  return `Move ${when(from)}${who} to ${sameDay ? clock(to) : when(to)}?`;
+  return `Move ${when(from)}${who} to ${sameDay ? coachClockWords(to, zone) : when(to)}?`;
 }
 /** The buttons under it are sessionNotice.js's moveTellWords and MOVE_QUIET (B484: two buttons, no tick). */
 
@@ -2371,15 +2368,15 @@ export function seriesClashes(starts, minutes, { items = [], sessions = [], busy
 }
 export const CLASH_ACTION = 'Choose another time for that one';
 
-/** A suggested time in Book a call: "Thu 19 Nov, 15:30" and, for a client elsewhere, "9:30 am for Jordan in Chicago" (with their day when it differs). */
+/** A suggested time in Book a call: "Thu 19 Nov, 15:30" and, for a client elsewhere, "09:30 for Jordan in Chicago" (with their day when it differs; 24-hour, B500). */
 export function suggestionWords(at, { coachZone, clientZone = null, name = '', minutes = 0 }) {
   const when = `${zoneDayWords(at, coachZone)}, ${wallClock(at, coachZone).time}`;
   if (!clientZone || sameZone(clientZone, coachZone)) return { when, theirs: '' };
   const day = wallClock(at, clientZone).date === wallClock(at, coachZone).date ? '' : `${zoneDayWords(at, clientZone)}, `;
   // B256: a time outside 07:00 to 20:00 their time says so, the name said once ("6:15 am in Toronto, early for Hannah").
   const odd = oddHourWords(at, clientZone, { minutes, name });
-  if (odd) return { when, theirs: `${day}${clockWords(at, clientZone)} in ${zonePlace(clientZone)}${odd}` };
-  return { when, theirs: `${day}${clockWords(at, clientZone)} for ${firstName(name) || 'them'} in ${zonePlace(clientZone)}` };
+  if (odd) return { when, theirs: `${day}${coachClockWords(at, clientZone)} in ${zonePlace(clientZone)}${odd}` };
+  return { when, theirs: `${day}${coachClockWords(at, clientZone)} for ${firstName(name) || 'them'} in ${zonePlace(clientZone)}` };
 }
 
 /**
@@ -2640,8 +2637,8 @@ export function pollNote({ person, poll, options = [], link, coachFirstName = ''
 
 export const OFFER_TIMES = 'Offer times by email';
 export const OFFER_ZONE_LABEL = 'Their time zone';
-/** What a picked free time says in its cell: "7:00 am New York". */
-export const offerCellWords = (instant, zone) => `${clockWords(instant, zone)} ${zonePlace(zone)}`;
+/** What a picked free time says in its cell on the coach's calendar: "07:00 New York" (24-hour, B500). */
+export const offerCellWords = (instant, zone) => `${coachClockWords(instant, zone)} ${zonePlace(zone)}`;
 
 /**
  * Offer times by email: the picked times written in the READER's own zone
@@ -3315,7 +3312,14 @@ export const CHECKING_CALENDAR = 'Checking your calendar.';
 
 /** "Thu 19 Nov, 15:30 UK time · 9:30 am Chicago time", with both days when they differ: the line under a chosen time;
  *  ", early for Hannah" or ", late for Hannah" after a time outside her 07:00 to 20:00 (B256). */
-export const bookWhenWords = (start, coachZone, zone, { minutes = 0, name = '' } = {}) => `${bothTimes(start, coachZone, zone)}${sameZone(coachZone, zone) ? '' : oddHourWords(start, zone, { minutes, name })}`;
+/** B500: bothTimes on the coach's screen, every time 24-hour ("Thu 10 Dec, 09:00 UK time · 04:00 Toronto time"). */
+export const coachBothTimes = (instant, zone, otherZone) => {
+  const t = (z) => `${coachClockWords(instant, z)} ${zoneLabel(z)}`;
+  if (sameZone(zone, otherZone)) return `${zoneDayWords(instant, zone)}, ${t(zone)}`;
+  return wallClock(instant, zone).date === wallClock(instant, otherZone).date ? `${zoneDayWords(instant, zone)}, ${t(zone)} · ${t(otherZone)}`
+    : `${zoneDayWords(instant, zone)}, ${t(zone)} (${zoneDayWords(instant, otherZone)}, ${t(otherZone)})`;
+};
+export const bookWhenWords = (start, coachZone, zone, { minutes = 0, name = '' } = {}) => `${coachBothTimes(start, coachZone, zone)}${sameZone(coachZone, zone) ? '' : oddHourWords(start, zone, { minutes, name })}`;
 
 // ---- picking times on the calendar (a poll's times, Offer times by email)
 
@@ -3356,7 +3360,7 @@ export function pickTileWords(at, { minutes = 0, coachZone, people = [] }) {
   const readers = (people || []).filter((p) => p && clean(p.name)).map((p) => ({ name: p.name, zone: isZone(p.zone) ? p.zone : coachZone }));
   const odd = readers.map((p) => ({ p, words: oddHourWords(at, p.zone, { minutes, name: p.name }) })).filter((o) => o.words);
   const away = readers.find((p) => !sameZone(p.zone, coachZone));
-  if (odd.length === 1 && readers.length === 1) return `${clockWords(at, odd[0].p.zone)} in ${zonePlace(odd[0].p.zone)}${odd[0].words}`;
+  if (odd.length === 1 && readers.length === 1) return `${coachClockWords(at, odd[0].p.zone)} in ${zonePlace(odd[0].p.zone)}${odd[0].words}`;
   const head = away ? offerCellWords(at, away.zone) : wallClock(at, coachZone).time;
   return `${head}${odd.map((o) => o.words).join('')}`;
 }
@@ -3412,7 +3416,7 @@ export function nightAsk(starts, { coachZone, people = [] }) {
     const night = [...(starts || [])].sort((a, b) => ms(a) - ms(b)).filter((s) => atNight(new Date(s), zone));
     if (!night.length) continue;
     count += night.length;
-    const clocks = [...new Set(night.map((s) => clockWords(new Date(s), zone)))];
+    const clocks = [...new Set(night.map((s) => coachClockWords(new Date(s), zone)))];
     // NEXT.md 10 Dec 00:22, answer 10: one time on several days names the days ("4:00 am on Thu 10 and Fri 11 Dec is
     // night for Marcus in Chicago."); different times keep 22:22's form.
     const days = [...new Set(night.map((s) => wallClock(new Date(s), zone).date))];

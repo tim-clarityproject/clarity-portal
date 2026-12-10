@@ -8,7 +8,7 @@
 //            instalment drafted from the engagement, C$1,433.34, for review.
 //   Z  B439  Perpetua Okafor, Phoenix: Book a call on Tue 2 Nov 2027 (between the UK's and the US's clocks going back),
 //            reached in 5 steps from December 2026 (Book a coaching session, the months, November 2027, the day, the
-//            time), where Google Calendar takes 5 and 11 month presses; the panel says 14:00 is 7:00 am in Phoenix.
+//            time), where Google Calendar takes 5 and 11 month presses; the panel says 14:00 is 07:00 in Phoenix (24-hour on the coach's screen, B500).
 //            Nothing is booked. A day already full is passed for the next open one in the same gap, as a person would.
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:<api> APP_URL=http://127.0.0.1:<app> SIZES=1280|390 SHOTS=<folder> \
@@ -162,7 +162,7 @@ try {
       const took = (await starts.getAttribute('data-time')) || '14:00';
       const said = (await dlg.innerText()).replace(/\s+/g, ' ');
       // 14:00 in London on 2 Nov 2027 (GMT) is 07:00 in Phoenix (UTC−7, no clock change there).
-      const theirs = { '14:00': '7:00 am', '14:15': '7:15 am', '14:30': '7:30 am', '14:45': '7:45 am', '15:00': '8:00 am' }[took];
+      const theirs = { '14:00': '07:00', '14:15': '07:15', '14:30': '07:30', '14:45': '07:45', '15:00': '08:00' }[took];
       check(`Z ${at} the panel says ${took} is ${theirs} for Perpetua in Phoenix`, Boolean(theirs) && said.includes(theirs) && /Phoenix/.test(said), said.slice(0, 500));
       const googleSteps = 5 + 11;
       check(`Z ${at} 5 steps from December 2026, where Google Calendar takes ${googleSteps}`, steps === 5 && steps <= googleSteps, String(steps));

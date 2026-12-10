@@ -232,7 +232,7 @@ export function readCalRules(o) {
   for (const k of all('kbd').filter(vis)) out.keys.push(`a key drawn: “${words(k)}”`);
   out.keys = [...new Set(out.keys)];
 
-  // ---- Each call's block shows the client's own time: a city, never letters, 12-hour for the US and Canada.
+  // ---- Each call's block shows the client's own time: a city, never letters, 24-hour on the coach's screen (B500).
   const LETTERS = /\b(EST|EDT|CST|CDT|MST|MDT|PST|PDT|GMT|BST|UTC|CET|CEST|ET|CT|PT|NY|CHI|LA|LON|SGT|GST|AEDT|AEST)\b/;
   const US = /(New York|Chicago|Los Angeles|Denver|Toronto|Vancouver|Phoenix)/;
   out.found.clientTimes = 0;
@@ -242,8 +242,9 @@ export function readCalRules(o) {
       const m = US.exec(line);
       if (!m) continue;
       out.found.clientTimes += 1;
-      if (!/\b\d{1,2}:\d{2} (am|pm)\b/.test(line)) out.clientTime.push(`“${line.trim().slice(0, 50)}”: a time in ${m[1]} that isn’t 12-hour`);
-      if (/\b(1[3-9]|2[0-3]):\d{2} (am|pm)|\b0\d:\d{2} (am|pm)/.test(line)) out.clientTime.push(`“${line.trim().slice(0, 50)}”: not a 12-hour time`);
+      // B500 (cycle 37; NEXT.md 10 Dec 18:22, 19:22): on a coach screen every second time is 24-hour ("09:45 Chicago").
+      if (!/\b\d{2}:\d{2} (New York|Chicago|Los Angeles|Denver|Toronto|Vancouver|Phoenix)/.test(line)) out.clientTime.push(`“${line.trim().slice(0, 50)}”: a time in ${m[1]} that isn’t 24-hour`);
+      if (/\b\d{1,2}:\d{2}\s?(am|pm)\b/i.test(line)) out.clientTime.push(`“${line.trim().slice(0, 50)}”: a 12-hour time on a coach screen`);
     }
   }
   // ---- What a screen is there to show (ui.mjs's `expects`).

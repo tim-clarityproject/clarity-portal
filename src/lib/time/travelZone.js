@@ -67,13 +67,19 @@ export const zoneInUse = (home, travel) => (isZone(travel) ? travel : isZone(hom
  */
 export function zoneQuestionWords(q) {
   const there = zoneLabel(q.zone);
+  // B464 (NEXT.md 10 Dec 18:22 4d): the line's three parts, so on a phone a long place alone is cut ("You're on Rio de
+  // Jan… time."), the line staying one row, the whole line in its title.
+  const place = there.endsWith(' time') ? there.slice(0, -' time'.length) : there;
+  const before = q.back ? "You're back on " : "You're on ";
+  const after = there.endsWith(' time') ? ' time.' : '.';
   return {
-    line: q.back ? `You're back on ${there}.` : `You're on ${there}.`,
+    line: `${before}${there}.`,
+    parts: { before, place, after },
     use: 'Use it',
     keep: `Keep ${zoneLabel(q.inUse)}`,
     // The coach's one extra tick (answer 5), unticked unless they tick it; never on the way home, which puts the hours
-    // back by itself.
-    moveHours: q.back ? null : `Move my booking hours to ${there} too`,
+    // back by itself. B464 (18:22 4d): its words on one line at 390, "Use these hours there too".
+    moveHours: q.back ? null : 'Use these hours there too',
   };
 }
 

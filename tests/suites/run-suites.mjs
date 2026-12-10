@@ -793,6 +793,15 @@ const SUITES = [
     { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
     { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '1280,390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c01', env: { SIZES: '390,1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 37, helper "cal" (NEXT.md 10 Dec 18:22, 19:22 and 16:22): B500 every second time on a coach screen 24-hour
+  // (the month and day lists, the session's panel, Edit the call, Book a call's suggestions and Starts line; Hannah and
+  // Jordan keep their own 12-hour clock), B497 no reminder toast over the next-call bar, B476 a toast in a phone sheet
+  // sits in its header line, B514 the toast's room scroll given back, B477 How many times pressed or typed, B464 the
+  // zone line one row at 390 with a long place. Rowan (London) and Joaquín (Chicago), at 390 and 1280, twice.
+  { name: 'c37-cal', file: 'tests/c37/cal.mjs', setWeek: false, runs: [
+    { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '1280,390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c01', env: { SIZES: '390,1280', PERSONA: 'c01', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

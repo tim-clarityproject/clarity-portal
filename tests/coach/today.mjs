@@ -364,7 +364,7 @@ seedClock(null);
 // The words, read once (1440, dark).
 const has = (key, words, what) => { if (said[key] != null) report.pass(what, said[key].toLowerCase().includes(words.toLowerCase()), `“${words}” not found`); };
 has('tue page', 'Today is 45 minutes over.', 'Tuesday: the over-full line reads as M11');
-has('tue page', '9:45 am Chicago', 'Tuesday: a client in another time zone shows their own time and city');
+has('tue page', '09:45 Chicago', 'Tuesday: a client in another time zone shows their own time and city');
 // Polish 1 (25 Nov; the example's Coaching sessions card): a call's row is its name with its time and place, so the
 // organisation, "Self-funded" and "Group of 3" stay in the brief and the group's page, no longer on Today's row.
 has('tue page', 'Kestrel leadership team', 'Tuesday: a group’s call is on Today by the group’s name');

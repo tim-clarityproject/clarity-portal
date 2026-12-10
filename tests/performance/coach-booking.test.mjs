@@ -141,7 +141,7 @@ test('a client who shares working hours is never offered times outside them, eve
 test('a typed day and time is on the coach’s own clock, and both clocks are said with both days when they differ', () => {
   assert.equal(cal.typedStart({ day: '2026-11-19', time: '15:30', coachZone: LON }).start.toISOString(), '2026-11-19T15:30:00.000Z');
   assert.equal(cal.typedStart({ day: '', time: '15:30', coachZone: LON }).problem, 'Choose a day and a time to carry on.');
-  assert.equal(cal.bookWhenWords(at('2026-11-19', '15:30'), LON, 'America/Chicago'), 'Thu 19 Nov, 15:30 UK time · 9:30 am Chicago time');
+  assert.equal(cal.bookWhenWords(at('2026-11-19', '15:30'), LON, 'America/Chicago'), 'Thu 19 Nov, 15:30 UK time · 09:30 Chicago time');
   assert.equal(cal.bookWhenWords(at('2026-11-15', '21:00'), LON, 'Australia/Sydney'), 'Sun 15 Nov, 21:00 UK time (Mon 16 Nov, 8:00 Sydney time)'.replace('8:00', '08:00'));
 });
 
@@ -166,7 +166,7 @@ test('picked times are dashed tiles that can’t be dragged, and say the READER�
   assert.equal(mine.fixed, true);
   assert.equal(mine.dashed, true);
   const [theirs] = cal.pickedEntries([at('2026-11-18', '16:00')], 60, { coachZone: LON, zone: NY });
-  assert.equal(theirs.title, '11:00 am New York');
+  assert.equal(theirs.title, '11:00 New York');
   assert.equal(cal.offerPickWords(0), 'Pick free times');
   assert.equal(cal.offerPickWords(2), '2 picked');
   const note = cal.offerNote({ starts: [at('2026-11-18', '16:00')], minutes: 60, zone: NY, coachFirstName: 'Tim' });

@@ -639,4 +639,13 @@
     padding: 0 var(--space-px20);
     border-radius: 0;
   }
+  /* B464 (NEXT.md 10 Dec 18:22 4d): one row at 390 whatever the place: the answers keep their words, and only the
+     place gives way, cut with "…" ("You're on Rio de Jan… time."); the line's title holds it whole. The tick's words
+     ("Use these hours there too") stay on one line too. */
+  .ui-root .ds-zone-line-q { flex-wrap: nowrap; }
+  .ui-root .ds-zone-line-words { display: flex; min-width: 0; white-space: nowrap; }
+  .ui-root .ds-zone-line-fixed { flex: none; white-space: pre; }
+  .ui-root .ds-zone-line-place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-root .ds-zone-line-acts { flex: none; }
+  .ui-root .ds-zone-line-tick { white-space: nowrap; }
 }

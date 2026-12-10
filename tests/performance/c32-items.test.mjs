@@ -91,10 +91,10 @@ test('00:22 answer 10: one night time on several days names the days; different 
   const UK = 'Europe/London'; const CHI = 'America/Chicago';
   const marcus = [{ name: 'Marcus Webb', zone: CHI }];
   const both = nightAsk([new Date('2026-12-11T10:00:00Z'), new Date('2026-12-10T10:00:00Z')], { coachZone: UK, people: marcus });
-  assert.equal(both.words, '4:00 am on Thu 10 and Fri 11 Dec is night for Marcus in Chicago. Send them anyway?');
+  assert.equal(both.words, '04:00 on Thu 10 and Fri 11 Dec is night for Marcus in Chicago. Send them anyway?');
   const differ = nightAsk([new Date('2026-12-11T09:00:00Z'), new Date('2026-12-12T10:30:00Z')], { coachZone: UK, people: marcus });
-  assert.equal(differ.words, '3:00 am and 4:30 am are night for Marcus in Chicago. Send them anyway?');
-  assert.equal(nightAsk([new Date('2026-12-11T09:00:00Z')], { coachZone: UK, people: marcus }).words, '3:00 am is night for Marcus in Chicago. Send it anyway?');
+  assert.equal(differ.words, '03:00 and 04:30 are night for Marcus in Chicago. Send them anyway?');
+  assert.equal(nightAsk([new Date('2026-12-11T09:00:00Z')], { coachZone: UK, people: marcus }).words, '03:00 is night for Marcus in Chicago. Send it anyway?');
   // The reader's own 24-hour clock in the UK.
   assert.equal(nightAsk([new Date('2026-12-10T23:00:00Z'), new Date('2026-12-11T23:00:00Z')], { coachZone: CHI, people: [{ name: 'Sam Carter', zone: UK }] }).words, '23:00 on Thu 10 and Fri 11 Dec is night for Sam in UK. Send them anyway?');
   assert.equal(nightDays(['2026-12-31', '2027-01-01'], '2026-12-10'), 'Thu 31 Dec and Fri 1 Jan 2027');

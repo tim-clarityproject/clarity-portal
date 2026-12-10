@@ -135,8 +135,8 @@ async function coachWalk(width) {
     const used = await until(async () => { const r = await coachRow(); return r?.calendars?.travel_zone === CAST.away && r; }, 10000);
     check(`B464 ${t}: Use it saves the travel zone; Settings' zone stays UK`, Boolean(used) && used.time_zone === HOME, JSON.stringify(used));
     const hours = page.locator('[data-zone-hours-line]');
-    const tick = hours.getByRole('checkbox', { name: `Move my booking hours to ${CAST.awayWords} too` });
-    check(`B464 ${t}: only now the one tick, unticked: "Move my booking hours to ${CAST.awayWords} too"`, Boolean(await until(() => tick.isVisible(), 6000)) && (await tick.getAttribute('aria-checked')) === 'false', await words(hours));
+    const tick = hours.getByRole('checkbox', { name: 'Use these hours there too' }); // B464 (cycle 37): 18:22 4d's words
+    check(`B464 ${t}: only now the one tick, unticked: "Use these hours there too"`, Boolean(await until(() => tick.isVisible(), 6000)) && (await tick.getAttribute('aria-checked')) === 'false', await words(hours));
     check(`B464 ${t}: the question's line has gone`, (await page.locator('[data-zone-line]').count()) === 0);
     const tickPlace = await hours.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight }; });
     check(`B464 ${t}: the tick is in view where the line was`, tickPlace.top >= 0 && tickPlace.bottom <= tickPlace.vh, JSON.stringify(tickPlace));

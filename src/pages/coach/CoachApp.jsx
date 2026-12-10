@@ -28,7 +28,7 @@ import { CalSync } from './calSync';
 import { CoachHiddenHelp } from './help';
 import CoachPhoneBar from './PhoneBar';
 import { eventTarget, eventTitle, inTitle, OPEN_BELL } from '../../lib/coach/events';
-import { bellCount, callKey, callRemindersDue, inQuietHours, newsSince, toastFor } from '../../lib/coach/alerts';
+import { bellCount, callKey, callRemindersDue, inQuietHours, newsSince, reminderToast, toastFor } from '../../lib/coach/alerts';
 import { whenWords as callWhen } from '../../lib/coach/day';
 import { shownWithPending } from '../../lib/billing/settleByHand';
 import { closeDue } from '../../lib/coach/closeEnd';
@@ -360,6 +360,15 @@ function AlertToasts() {
   return null;
 }
 
+/** B497: whether the next-call bar is drawn inside the window now (hidden in focus mode; scrolled away on a laptop). */
+function callBarOnScreen() {
+  if (typeof document === 'undefined') return false;
+  const bar = document.querySelector('.cc-callbar');
+  if (!bar || !bar.getClientRects().length) return false;
+  const r = bar.getBoundingClientRect();
+  return r.height > 0 && r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight);
+}
+
 /**
  * B189: the reminder 10 minutes before each call, a toast, when "10 minutes before each call" is on. It comes in quiet
  * hours too (Tim). Each call is told once a visit.
@@ -380,6 +389,8 @@ function CallReminders({ calls, now }) {
     if (!due.length) return;
     due.forEach((c) => told.current.add(callKey(c)));
     const c = due[0];
+    // B497: the next-call bar on screen already says it ("Sam in 8 minutes"), so no toast repeats it.
+    if (!reminderToast(c, { barCall: callForBar(calls, now), barOnScreen: callBarOnScreen() })) return;
     // B498: it arrives on its own, so it never scrolls the page (Today opens at its top, the next-call bar under the header).
     toast.show(`Your call with ${c.name} starts at ${clockOfInstant(new Date(c.startsAt), zone)}.`, { still: true });
   }, [calls, now, settings, toast, zone, zoneKnown]);

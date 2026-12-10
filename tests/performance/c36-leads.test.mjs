@@ -131,8 +131,9 @@ test('B486: Settings › Away and cover uses it, and a call opens its own panel 
 test('B498: a still toast never scrolls the page or a panel to make its room', () => {
   const place = read('src/components/design/toastPlace.js');
   assert.match(place, /export function placeToast\(\{ region, toast, layer, still = false \}\)/);
-  assert.match(place, /if \(!still\) window\.scrollBy\(/);
-  assert.match(place, /if \(!still\) sc\.scrollBy\(/);
+  // B514 (cycle 37): the room's scroll is given back when the toast goes (scrolledBack), still never scrolled at all.
+  assert.match(place, /if \(!still\) \{ scrolledBack\(PAGE\(\), need, smooth, undo\); window\.scrollBy\(/);
+  assert.match(place, /if \(!still\) \{ scrolledBack\(sc, need, smooth, undo\); sc\.scrollBy\(/);
   assert.equal((place.match(/\.scrollBy\(/g) || []).length, 2, 'no other scroll');
   const toast = read('src/components/design/Toast.jsx');
   assert.match(toast, /show: \(message, \{ keepUndo = false, still = false \} = \{\}\)/);

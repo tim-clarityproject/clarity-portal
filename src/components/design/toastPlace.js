@@ -117,6 +117,32 @@ function backgroundOf(el) {
   return getComputedStyle(document.body).backgroundColor;
 }
 
+// B514 (cycle 36 leads; Material's docked snackbar): the scroll that made the toast's room is given back when the toast
+// goes, so the page is where the person left it, unless they have scrolled since (a wheel, a swipe, a scroll key, or the
+// scroller found anywhere but where the room put it): then their own scroll stands. Nothing is put back on another
+// page. Pushed after the room's own undo, so it runs first (newest first), while the room still lets the page be there;
+// a toast placed again (not `final`) jumps back at once, even mid-scroll, so its new place starts from the page as it was.
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar']);
+function scrolledBack(sc, need, smooth, undo) {
+  const from = sc.scrollTop;
+  const to = Math.max(0, Math.min(from + Math.ceil(need), sc.scrollHeight - sc.clientHeight));
+  const where = window.location.href;
+  let own = false;
+  const mine = () => { own = true; };
+  const key = (e) => { if (SCROLL_KEYS.has(e.key) && !e.target?.closest?.('input, textarea, select, [contenteditable=true]')) own = true; };
+  const opts = { capture: true, passive: true };
+  window.addEventListener('wheel', mine, opts);
+  window.addEventListener('touchmove', mine, opts);
+  window.addEventListener('keydown', key, opts);
+  undo.push((final) => {
+    window.removeEventListener('wheel', mine, opts);
+    window.removeEventListener('touchmove', mine, opts);
+    window.removeEventListener('keydown', key, opts);
+    if (own || window.location.href !== where || !sc.isConnected || (final && Math.abs(sc.scrollTop - to) > 2)) return;
+    sc.scrollTo({ top: from, behavior: final && smooth ? 'smooth' : 'auto' });
+  });
+}
+
 // A page still scrolling when the toast arrives, or scrolled while it shows, moves what lies under it: Toast.jsx
 // places it again once the scrolling stops, unless the page is keeping room for it (the strip hides what scrolls under).
 // Places the toast (`toast`, inside its fixed `region`, inside `layer`, the toast's own portal). Gives back a function
@@ -137,17 +163,56 @@ export function placeToast({ region, toast, layer, still = false }) {
   const at = (x, y) => ({ left: x, top: y, right: x + w, bottom: y + h });
   const here = at(r0.left + toast.offsetLeft, r0.top + toast.offsetTop);
   const free = (box) => box.left >= 0 && box.right <= W && box.top >= 0 && box.bottom <= H && !seenUnder(box, region).length;
-  const done = (mode) => Object.assign(() => undo.reverse().forEach((f) => f()), { mode });
+  // Run once, newest first: a toast placed again (a resize, a panel closing) puts everything back before its new place.
+  const done = (mode) => Object.assign((final = false) => { undo.reverse().forEach((f) => f(final)); undo.length = 0; }, { mode });
   if (free(here)) return done('here');
   // B315: while Quick add's sheet or the phone menu is open, design.css puts the toast at the top on purpose (their Add,
   // Cancel and foot are at the foot): it stays there, and no strip is drawn over the sheet's box at the foot.
   if (here.top < window.innerHeight / 2 && document.querySelector('.ds-qa--sheet, .ds-pmenu')) return done('held');
 
-  const moveTo = (box) => {
+  const moveTo = (box, width = null) => {
     const before = region.getAttribute('style');
-    Object.assign(region.style, { top: `${box.top}px`, bottom: 'auto', left: `${box.left}px`, right: 'auto', padding: '0', justifyContent: 'flex-start' });
+    Object.assign(region.style, { top: `${box.top}px`, bottom: 'auto', left: `${box.left}px`, right: 'auto', padding: '0', justifyContent: 'flex-start' }, width ? { width: `${width}px` } : {});
     undo.push(() => { if (before == null) region.removeAttribute('style'); else region.setAttribute('style', before); });
   };
+
+  // B476's phone-sheet rule (NEXT.md 10 Dec 16:22, 18:22 order 3): while a sheet is open on a phone, a toast never covers
+  // the field being worked on ("Ottilie is in your clients" sat over "How are they invoiced?"'s answers in Add a client
+  // at 390). It shows in the sheet's header line instead, in the title's place and clear of the ×, as an app bar's
+  // status takes the title's place; its words may wrap there. When even that would cover the body, it waits, hidden, until the
+  // sheet closes (Toast.jsx holds its timer meanwhile and places it again as the sheet goes).
+  const sheet = W < 1024 ? [...document.querySelectorAll('.ds-modal--shown .ds-dialog--phone')].pop() : null;
+  const head = sheet?.querySelector(':scope > .ds-dialog-head');
+  if (head) {
+    const hr = head.getBoundingClientRect();
+    const close = [...head.querySelectorAll('button')].pop();
+    const cr = close?.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(head).paddingLeft) || 16;
+    const left = Math.max(0, hr.left + pad);
+    const right = (cr && cr.width ? cr.left : hr.right - pad) - 8;
+    const room = right - left;
+    if (room >= 120 && hr.bottom > 0 && hr.top < H) {
+      moveTo({ left, top: hr.top }, room);
+      const th = toast.offsetHeight;
+      // Centred on the header line; a toast taller than it (long words on three lines) starts at its top and may reach
+      // into the body's own room above its first question, never onto a field, label or button there.
+      const top = Math.max(0, hr.top + Math.max(0, (hr.height - th) / 2));
+      const box = { left, top, right: left + toast.offsetWidth, bottom: top + th };
+      if (!seenUnder(box, region).some((u) => !head.contains(u.el))) {
+        region.style.top = `${top}px`;
+        region.style.height = `${th}px`;
+        region.style.alignItems = 'center';
+        // Marked, so the design check's toast-clear knows the sheet's title under it is given up on purpose.
+        region.setAttribute('data-toast-place', 'sheet');
+        undo.push(() => region.removeAttribute('data-toast-place'));
+        return done('sheet');
+      }
+    }
+    const was = region.style.visibility;
+    region.style.visibility = 'hidden';
+    undo.push(() => { region.style.visibility = was; });
+    return done('wait');
+  }
 
   // The foot line: where design.css puts a toast at the foot (over bottom bars and Breathe), read from the offset the
   // bars set; under the tool's top row on a phone the toast is at the top, so its foot is worked out the same way.
@@ -252,12 +317,12 @@ export function placeToast({ region, toast, layer, still = false }) {
       const before = layer.style.height;
       layer.style.height = `${band}px`;
       undo.push(() => { layer.style.height = before; });
-      if (!still) window.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' });
+      if (!still) { scrolledBack(PAGE(), need, smooth, undo); window.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' }); }
     } else {
       const before = sc.style.paddingBottom;
       sc.style.paddingBottom = `calc(${getComputedStyle(sc).paddingBottom} + ${band}px)`;
       undo.push(() => { sc.style.paddingBottom = before; });
-      if (!still) sc.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' });
+      if (!still) { scrolledBack(sc, need, smooth, undo); sc.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' }); }
     }
   }
   return done('room');

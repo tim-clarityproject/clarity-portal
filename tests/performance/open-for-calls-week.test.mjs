@@ -20,8 +20,8 @@ test('different times are joined, a split day by "and", a gap starts a new run',
   assert.equal(weekHoursLine(week, 'Europe/London', DAY), 'Mon, 09:00 to 12:00 and 13:00 to 17:00; Tue, 09:00 to 17:00; Thu, 09:00 to 17:00; Fri, 09:00 to 13:00, UK time');
 });
 
-test('a US coach reads the 12-hour clock, as src/lib/time writes it', () => {
-  assert.equal(weekHoursLine({ mon: nineToFive, tue: nineToFive }, 'America/New_York', DAY), 'Mon to Tue, 9:00 am to 5:00 pm, New York time');
+test('a US coach reads the 24-hour clock too, as every coach screen (B500, B447)', () => {
+  assert.equal(weekHoursLine({ mon: nineToFive, tue: nineToFive }, 'America/New_York', DAY), 'Mon to Tue, 09:00 to 17:00, New York time');
 });
 
 test('no day on: nothing to show', () => {
