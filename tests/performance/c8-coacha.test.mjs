@@ -127,8 +127,10 @@ test('B153: a call\'s facts say each thing once ("Harbour Rowing", never twice)'
 });
 
 // ---------------------------------------------------------------- B158, B147, B170
-test('B158: the Details fold\'s add is named "Add a field", never a second unlabelled "+ Add"', () => {
-  assert.match(src('src/pages/coach/ClientPage.jsx'), /<AddLink square=\{false\} label="Add a field" onClick=\{.*\}>Add a field<\/AddLink>/);
+// An add row's words drop "a" and "an" (CLAUDE.md rule 29, follow-up 1; M11's "Add field"; the coach UI tester's lasting
+// check): only the card head's 32px square keeps its "a" in its spoken name (Stage C walk, 27 Nov).
+test('B158: the Details fold\'s add is named "Add field", never a second unlabelled "+ Add"', () => {
+  assert.match(src('src/pages/coach/ClientPage.jsx'), /<AddLink square=\{false\} label="Add field" onClick=\{.*\}>Add field<\/AddLink>/);
 });
 
 test('B147: every lead\'s More menu has "Merge with…", picking the other lead from a search', () => {

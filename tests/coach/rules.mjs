@@ -45,7 +45,10 @@ export function readRules(o) {
   // ---- Tabs: underlined, never the gliding switch; on a phone they scroll in their own strip.
   out.tabs = [];
   const strip = [...app.querySelectorAll('.cc-utabs')].filter(vis)[0];
-  out.found.tabs = Boolean(strip);
+  // Clients' People, Organisations, Groups and Workshops are the 25 Nov design reference's SectionTabs (.ds-tabs, drawn
+  // and checked by the design rules: tabs never show a cut word, Stage C walk 27 Nov), so they count as the screen's tabs;
+  // the strip's own look below is the coach's .cc-utabs'.
+  out.found.tabs = Boolean(strip) || [...app.querySelectorAll('.ds-tabs[role=tablist]')].some(vis);
   if (strip) {
     const tabs = [...strip.querySelectorAll('[role=tab]')].filter(vis);
     const chosen = tabs.filter((t) => t.getAttribute('aria-selected') === 'true');
