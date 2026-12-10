@@ -138,6 +138,16 @@ can come from it (say so in any report until it's driven):
 Still not driven on next: those listed for main above (organisation shape, the life cycle beyond mid-month and renewed,
 who books, to-dos from the calendar, an agreement's own invoices).
 
+- **Cycle 32 (NEXT.md 10 Dec 02:22 and 01:22):** each invoicing scenario has an organisation and a sponsor of its own,
+  named with its number ("Quillon Analytics (s5)", `sets.mjs`), with a billing email of its own, so no scenario sees
+  another's billing profile or currency (B396); an invoicing client lives where their currency is (a client paying in
+  euros in Lyon), so New invoice can open in it from their place; New invoice's currency is one line, "Currency: CAD ·
+  Edit", Edit opening the list; the driver picks the client or organisation itself, never "Add “…” as a new
+  organisation" (B402), and reads a drafted invoice again until it has left draft and its email has gone (B403). Booking
+  moves past a day the shared coach has already filled (its 5 calls, invoicing's held sessions included), noted as
+  `dayFull`, never a finding; a drag first scrolls the grid so the session and where it goes are both in the window, and
+  the move's question is noted (`moveQuestion`; B404).
+
 Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
 time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.
 

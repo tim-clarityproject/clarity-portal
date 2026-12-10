@@ -70,9 +70,29 @@ export async function pickFreeDay(page, scope, key, rec) {
   const d = new Date(`${key}T12:00:00Z`);
   const label = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
   const day = box.locator(`.ds-cal button.ds-cal-day[aria-label^="${label}"]`).first();
-  if (!(await day.count()) || (await day.isDisabled())) return false;
+  if (!(await day.count()) || (await day.isDisabled())) {
+    // What the month showed, so a greyed day can be told from a missing one (B404).
+    const title = await box.locator('.ds-freemonth-title').getAttribute('aria-label').catch(() => '');
+    const days = await box.locator('.ds-cal button.ds-cal-day').evaluateAll((els) => els.slice(0, 20).map((e) => `${e.getAttribute('aria-label')}${e.disabled ? ' (off)' : ''}`)).catch(() => []);
+    rec.note('dayNotPickable', { want: label, title, days: days.join('; ').slice(0, 600) });
+    return false;
+  }
   await day.click(); rec.step('picked the day');
   return true;
+}
+
+/** How many calls the coach already has on a day of their own (London): what the day's call limit counts. */
+async function callsOnDay(rest, coachUserOrId, day) {
+  const from = instantIn(day, '00:00', 'Europe/London').toISOString();
+  const to = instantIn(addDaysKey(day, 1), '00:00', 'Europe/London').toISOString();
+  // As the portal counts them (calendar.js's busySpans): call items, and sessions with no item that are held or still to
+  // come. The invoicing set's held sessions sit early today on the same coach, so they count too.
+  const range = `starts_at=gte.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}`;
+  const items = await rest.get(`coach_cal_items?${range}&kind=in.(client_call,chemistry,connection)&select=id,session_id,busy`).catch(() => []);
+  const sessions = await rest.get(`coach_sessions?${range}&select=id,outcome`).catch(() => []);
+  const linked = new Set((items || []).map((i) => i.session_id).filter(Boolean));
+  void coachUserOrId;
+  return (items || []).filter((i) => i.busy !== false).length + (sessions || []).filter((x) => !linked.has(x.id) && (!x.outcome || x.outcome === 'held')).length;
 }
 
 /** The day and time the scenario wants, in the client's zone, and the same instant on the coach's clock (London). */
@@ -114,7 +134,22 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   const kind = v.kind || 'coaching';
   // A clash the scenario asks for is in place before the page loads (the calendar reads busy times as it opens).
   const today0 = wallIn(new Date(), 'Europe/London').date;
-  if (s.job !== 'addClient' && v.clash && v.clash !== 'none') await clashAt(s, state, wantedTime(s, today0), api);
+  // B404: a day the shared coach has already filled (its 5 calls, from other scenarios) is moved past before anything is
+  // set up, so the scenario's own clash sits on the day it books.
+  let planned = null;
+  if (s.job !== 'addClient') {
+    planned = wantedTime(s, today0);
+    const full = await callsOnDay(rest, null, planned.day);
+    if (full >= 5) {
+      const was = planned.day;
+      let next = addDaysKey(was, 1);
+      while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay()) || (await callsOnDay(rest, null, next)) >= 5) next = addDaysKey(next, 1);
+      const at = instantIn(next, planned.coachTime, 'Europe/London');
+      planned = { ...planned, day: next, at, clientTime: wallIn(at, f.place.zone).time };
+      rec.note('dayFull', `${was} already held ${full} calls from other scenarios on the shared coach, so ${next}`);
+    }
+  }
+  if (s.job !== 'addClient' && v.clash && v.clash !== 'none') await clashAt(s, state, planned, api);
   await page.goto(`${app}/coach/clients/${state.clientId}`);
   await page.getByText('Book a coaching session').first().click(); rec.step('Book a coaching session');
   const dlg = page.getByRole('dialog', { name: 'Book a call' });
@@ -158,14 +193,30 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     chosen = { words: (await first.innerText()).replace(/\n+/g, ' · ') };
     await first.click(); rec.step('picked a suggested time');
   } else {
-    const want = wantedTime(s, today);
+    const want = planned || wantedTime(s, today);
     chosen = { words: `${want.day} ${want.coachTime}`, want };
     // Google Calendar presses on by month to reach a later month's day too (NEXT.md 9 Dec 18:22): its own presses count.
     const months = googleMonthPresses(today, want.day);
     if (months) { rec.setBest(bestSteps('book', s) + BEST.book.month * months); rec.note('googleMonths', months); }
     // Cycle 6: the month sits under the suggestions (Calendly; no "Choose my own time" step), any month one tap from its
     // name, a day with no free time greyed.
-    if (!(await pickFreeDay(page, dlg, want.day, rec))) { rec.blocked('day-not-pickable', want.day); await page.keyboard.press('Escape'); return; }
+    if (!(await pickFreeDay(page, dlg, want.day, rec))) {
+      // B404 (cycle 32): every scenario books with the one coach, so on today and tomorrow, which most booking scenarios
+      // ask for, the other workers' calls can fill the day's call limit (5, Settings › Booking limits) and the day is
+      // rightly greyed (Calendly's daily limit; the five "day not pickable" of 10 Dec, 0046 and others). That is the
+      // shared stand-in, never a finding: as with a time another worker took, the next weekday is taken and noted.
+      const full = await callsOnDay(rest, state.coach?.id || coachId, want.day);
+      if (full < 5) { rec.blocked('day-not-pickable', `${want.day} (${full} calls on it)`); await page.keyboard.press('Escape'); return; }
+      // A clash the scenario set up sits on its own day, so a scenario with one is left unverified rather than moved.
+      if (v.clash && v.clash !== 'none') { rec.blocked('day-full-shared-coach', `${want.day} already held ${full} calls from other scenarios`); await page.keyboard.press('Escape'); return; }
+      let next = addDaysKey(want.day, 1);
+      while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay())) next = addDaysKey(next, 1);
+      rec.note('dayFull', `${want.day} already held ${full} calls from other scenarios on the shared coach, so ${next}`);
+      const at = instantIn(next, want.coachTime, 'Europe/London');
+      Object.assign(want, { day: next, at, clientTime: wallIn(at, f.place.zone).time });
+      chosen.words = `${want.day} ${want.coachTime}`;
+      if (!(await pickFreeDay(page, dlg, want.day, rec))) { rec.blocked('day-not-pickable', want.day); await page.keyboard.press('Escape'); return; }
+    }
     // Only the day's free times are offered: a clash set up first (the coach's own session or a busy time from another
     // Google calendar) can't be picked, so the time typed is taken as the next free one.
     const starts = dlg.getByLabel('Starts', { exact: true });
@@ -355,17 +406,34 @@ async function dragMove({ page, app, rec, state, old, to }) {
   await page.waitForTimeout(400);
   await tile.scrollIntoViewIfNeeded();
   const mins = (w) => w.hour * 60 + w.minute;
-  const a = await gridPoint(page, coachOld.date, mins(coachOld));
-  const z = await gridPoint(page, coachTo.date, mins(coachTo));
-  if (!a || !z) return false;
-  const b = await tile.boundingBox();
-  const from = { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 10) };
-  const dest = { x: z.x, y: from.y + (z.y - a.y) };
+  // B404 (cycle 32, booking-0236: a 2-hour session at 11:00 moved to 13:00 landed at 14:45): the drop point was below the
+  // window, so the calendar scrolled itself while the mouse was held and the drop landed 1¾ hours later. A person sees
+  // both times before they drag: the grid is scrolled (never a step) until the session and where it goes are both well
+  // inside the window, and the move's question is read before it is answered.
+  const vh = page.viewportSize()?.height || 800;
+  let a; let z; let from; let dest;
+  for (let i = 0; i < 4; i += 1) {
+    a = await gridPoint(page, coachOld.date, mins(coachOld));
+    z = await gridPoint(page, coachTo.date, mins(coachTo));
+    if (!a || !z) return false;
+    const b = await tile.boundingBox();
+    if (!b) return false;
+    from = { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 10) };
+    dest = { x: z.x, y: from.y + (z.y - a.y) };
+    const top = Math.min(from.y, dest.y);
+    const bottom = Math.max(from.y, dest.y);
+    if (top >= 120 && bottom <= vh - 120) break;
+    await page.mouse.move(from.x, Math.min(Math.max(from.y, 10), vh - 10));
+    await page.mouse.wheel(0, (top + bottom) / 2 - vh / 2);
+    await page.waitForTimeout(250);
+  }
   await page.mouse.move(from.x, from.y); await page.mouse.down();
   await page.mouse.move((from.x + dest.x) / 2, (from.y + dest.y) / 2, { steps: 6 }); await page.mouse.move(dest.x, dest.y, { steps: 6 });
   await page.mouse.up(); rec.step('dragged the session');
   const ask = page.locator('.ds-modal--shown').getByRole('button', { name: 'Move the session', exact: true });
   if (!(await ask.waitFor({ timeout: 6000 }).then(() => true, () => false))) { rec.workaround('drag-did-not-ask', 'a dragged session moved without asking whether to tell the client'); return true; }
+  const question = (await page.locator('.ds-modal--shown').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
+  rec.note('moveQuestion', question.slice(0, 200));
   const tell = page.locator('.ds-modal--shown').getByRole('checkbox', { name: /^Tell / }).first();
   if (await tell.count() && !(await tell.isChecked())) rec.wrong('tell-not-ticked', 'Tell the client starts unticked after a drag');
   await ask.click(); rec.step('Move the session');

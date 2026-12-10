@@ -137,6 +137,9 @@ async function drafted({ page, s, rec: r, app, rest, state, api }) {
     let inv = null;
     await until(async () => { [inv] = await rest.get(`invoices?engagement_id=eq.${e.id}${share ? `&settles_to=eq.${share}` : ''}&order=created_at.desc&limit=1&select=*`); return Boolean(inv); }, 8000);
     if (!inv) { r.wrong('invoice-not-kept', 'no invoice row after Send'); return; }
+    // B403 (cycle 32): the server keeps the row as a draft, then sends it (oneOff, then send), so the row can be read in
+    // between; it is read again until it has left draft (and its email gone), as the coach's list would show it.
+    if (inv.status === 'draft') await until(async () => { [inv] = await rest.get(`invoices?id=eq.${inv.id}&select=*`); return inv?.status !== 'draft'; }, 10000);
     const orgPays = share ? share === 'organisation' : Boolean(e.organisation_id);
     const whole = first.minor;
     const want = share ? (share === 'organisation' ? Math.round((whole * split) / 100) : whole - Math.round((whole * split) / 100)) : whole;
@@ -146,7 +149,9 @@ async function drafted({ page, s, rec: r, app, rest, state, api }) {
     const to = orgPays ? (state.funderEmail || `accounts.s${f.n}@example.com`) : f.person.email;
     if (orgPays && inv.settles_to !== 'organisation') r.wrong('invoice-to-the-client-not-the-organisation', `${state.funderName || f.organisation} pays; the invoice is the client's`);
     if (!orgPays && inv.settles_to === 'organisation') r.wrong('invoice-to-the-organisation-not-the-client', `${f.person.name}'s share went to the organisation`);
-    const mails = (sentFrom(api) || []).slice(before).filter((m) => String(m.to).toLowerCase() === String(inv.payer_email || '').toLowerCase());
+    let mails = [];
+    // The stand-in writes what it emailed to its file as the server sends it; read until it's there (B403).
+    await until(async () => { mails = (sentFrom(api) || []).slice(before).filter((m) => String(m.to).toLowerCase() === String(inv.payer_email || '').toLowerCase()); return mails.length > 0; }, 8000);
     if (!mails.length) r.wrong('invoice-email-not-sent', `no invoice email to ${inv.payer_email}`);
     if (String(inv.payer_email || '').toLowerCase() !== String(to).toLowerCase() && !(orgPays && /^accounts\./.test(inv.payer_email || ''))) r.wrong('invoice-to-the-wrong-address', `${to} wanted, ${inv.payer_email} kept`);
     kept.push({ ...inv, payer_name: inv.payer_name || (orgPays ? state.funderName : f.person.name) });
@@ -195,10 +200,15 @@ async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
   await dlg.waitFor();
   const orgPays = ['org_billed'].includes(pattern) || ['organisation', 'sponsor'].includes(v.payer);
   const whoName = orgPays ? (v.payer === 'sponsor' && f.sponsor ? f.sponsor : f.organisation) : f.person.name;
-  const who = dlg.getByLabel('Who is it for?');
+  // The box itself (its list, when open, carries the same name).
+  const who = dlg.getByRole('combobox', { name: 'Who is it for?' });
   await who.fill(whoName); r.step('typed who it’s for');
-  const hit = dlg.getByRole('option').filter({ hasText: whoName }).first();
-  if (await until(async () => (await hit.count()) > 0, 3000)) { await hit.click(); r.step('picked who'); }
+  // B402 (cycle 32; NEXT.md 10 Dec 01:22 point 2): the person or organisation itself, never "Add “…” as a new
+  // organisation", whose words also hold the name typed. While the coach's records were still arriving that offer was
+  // the only option holding a client's name, so the driver picked it and invoiced a new organisation named after the
+  // client (the `undefined` profile of 0014, 0072 and the rest). A person reading the list would wait for their client.
+  const hit = dlg.locator('[role="option"]:not([data-option="new-org"])').filter({ hasText: whoName }).first();
+  if (await until(async () => (await hit.count()) > 0, v.payer === 'sponsor' ? 3000 : 10000)) { await hit.click(); r.step('picked who'); }
   else if (v.payer === 'sponsor') {
     // Cycle 29 (invoicing 0021 and 0048, as Stripe adds a customer from its invoice): a sponsor who isn't one of the
     // coach's organisations yet is added from Who is it for? itself, one pick.
@@ -226,8 +236,18 @@ async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
   // The currency (SC1): New invoice opens in the client's own when the portal knows it (their engagement's or
   // agreement's, or the organisation's), as Stripe opens an invoice in the customer's currency; otherwise it is picked
   // from every currency, each named with its code ("Canadian dollars, CAD").
-  const shown = await dlg.getByRole('combobox', { name: 'Currency' }).first().innerText().catch(() => '');
+  // Cycle 32 (NEXT.md 10 Dec 02:22 answer 3): it says so on one line, "Currency: CAD · Edit"; Edit opens the list.
+  const line = dlg.locator('[data-field="invoice-currency"] [data-field="currency"]').first();
+  await page.waitForTimeout(300);
+  const shown = (await line.getAttribute('data-currency').catch(() => '')) || (await dlg.getByRole('combobox', { name: 'Currency' }).first().innerText().catch(() => ''));
   if (!new RegExp(`\\b${f.money.currency}\\b`).test(shown)) {
+    const edit = dlg.locator('[data-field="invoice-currency"] [data-action="edit-currency"]').first();
+    if (await edit.count()) {
+      await edit.click(); r.step('Edit the currency');
+      // Edit opens the list itself (startOpen): read once it's open, so pickFrom never presses it shut again.
+      await dlg.getByRole('combobox', { name: 'Currency' }).first().waitFor({ timeout: 3000 }).catch(() => {});
+      await until(async () => (await dlg.getByRole('combobox', { name: 'Currency' }).first().getAttribute('aria-expanded')) === 'true', 3000);
+    }
     const got = await pickFrom(page, dlg, 'Currency', new RegExp(`\\b${f.money.currency}$`), r);
     if (!got.picked) r.workaround('invoice-currency-not-offered', `${f.money.currency}: New invoice offers ${(got.options || []).join(', ')}`);
   } else r.note('currency', `opened in ${shown.trim()}`);
