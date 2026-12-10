@@ -33,7 +33,8 @@ test('B222: an organisation invoice asks with no rate (null, or 0 from an older 
   // The page sends null when it has no rate, so an hourly rate is asked only by the hourly line's own problem.
   const page = read('src/pages/coach/orgBilling/NewInvoice.jsx');
   assert.match(page, /rateMinor: rateMinor > 0 \? rateMinor : null/);
-  assert.match(page, /if \(priced\.hourly\.length && !\(rateMinor > 0\)\) list\.push\('Add your hourly rate for them first\.'\)/);
+  // B427 (cycle 33): a missing rate is asked on the row missing it, with its box there (askPrice), never above the card.
+  assert.match(page, /if \(!list\.length && askPrice\(\)\) return;/);
 });
 
 // ------------------------------------------------------------------ B226

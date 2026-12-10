@@ -1,5 +1,6 @@
 import { addDays, dayKeyWords } from '../time/index.js';
 import { hoursFigure, moneyText, rateText } from './currency.js';
+import { isProBono, sessionPriceFor, unitOfRow } from '../coach/engagementInvoice.js';
 
 // Invoicing an organisation (brief items 25 to 28 and 34; M28's s-org-billing, s-inv-new, s-inv-pdf, s-inv-sent): from
 // logged coaching sessions or hours (untick any to leave off), at the hourly rate from its sponsor agreement or its
@@ -59,26 +60,52 @@ export function descriptionLine({ orgName, count, firstDay, lastDay, timesheet }
 }
 
 /**
- * B89 (cycle 6; NEXT.md 8 Dec 08:35 answer 2): the engagement's price wins. A coaching session whose client has a
- * per-session engagement this organisation funds (kind 'pay_as_you_go', with its price and currency: "US$150 a
- * session") is invoiced at that price, in that currency, one line a price, never at the billing page's hourly rate. The
- * hourly rate (the billing page's, a sponsor agreement's, or typed on this invoice) is only for the rest: sessions with
- * no such price and time logged. One invoice is in one currency, so rows in two currencies are refused, plainly.
- *   rows         the ticked rows: a session has `kind: 'session'` or `sessionId`, and `profileId`
- *   engagements  the coach's engagements (profile_id, organisation_id, kind, price_minor, currency, status)
- * Answers { currency, lines, total, hourly (the rows at the hourly rate), perSession (the rows at a price), problem }.
+ * B427 (cycle 33; NEXT.md 10 Dec 06:22 answer 1, "S32-1"): the price of one coaching session on a client's engagement,
+ * whatever its kind, as Stripe and Xero put the agreed unit price on the line. A price of a session (per session, a set
+ * number of sessions, a fixed period invoiced by the session, its own price for another length or pro rata:
+ * sessionPriceFor), a block of hours' session at its hourly rate, or a set number of sessions priced as a package (the
+ * package over its sessions). Null where the engagement says no price of a session: pro bono, no price, a monthly fee,
+ * a workshop or a fixed period's package with no count.
  */
-export function pricedLines({ orgName = '', rows: list = [], engagements = [], organisationId = null, rateMinor = 0, profileCurrency = 'GBP', timesheet = false }) {
+export function engagementSessionPrice(e, minutes) {
+  if (!e || isProBono(e) || !(Number(e.price_minor) > 0)) return null;
+  const unit = unitOfRow(e);
+  if (unit === 'session' || unit === 'hour') {
+    const p = sessionPriceFor(e, Number(minutes) || null);
+    return Number.isFinite(p) && p > 0 ? p : null;
+  }
+  if (unit === 'package' && e.kind === 'sessions' && Number(e.sessions_total) > 0) return Math.round(Number(e.price_minor) / Number(e.sessions_total));
+  return null;
+}
+
+/**
+ * B89 (cycle 6) and B427 (cycle 33): the engagement's price wins. A coaching session whose client has an engagement this
+ * organisation funds, of any kind, with a price of a session (engagementSessionPrice: "£150 a session") is invoiced at
+ * that price, in that currency, one line a price, never at the billing page's hourly rate. A session with no such
+ * price takes the price of a session typed on this invoice (`sessionPriceMinor`, B427's "No price for this session. Add
+ * one"), else the hourly rate (the billing page's, a sponsor agreement's, or typed on this invoice); time logged takes
+ * the hourly rate. One invoice is in one currency, so rows in two currencies are refused, plainly.
+ *   rows         the ticked rows: a session has `kind: 'session'` or `sessionId`, and `profileId`
+ *   engagements  the coach's engagements (profile_id, organisation_id, kind, price_minor, price_per, currency, status, …)
+ * Answers { currency, lines, total, hourly (the rows at the hourly rate), perSession (the rows at a price), unpriced (the
+ * rows with no price at all: never a £0 line), problem }.
+ */
+export function pricedLines({ orgName = '', rows: list = [], engagements = [], organisationId = null, rateMinor = 0, sessionPriceMinor = 0, profileCurrency = 'GBP', timesheet = false }) {
+  const isSession = (row) => row.kind === 'session' || Boolean(row.sessionId);
   const priceOf = (row) => {
-    if (!(row.kind === 'session' || row.sessionId) || !row.profileId) return null;
-    const e = (engagements || []).find((x) => x && x.profile_id === row.profileId && x.organisation_id === organisationId && x.kind === 'pay_as_you_go'
-      && Number(x.price_minor) > 0 && x.status !== 'ended');
-    return e ? { price: Number(e.price_minor), currency: e.currency || profileCurrency } : null;
+    if (!isSession(row) || !row.profileId) return null;
+    const theirs = (engagements || []).filter((x) => x && x.profile_id === row.profileId && x.organisation_id === organisationId && x.status !== 'ended');
+    for (const e of theirs) {
+      const price = engagementSessionPrice(e, row.minutes);
+      if (price) return { price, currency: e.currency || profileCurrency };
+    }
+    return null;
   };
+  const typed = Number(sessionPriceMinor) > 0 ? Math.round(Number(sessionPriceMinor)) : 0;
   const byPrice = new Map();
   const hourly = [];
   for (const r of list || []) {
-    const p = priceOf(r);
+    const p = priceOf(r) || (typed && isSession(r) ? { price: typed, currency: profileCurrency } : null);
     if (!p) { hourly.push(r); continue; }
     const key = `${p.currency}:${p.price}`;
     if (!byPrice.has(key)) byPrice.set(key, { ...p, rows: [] });
@@ -95,13 +122,39 @@ export function pricedLines({ orgName = '', rows: list = [], engagements = [], o
     lines.push({ description: span(g.rows), detail: `${moneyText(g.price, g.currency)} a session`, quantity: g.rows.length, unitMinor: g.price,
       amount: g.rows.length * g.price, currency: g.currency });
   }
-  if (hourly.length) lines.push({ description: span(hourly), minutes: minutesOf(hourly), rateMinor, amount: total(hourly, rateMinor), currency: profileCurrency });
+  const rate = Number(rateMinor) > 0 ? Number(rateMinor) : 0;
+  // Never a £0 line (B427): rows with no price wait, each said on its own row, until a price or rate is there.
+  if (hourly.length && rate) lines.push({ description: span(hourly), minutes: minutesOf(hourly), rateMinor: rate, amount: total(hourly, rate), currency: profileCurrency });
+  const unpriced = rate ? [] : hourly;
   const currencies = [...new Set(lines.map((l) => l.currency))];
   const currency = currencies[0] || profileCurrency;
   const problem = currencies.length > 1
     ? `An invoice is in one currency, so untick the sessions in ${currencies.map((c) => moneyText(0, c).replace(/[\d.,\s]/g, '') || c).join(' or the ones in ')}.`
     : null;
-  return { currency, lines: lines.map(({ currency: _c, ...l }) => l), total: lines.reduce((a, l) => a + l.amount, 0), hourly, perSession, problem };
+  return { currency, lines: lines.map(({ currency: _c, ...l }) => l), total: lines.reduce((a, l) => a + l.amount, 0), hourly, perSession, unpriced, problem };
+}
+
+/** A row's missing price, said on the row (B427): "No price for this session." or "No hourly rate for this time." */
+export const missingPriceWords = (row) => ((row?.kind === 'session' || row?.sessionId) ? 'No price for this session.' : 'No hourly rate for this time.');
+/** What stops a send with a row unpriced, said on the page's first unpriced row rather than above the card (B427). */
+export const UNPRICED = 'Add a price for every session first.';
+
+/**
+ * The Total's words (B427): sessions counted as sessions and time as hours, then the money: "1 session, £150", "2
+ * sessions and 1.5 hours, £600". With a row still unpriced it never says £0: "1 session, waiting for its price".
+ */
+export function totalWords(priced, currency = 'GBP') {
+  const p = priced || {};
+  const waiting = p.unpriced || [];
+  const sessions = (p.perSession || []).length + waiting.filter((r) => r.kind === 'session' || r.sessionId).length;
+  const hourMinutes = minutesOf((p.hourly || []).filter((r) => !(r.kind === 'session' || r.sessionId) || !waiting.includes(r)));
+  const parts = [];
+  if (sessions) parts.push(`${sessions} ${sessions === 1 ? 'session' : 'sessions'}`);
+  if (hourMinutes) parts.push(hoursFigure(hourMinutes));
+  const what = parts.join(' and ');
+  if (!waiting.length) return `${what}, ${moneyText(p.total || 0, currency)}`;
+  if (!(p.total > 0)) return `${what}, waiting for ${waiting.length === 1 ? 'its price' : 'their prices'}`;
+  return `${what}, ${moneyText(p.total, currency)} so far, ${waiting.length} waiting for ${waiting.length === 1 ? 'its price' : 'their prices'}`;
 }
 
 /**

@@ -212,7 +212,8 @@ test('7: the refund check says what’s owed again and offers "Also take it off 
 const ORG = 'org-iowa';
 const ENGS = [{ profile_id: 'p-tomas', organisation_id: ORG, kind: 'pay_as_you_go', price_minor: 15000, currency: 'USD', status: 'active' }];
 test('8 (B89): a per-session client an organisation funds is invoiced at the engagement’s price and currency', () => {
-  const rows = [{ kind: 'session', profileId: 'p-tomas', day: '2026-12-07', minutes: 60 }, { kind: 'session', profileId: 'p-tomas', day: '2026-12-01', minutes: 90 }];
+  // Both at the usual hour: since B427 (cycle 33) another length is priced as 149 prices it (its own price, or pro rata).
+  const rows = [{ kind: 'session', profileId: 'p-tomas', day: '2026-12-07', minutes: 60 }, { kind: 'session', profileId: 'p-tomas', day: '2026-12-01', minutes: 60 }];
   const r = pricedLines({ orgName: 'Iowa Rowing Association', rows, engagements: ENGS, organisationId: ORG, rateMinor: 17500, profileCurrency: 'GBP' });
   assert.equal(r.currency, 'USD');
   assert.equal(r.total, 30000, '2 × US$150, never by the hour');

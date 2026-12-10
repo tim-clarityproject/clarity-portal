@@ -94,3 +94,7 @@
 /* Cycle 6: on a phone the invoice's page keeps room under its last card, so after Mark as settled (or a refund) its facts
    are brought to the top and the toast at the foot never covers them (a toast never covers content). */
 @media (max-width: 599px) { .ui-root .cc-money-page { padding-bottom: calc(var(--space-7) + var(--space-6)); } }
+/* B427 (cycle 33): a row with no price says so under its own line, lined up with its words, quiet and grey (never coral:
+   it isn't a mistake yet), with "Add one" opening the price box right there. */
+.ui-root .cc-money-ticks .cc-money-missing { margin: 0 0 var(--space-2); padding-left: calc(var(--checkbox-box) + var(--space-px12)); font-size: var(--fs-meta); color: var(--text-2); }
+.ui-root .cc-money-ticks .cc-money-field--row { padding-left: calc(var(--checkbox-box) + var(--space-px12)); }
