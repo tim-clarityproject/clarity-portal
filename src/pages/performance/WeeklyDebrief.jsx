@@ -53,6 +53,7 @@ import {
   saveMilestoneReached,
   saveTodo,
   editCommitTodo,
+  moveTodo,
   saveWin,
   setTodoDeleted,
   setWinDeleted,
@@ -71,7 +72,6 @@ import {
   finishToast,
   OBJECTIVE_RATING_OPTIONS,
   ratingOption,
-  localToday,
   shareLine,
   yourDaysLine,
 } from '../../lib/performance';
@@ -80,9 +80,12 @@ import { usePatterns } from './usePatterns';
 import { useOwnToolSteps } from '../../components/ownQuestions/ownSteps';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
+import { useAppToday } from '../../lib/performance/dayZone';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
-import { COMMIT_NEEDED, FIRST_DAY_NEEDED, LATE_FIRST_QUESTION, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
-import { FILL_DAYS_LINE, hasEmptyDay } from '../../lib/performance/debrief';
+import { COMMIT_NEEDED, FIRST_DAY_NEEDED, LATE_FIRST_QUESTION, MONDAY_QUESTION } from '../../lib/performance/commitQuestions';
+import { commitStrategyOf, commitTodoOf, pickValue } from '../../lib/draft6Tools/commitTodo';
+import { withTodoMoved } from '../../lib/performance/sprintPage';
+import { FILL_DAYS_LINE, FIRST_LOG_LINE, hasEmptyDay } from '../../lib/performance/debrief';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import CoachingCommitments from './CoachingCommitments';
@@ -171,10 +174,16 @@ const nameOf = (sprintId, week) => `${sprintId}:${week}`;
 export default function WeeklyDebrief() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
-  const params = useParams();
   // The day the page opened on, kept while it stays open: a tool carried
-  // past midnight stays on its day (and step) when the page redraws.
-  const [today] = useState(() => localToday());
+  // past midnight stays on its day (and step) when the page redraws. Fixed
+  // only once the person's saved zone is known (B429), re-keyed if it changes.
+  const today = useAppToday(userId);
+  if (!today) return <div className="ui-root plan-builder-wait"><Loading label="Loading your week" className="ds-loading--page" /></div>;
+  return <WeeklyDebriefOn userId={userId} today={today} />;
+}
+
+function WeeklyDebriefOn({ userId, today }) {
+  const params = useParams();
   const pinned = params.sprintId && /^\d+$/.test(params.week || '') ? { sprintId: params.sprintId, week: Number(params.week) } : null;
   const loaded = useCachedLoad({
     userId,
@@ -671,13 +680,17 @@ function DebriefFlow({ userId, today, loaded, view }) {
 
   // The Monday commit (Draft 11) as one to-do: made once, then its words and Strategy follow an edit.
   const committingMonday = useRef(false);
+  // B434 (NEXT.md 10 Dec 06:22 answer 6): the Strategy is optional and never pre-picked, as every other commit's (B378):
+  // nothing picked, or None of these, keeps the step as a to-do with no Strategy on its own day (134), outside the
+  // sprint's weeks: Monday's (view.mondayOn) or a late debrief's picked day.
   const commitMonday = async () => {
-    const t = commitTodo(answersRef.current.monday, answersRef.current.mondayStrategy, view.strategies);
+    const sid = commitStrategyOf(answersRef.current.mondayStrategy, view.strategies, true);
+    const t = commitTodoOf(answersRef.current.monday, sid, view.strategies);
     if (!t || committingMonday.current) return;
     // The to-do it already made (answers, the rows on screen or this device), so a reopened debrief never makes a second.
     const inAnswers = answersRef.current.mondayTodo;
     const had = (inAnswers && commitLive(inAnswers) ? inAnswers : null) || madeCommit();
-    if (had && had.text === t.text && had.strategyId === t.strategyId) {
+    if (had && had.text === t.text && (had.strategyId || null) === t.strategyId) {
       if (!answersRef.current.mondayTodo) change({ mondayTodo: had });
       return;
     }
@@ -700,20 +713,30 @@ function DebriefFlow({ userId, today, loaded, view }) {
           gone = r?.status === 'saved' && !r.data?.length;
           return r;
         });
+        // B434: a Strategy taken off takes it out of the sprint's weeks onto its day, as 134's own to-dos are (CheckIn's).
+        if (!gone && !t.strategyId && had?.strategyId) {
+          const pickedDay = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
+          const out = { sprintId: null, week: null, on: pickedDay || view.mondayOn || today };
+          setData((d) => ({ ...d, ...withTodoMoved(d, editId, out) }));
+          sent(() => moveTodo(userId, editId, out));
+        }
         if (!gone) return;
         setData((d) => ({ ...d, todos: (d.todos || []).filter((x) => x.id !== editId), backlogTodos: d.backlogTodos ? d.backlogTodos.filter((x) => x.id !== editId) : d.backlogTodos }));
       }
       const id = newId();
-      const week = view.nextWeek?.number ?? null;
+      const own = !t.strategyId;
+      const week = own ? null : view.nextWeek?.number ?? null;
       // A late debrief's day (C7-T3): the to-do keeps the day picked, in the running week (or the Backlog after the
-      // sprint's last week), as a tool's commit does (107).
-      const plannedOn = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
-      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null, planned_on: plannedOn, planned_time: null };
+      // sprint's last week), as a tool's commit does (107). With no Strategy (B434) it is filed on its day: the picked
+      // day, else Monday's.
+      const pickedOn = view.late && view.firstDays.some((d) => d.value === answersRef.current.mondayOn) ? answersRef.current.mondayOn : null;
+      const plannedOn = own ? pickedOn || view.mondayOn || null : pickedOn;
+      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null || own ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null, planned_on: plannedOn, planned_time: null };
       setData((d) => ({ ...d, todos: [...(d.todos || []).filter((x) => x.id !== id), row] }));
       commit(id);
       await sent(async () => {
         const source = await ensureDebrief();
-        return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'debrief', sourceId: source, plannedOn });
+        return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId: own ? null : sprintId, week, createdOn: today, source: 'debrief', sourceId: source, plannedOn });
       });
     } finally {
       committingMonday.current = false;
@@ -1061,7 +1084,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
           onText={(monday) => change({ monday })}
           {...(view.late && view.firstDays.length ? { days: view.firstDays, date: answers.mondayOn || '', onDate: (mondayOn) => change({ mondayOn }) } : {})}
           strategies={view.strategies}
-          strategyId={answers.mondayStrategy || view.strategies[0]?.value}
+          none
+          strategyId={pickValue(answers.mondayStrategy, commitStrategyOf(answers.mondayStrategy, view.strategies, true))}
           onStrategy={(mondayStrategy) => change({ mondayStrategy })}
         />
       ),
@@ -1082,6 +1106,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
               celebrate={Boolean(view.score?.good)}
               label={view.score ? <TermInfo explain={PERFORMANCE_SCORE_EXPLAIN} helpKey="performance-score" label="How your Performance score is worked out">{view.scoreLabel}</TermInfo> : view.scoreLabel}
               value={view.score ? `${view.score.value}%` : 'None'}
+              empty={view.score ? FIRST_LOG_LINE : undefined}
               good={Boolean(view.score?.good)}
               note={view.score ? [view.usualLine].filter(Boolean) : ['Nothing was planned this week.']}
             />

@@ -66,7 +66,6 @@ import {
   askedRows,
   dayStepsAsked,
   howYouShowedUp,
-  localToday,
   movedLines,
   movedQuestion,
   reviewAnswersFromRow,
@@ -84,6 +83,7 @@ import { leadUpByDay, noteLeadUp, usePeakMoments } from '../../lib/peakMoments/s
 import { useOwnToolSteps } from '../../components/ownQuestions/ownSteps';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
+import { useAppToday } from '../../lib/performance/dayZone';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 
 // Daily review (mock-up M5, version 19, approved by Tim on 23 Oct; read
@@ -151,8 +151,11 @@ export default function ReviewMyDay() {
   const userId = user?.id;
   const params = useParams();
   // The day the page opened on, kept while it stays open: a tool carried
-  // past midnight stays on its day (and step) when the page redraws.
-  const [today] = useState(() => localToday());
+  // past midnight stays on its day (and step) when the page redraws. Fixed
+  // only once the person's saved zone is known (B429: the saved zone wins
+  // over the device's), and re-keyed if that zone changes.
+  const today = useAppToday(userId);
+  if (!today) return <div className="ui-root plan-builder-wait"><Loading label="Loading your day" className="ds-loading--page" /></div>;
   if (isDayKey(params.date)) return <ReviewLoad userId={userId} date={params.date} today={today} pinned />;
   return <ReviewLoad userId={userId} date={today} today={today} />;
 }
@@ -486,8 +489,16 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
 
   const tickTodo = async (item, done) => {
     const doneOn = done ? date : null;
-    const listKey = view.running ? 'todos' : 'looseTodos';
-    const setDone = (on) => setData((d) => ({ ...d, [listKey]: (d[listKey] || []).map((t) => (t.id === item.id ? { ...t, done_on: on } : t)) }));
+    // B413 (cycle 33): the to-do is ticked in whichever list holds it. A to-do with no Strategy, on its own day (134;
+    // Quick add's and a tool's since B378), is in looseTodos while a sprint runs too, so ticking only the sprint's list
+    // saved it done but left its box empty on screen (and the summary's count one short).
+    const setDone = (on) => setData((d) => {
+      const next = { ...d };
+      for (const key of ['todos', 'looseTodos', 'backlogTodos']) {
+        if (Array.isArray(d[key]) && d[key].some((t) => t.id === item.id)) next[key] = d[key].map((t) => (t.id === item.id ? { ...t, done_on: on } : t));
+      }
+      return next;
+    });
     setDone(doneOn);
     const ok = await sent(() => saveTodoDone(userId, item.id, doneOn));
     if (!ok) setDone(done ? null : date);

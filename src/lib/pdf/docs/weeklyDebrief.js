@@ -10,7 +10,7 @@
 // shows them, and a habit not logged counts as nothing logged, never as 0.
 
 import { m12SleepHours, m12SleepQuality } from '../../scores/m12.js';
-import { sleepQualityWord } from '../../performance/words.js';
+import { FIRST_LOG_LINE, sleepQualityWord } from '../../performance/words.js';
 
 const one = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -92,7 +92,10 @@ export function weeklyDebriefPdf(f) {
     date: f.lastDay,
     subject: `Weekly performance debrief, ${f.name}, week ${f.week}`,
     glance: [
-      { label: 'Performance score', value: f.score != null ? String(f.score) : 'None yet', unit: f.score != null ? '%' : '', big: true, note: f.score != null ? f.usualLine : 'Nothing was planned this week.' },
+      // B437 (NEXT.md 10 Dec 06:22 answer 8): never a bare 0%: Home's own words with nothing logged.
+      f.score === 0
+        ? { label: 'Performance score', value: FIRST_LOG_LINE, big: false }
+        : { label: 'Performance score', value: f.score != null ? String(f.score) : 'None yet', unit: f.score != null ? '%' : '', big: true, note: f.score != null ? f.usualLine : 'Nothing was planned this week.' },
       // The approved 25 Nov report's three: the score, Sleep and Strategies on track (the lead's call on Q5: the Sleep
       // tile when the week has sleep logged); a week with no sleep logged keeps the debrief streak in its place.
       f.sleep
