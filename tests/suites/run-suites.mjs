@@ -690,6 +690,11 @@ const SUITES = [
   // Cycle 33 (answer 4k): the coach suites' set week itself (tests/clock-shift.mjs): the database, Node and the page on
   // Wednesday 9 Dec 2026, 09:30 London, the seed's three sessions on Today and the week of Monday 7 Dec.
   { name: 'c33-set-week', file: 'tests/coach/c33-set-week.mjs', setWeek: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 34, helper "rules": B450 (a straight-in mistake is one coral line, no "!"), B451 (the Guided tool frame's
+  // full-width Next, guest and signed in), B454 (New invoice's Edit the currency tapped 44 by 44), B455 (a coach's hidden
+  // help in coach_settings) and B456 (checked: the phone's bottom bar is the coach's menu). Run 2 swaps the coaches and
+  // walks another guest.
+  { name: 'c34-rules', file: 'tests/c34/rules.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'run2', env: { SIZES: '390,1280', RUN: '2' } }] },
 ];
 
 if (flag('list')) {
