@@ -105,7 +105,7 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   const next = { ...t };
   // Carried afresh from the records as they are now (the check's Edit saves them, then carries again): nothing an
   // older carry said is kept once the records no longer say it.
-  const { price: _p, priced: _pd, settle: _s, sessions: _n, months: _m, minutes: _mi, often: _o, currency: _c, payer: _py, engagementId: _e, place: _pl, ...kept } = t.carried || {};
+  const { price: _p, priced: _pd, settle: _s, sessions: _n, months: _m, minutes: _mi, often: _o, currency: _c, payer: _py, engagementId: _e, place: _pl, instalments: _in, ...kept } = t.carried || {};
   const carried = { ...kept };
   // Where the client is: their record's zone and the place picked with it (follow-up 16).
   if (profile && isZone(profile.time_zone)) {
@@ -200,6 +200,8 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   if (engagement.kind === 'retainer' && Number(engagement.sessions_a_month) > 0) carried.perMonth = Number(engagement.sessions_a_month);
   if (engagement.kind === 'hours' && hoursOf(engagement)) carried.hours = hoursOf(engagement);
   if (engagement.kind === 'workshop') carried.workshop = { on: engagement.starts_on || null, name: String(engagement.name || '').trim() || null };
+  // B438 (cycle 33): a workshop in instalments carries how many, so its agreement is settled the same way.
+  if (engagement.kind === 'workshop' && engagement.invoicing === 'instalments' && [2, 3, 4, 6, 12].includes(Number(engagement.instalments))) carried.instalments = Number(engagement.instalments);
   if (engagement.kind === 'pay_as_you_go') {
     carried.perSession = true;
     carried.settle = 'delivered';
@@ -267,7 +269,11 @@ export function withCarriedShape(t) {
   }
   if (k === 'oneoff' && c.workshop) {
     // A workshop (152): its day, where, and what it is.
-    const oneoff = { ...(t.oneoff || {}), on: c.workshop.on || t.oneoff?.on || null, place: c.place === 'inperson' ? 'inperson' : 'zoom', settle: t.oneoff?.settle || 'before' };
+    // B438 (cycle 33): in instalments when its engagement is (the count carried), as Stripe's payment schedule; else as
+    // it was ("before" to start). A count no longer carried (the engagement changed its way) drops back to up front.
+    const parts = c.instalments || null;
+    const was = t.oneoff?.settle === 'equal' && !parts ? 'before' : t.oneoff?.settle;
+    const oneoff = { ...(t.oneoff || {}), on: c.workshop.on || t.oneoff?.on || null, place: c.place === 'inperson' ? 'inperson' : 'zoom', settle: parts ? 'equal' : was || 'before', instalments: parts };
     return withCarriedPrice({ ...t, work: c.workshop.name || (String(t.work || '').trim() && !/^Team Workshop$/i.test(t.work) ? t.work : 'A team workshop'), oneoff, offerUpfront: false });
   }
   if (k === 'retainer') {

@@ -29,6 +29,13 @@ export const EQUAL_COUNT = 6;
  */
 export const equalCount = (t) => (kindOf(t) === 'sessions' && t?.priceMode !== 'hourly' && Number(t?.months) >= 1 ? Math.min(60, Math.floor(Number(t.months))) : EQUAL_COUNT);
 export const TEAM_THEN = 3;
+/**
+ * A one-off piece of work in instalments (B438, cycle 33; NEXT.md 10 Dec 07:22 point 2): a workshop engagement invoiced
+ * "A package in instalments" carries its count (2, 3, 4, 6 or 12) into its agreement (fromEngagement.js), settled
+ * `equal`: the first when the client signs, then one a month, as Stripe's payment schedule splits a one-off price. Its
+ * count, or null when the one-off isn't in instalments.
+ */
+export const oneoffInstalments = (t) => (kindOf(t) === 'oneoff' && t?.oneoff?.settle === 'equal' && [2, 3, 4, 6, 12].includes(Number(t.oneoff?.instalments)) ? Number(t.oneoff.instalments) : null);
 
 const cur = (t) => t?.currency || 'GBP';
 /** A total in `count` equal parts of whole minor units, the first carrying what doesn't divide (£17,480 over 12: £1,456.74, then £1,456.66). */
@@ -104,6 +111,8 @@ export function firstAmount(t, choice = t?.choice ?? 'upfront', chosen) {
   }
   if (k === 'oneoff') {
     const total = Number(t.oneoff?.totalMinor) || 0;
+    const parts = oneoffInstalments(t);
+    if (parts) return split(total + ex, parts)[0];
     return (t.oneoff?.settle === 'after' ? roundDeposit(total * DEPOSIT_SHARE, cur(t)) : total) + ex;
   }
   if (k === 'hours') return (Number(t.hours?.blockMinor) || 0) + ex;
@@ -152,7 +161,7 @@ export function payTitle(t, choice = t?.choice ?? 'upfront') {
   const k = kindOf(t);
   if (isPerSession(t)) return 'Your investment';
   if (k === 'retainer') return retainerUpfront(t, choice) ? 'Six months up front' : 'Your first month';
-  if (k === 'oneoff') return t.oneoff?.settle === 'after' ? 'Your deposit' : 'Your investment';
+  if (k === 'oneoff') return oneoffInstalments(t) ? 'First instalment' : t.oneoff?.settle === 'after' ? 'Your deposit' : 'Your investment';
   if (k === 'hours') return 'Your investment';
   if (upfrontActive(t, choice)) return 'Your investment';
   return { full: 'Your investment', deposit: 'Your deposit', equal: 'First instalment', delivered: 'First coaching session' }[t.settle] || 'Your investment';
@@ -169,6 +178,11 @@ export function restLine(t, choice = t?.choice ?? 'upfront', chosen) {
   }
   // M28's "The rest is invoiced as agreed." where something follows; where nothing does (a one-off or a block of hours
   // settled in full), no line at all (UI finding 7).
+  if (k === 'oneoff' && oneoffInstalments(t)) {
+    const n = oneoffInstalments(t);
+    const parts = split((Number(t.oneoff?.totalMinor) || 0) + extrasTotal(t, chosen), n);
+    return `Then ${n - 1} more monthly ${n - 1 === 1 ? 'instalment' : 'instalments'} of ${moneyText(parts[n - 1], c)}, ${LATER_WAY}.`;
+  }
   if (k === 'oneoff') return t.oneoff?.settle === 'after' ? 'The rest is invoiced as agreed.' : '';
   if (k === 'hours') return '';
   if (k === 'team') return 'The rest is invoiced as agreed.';
@@ -187,7 +201,7 @@ export function hasRest(t, choice = t?.choice ?? 'upfront', chosen) {
   const k = kindOf(t);
   if (k === 'retainer') return true;
   if (k === 'hours') return false;
-  if (k === 'oneoff') return t.oneoff?.settle === 'after';
+  if (k === 'oneoff') return t.oneoff?.settle === 'after' || Boolean(oneoffInstalments(t));
   return !upfrontActive(t, choice) && t.settle !== 'full';
 }
 
@@ -204,6 +218,7 @@ export function investmentWords(t, choice = t?.choice ?? 'upfront', chosen) {
   }
   if (k === 'oneoff') {
     const total = Number(t.oneoff?.totalMinor) || 0;
+    if (oneoffInstalments(t)) return `${moneyText(total, c)}, in ${paymentsWords(total, oneoffInstalments(t), c)}`;
     return t.oneoff?.settle === 'after'
       ? `${moneyText(total, c)}, in full, after the work, with a deposit of ${moneyText(firstPayment(t, choice), c)} when you sign`
       : `${moneyText(total, c)}, in full, up front`;
@@ -241,6 +256,7 @@ export function schedule(t, { signedDay, choice = t?.choice ?? 'upfront', chosen
   if (k === 'hours') return [{ n: 1, of: 1, day: signedDay, amount: first, kind: 'first_payment' }];
   if (k === 'oneoff') {
     const total = (Number(t.oneoff?.totalMinor) || 0) + extrasTotal(t, chosen);
+    if (oneoffInstalments(t)) return monthly(total, oneoffInstalments(t), signedDay, 1, oneoffInstalments(t), 'instalment');
     if (t.oneoff?.settle !== 'after') return [{ n: 1, of: 1, day: signedDay, amount: first, kind: 'first_payment' }];
     return [{ n: 1, of: 2, day: signedDay, amount: first, kind: 'deposit' }, { n: 2, of: 2, day: t.oneoff?.on && t.oneoff.on > signedDay ? t.oneoff.on : signedDay, amount: total - first, kind: 'instalment' }];
   }

@@ -160,7 +160,7 @@ test('extras: the note in the engagement’s own currency; a fixed period only w
 });
 
 test('a workshop takes the split between client and organisation, and a deposit then the rest', () => {
-  assert.deepEqual(inv.invoicingOptions('workshop', 'org', { split: true }).map((o) => o.value), ['up_front', 'deposit']);
+  assert.deepEqual(inv.invoicingOptions('workshop', 'org', { split: true }).map((o) => o.value), ['up_front', 'instalments', 'deposit']); // B438 (cycle 33): in instalments too
   const d = draft({ kind: 'workshop', minutes: 180, starts: '2027-02-12', funder: 'org', orgId: 'o1', split: 60, invoicing: 'deposit', depositPercent: 30, price: 300000, currency: 'USD' });
   assert.equal(form.draftProblem(d), null);
   const r = { ...form.engagementRow(d, null, { coachId: 'c1', profileId: 'p1', today: TODAY, org: { id: 'o1', name: 'Lakeshore Rowing' } }), status: 'active' };
