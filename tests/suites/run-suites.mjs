@@ -593,6 +593,13 @@ const SUITES = [
   { name: 'c31-booking', file: 'tests/coach/c31-booking.mjs', sent: true, runs: [
     { tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
     { tag: 'devices', env: { SIZES: '1280,390', PARTS: 'tabs', TWO: 'devices', DEVICE: 'America/Chicago' } }] },
+  // Cycle 32, items (NEXT.md 10 Dec 02:22 and 00:22): B400 (Tools' saved work behind one line, nothing private in view
+  // after Copy link), B401 (Working hours away: one away line, no "Times are in" beside it), B391 (Keep as a client
+  // cancels the close's early end, "Let … know" told only when they were told), and Book a call's "Choose who it's
+  // with" under its own box. c01 (London) and c04 (Chicago), each at 1280 and 390. B405 is c31-booking's tabs.
+  { name: 'c32-items', file: 'tests/coach/c32-items.mjs', sent: true, runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }] },
 ];
 
 if (flag('list')) {
