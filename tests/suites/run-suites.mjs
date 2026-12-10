@@ -802,6 +802,13 @@ const SUITES = [
     { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
     { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '1280,390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c01', env: { SIZES: '390,1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 37, helper "money" (NEXT.md 10 Dec 18:22 answer 5, 16:22 answer 3e): B492 Dana (per session at £150) signs the
+  // Leadership Sprint by link and Ulric signs in the portal, and each engagement becomes what was signed, drafts made
+  // before redrafted (200, run here with its test); B510 New invoice's Sent to and Addressed to chevrons; B415 Finances'
+  // Search and Filter 44px; B511 a workshop's check says the town once. Rowan (London) and Joaquín (Chicago), 1280 and 390.
+  { name: 'c37-money', file: 'tests/c37/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/200_engagement_follows_signed.sql', 'supabase/200_engagement_follows_signed_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

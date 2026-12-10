@@ -1406,12 +1406,15 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async _orgInvoice(asked) {
       ownerOnly();
       if (!(await orgIsMine(asked.organisationId))) throw notYours('organisation');
-      const { data: org } = await server.from('organisations').select('id, name').eq('id', asked.organisationId).maybeSingle();
+      const { data: org } = await server.from('organisations').select('id, name, billing_email').eq('id', asked.organisationId).maybeSingle();
       if (!org) throw notYours('organisation');
       const { data: saved } = await server.from('org_billing_profiles').select('*').eq('coach_id', coach.id).eq('organisation_id', org.id).maybeSingle();
       if (!saved) throw calm(409, `Set up ${org.name}’s billing first.`);
       // This invoice's own supplier number and reference, where the coach typed them (Group D), else the profile's.
-      const profile = { ...saved, ...(asked.supplierNumber ? { supplier_number: asked.supplierNumber } : {}), ...(asked.reference ? { their_reference: asked.reference } : {}) };
+      // B510 (cycle 37): sent to the billing profile's invoices email, else the organisation record's billing email, as
+      // orgBillTo reads them on the page (agreements rule 35), so a record with only its billing email is never refused.
+      const sendTo = String(saved.invoices_email || '').trim() || String(org.billing_email || '').trim() || null;
+      const profile = { ...saved, invoices_email: sendTo, ...(asked.supplierNumber ? { supplier_number: asked.supplierNumber } : {}), ...(asked.reference ? { their_reference: asked.reference } : {}) };
       const { data: people } = await server.from('client_profiles').select('id, name, email, organisation_id, coach_id').eq('organisation_id', org.id).eq('coach_id', coach.id);
       const inOrg = new Map((people || []).map((p) => [p.id, p]));
       const rows = [];

@@ -611,7 +611,12 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   } else if (k === 'retainer') {
     out.push({ key: 'when', text: `${t.retainer?.sessions || ''}, ${where}, from ${startWords(t.startsOn, today)}, in 6-month terms${place}`, edit: at('When') });
   } else if (k === 'oneoff') {
-    out.push({ key: 'when', text: `${t.oneoff?.on ? `On ${endWords(t.oneoff.on, today)}` : 'On a day you agree'}, ${oneoffWhere(t, { lower: true })}${place}`, edit: at('When') });
+    // B511 (cycle 37): the town is said once. A workshop whose typed place already names the client's town ("The Calls
+    // Hotel, Leeds") is plainly on that town's time, so ", Leeds time" isn't added after it.
+    const placeWords = oneoffWhere(t, { lower: true });
+    const town = String(t.basedIn || '').split(',')[0].trim();
+    const named = town && new RegExp(`(^|[^\\p{L}])${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(String(t.oneoff?.where || ''));
+    out.push({ key: 'when', text: `${t.oneoff?.on ? `On ${endWords(t.oneoff.on, today)}` : 'On a day you agree'}, ${placeWords}${named ? '' : place}`, edit: at('When') });
   } else if (k === 'team') {
     out.push({ key: 'when', text: `${t.team?.sessions || ''}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, from ${startWords(t.startsOn, today)}${t.endsOn ? ` to ${endWords(t.endsOn, today)}` : ''}${place}`, edit: at('When') });
   }

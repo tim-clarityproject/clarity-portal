@@ -197,7 +197,7 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
  * isn't a session's, or isn't typed yet. { minutes, minor, set }.
  */
 export function lengthPriceRows(d) {
-  const unit = d?.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
+  const unit = d?.invoicing ? priceUnit(d.kind, d.invoicing, d.pricePer) : 'session';
   const price = Number(d?.price);
   const usual = Number(d?.minutes) || 60;
   if (unit !== 'session' || !Number.isInteger(price) || price <= 0) return [];
@@ -215,7 +215,7 @@ export function priceSummary(d) {
   const c = d?.currency || 'GBP';
   const price = Number(d?.price);
   if (!Number.isInteger(price) || price <= 0 || !CURRENCY[c]) return null;
-  const unit = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
+  const unit = d.invoicing ? priceUnit(d.kind, d.invoicing, d.pricePer) : 'session';
   const per = { session: 'a session', package: d.kind === 'workshop' ? 'for the workshop' : 'for the package', month: 'a month', hour: 'an hour' }[unit] || 'a session';
   // A block of hours (cycle 25; 08:22): the sum, "20 hours × US$200 = US$4,000", from whichever price was given.
   if (d.kind === 'hours') {
@@ -355,7 +355,7 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     deposit_minor: way === 'deposit' && Number(d.depositMinor) > 0 ? d.depositMinor : null,
     // 131: what the price is the price of (a session's stays null, as every engagement before 131 reads).
     // A block of hours (cycle 25) keeps the price it was given: its hourly rate, or the price for the block ('package').
-    price_per: invoiced && d.kind === 'hours' ? (d.pricePer === 'package' ? 'package' : 'hour') : invoiced && priceUnit(d.kind, way) !== 'session' ? priceUnit(d.kind, way) : null,
+    price_per: invoiced && d.kind === 'hours' ? (d.pricePer === 'package' ? 'package' : 'hour') : invoiced && priceUnit(d.kind, way, d.pricePer) !== 'session' ? priceUnit(d.kind, way, d.pricePer) : null,
     rest_due_on: way === 'deposit' ? (d.restDue || restDueDefault(d.starts, today)) : null,
     // A retainer's sessions a month (152) are its own; each month in advance at a session's price says how many.
     sessions_a_month: d.kind === 'retainer' ? (Number.isInteger(d.perMonth) ? d.perMonth : null)
@@ -365,6 +365,12 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
   // C27-ELENA (176): invoiced by the engagement while the organisation's signed agreement still names them, the client
   // leaves that agreement today (a record of its own; the signed agreement is never rewritten). Linked to it again, they're
   // back. Sent only when there is something to say, so a database before 176 is never asked for the columns.
+  // B492 (cycle 37; 200): an engagement updated from a signed package says so until the coach changes what was signed
+  // (the kind, the count, the price, its currency or how it's invoiced); then it's the coach's own again, drafting as it says.
+  if (before?.follows_version_id && ['kind', 'sessions_total', 'price_minor', 'price_per', 'currency', 'invoicing', 'instalments'].some((k) => (row[k] ?? null) !== (before[k] ?? null))) {
+    row.follows_version_id = null;
+    row.follows_signed_at = null;
+  }
   const leaving = leavingOf({ before, covering: funded && org ? d.covering : null, invoiced, linkedTo: row.funding_agreement_id, today });
   if (leaving) Object.assign(row, leaving);
   // 149: a price set for another length. Sent only when one is set, or to clear one set before (held until 149 is there).
@@ -410,8 +416,8 @@ export function keepPriceUnit(d, patch) {
   if (patch.funder === NOBODY) patch = { ...patch, invoicing: null, invoicingDefault: false, split: null, price: null, extras: false, extraPrice: null };
   else if (patch.funder && nobodyPays(d) && STARTS_ON[d.kind] && !('invoicing' in patch)) patch = { ...patch, invoicing: STARTS_ON[d.kind], invoicingDefault: true };
   const next = { ...d, ...patch };
-  const was = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
-  const now = next.invoicing ? priceUnit(next.kind, next.invoicing) : 'session';
+  const was = d.invoicing ? priceUnit(d.kind, d.invoicing, d.pricePer) : 'session';
+  const now = next.invoicing ? priceUnit(next.kind, next.invoicing, next.pricePer) : 'session';
   return was !== now && d.price != null && !('price' in patch) ? { ...patch, price: null } : patch;
 }
 

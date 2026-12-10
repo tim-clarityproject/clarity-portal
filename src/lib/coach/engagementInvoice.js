@@ -85,8 +85,11 @@ export const MONTH_WAYS = Object.freeze(['monthly', 'monthly_advance', 'organisa
  * What the price an engagement asks is the price of, from its kind and how it's invoiced: 'package', 'month' or
  * 'session' (pro bono: null).
  */
-export function priceUnit(kind, invoicing) {
+export function priceUnit(kind, invoicing, per = null) {
   if (kind === 'pro_bono') return null;
+  // B492 (cycle 37): a set number of sessions that follows a signed package keeps the package's own price ('package'),
+  // as the agreement signed it: 7 sessions for £5,840 never become a session's price worked back to the penny.
+  if (kind === 'sessions' && per === 'package' && PACKAGE_WAYS.includes(invoicing)) return 'package';
   // 152 (cycle 23): a workshop has its price, a block of hours its hourly rate, a retainer its monthly fee.
   if (kind === 'workshop') return 'package';
   if (kind === 'hours') return 'hour';
@@ -179,7 +182,7 @@ export function invoicingProblem({ invoicing, kind, sessions = null, price = nul
     return { at: 'invoicing', line: invoicing === 'organisation' ? 'Choose the organisation that pays to bill it.' : 'Choose how they’re invoiced to carry on.' };
   }
   // A block of hours priced as the block (cycle 25) is a package of its hours.
-  const unit = kind === 'hours' && pricePer === 'package' ? 'package' : priceUnit(kind, invoicing);
+  const unit = kind === 'hours' && pricePer === 'package' ? 'package' : priceUnit(kind, invoicing, pricePer);
   if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: `Type the ${unit === 'package' ? (kind === 'workshop' ? 'price of the workshop' : kind === 'hours' ? 'price for the block' : 'package price') : unit === 'month' ? 'monthly price' : unit === 'hour' ? 'hourly rate' : 'price of a session'} to carry on.` };
   if (PACKAGE_WAYS.includes(invoicing) && unit === 'session' && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
   if (PACKAGE_WAYS.includes(invoicing) && unit === 'hour' && !(Number(hours) > 0)) return { at: 'hours', line: 'Choose how many hours to carry on.' };
@@ -570,6 +573,9 @@ function packageDrafts({ engagement, sessions = [], sources = [], invoices = [],
   const unit = Number(e.price_minor);
   if (!Number.isInteger(unit) || unit <= 0) return [];
   if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return [];
+  // B492 (cycle 37; 200): an engagement updated from a signed package is billed by that agreement's schedule, so its
+  // package (up front, a deposit, instalments) is never drafted by the engagement too, even once the agreement has ended.
+  if (e.follows_version_id && PACKAGE_WAYS.includes(e.invoicing)) return [];
   const currency = e.currency || 'GBP';
   const pct = Number(e.split_percent);
   const split = e.organisation_id && Number.isInteger(pct) && pct >= 1 && pct <= 99 ? pct : null;
@@ -611,7 +617,7 @@ function packageDrafts({ engagement, sessions = [], sources = [], invoices = [],
         : e.starts_on && e.ends_on
           ? `coaching from ${dayKeyWords(String(e.starts_on).slice(0, 10), { year: true, today })} to ${dayKeyWords(String(e.ends_on).slice(0, 10), { year: true, today })}`
           : 'coaching package';
-    const words = pkg ? period : byHour ? s(n, 'hour of coaching', 'hours of coaching') : s(n, 'coaching session', 'coaching sessions');
+    const words = pkg ? (e.kind === 'sessions' && Number(e.sessions_total) > 0 ? s(Number(e.sessions_total), 'coaching session', 'coaching sessions') : period) : byHour ? s(n, 'hour of coaching', 'hours of coaching') : s(n, 'coaching session', 'coaching sessions');
     const named = `${who}${e.name ? `${e.name}: ${words}` : pkg ? capital(words) : words}`;
     const total = Math.round(n * unit);
     const start = String(e.starts_on || todayKey).slice(0, 10);

@@ -170,9 +170,11 @@
 
 /* ---------------------------------------------------------------- Invoices' search, 40px, beside Filter (M11) */
 .ui-root .fin-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; margin-top: var(--space-px18); }
-/* buttons.css gives every field 56px with !important; M11's search here matches the Filter button beside it. */
-.ui-root .fin-search .ds-search .ds-search-input:not(#_):not(#_) { min-height: var(--btn-h) !important; height: var(--btn-h); }
-@media (max-width: 600px) { .ui-root .fin-search .ds-search .ds-search-input:not(#_):not(#_) { min-height: var(--btn-h-phone) !important; height: var(--btn-h-phone); } }
+/* buttons.css gives every field 56px with !important; M11's search here matches the Filter button beside it.
+   B415 (cycle 37; NEXT.md 10 Dec 16:22 answer 3e): both are 44px at every width, a laptop too, so the box people type
+   into is the 44px tap target itself (coach-screens' tap check), never 40px drawn. */
+.ui-root .fin-search .ds-search .ds-search-input:not(#_):not(#_) { min-height: var(--btn-h-phone) !important; height: var(--btn-h-phone); }
+.ui-root .fin-search .ds-filter > .ds-btn--outline:not(#_):not(#_) { min-height: var(--btn-h-phone) !important; }
 /* "Showing everything." only while a filter is applied (the line is the filter's own). */
 .ui-root .fin-search:not(.fin-search--applied) .ds-filter-line { display: none; }
 

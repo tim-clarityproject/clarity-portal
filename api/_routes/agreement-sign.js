@@ -71,6 +71,14 @@ export default async function handler(req, res) {
   const server = asServer(env);
   if (server) {
     try { pdf = Boolean(await makeAndKeep(server, asked.versionId)); } catch { pdf = false; }
+    // B492 (cycle 37): what's signed is what's billed. The engagement follows a signed package, and the drafts the
+    // agreement now bills are redrafted (api/_signedEngagement.js). A courtesy: signing stands whatever happens here.
+    try {
+      const { followSigned } = await import('../_signedEngagement.js');
+      const { keyAllowed, stripeApi } = await import('../../src/lib/billing/stripe.js');
+      const stripe = keyAllowed(env.STRIPE_SECRET_KEY || '', env) ? stripeApi(env.STRIPE_SECRET_KEY, undefined, env) : null;
+      await followSigned(server, asked.versionId, { stripe });
+    } catch { /* signed already */ }
   }
   return reply(res, 200, { ok: true, signed_at: d.signed_at || null, fingerprint: d.fingerprint || null, version: d.version ?? null, pdf,
     start_now: d.start_now ?? null, settle_choice: d.settle_choice ?? null, self_funded: d.self_funded ?? null, amends: d.amends === true,
