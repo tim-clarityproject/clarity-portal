@@ -555,22 +555,20 @@ const sessionsLine = (t) => {
 };
 
 /**
- * B143 (NEXT.md 10 Dec 00:22 answer 2): "Invoicing changes to: billed for a package up front", when a package was picked
- * after a per-session start (`carried.settleWas`) and it's now settled another way; null otherwise (and once the coach
+ * B143 (NEXT.md 10 Dec 00:22 answer 2; B482 r, 12:22): "Invoicing changes from after each session", when a package was
+ * picked after a per-session start (`carried.settleWas`) and it's now settled another way; the fee row above it already
+ * names the new way ("Package of 6 sessions, £900, all up front"), so it's said once. Null otherwise (and once the coach
  * picks after each session again).
  */
 export function invoicingChangeLine(t) {
   if (t?.carried?.settleWas !== 'delivered') return null;
   const k = kindOf(t);
   if (k !== 'sessions' && k !== 'retainer') return null;
-  const way = settleOf(t);
-  if (way === 'delivered') return null;
-  const words = k === 'retainer' ? 'billed monthly for the monthly fee'
-    : way === 'full' ? 'billed for a package up front'
-      : t.settle === 'deposit' ? 'a deposit for the package, then the rest'
-        : 'billed for a package in monthly instalments';
-  return `Invoicing changes to: ${words}`;
+  if (settleOf(t) === 'delivered') return null;
+  return INVOICING_CHANGES_FROM;
 }
+/** B482 r: the change line's words. */
+export const INVOICING_CHANGES_FROM = 'Invoicing changes from after each session';
 
 /**
  * "Does this read right?" (M28 version 6): the plain sentences the client sees first, each with the question its Change
@@ -578,6 +576,8 @@ export function invoicingChangeLine(t) {
  */
 /** The check's fee row for a per-session agreement with no price (c27-agree; checkTerms refuses the send with the same words). */
 export const SESSION_PRICE_MISSING = 'Add the price of a session.';
+/** B482 m (NEXT.md 10 Dec 12:22): beside the price box once Sign and send is pressed without it. */
+export const SESSION_PRICE_FIRST = 'Add the price of a session first.';
 
 export function checkLines(t, { first = 'your client', coachFirst = 'you', keys = questionKeys(t), today = null } = {}) {
   const k = kindOf(t);
@@ -697,6 +697,19 @@ export function feeLine(t, first = 'your client', { today = null } = {}) {
   const monthly = Number(t.monthlyMinor) || 0;
   const all = planTotal(t);
   const each = Math.round(all / (Number(t.months) || 6));
+  // B482 r (NEXT.md 10 Dec 12:22, B143's wording): a package picked after a per-session start is the package at its own
+  // price ("Package of 6 sessions, £900"), and this row names how it's invoiced, so the change line under it only says
+  // what it changes from and the up-front choice is said once.
+  if (k === 'sessions' && t.carried?.settleWas === 'delivered') {
+    const n = sessionCount(t.blocks);
+    const pkg = `Package of ${n} ${n === 1 ? 'session' : 'sessions'}, ${m(all)}`;
+    if (t.settle === 'full') {
+      const upOn = t.offerUpfront !== false && !funded;
+      return `${pkg}, ${funded ? 'invoiced up front' : 'all up front'}${upOn ? `, ${m(upfrontTotal(all))} with ${UPFRONT_PERCENT}% off` : ''}${offWords}${gbp}`;
+    }
+    if (t.settle === 'delivered') return `${pkg}, invoiced after each session${offWords}${gbp}`;
+    return `${pkg}, ${m(off.length || !monthly ? each : monthly)}/month, ${funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit'}${offWords}${gbp}`;
+  }
   if (t.settle === 'full') {
     const upOn = t.offerUpfront !== false && !funded;
     return `${funded ? 'Invoiced up front' : 'All up front'}, ${m(upOn ? upfrontTotal(all) : all)}${upOn ? ` with ${UPFRONT_PERCENT}% off` : ''}${offWords}${gbp}`;

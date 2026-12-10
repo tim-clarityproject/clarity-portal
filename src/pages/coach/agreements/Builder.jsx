@@ -22,7 +22,7 @@ import { wordingLine } from '../../../lib/agreements/differences';
 import {
   LENGTH_CHOICES, MOMENTUM_CHOICES, RETAINER_COUNTS, retainerParts, retainerSessionsLine, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
   answer, asQuestionnaire, blankFrom, checkLines, startNotPast, termFit, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
-  afterCheckEdit, currencyWords, feeLine, poOf, questionKeys, SESSION_PRICE_MISSING, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
+  afterCheckEdit, currencyWords, feeLine, poOf, questionKeys, SESSION_PRICE_FIRST, SESSION_PRICE_MISSING, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
@@ -196,6 +196,8 @@ function AgreementQuestions({ d }) {
   const [note, setNote] = useState(draft.personal_note || '');
   const [sendAs, setSendAs] = useState(draft.send_as === 'quote' ? 'quote' : 'agreement');
   const [problem, setProblem] = useState(null);
+  // B482 m: Sign and send was pressed with no price of a session, so the fee row says "Add the price of a session first.".
+  const [priceAsked, setPriceAsked] = useState(false);
   // A figure typed that can't be kept (F2, P1): it stays in the box, the draft keeps its last good figure, and moving on
   // shows this line under the box.
   const [entry, setEntry] = useState(null);
@@ -358,9 +360,11 @@ function AgreementQuestions({ d }) {
   const sendIt = async () => {
     const t = termsRef.current;
     const lines = checkTerms(t);
-    // c27-agree (09:22 answer 4a): Sign and send does nothing while the price of a session is missing; the fee row says so
-    // with its box open, so the press takes the keyboard there rather than saying it a second time at the foot.
+    // c27-agree (09:22 answer 4a) and B482 m (12:22): Sign and send stays live while the price of a session is missing;
+    // pressing it opens the price box on the fee row with "Add the price of a session first." beside it and takes the
+    // keyboard there (as Stripe's Send does), never a second line at the foot.
     if (lines[0] === SESSION_PRICE_MISSING && isPerSession(t)) {
+      setPriceAsked(true);
       const box = document.querySelector('[data-part="check-fee"] input');
       if (box) { box.scrollIntoView?.({ block: 'center' }); box.focus({ preventScroll: true }); return; }
     }
@@ -457,7 +461,7 @@ function AgreementQuestions({ d }) {
             sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
             saved={saved} isOwner={isOwner} onPreview={async (as) => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview${as === 'quote' ? '?as=quote' : ''}`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
-            onRecord={profile ? () => setRecordOpen(true) : null} rates={d.rates}
+            onRecord={profile ? () => setRecordOpen(true) : null} rates={d.rates} priceAsked={priceAsked}
           />
         )}
         {problem && !MONEY_KEYS.includes(key) && <MistakeLine>{problem}</MistakeLine>}
@@ -1035,7 +1039,7 @@ const POUND_FIGURE_NOT_AVAILABLE = 'The pound figure isn’t available right now
 const NOTE_MAX = 1000;
 
 /** "Does this read right?": the plain sentences with Edit (never Change: NEXT.md 8 Dec 04:25 and 08:35), the standard terms, the note, and how it goes. */
-function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, quoteOnly = false, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord, rates = null }) {
+function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, quoteOnly = false, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord, rates = null, priceAsked = false }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
   const record = recordLines(t, ctx.first);
@@ -1054,10 +1058,12 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
             // c27-agree (NEXT.md 10 Dec 09:22 answer 4a; in-place editing, 8 Dec): with no price of a session the fee row
             // says "Add the price of a session." with the price box open right there; it stays open while it's typed in.
             <div key={l.key} className="ds-row ab-check-fee" data-part="check-fee" data-missing={l.missing || undefined}>
-              <p className="ab-check-fee-line">{l.missing ? l.text : feeLine(t, ctx.first, { today: ctx.today })}</p>
+              {/* B482 m: once Sign and send was pressed without it, the one line is the coral one beside the box. */}
+              {!(l.missing && priceAsked) && <p className="ab-check-fee-line">{l.missing ? l.text : feeLine(t, ctx.first, { today: ctx.today })}</p>}
               <MoneyBox label="Price of a session" value={feeInTheirs(t) ? mainPrice(t) : t.gbpMinor} currency={feeInTheirs(t) ? (t.currency || 'GBP') : 'GBP'} words={feeInTheirs(t) ? currencyWords(t.currency || 'GBP') : 'pounds'}
                 onEnter={() => setFeeOpen(false)}
                 onChange={(v) => { setFeeOpen(true); onTerms(answer(t, 'fee', v, ctx)); }} />
+              {l.missing && priceAsked && <MistakeLine>{SESSION_PRICE_FIRST}</MistakeLine>}
             </div>
           ) : (
             <Row key={l.key} name={l.text} sub={l.key === 'fee' ? <CheckRate t={t} rates={rates} ctx={ctx} onTerms={onTerms} /> : undefined}

@@ -90,7 +90,7 @@ export const agreementTodayLine = (first, running) => (running ? `Moving ${first
 /**
  * End today's check (NEXT.md 10 Dec 09:22 answer 4e; Stripe's "Cancel immediately" asks first): ending today cancels the
  * booked sessions and the agreement and tells the client, and can't be undone, so it is checked first, "This ends Dana's
- * coaching today and tells them." with End today and Keep as a client. Null when the close sends nothing (nothing booked,
+ * coaching today and lets Dana know." (B482 m: the name, never a pronoun) with End today and Keep as a client. Null when the close sends nothing (nothing booked,
  * nothing running) or ends after the last session: those keep their one press.
  * @returns {{ title: string, line: string } | null}
  */
@@ -99,7 +99,7 @@ export function endTodayCheck({ first = '', picked = 'today', facts = null } = {
   const sends = (facts.booked || []).length > 0 || Boolean(facts.endsAgreementOn?.('today'));
   if (!sends) return null;
   const whose = possessive(first);
-  return { title: `End ${whose} coaching today?`, line: `This ends ${whose} coaching today and tells them.` };
+  return { title: `End ${whose} coaching today?`, line: `This ends ${whose} coaching today and lets ${first} know.` };
 }
 
 /** The close page's main button for a choice. */

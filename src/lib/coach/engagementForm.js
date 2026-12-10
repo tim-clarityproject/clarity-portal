@@ -74,6 +74,8 @@ const FIELDS = {
   workshop: ['minutes', 'place', 'starts'],
 };
 export const fieldsFor = (kind) => FIELDS[kind] || FIELDS.sessions;
+/** B474 (cycle 35): the place question in the engagement's own words; a workshop is one day, not sessions. */
+export const placeQuestion = (kind) => (kind === 'workshop' ? 'Where is the workshop?' : 'Where are the sessions?');
 export const asks = (kind, field) => fieldsFor(kind).includes(field);
 /**
  * What this draft asks (cycle 24): its kind's questions, less any its own answers make meaningless. A set number of

@@ -5,6 +5,7 @@ import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
   agreementChoiceWords, alsoLengths, asks, asksOf, BLOCK_PRICE_ASKS, blockPricePick, monthCountOf, asksPrice, sameNameOrg, draftOf, HOUR_COUNTS, NOBODY, nobodyPays, payerOfDraft, PER_MONTH, takesExtras, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, coveringAgreement, coveredByLine, alreadyCoveredLine, KIND_ASKS, LENGTHS, lengthPriceRows, lengthWords, priceSummary, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  placeQuestion,
 } from '../../lib/coach/engagementForm';
 import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, orgStartWay, PRICE_LABELS, priceUnit, restDueDefault, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
@@ -233,7 +234,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
       )}
       {need('place') && (
         <div className="cc-field" data-field="place">
-          <InlineChoice label="Where are the sessions?" options={PLACE_ASKS} value={draft.placeKind || 'zoom'} onChange={(v) => set({ placeKind: v, place: v === (draft.placeKind || 'zoom') ? draft.place : v === 'phone' ? phone : '' })} />
+          <InlineChoice label={placeQuestion(draft.kind)} options={PLACE_ASKS} value={draft.placeKind || 'zoom'} onChange={(v) => set({ placeKind: v, place: v === (draft.placeKind || 'zoom') ? draft.place : v === 'phone' ? phone : '' })} />
           {draft.placeKind === 'phone' && <div className="cc-field" data-field="who-calls"><InlineChoice label="Who calls?" options={WHO_CALLS} value={draft.whoCalls || 'coach'} onChange={(v) => set({ whoCalls: v })} /></div>}
           {draft.placeKind === 'phone' && (draft.whoCalls || 'coach') === 'coach' && <div className="cc-field" data-field="place-detail"><TextField label="Their phone number" type="tel" value={draft.place || ''} maxLength={200} autoComplete="off" placeholder="Optional, for example +44 7700 900123" onChange={(e) => set({ place: e.target.value })} /></div>}
           {draft.placeKind === 'phone' && draft.whoCalls === 'client' && <p className="cc-note" data-field="place-detail">{theyCallLine(coachMobile)}</p>}

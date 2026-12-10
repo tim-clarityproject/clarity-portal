@@ -99,7 +99,7 @@ export default function ClosePage() {
   };
 
   // NEXT.md 10 Dec 09:22 answer 4e (Stripe's cancel-now): End today, which tells the client and can't be undone, has its
-  // check first, "This ends Dana's coaching today and tells them." with End today and Keep as a client; a close that
+  // check first, "This ends Dana's coaching today and lets Dana know." with End today and Keep as a client; a close that
   // sends nothing keeps its one press and its Undo.
   const check = endTodayCheck({ first, picked, facts });
   const moveToPast = async ({ checked = false } = {}) => {
