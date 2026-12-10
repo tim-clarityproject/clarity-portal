@@ -12,7 +12,7 @@
 //     cancelled before anyone was told is nothing; moved and moved back is nothing; a late move (a call cancelled and
 //     another booked in one go by the same client) is one move.
 //   - Nothing here waits as the coach's draft: booking, moving and cancelling are told by the server.
-import { clockWords, dayWords, wallClock, isZone } from '../time/index.js';
+import { dayWords, wallClock, isZone } from '../time/index.js';
 import { shownCallName } from '../callNames.js';
 
 const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -146,8 +146,13 @@ export function calendarLinks({ title, startsAt, endsAt, details = '', location 
 // ---------------------------------------------------------------- the coach's words
 
 export const CANCEL_SESSION = 'Cancel the session';
-/** "Cancel Tuesday 8 December, 10:00 with Sam?" on the coach's own clock (the year only outside this year). */
-export const cancelQuestion = ({ startsAt, zone, name, now = null }) => `Cancel ${dayWords(startsAt, zone, { long: true, month: 'long', now })}, ${clockWords(startsAt, zone)}${first(name) ? ` with ${first(name)}` : ''}?`;
+/**
+ * "Cancel Tuesday 8 December, 10:00 with Sam?" on the coach's own clock (the year only outside this year). B447
+ * (cycle 34): the time is the coach portal's own 24-hour clock, as the session panel above it and the calendar draw it
+ * (wallClock's "10:00"; time-zones.md rule 12: "The coach portal's own clock times stay 24-hour"), never clockWords'
+ * 12-hour "10:00 am", which follows the zone's country and is for the client's own words (rule 5).
+ */
+export const cancelQuestion = ({ startsAt, zone, name, now = null }) => `Cancel ${dayWords(startsAt, zone, { long: true, month: 'long', now })}, ${wallClock(startsAt, zone).time}${first(name) ? ` with ${first(name)}` : ''}?`;
 /** The tick under it: "Tell Sam", ticked unless the coach unticks it. */
 export const tellLabel = (name) => `Tell ${first(name) || 'them'}`;
 /** The toast once it is cancelled. */
