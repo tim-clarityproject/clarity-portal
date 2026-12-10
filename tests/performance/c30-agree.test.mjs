@@ -128,9 +128,9 @@ test('B304: Send a reminder now on an organisation\'s agreement emails its spons
   assert.equal(p.sent.length, 1);
   const m = p.sent[0];
   assert.equal(m.to, 'margaret.hale@example.com');
-  assert.equal(m.fromName, 'Rowan'); // as every agreement email: the agreement's coachName, else the first name
+  assert.equal(m.fromName, 'Rowan Ashby-Kerr'); // B383 (follow-up 14): every agreement email from the coach's full name
   assert.equal(m.replyTo, 'rowan@example.com');
-  assert.equal(m.doc.subject, 'Coaching agreement for Harbour Rowing');
+  assert.equal(m.doc.subject, 'Reminder: coaching agreement for Harbour Rowing'); // NEXT.md 10 Dec 00:22 answer 11
   const words = JSON.stringify(m.doc);
   assert.match(words, /Hi Margaret/);
   assert.match(words, /Just a nudge that the agreement for Harbour Rowing’s coaching is waiting for your signature\./);

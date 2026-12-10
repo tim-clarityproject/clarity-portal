@@ -23,7 +23,7 @@ import { forStorage, withChoice } from '../../src/lib/agreements/clauses.js';
 import { optionsOf, withOption } from '../../src/lib/agreements/quoteOptions.js';
 import { agreementTotal } from '../../src/lib/agreements/settling.js';
 import { quoteQuestionEmail, sponsorSignedCopyEmail } from '../../src/lib/email/agreementEmails.js';
-import { agreementsApi, sendAs, standardsFor } from './coach-agreements.js';
+import { agreementSender, agreementsApi, sendAs, standardsFor } from './coach-agreements.js';
 
 export const config = { maxDuration: 60 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
@@ -231,7 +231,7 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
       try {
         const { data: v } = await server.from('agreement_versions').select('id, agreement_id, coach_id, sponsor_email, sponsor_name, terms').eq('id', versionId).maybeSingle();
         const { data: a } = v ? await server.from('agreements').select('*').eq('id', v.agreement_id).maybeSingle() : { data: null };
-        const { data: coach } = v ? await server.from('coaches').select('id, role, user_id, display_first_name, email, active').eq('id', v.coach_id).maybeSingle() : { data: null };
+        const { data: coach } = v ? await server.from('coaches').select('id, role, user_id, full_name, display_first_name, email, active').eq('id', v.coach_id).maybeSingle() : { data: null };
         const { data: org } = a?.organisation_id ? await server.from('organisations').select('name').eq('id', a.organisation_id).maybeSingle() : { data: null };
         if (v && coach && maySend(env)) {
           const { sponsorFile } = await import('../_agreementPdf.js');
@@ -239,7 +239,7 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
           await send(env, {
             to: v.sponsor_email,
             doc: sponsorSignedCopyEmail({ sponsorFirst: String(v.sponsor_name || '').split(' ')[0], orgName: org?.name || v.terms?.orgName || '', coachFirst: coach.display_first_name, fileName: pdf?.fileName || '' }),
-            fromName: v.terms?.coachName || coach.display_first_name, replyTo: coach.email || null,
+            fromName: agreementSender(coach, v.terms), replyTo: coach.email || null,
             files: pdf ? [{ filename: pdf.fileName, content: Buffer.from(pdf.bytes).toString('base64') }] : [],
           });
         }

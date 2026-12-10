@@ -44,8 +44,19 @@ export const config = { maxDuration: 60 };
 
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
 export const DIDNT_WORK = 'That didn’t work. Try again in a moment.';
+/**
+ * B383 (follow-up 14): an agreement email comes from the coach's full name, as invoice emails do (coach-billing's
+ * `senderName`): the sending coach's own full name, then the name the agreement gives the coach, then the first name
+ * only when nothing fuller is known.
+ */
+export function agreementSender(c, t) {
+  const tidy = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return tidy(c?.full_name) || tidy(t?.coachName) || tidy(c?.display_first_name);
+}
+
 /** B304: an organisation's agreement whose signing link has ended or run out is sent again, never reminded. */
-export const SPONSOR_LINK_GONE = 'Its signing link has run out, so make a change and send it again.';
+// Words: NEXT.md 10 Dec 00:22 answer 11 (Agree).
+export const SPONSOR_LINK_GONE = 'Its signing link has run out. Make your change, then send it again.';
 export const REMINDER_UNSURE = 'We couldn’t confirm that reminder went. Check before sending again.';
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -264,7 +275,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
     return data;
   }
   async function me() {
-    const { data } = await server.from('coaches').select('id, user_id, display_first_name, email').eq('id', coach.id).maybeSingle();
+    const { data } = await server.from('coaches').select('id, user_id, full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
     return data || {};
   }
   /** The coach's own calendar (Settings' time zone, else UK time), as the nightly round counts the 3 and 7 days. */
@@ -280,7 +291,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
     return data && data.coach_id === coach.id ? data : null;
   }
   const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
-  const coachName = (c, t) => t?.coachName || c.display_first_name || '';
+  const coachName = (c, t) => agreementSender(c, t);
 
   /** One email from the coach: their name, Reply-To their own address. */
   async function mail(to, doc, { files = [], who = null } = {}) {
@@ -513,10 +524,10 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         .eq('id', v.id).eq('status', 'draft').select('id'));
       if (!r?.length) return { sentAt: v.sent_at || null, emailed: false };
       await must(server.from('agreements').update({ current_version: v.version, ...(a.status === 'draft' ? { status: 'sent' } : {}) }).eq('id', a.id));
-      const { data: assoc } = await server.from('coaches').select('id, display_first_name, email').eq('id', a.coach_id).maybeSingle();
+      const { data: assoc } = await server.from('coaches').select('id, full_name, display_first_name, email').eq('id', a.coach_id).maybeSingle();
       const { data: p } = a.profile_id ? await server.from('client_profiles').select('name, email').eq('id', a.profile_id).maybeSingle() : { data: null };
       const outcome = p?.email && assoc ? await send(env, { to: p.email, doc: readyToSignEmail({ firstName: firstName(p.name), coachFirst: assoc.display_first_name,
-        note: v.personal_note || '', link: await signLink(v.id, a.coach_id, a.profile_id), ...emailWords(v.terms || {}) }), fromName: v.terms?.coachName || assoc.display_first_name, replyTo: assoc.email }) : 'refused';
+        note: v.personal_note || '', link: await signLink(v.id, a.coach_id, a.profile_id), ...emailWords(v.terms || {}) }), fromName: agreementSender(assoc, v.terms), replyTo: assoc.email }) : 'refused';
       return { sentAt, emailed: outcome === 'sent' };
     },
 

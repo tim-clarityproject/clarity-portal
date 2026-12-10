@@ -53,7 +53,12 @@ try {
   // No kept rate for Canadian dollars (B279's own case), and no draft of Hannah's left from before.
   await db.exec(`delete from public.fx_reference_rates where currency = 'CAD';
     delete from public.agreement_versions where agreement_id in (select id from public.agreements where profile_id = ${q(hannah.id)} and status = 'draft');
-    delete from public.agreements where profile_id = ${q(hannah.id)} and status = 'draft';`).catch((e) => console.log('setup:', String(e?.message || e).slice(0, 200)));
+    delete from public.agreements where profile_id = ${q(hannah.id)} and status = 'draft';
+    -- B141 (cycle 30; NEXT.md 10 Dec 00:22 answer 3): a session's price comes from the engagement only, never a
+    -- package's fee, so the seed's unpriced Hannah would (rightly) be refused at Sign and send ("Add the price of a
+    -- session."). She settles in Canadian dollars, so her engagement carries C$780 a session (the sweep's own figure),
+    -- as a coach who has priced her would have it.
+    update public.engagements set price_minor = 78000, currency = 'CAD' where profile_id = ${q(hannah.id)} and status = 'active';`).catch((e) => console.log('setup:', String(e?.message || e).slice(0, 200)));
 
   let agreementId = null;
   if (only.includes('W')) {

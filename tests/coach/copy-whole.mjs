@@ -170,7 +170,10 @@ try {
       await h.page.getByLabel('Access code').waitFor();
       await h.page.getByLabel('Email').fill(`hana.${width}@${DOMAIN}`);
       await h.page.getByLabel('Access code').fill(code);
-      await h.page.locator('form button[type=submit]').click();
+      // B314 (BUILD-LIST, cycle 28: "opens once the code is whole", as DocuSign's access code): a whole code opens it by
+      // itself, so Start is pressed only if the form is still there.
+      const start = h.page.locator('form button[type=submit]');
+      if (await start.isVisible().catch(() => false)) await start.click({ timeout: 3000 }).catch(() => {});
       const opened = await h.page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title').first().waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
       check(`${width} partner link: signed out, the copied link and code open the Health Check's first question`, opened, await h.page.locator('body').innerText().then((t) => t.slice(0, 200)));
       await h.page.screenshot({ path: join(SHOTS, `cw-partner-opened-${width}.png`) });
@@ -287,6 +290,9 @@ try {
     }
   }
   check('the browser: no page error', errors.length === 0, errors.join(' | '));
+} catch (e) {
+  // A stop is a failure the log names (cycle 32: it used to leave "0 failed" with a FAIL exit and no line saying why).
+  check('the walk ran to the end', false, String(e?.message || e).split('\n')[0]);
 } finally {
   await browser.close();
   await cleanUp();

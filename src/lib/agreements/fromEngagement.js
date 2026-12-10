@@ -230,6 +230,19 @@ const perSessionFrom = (t) => Number(/(\d+) minutes/.exec(String(t.retainer?.ses
 /** An engagement's place (118) as an agreement's: 'zoom', 'inperson' or 'phone'. */
 const AGREEMENT_PLACE = { zoom: 'zoom', in_person: 'inperson', phone: 'phone' };
 /**
+ * B143 (NEXT.md 10 Dec 00:22 answer 2): a package picked after a per-session start is invoiced the package's own way, as
+ * Stripe changes billing when the price changes. 8 Dec 04:25 answer 3's "after each session" was the default for a new
+ * engagement; the later explicit pick wins. The carried facts lose the per-session settle (so withCarriedShape keeps the
+ * package's way, and how it's settled is asked again at its Edit), and remember it (`settleWas`) so the check can say
+ * "Invoicing changes to: …" on one line. Anything else carried stays.
+ */
+export function carriedForPackage(c) {
+  if (!c || !(c.perSession || c.settle === 'delivered')) return c;
+  const { perSession: _ps, settle: _s, ...rest } = c;
+  return { ...rest, settleWas: 'delivered' };
+}
+
+/**
  * What the engagement says, put back after a package fills the rest: the session length and rhythm, a set number of
  * sessions or a fixed period's months, how it's settled, and its price (withCarriedPrice, through recount).
  */

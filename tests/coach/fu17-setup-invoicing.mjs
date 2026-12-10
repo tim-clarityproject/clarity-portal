@@ -14,7 +14,8 @@
 //      Needs you once the month is over, sent; the invoice is the club's, the monthly price
 //   F  Noor's sessions this month join December's draft on Noor's page (one, then two), reviewed at 390
 //   G  New invoice in the client's own currency (SC1, 7 Dec): Maren in Toronto (engagement in CAD) opens in Canadian
-//      dollars; Idris with nothing set up opens in pounds and UAE dirhams is picked from all 15, at 390
+//      dollars; Idris in Dubai with nothing set up opens in dirhams from the place (10 Dec 02:22 answer 3), Pounds
+//      picked by hand wins, then UAE dirhams picked back from all 15, at 390
 //
 //   POSTGREST_BIN=… STANDIN_SENT=<file> node tests/scale/stack.mjs --snapshot <with 098 and 100, parts 5 and 6> --port 55120 &
 //   VITE_SUPABASE_URL=http://127.0.0.1:55120 VITE_SUPABASE_ANON_KEY=… npx vite --port 5121 --strictPort &
@@ -118,7 +119,7 @@ try {
     check('A a New York client’s price starts in US dollars (B30)', /USD/.test(await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
     await shot(page, '2-setup-step2-coaching-1280-light');
     const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
-    check('A a client who pays for themselves is offered monthly or per session (no package: Per session has no count; no organisation)', ways.join('|') === 'Monthly|Per session', ways.join('|'));
+    check('A a client who pays for themselves is offered monthly or per session (no package: Per session has no count; no organisation)', ways.join('|') === 'Monthly, for the sessions held|Per session', ways.join('|')); // B325's words (NEXT.md 9 Dec 18:22 item 4)
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Per session' }).click();
     check('A the price is asked once', (await panel(page).getByRole('textbox', { name: 'Price of a session' }).count()) === 1);
     await shot(page, '2-setup-step2-invoicing-1280-light');
@@ -387,7 +388,13 @@ try {
     {
       const { ctx, page, dlg, currency, asked } = await newInvoice(H, { width: 390, height: 844, phone: true });
       await page.waitForTimeout(300);
-      check('G Idris, with nothing set up, opens in pounds', /Pounds, GBP/.test(await currency.innerText()), await currency.innerText());
+      // NEXT.md 10 Dec 02:22 answer 3: a self-paying client's new invoice takes its currency from the place (Stripe sets a
+      // customer's currency once): Idris in Dubai, with nothing else set up, opens in dirhams. A pick by hand still wins.
+      await until(async () => /AED/.test(await currency.innerText()), 5000);
+      check('G Idris in Dubai, with nothing set up, opens in UAE dirhams, from the place', /UAE dirhams, AED/.test(await currency.innerText()), await currency.innerText());
+      await currency.click();
+      await page.locator('.ds-listbox [role="option"]', { hasText: 'Pounds, GBP' }).click();
+      check('G a pick by hand wins: Pounds', /Pounds, GBP/.test(await currency.innerText()), await currency.innerText());
       await currency.click();
       await page.locator('.ds-listbox [role="option"]', { hasText: 'UAE dirhams, AED' }).click();
       check('G UAE dirhams is picked from the list', /UAE dirhams, AED/.test(await currency.innerText()), await currency.innerText());

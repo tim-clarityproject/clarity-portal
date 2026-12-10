@@ -519,6 +519,24 @@ const sessionsLine = (t) => {
 };
 
 /**
+ * B143 (NEXT.md 10 Dec 00:22 answer 2): "Invoicing changes to: billed for a package up front", when a package was picked
+ * after a per-session start (`carried.settleWas`) and it's now settled another way; null otherwise (and once the coach
+ * picks after each session again).
+ */
+export function invoicingChangeLine(t) {
+  if (t?.carried?.settleWas !== 'delivered') return null;
+  const k = kindOf(t);
+  if (k !== 'sessions' && k !== 'retainer') return null;
+  const way = settleOf(t);
+  if (way === 'delivered') return null;
+  const words = k === 'retainer' ? 'billed monthly for the monthly fee'
+    : way === 'full' ? 'billed for a package up front'
+      : t.settle === 'deposit' ? 'a deposit for the package, then the rest'
+        : 'billed for a package in monthly instalments';
+  return `Invoicing changes to: ${words}`;
+}
+
+/**
  * "Does this read right?" (M28 version 6): the plain sentences the client sees first, each with the question its Change
  * opens: [{ key, text, edit }]. `ctx`: { first, coachFirst, keys }.
  */
@@ -558,6 +576,10 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   }
   // A price the engagement holds is edited on the client's record (the check's Edit), never as a question here.
   out.push({ key: 'fee', text: feeLine(t, first), edit: answeredByRecords(t).fee ? 'record' : at('Money') });
+  // B143: a package picked after a per-session start says, on one line, how its invoicing changes; Edit opens how it's
+  // settled, where "after each session" is one tap away.
+  const changed = invoicingChangeLine(t);
+  if (changed) out.push({ key: 'invoicing', text: changed, edit: keys.includes('settle') ? 'settle' : at('Money') });
   if (k !== 'hours' && k !== 'oneoff') {
     const also = alsoIncluded(t);
     out.push({ key: 'also', text: also.length ? `Also included: ${andList(also)}` : 'Nothing extra included', edit: at('Included') });
@@ -610,6 +632,8 @@ export function feeLine(t, first = 'your client') {
   const off = discountLines(t).map((l) => l.label.replace(/^./, (x) => x.toLowerCase()));
   const offWords = off.length ? `, with ${andList(off)}` : '';
   // Per session (SU): the price of a session, invoiced after each one, with nothing in all (no count, no term).
+  // No price yet (B141 leaves it empty when the engagement has none): say so, never "C$0/session" (cycle 32).
+  if (isPerSession(t) && !(Number(t.retainer?.feeMinor) > 0)) return 'No session price yet, invoiced after each session';
   if (isPerSession(t)) return `${rateText(Number(t.retainer?.feeMinor) || 0, 'session', c)}, invoiced after each session${gbp}`;
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
