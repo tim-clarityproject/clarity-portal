@@ -133,8 +133,9 @@ try {
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).locator('[data-field="every"]').getByRole('radio', { name: 'Fortnightly' }).click();
     const ways = (await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts()).map((t) => t.trim());
-    check('A a shared cost is never "billed to the organisation" alone', !ways.includes('Billed to the organisation') && ways.includes('Monthly, for the sessions held') && ways.includes('Each month in advance'), ways.join('|'));
-    await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly, for the sessions held', exact: true }).click();
+    check('A a shared cost is never "billed to the organisation" alone', !ways.includes('Billed to the organisation') && ways.includes('At the end of each month') && ways.includes('Each month in advance'), ways.join('|'));
+    // B325 (NEXT.md 9 Dec 18:22 item 4): ongoing coaching's monthly price bills the month, "At the end of each month".
+    await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'At the end of each month', exact: true }).click();
     // Ongoing, invoiced monthly: priced by the month (131; NEXT.md 8 Dec 08:35 answer 2).
     await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('180');
     await press(page, 'done');

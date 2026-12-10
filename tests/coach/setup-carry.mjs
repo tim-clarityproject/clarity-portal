@@ -157,6 +157,13 @@ async function newAgreement(page, profileId, { fee, rsess = null }) {
 const neverAsked = (questions, inPounds = false) => questions.filter((x) => /^Who’s funding|^Which organisation\?|based\?$|^Which currency will/.test(x) || (!inPounds && /in pounds\?$/.test(x)));
 // NO_RATES=1: the stand-in has no reference rates today (tests/suites/run-suites.mjs runs it both ways).
 const NO_RATES = process.env.NO_RATES === '1';
+// Driver fix (cycle 32): since cycle 27 the seed writes today's reference rates (004c75f1, NEXT.md 9 Dec 16:22 item 11),
+// so the no-rates run takes them away itself, as the stand-in had none when this run was written.
+if (NO_RATES) {
+  await rest('fx_reference_rates?currency=neq.XXX', { method: 'DELETE' });
+  const left = await rest('fx_reference_rates?select=currency');
+  if (Array.isArray(left) && left.length) console.log(`  (no-rates: ${left.length} reference rates could not be removed)`);
+}
 
 const owner = (await rest('coaches?select=id&role=eq.owner'))[0];
 const hold = async (who, at) => {
@@ -203,7 +210,9 @@ try {
     // B29: funded by an organisation, it starts on Billed to the organisation; the other ways stay pickable.
     const billed = panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' });
     check('X B29 a client funded by the club starts on Billed to the organisation', (await billed.getAttribute('aria-checked')) === 'true');
-    check('X B29 the other ways are still there to pick', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).count()) === 1);
+    // B325 (NEXT.md 9 Dec 18:22 item 4, words approved): ongoing coaching's monthly price bills the month, so its
+    // billing-after way reads "At the end of each month", never "Monthly".
+    check('X B29 the other ways are still there to pick', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'At the end of each month', exact: true }).count()) === 1);
     // B30: the price starts in the payer's own currency (a club made in place from a Dubai client is in Dubai: B31).
     const curShown = await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '');
     check('X B30 the price starts in UAE dirhams, the club’s own', /AED/.test(curShown), curShown);
@@ -315,7 +324,7 @@ try {
     await panel(page).getByRole('radio', { name: 'Weekly' }).click();
     await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '45 min' }).click(); // item 61: every kind asks its length (hers is 45 minutes)
     check('Y paying herself, nothing is picked for how she’s invoiced', (await panel(page).locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').count()) === 0);
-    await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
+    await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'At the end of each month', exact: true }).click(); // B325 (9 Dec 18:22 item 4)
     check('Y B30 her price starts in pounds (London)', /GBP/.test(await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')));
     // Ongoing, invoiced monthly: a Monthly price (131), £600 a month.
     await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('600');

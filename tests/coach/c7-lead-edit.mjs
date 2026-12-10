@@ -145,7 +145,12 @@ try {
     if (PARTS.has('S')) {
       await openLead(page, ids.org);
       const before = (await leadRow(ids.org)).stage_id;
-      await page.getByRole('button', { name: 'Move to Proposal sent' }).click();
+      // B262 (cycle 26; NEXT.md 9 Dec 11:22 answer 3, Pipedrive's app): under 600px the bar is one button opening the
+      // stages as a list; one tap on a name moves the lead.
+      if (phone) {
+        await page.getByRole('button', { name: /Choose a stage$/ }).click();
+        await page.getByRole('option', { name: 'Proposal sent' }).click();
+      } else await page.getByRole('button', { name: 'Move to Proposal sent' }).click();
       const stages = ok(await server.from('coach_lead_stages').select('id, name').eq('coach_id', ALEX.id), 'stages');
       const prop = stages.find((x) => x.name === 'Proposal sent');
       check(`S ${size}: one tap moves the stage`, await until(async () => (await leadRow(ids.org)).stage_id === prop?.id));
