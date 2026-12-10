@@ -31,6 +31,7 @@
 //   common word with ties going to the better one (sleepChart.js).
 
 import { addDays, daysBetween } from '../scores/dates.js';
+import { FIRST_LOG_LINE } from './words.js';
 import {
   SLEEP_QUALITY,
   WEEKLY_STRESS,
@@ -218,6 +219,7 @@ export function allSprintWeeks(d, today) {
           future: false,
           raw: r.result.score,
           eligible,
+          loggedDays,
           strategies: new Map(r.result.strategies.map((x) => [x.id, x.score])),
           habits: new Map(r.result.habits.map((x) => [x.id, x.score])),
         });
@@ -294,10 +296,13 @@ function heroView(d, weeks, sprint, today) {
   const mine = weeks.filter((w) => w.sprintId === sprint.id);
   const figures = m6SprintFigures(mine.map((w) => ({ number: w.number, score: w.raw, finished: w.finished })), standard, previousSprintAverage(weeks, sprint));
   const avg = figures.average;
-  const shown = avg == null ? null : m0Round(avg);
+  // B449 (cycle 34; the bare-zero rule): a 0 average from finished weeks with nothing logged is no score yet, so the
+  // figure gives way to the debrief's and Home's own words (B437's FIRST_LOG_LINE), never a bare "0%".
+  const nothingLogged = avg != null && m0Round(avg) === 0 && mine.filter((w) => w.finished).every((w) => !w.loggedDays);
+  const shown = avg == null || nothingLogged ? null : m0Round(avg);
   // Under the figure, only a next step (5e rules 1 and 9; Tim, 10 Nov):
   // the chart's Standard line and the bars already say where it stands.
-  const line = avg == null ? 'Your first week isn’t finished yet.' : null;
+  const line = avg == null ? 'Your first week isn’t finished yet.' : nothingLogged ? FIRST_LOG_LINE : null;
   const d0 = figures.change;
   const change = d0 == null ? null : {
     text: glance(d0),
@@ -332,9 +337,17 @@ function heroView(d, weeks, sprint, today) {
       // name under its first, and "This week" under this week (Tim, 5 Nov).
       sprintLabel: w.now ? 'This week'
         : sprintStart && w.number === 1 ? (w.sprintId === sprint.id ? 'Week 1' : `Sprint ${w.sprintNumber}`) : null,
-      tip: weekTip(w, w.raw, extra),
+      // B449: a finished week of this sprint with nothing logged reads "Not logged" in its pop-up and the table, as the
+      // debrief's habits do, never a bare "0%" (its bar stays at 0).
+      // This week, still open, reads "Nothing logged yet".
+      ...((w.finished || w.now) && w.loggedDays === 0 && w.raw != null && m0Round(w.raw) === 0
+        ? { unlogged: true, tip: { value: w.now ? 'Nothing logged yet' : 'Not logged', when: `${whenWords(w)}${w.now ? ', so far' : ''}` } }
+        : { tip: weekTip(w, w.raw, extra) }),
     };
   });
+  // B449 (cycle 34; NEXT.md 10 Dec 12:22, "Week 1This week" at 390): a label straight before "This week" would run
+  // into it (each sits under one narrow bar), so it gives way; its bar's pop-up still names the week.
+  bars.forEach((b, i) => { if (b.sprintLabel && b.sprintLabel !== 'This week' && bars[i + 1]?.sprintLabel === 'This week') b.sprintLabel = null; });
   const enough = bars.some((b) => b.value != null);
   return {
     label,
@@ -351,7 +364,7 @@ function heroView(d, weeks, sprint, today) {
       bars,
       enough,
       empty: 'Your chart starts after your first week.',
-      table: bars.filter((b) => b.state !== 'next').map((b) => ({ key: b.key, cells: { week: b.tip.when, score: b.value == null ? b.tip.value : `${b.value}%` } })),
+      table: bars.filter((b) => b.state !== 'next').map((b) => ({ key: b.key, cells: { week: b.tip.when, score: b.value == null || b.unlogged ? b.tip.value : `${b.value}%` } })),
     },
   };
 }
@@ -479,7 +492,8 @@ function strategyRows(d, weeks, sprint, span, today) {
       const v = begun[i].strategies.get(s.id);
       // This week counts once something in it is done: a week just begun reads its last week, or "Not yet", never a
       // bare 0% (the Part 5 UI tester).
-      if (v != null && !(begun[i].now && m0Round(v) === 0)) { latest = { value: m0Round(v), now: begun[i].now }; break; }
+      // B449 (cycle 34): nor a finished week with nothing logged in it.
+      if (v != null && !((begun[i].now || begun[i].loggedDays === 0) && m0Round(v) === 0)) { latest = { value: m0Round(v), now: begun[i].now }; break; }
     }
     const finished = begun.filter((w) => w.finished && w.strategies.get(s.id) != null);
     const atStandard = finished.filter((w) => m0AtStandard(w.strategies.get(s.id), w.standard)).length;
@@ -548,7 +562,7 @@ function improvingAndHoldingBack(d, weeks, sprint, objectives, signals) {
         return { key: `o:${x.id}`, kind: x.kind, title: x.name, line: o.stillWords, big: { text: '±0' }, fix: { label: 'Review its Strategies', name: `Review its Strategies, for “${x.name}”`, to: '/performance-plan', hash: '#strategies' } };
       }
       case 'habit_low':
-        return { key: `h:${x.id}`, kind: x.kind, title: habitNames.get(x.id) || x.name, line: `It’s averaged ${m0Round(x.average)}% this sprint.`, repeats: true, mini: habitMini(finished, x.id), fix: { label: 'Make it easier this week', name: `Make it easier this week, for “${habitNames.get(x.id) || x.name}”`, to: '/performance-sprint', state: { openHabit: x.id } } };
+        return { key: `h:${x.id}`, kind: x.kind, title: habitNames.get(x.id) || x.name, line: m0Round(x.average) === 0 && !(d.logs || []).some((l) => l.sprint_habit_id === x.id && !l.to_confirm && finished.some((w) => (w.days || []).includes(l.local_date))) ? 'Nothing’s been logged for it yet this sprint.' : `It’s averaged ${m0Round(x.average)}% this sprint.`, repeats: true, mini: habitMini(finished, x.id), fix: { label: 'Make it easier this week', name: `Make it easier this week, for “${habitNames.get(x.id) || x.name}”`, to: '/performance-sprint', state: { openHabit: x.id } } };
       case 'recovery_signals': {
         const s = signals.sleep;
         if (x.sleepDown) {

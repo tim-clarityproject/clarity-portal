@@ -424,7 +424,7 @@ export function LoggingWeekRow({
       {kind !== 'tick' && <div className="ds-logweek-entry">{entry}</div>}
       {total && (
         <div className="ds-logweek-total">
-          <span>{total.label}</span>
+          {total.label ? <span>{total.label}</span> : null}
           <strong className={total.good === true ? 'ds-logweek-total--good' : total.good === false ? 'ds-logweek-total--below' : undefined}>{total.value}</strong>
         </div>
       )}

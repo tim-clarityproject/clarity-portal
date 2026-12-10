@@ -393,7 +393,13 @@ export function habitTotal(row, scored, standard, { limitPer = null } = {}) {
     // The aim is already under the habit's name ("Rated each day, aim for Very good"), so it isn't said twice.
     return { label: `Rated on ${logged.length} ${logged.length === 1 ? 'day' : 'days'}`, value: 'Not logged consistently', good: null };
   }
-  if (!scored || scored.score == null || scored.notLogged) return { label, value: 'Not logged', good: null };
+  // B449 (cycle 34; the bare-zero rule): a habit with no day logged at all reads "Not logged" alone, never "0 of 6"
+  // over a bare "0%" (a yes-or-no habit scores its empty days as 0, so its score is 0, not none). Rows read without
+  // their days (`values` absent) keep their score.
+  const nothingLogged = row.values != null && logged.length === 0;
+  if (!scored || scored.score == null || scored.notLogged || (nothingLogged && m0Round(scored.score) === 0)) {
+    return { label: nothingLogged ? '' : label, value: 'Not logged', good: null };
+  }
   return { label, value: `${m0Round(scored.score)}%`, good: m0AtStandard(scored.score, standard) };
 }
 
