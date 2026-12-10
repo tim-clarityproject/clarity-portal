@@ -75,5 +75,6 @@ test('B232, B242, B243: Away and cover', () => {
   assert.match(settings, /then tick when they’ve said yes\.`/);
   assert.match(settings, /Ask each client before cover starts\./);
   assert.doesNotMatch(settings, /Each client agrees first/);
-  assert.match(settings, /sessionsInPause\(sessions, \{ from: a\.starts_on, to: a\.ends_on/);
+  // B486 (cycle 36): every item with a person in it, sessions and calls (awayInside.js), replaced sessionsInPause here.
+  assert.match(settings, /bookedInsideAway\(\{ items: calItems, sessions, invited: calGuests, clients, groups, bookings \}, \{ from: a\.starts_on, to: a\.ends_on/);
 });

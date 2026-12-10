@@ -391,4 +391,10 @@ export const PARTNER = Object.freeze({
 export const partnerToLine = (email) => (String(email || '').trim() ? `To ${String(email).trim()}.` : '');
 
 /** B232 (cycle 25; Google Calendar's out of office): the sessions already booked inside a time away. */
-export const awayInsideLine = (n) => (n === 1 ? '1 session is booked inside.' : `${n} sessions are booked inside.`);
+// B486 (S35-2; Google Calendar's out of office names every meeting with a guest): the calls with people count too,
+// "5 sessions and 4 calls are booked inside.", "1 call is booked inside.".
+export const awayInsideLine = (n, calls = 0) => {
+  const parts = [n > 0 && (n === 1 ? '1 session' : `${n} sessions`), calls > 0 && (calls === 1 ? '1 call' : `${calls} calls`)].filter(Boolean);
+  if (!parts.length) return '';
+  return `${parts.join(' and ')} ${n + calls === 1 ? 'is' : 'are'} booked inside.`;
+};
