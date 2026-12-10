@@ -215,12 +215,22 @@ try {
     // new week has started (late); Friday to Sunday it's week 2's own debrief (Draft 11's Monday question).
     {
       const { ctx: c6, page: pg, email } = await grace(w, `t3-${w}`);
-      await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'networkidle' });
-      await pg.waitForTimeout(1500);
       // The app's day on Grace's own clock (time-zones.md rule 13: 04:00 to 03:59), never the calendar's: just after
       // midnight on a Thursday it is still Wednesday's debrief week (cycle 31's full suite ran at 00:30).
-      const zoneNow = await pg.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
-      const dow = new Date(`${getAppDay(new Date(), zoneNow)}T12:00:00Z`).getUTCDay();
+      const zoneNow = loadPeople().find((x) => x.id.startsWith('p05')).timeZone;
+      let at = new Date();
+      // A Thursday has no debrief open (week 1's late one closed on Wednesday, week 2's opens on Friday, the last 3 days
+      // of the week), so on a Thursday the page is given a set clock a day on, Friday (cycle 32 triage: the full suite
+      // ran on Thu 10 Dec in the day). Every other day keeps the real clock.
+      if (new Date(`${getAppDay(at, zoneNow)}T12:00:00Z`).getUTCDay() === 4) {
+        at = new Date(at.getTime() + 24 * 3600 * 1000);
+        await pg.clock.install({ time: at }); // time runs on from there (a fixed time stops the tap guard's clock)
+      }
+      // 'load', then the guide: under a set clock the page's network is never idle for long.
+      await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'load' });
+      await pg.locator('.ds-guide-question').first().waitFor({ timeout: 20000 }).catch(() => {});
+      await pg.waitForTimeout(1500);
+      const dow = new Date(`${getAppDay(at, zoneNow)}T12:00:00Z`).getUTCDay();
       const late = dow >= 1 && dow <= 3;
       let reached = false; let fillLine = null; let heading = ''; let sawWeek = false;
       for (let i = 0; i < 30; i += 1) {

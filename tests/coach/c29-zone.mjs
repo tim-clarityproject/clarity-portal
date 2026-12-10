@@ -164,8 +164,19 @@ async function weekend(width) {
   const phone = width < 600;
   const t = `weekend ${width} ${PERSONA}`;
   const busyWeek = mondayOf(addDay(TODAY, 14));
-  const quietWeek = addDay(busyWeek, 7);
   const sat = addDay(busyWeek, 5);
+  // The quiet week: the first week after the busy one whose weekend has nothing on it. The practice seed is dated from
+  // the day it is made, so a fixed "next week" can hold a seeded Saturday session (cycle 32 triage: on Thu 10 Dec the
+  // week of 28 Dec had Ellis Grant's Saturday call, and rightly showed seven days).
+  const weekendBusy = async (monday) => {
+    const from = instantAt(addDay(monday, 5), '00:00', COACH_TZ).toISOString();
+    const to = instantAt(addDay(monday, 7), '00:00', COACH_TZ).toISOString();
+    const [r] = await sql(`select (select count(*) from public.coach_cal_items where coach_id = ${q(owner.id)} and coalesce(starts_at, starts_on::timestamptz) < ${q(to)} and coalesce(ends_at, ends_on::timestamptz + interval '1 day', starts_at) > ${q(from)})
+      + (select count(*) from public.coach_sessions where coach_id = ${q(owner.id)} and starts_at >= ${q(from)} and starts_at < ${q(to)})::int as n`);
+    return Number(r?.n) > 0;
+  };
+  let quietWeek = addDay(busyWeek, 7);
+  for (let i = 0; i < 12 && await weekendBusy(quietWeek); i += 1) quietWeek = addDay(quietWeek, 7);
   const title = `Harbour Rowing regatta ${tag}${width}`;
   await exec(`update public.coach_settings set calendars = jsonb_set(calendars, '{weekends}', 'false'::jsonb) where coach_id = ${q(owner.id)};
     insert into public.coach_cal_items (coach_id, kind, title, starts_at, ends_at, time_zone, calendar, busy)
