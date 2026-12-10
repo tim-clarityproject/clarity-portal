@@ -880,6 +880,10 @@ function stressRow(d, sprint, here) {
  * @param {{ today: string, span?: string, target: {from, to, own}, patterns?: object|null, showResults?: boolean }} opts
  *   patterns: the patterns row from patterns.js patternsRow, or null
  */
+/** B499 (NEXT.md 10 Dec 17:22 answer 8): What's behind your performance shows only once it has a row (a sprint's first
+ * week has none: an empty section is a dead end). */
+export const showsBehind = (view) => (view?.behind?.rows?.length || 0) > 0;
+
 export function dashboardView(d, { today, span = 'sprint', target, patterns = null, showResults = false }) {
   if (!d) return null;
   const sprint = d.sprint || null;
