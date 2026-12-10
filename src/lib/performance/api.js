@@ -16,7 +16,8 @@
 import { supabase } from '../supabase';
 import { zoneInStep } from '../zoneInStep';
 import { loadMyCoach } from './myCoach';
-import { deviceZone, isZone, setAppDayZone } from '../time/index.js';
+import { deviceZone, isZone } from '../time/index.js';
+import { noteDayZone } from './dayZone.js';
 import { zoneInUse } from '../time/travelZone.js';
 import { newId, noteVersions, saveOrQueue } from '../syncQueue';
 import { nextVersion, planChangeKind, planSnapshot } from './versions';
@@ -98,11 +99,11 @@ async function readSettings(userId, cols) {
   const zone = deviceTimeZone();
   if (zone && !isZone(row?.time_zone) && zone.length <= 64) {
     saveOrQueue(userId, { table: 'person_settings', kind: 'upsert', onConflict: 'user_id', values: { user_id: userId, time_zone: zone } }).catch(() => null);
-    setAppDayZone(zone); // the person's day on the zone their account now holds (163), as the database reads it
+    noteDayZone(userId, zone); // the person's day on the zone their account now holds (163), as the database reads it; kept as the device's copy (B429)
     return { ...(settings || {}), time_zone: zone };
   }
   const inUse = zoneInUse(row?.time_zone, row?.page_preferences?.travel_zone);
-  if (inUse) setAppDayZone(inUse);
+  if (inUse) noteDayZone(userId, inUse);
   return settings;
 }
 

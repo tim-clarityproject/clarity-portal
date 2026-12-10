@@ -217,6 +217,8 @@ const unitWord = (unit) => (unit || '').trim() || undefined;
 
 // ---------------------------------------------------------------- the view
 
+export { FIRST_LOG_LINE } from './words';
+
 /**
  * The debrief's whole view for one sprint week.
  * @param {object} d rows from loadDebrief
@@ -343,6 +345,9 @@ export function debriefView(d, { today }) {
     nextWeek,
     late,
     firstDays,
+    // B434 (NEXT.md 10 Dec 06:22 answer 6): the day a commit with no Strategy is filed on (134's own-day to-dos, outside
+    // the sprint's weeks): the next week's first day, or the day after this week once the sprint's last week ends.
+    mondayOn: nextWk ? nextWk.start : dayAfter(wk.end, 1),
     last,
     score,
     scoreLabel: weekDone ? `Week ${number} Performance score` : `Week ${number} Performance score so far`,

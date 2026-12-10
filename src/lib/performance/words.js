@@ -267,3 +267,9 @@ export function inSentence(label) {
   if (KEEPS_CAPITAL.test(words) || !/^[A-Z][a-z]/.test(words)) return words;
   return words[0].toLowerCase() + words.slice(1);
 }
+
+/**
+ * B437 (NEXT.md 10 Dec 06:22 answer 8; the bare-zero rule): with nothing logged, Home's own words in place of "0%",
+ * on the weekly debrief's summary and its PDF too.
+ */
+export const FIRST_LOG_LINE = 'Your score starts with your first log.';

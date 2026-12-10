@@ -25,11 +25,13 @@ test('B378 (a): the optional Strategy question says so, as Time is; the held scr
   assert.equal(COMMIT_STRATEGY_OPTIONAL, 'Which Strategy does it serve? (optional)');
   assert.equal(COMMIT_STRATEGY, 'Which Strategy does it serve?');
   for (const f of ['src/pages/toolFocus/CommitStrategyPick.jsx', 'src/pages/wheelOfLife/WheelCheckIn.jsx', 'src/pages/emotionalWash/EmotionalWashTool.jsx',
-    'src/pages/Home.jsx', 'src/pages/performance/PlanMyDay.jsx', 'src/components/design/TodoPanels.jsx']) {
+    'src/pages/Home.jsx', 'src/pages/performance/PlanMyDay.jsx', 'src/components/design/TodoPanels.jsx', 'src/pages/toolFocus/CommitStrategyPick.jsx']) {
     assert.match(src(f), /COMMIT_STRATEGY_OPTIONAL/, `${f} marks the Strategy optional`);
   }
-  // (e) Build your plan, Start a sprint and the weekly debrief pass no `none`, so they keep their own question.
-  for (const f of ['src/pages/performance/PlanBuilder.jsx', 'src/pages/performance/SprintStart.jsx', 'src/pages/performance/WeeklyDebrief.jsx']) {
+  // (e) Build your plan and Start a sprint pass no `none`, so they keep their own question. The weekly debrief's commit
+  // is optional since B434 (cycle 33; NEXT.md 10 Dec 06:22 answer 6: only its pre-pick changes): tests/performance/c33-day.
+  assert.match(src('src/pages/performance/WeeklyDebrief.jsx').slice(src('src/pages/performance/WeeklyDebrief.jsx').indexOf('<CommitTodo')), /^[\s\S]*?\bnone\b/, 'the weekly debrief is optional (B434)');
+  for (const f of ['src/pages/performance/PlanBuilder.jsx', 'src/pages/performance/SprintStart.jsx']) {
     const s = src(f);
     const at = s.indexOf('<CommitTodo');
     assert.ok(at > 0, f);

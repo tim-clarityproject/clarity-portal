@@ -33,8 +33,23 @@ function deviceZoneOrNull() {
  * unknown name clears it. Returns the zone the app's day now reads.
  */
 export function setAppDayZone(zone) {
+  const before = savedZone;
   savedZone = typeof zone === 'string' && zone && validZone(zone) === zone ? zone : null;
+  if (savedZone !== before) zoneListeners.forEach((fn) => { try { fn(); } catch { /* a listener's own problem */ } });
   return appDayZone();
+}
+
+// B429 (cycle 33; NEXT.md 10 Dec 06:22 answer 3): the daily tools fix "today" only once the saved zone is known, and
+// re-key when it changes, so they hear each change here (src/lib/performance/dayZone.js).
+const zoneListeners = new Set();
+/** Calls fn whenever the saved zone changes; returns the way to stop. */
+export function subscribeAppDayZone(fn) {
+  zoneListeners.add(fn);
+  return () => { zoneListeners.delete(fn); };
+}
+/** The saved zone set on this device for the person signed in, or null before it is read (or after Sign out). */
+export function savedAppDayZone() {
+  return savedZone;
 }
 
 /** The zone the person's day is read in: their saved zone, else the device's, else London. */
