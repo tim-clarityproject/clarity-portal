@@ -71,7 +71,8 @@ test('B391: Tim’s words, on the page and in the email', () => {
 test('Book a call: "Choose who it’s with" under its own box, brought into view with the box focused', () => {
   const s = src('src/pages/coach/BookCall.jsx');
   assert.match(s, /export const WHO_MISSING = 'Choose who it’s with to carry on\.';/);
-  assert.match(s, /\{whoMissing > 0 && !d\.who && <p className="cc-problem" role="alert">\{WHO_MISSING\}<\/p>\}<\/div>/, 'inside the Who field');
+  // Inside the Who field: straight after its box, before the field closes (B503, cycle 37, adds the pause line after it).
+  assert.match(s, /<Dropdown label="Who is it with\?"[^\n]*\/>\n\s*\{whoMissing > 0 && !d\.who && <p className="cc-problem" role="alert">\{WHO_MISSING\}<\/p>\}\n/, 'inside the Who field');
   assert.match(s, /useRefusalInView\(whoMissing \|\| null\);/);
 });
 

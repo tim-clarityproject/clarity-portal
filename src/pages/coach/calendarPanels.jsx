@@ -1,3 +1,4 @@
+import { bookPausedLine, clientPauseOf } from '../../lib/coach/clientPause';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -280,7 +281,8 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   // Cycle 6 (08:35 answer 3): opened from the session's time line, the Starts picker is open straight away (Google
   // Calendar lets you click the time in the event), so the time is one tap from the session.
   const startsRef = useRef(null);
-  const coachMobile = String(useCoachPortal().coach?.mobile || '').trim();
+  const portal = useCoachPortal();
+  const coachMobile = String(portal.coach?.mobile || '').trim();
   const open = Boolean(entry || fresh);
   const shown = useRef({ entry, fresh });
   if (open) shown.current = { entry, fresh };
@@ -342,6 +344,8 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   };
   const act = async (plan) => { if (busy.current) return; busy.current = true; const ok = await cal.run(plan); busy.current = false; if (ok) onClose(); };
   const isSession = Boolean(e?.session) && e?.type === 'item' && !repeats;
+  const pausedClient = (cal.clients || []).find((c) => c.id === (i?.profile_id || e?.session?.profile_id)) || null;
+  const pausedLine = pausedClient ? bookPausedLine({ name: pausedClient.name, pause: clientPauseOf({ agreements: portal.agreements, clientId: pausedClient.id, today: cal.todayKey }), today: cal.todayKey }) : null;
   const confirming = isSession && step.open;
   const kinds = Object.entries(ITEM_KINDS).filter(([k]) => (k !== 'hold' && k !== 'client_call') || k === d.kind).map(([value, k]) => ({ value, label: k.label }));
   return (
@@ -374,6 +378,8 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
       {i && <MovedInGoogle item={cal.calItems.find((x) => x.id === i.id) || null} />}
       {/* B466: both times name their place ("Jordan’s time: 16:00 UK · your time: 10:00 Chicago."), never a bare 10:00. */}
       {e?.clientWords && <p className="cc-quiet" data-line="both-times">{possessive(firstName(entryPerson(e)))} time: {e.clientWords} · your time: {ownTimeWords(e.startsAt, cal.coachZone)}.</p>}
+      {/* B503 (cycle 37; NEXT.md 10 Dec 19:22): a paused client's call says the pause, as Book a call does; nothing refused. */}
+      {pausedLine && <p className="cc-quiet" role="status" data-line="client-paused">{pausedLine}</p>}
       {/* Phase 6b run 3: Group D's "What happened?" for an item with a coaching session (M28 s-cal-session). */}
       {e?.session && <WhatHappened cal={cal} entry={e} />}
       {link && <div className="cc-acts"><a className="ds-link" href={link} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
