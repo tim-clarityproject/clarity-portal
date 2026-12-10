@@ -126,6 +126,14 @@ async function run(width) {
     await shot(page, `b202-picked-${width}-r${RUN}`);
     // 4
     await bar.getByRole('button', { name: 'Email the times' }).click();
+    // B324 (NEXT.md 9 Dec 18:22, answer 3: "Email the times asks once before sending a time between 22:00 and 06:00 for
+    // the reader ... Never refused"): a time picked high in the column can be night in New York, so the one ask is
+    // answered. Cycle 32 (C31-SUITES): the suite pressed Email the times once and waited for an email the ask held.
+    const anyway = bar.getByRole('button', { name: /^Send (them|it) anyway$/ });
+    if (await until(async () => (await anyway.count()) > 0, 2000)) {
+      check(`${t} 4: a night time for ${LEAD_FIRST} is asked about once, naming her`, new RegExp(`is night for ${LEAD_FIRST} in `).test(await words(bar)), await words(bar));
+      await anyway.click();
+    }
     const mail = await until(async () => sent().slice(before).find((m) => m.kind === 'offer_times' && m.to === ines.email), 10000);
     check(`${t} 4: one email goes to Ines`, Boolean(mail) && sent().slice(before).filter((m) => m.to === ines.email).length === 1, JSON.stringify(sent().slice(before)).slice(0, 300));
     check(`${t} 4: from Alex's full name, replying to Alex`, mail?.fromName === (alex.full_name || mail?.fromName) && Boolean(mail?.replyTo), JSON.stringify({ from: mail?.fromName, reply: mail?.replyTo }));
