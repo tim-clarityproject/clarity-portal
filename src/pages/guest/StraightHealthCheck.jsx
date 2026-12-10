@@ -17,6 +17,11 @@ import { sharingLine } from '../../lib/guest/sharing';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { loadWithReload } from '../../lib/loadWithReload';
 import { forgetCopy, keepCopy, saveProblem } from '../../lib/guest/straightIn';
+import TextBox from '../../components/design/TextBox';
+import CommitDay from '../toolFocus/CommitDay';
+import { clockText } from '../../components/design/clockTimes';
+import { dayKeyWords, getAppDay } from '../../lib/time';
+import { NEXT_STEP_LABEL, NEXT_STEP_MAX, cleanNextStep, nextStepWhen } from '../../lib/guest/hcNextStep';
 import '../../health-check/outside.css';
 
 // The outside Strategic Alignment Health Check straight in from a coach's standing link (NEXT.md 9 Dec 17:55, point 1;
@@ -56,6 +61,12 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
   const [panel, setPanel] = useState(null);
   const [sort, setSort] = useState('att');
   const [problem, setProblem] = useState(null);
+  // "One small next step" (NEXT.md 10 Dec 00:22 answer 6): optional, with the one day control and an optional time; kept
+  // with the saved results (form_data.nextStep), filed as a to-do only once claimed into an account (191), and in the
+  // PDF while unsaved.
+  const [nextStep, setNextStep] = useState(() => cleanNextStep(kept?.nextStep || kept?.plan?.nextStep));
+  const nextRef = useRef(nextStep);
+  nextRef.current = nextStep;
   const busy = useRef(false);
   const boxRef = useRef(null);
   const headingRef = useRef(null);
@@ -68,9 +79,9 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
     if (phase === 'deleted') return;
     keepCopy(local, copyId, {
       tool: 'health-check', plan: dataFromDraft(draft), phase: phase === 'tool' || phase === 'closed' ? (saved ? 'saved' : reached ? 'end' : 'tool') : phase,
-      view, email, shared, reached, account,
+      view, email, shared, reached, account, nextStep,
     });
-  }, [draft, phase, saved, view, email, shared, reached, account, copyId, local]);
+  }, [draft, phase, saved, view, email, shared, reached, account, copyId, local, nextStep]);
   useEffect(() => { if (phase === 'end' || phase === 'saved') headingRef.current?.focus({ preventScroll: true }); }, [phase]);
 
   const onDraft = useCallback((fn) => {
@@ -78,6 +89,11 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
     // A change after saving is saved again with the same key (Save updates the same work).
     setPhase((p) => (p === 'saved' ? 'end' : p));
   }, []);
+  // A change to the next step after saving is saved again with the same key, as the answers are.
+  const onNextStep = (patch) => {
+    setNextStep((s) => cleanNextStep({ ...s, ...patch }));
+    setPhase((p) => (p === 'saved' ? 'end' : p));
+  };
   const onResults = useCallback(() => {
     setReached(true);
     setEdit(null);
@@ -113,8 +129,9 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
     try {
       const d = draftRef.current;
       const data = dataFromDraft({ ...d, completedAt: d.completedAt || new Date().toISOString() });
+      const step = cleanNextStep(nextRef.current);
       const r = await rpc('tool_link_save', {
-        p_token: token, p_email: email, p_title: d.objective.trim().slice(0, 300) || TITLE, p_form: data, p_view: view, p_shared: shared,
+        p_token: token, p_email: email, p_title: d.objective.trim().slice(0, 300) || TITLE, p_form: step.text ? { ...data, nextStep: step } : data, p_view: view, p_shared: shared,
       });
       if (!r?.ok) { setProblem(saveProblem(r?.error)); return; }
       setDraft((x) => ({ ...x, completedAt: data.completedAt }));
@@ -145,7 +162,10 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
   };
   const pdfDocument = async () => {
     const { healthCheckPdf } = await loadWithReload(() => import('../../lib/pdf/docs/healthCheck'));
-    return healthCheckPdf({ draft: draftRef.current, completedAt: draftRef.current.completedAt || null, updatedAt: null, organisation: null });
+    // Unsaved into an account, the next step goes in the PDF so it isn't lost (00:22 answer 6).
+    const step = cleanNextStep(nextRef.current);
+    const when = nextStepWhen(step, { dayWords: (k) => dayKeyWords(k, { year: true, today: getAppDay() }), clock: clockText });
+    return healthCheckPdf({ draft: draftRef.current, completedAt: draftRef.current.completedAt || null, updatedAt: null, organisation: null, nextStep: step.text ? { text: step.text, when } : null });
   };
 
   if (phase === 'deleted') {
@@ -218,6 +238,13 @@ export default function StraightHealthCheck({ token, copyId, kept, coachName, lo
           onEdit={openEdit}
           onEditProject={(id) => openEdit({ project: id })}
         />
+        <Card className="hc-card hc-straight-next" data-part="hc-next-step">
+          <div className="ds-card-head hc-chead"><h2 className="ds-label" id="hc-next-step-label">{NEXT_STEP_LABEL}</h2></div>
+          <div className="hc-out-kp d6-when">
+            <TextBox lines="one" ariaLabel={NEXT_STEP_LABEL} maxLength={NEXT_STEP_MAX} value={nextStep.text} onChange={(text) => onNextStep({ text })} placeholder="e.g. A next step, starting with a verb" />
+            <CommitDay date={nextStep.on} onDate={(on) => onNextStep({ on })} time={nextStep.time} onTime={(time) => onNextStep({ time })} today={getAppDay()} />
+          </div>
+        </Card>
         <Card className="hc-card hc-out-keep hc-straight-keep">
           <div className="ds-card-head hc-chead"><h2 className="ds-label">Keep your results</h2></div>
           {isSaved ? (

@@ -49,7 +49,10 @@ export function changedSince(updatedAt, completedAt) {
  * @param {boolean} [input.theirs] the example report's voice ("1 of their 4", "They rated…", "their line"), as the
  *   example page says it (the functionality tester, 30 Nov); a person's own Health Check says "your" and "You"
  */
-export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, organisation = null, timeZone = null, theirs = false }) {
+// nextStep: the straight-in Health Check's "One small next step" ({ text, when }, `when` its sentence: "On Thu 10 Dec at
+// 09:30."), in the PDF while the results aren't saved into an account (NEXT.md 10 Dec 00:22 answer 6). After the
+// questions, as the page's own next steps follow them (rule 29ar).
+export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, organisation = null, timeZone = null, theirs = false, nextStep = null }) {
   // On the server the day comes from the time library, in the zone given (as the emails' asOf does).
   const day = timeZone ? dayIn(timeZone, completedAt ? parseDbTimestamp(completedAt) : new Date()) : null;
   // The Timing question counts from the Health Check's date: the completed
@@ -160,6 +163,10 @@ export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, or
         title: 'Questions to start with',
         blocks: questions.map((q) => ({ type: 'field', label: q.label, text: q.question, note: q.reason })),
       },
+      ...(nextStep?.text?.trim() ? [{
+        title: 'One small next step',
+        blocks: [{ type: 'text', text: nextStep.text.trim() }, ...(nextStep.when ? [{ type: 'text', tone: 'detail', text: nextStep.when }] : [])],
+      }] : []),
     ],
   };
 }

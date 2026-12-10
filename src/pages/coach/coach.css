@@ -1010,3 +1010,5 @@ body:has(> #root .ui-root.cc-app) {
 /* Tools (NEXT.md 9 Dec 17:55): the search box 20px over the list's card, as cards are spaced. */
 .ui-root .cc-tools-find { margin-bottom: var(--space-px20); }
 .ui-root .cc-tools-copied { color: var(--text-2); }
+/* "For Ava Lindqvist." with its × to clear it, on one line (NEXT.md 10 Dec 00:22 answer 6). */
+.ui-root .cc-tools-forline { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
