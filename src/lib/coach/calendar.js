@@ -1311,6 +1311,20 @@ const todoAt = (todo, { day, startMin, minutes }) => ({
 });
 
 /**
+ * FM18 (cycle 31): what a save of this entry is based on, the times the panel or the drag saw, so a tab that is
+ * behind never writes its older times over a move made in another tab (store.js's saveRowsIfUnmoved). A repeat's
+ * times are its series', so it isn't based; a to-do has no call to move.
+ */
+export function basedOf(e) {
+  if (!e) return [];
+  const session = Boolean(e.session) || e.kind === 'client_call';
+  if (e.type === 'session' && e.session?.id) return [{ table: T.sessions, id: e.session.id, starts_at: e.session.starts_at, session: true }];
+  const i = e.item;
+  if (e.type !== 'item' || !i?.id || i.repeat_rule || i.all_day) return [];
+  return [{ table: T.items, id: i.id, starts_at: i.starts_at, ends_at: i.ends_at, session }];
+}
+
+/**
  * An entry moved or resized: the rows to save, what Undo restores, the
  * toast and, for a client call, the drafted note that tells the client.
  * Dragging gives `startMin` (from midnight of `day`, in quarter hours) and
@@ -1335,7 +1349,7 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
   if (e.type === 'session') {
     if (e.session.recap_sent_at) return refused(SENT_LINE);
     const length = Math.round((ms(at.ends_at) - ms(at.starts_at)) / MIN);
-    return plan(data, { save: [[T.sessions, { ...e.session, starts_at: at.starts_at, minutes: sessionMinutes(length, e.session.minutes) }]], words: movedWords({ e, ...at, coachZone, invites, now }), tell: notices ? null : movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) });
+    return plan(data, { based: basedOf(e), save: [[T.sessions, { ...e.session, starts_at: at.starts_at, minutes: sessionMinutes(length, e.session.minutes) }]], words: movedWords({ e, ...at, coachZone, invites, now }), tell: notices ? null : movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) });
   }
   const i = e.item;
   if (e.session?.recap_sent_at) return refused(SENT_LINE);
@@ -1357,7 +1371,7 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
     const by = ms(t.starts_at) >= ms(i.ends_at) ? grew : shift;
     save.push([T.items, { ...t, starts_at: iso(ms(t.starts_at) + by), ends_at: iso(ms(t.ends_at) + by) }]);
   }
-  return plan(data, { save, words, tell });
+  return plan(data, { save, words, tell, based: basedOf(e) });
 }
 
 /**

@@ -9,7 +9,7 @@ import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
   allDayItem, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
@@ -167,6 +167,8 @@ function draftOf(entry, fresh, coachZone) {
     title: i.title || '', allDay: Boolean(entry.allDay), day: entry.allDay ? entry.fromDay : s.date, lastDay: entry.allDay ? entry.toDay : s.date, from: entry.allDay ? '09:00' : s.time, to: entry.allDay ? '10:00' : e.time,
     kind: i.kind, calendar: i.calendar || 'work', ...ruleToDraft(i.repeat_rule), place: i.place_kind || NONE, location: i.location || '', notes: i.notes || '',
     remind: reminder ? String(reminder.minutes) : NONE, by: reminder?.by || 'email', busy: i.busy === false ? 'free' : 'busy', private: Boolean(i.private), paste: '', picked: [], gone: [], scope: 'one',
+    // FM18: the call's times as this panel opened it, whatever the page learns while it stays open.
+    based: basedOf(entry),
   };
 }
 
@@ -219,7 +221,9 @@ function planFromDraft(d, { entry, cal }) {
   const rest = moved ? moved.save.filter(([t, r]) => !(t === T.items && r.id === i.id)) : [];
   // Edit the call always tells (a quiet drag before it, T4, left tell_client false: this move is told again).
   const item = { ...i, ...patch, ...when, repeat_rule: i.series_id ? null : repeat.rule, ...(i.tell_client === false ? { tell_client: true } : {}) };
-  return { plan: asPlan(data, { save: [[T.items, item], ...rest, ...guestsFor(i.id)], remove: gone, words: moved?.words || 'Saved', tell: moved?.tell || null }) };
+  // FM18 (cycle 31): every save from this panel carries the call's times as it opened, so a panel left open while another
+  // tab moved the call is refused rather than putting the older time back (and telling the client twice).
+  return { plan: { ...asPlan(data, { save: [[T.items, item], ...rest, ...guestsFor(i.id)], remove: gone, words: moved?.words || 'Saved', tell: moved?.tell || null }), based: d.based || basedOf(entry) } };
 }
 
 /**
