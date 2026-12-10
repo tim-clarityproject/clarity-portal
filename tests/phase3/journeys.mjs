@@ -189,19 +189,24 @@ await page.waitForURL(/welcome/, { timeout: 30000 });
 // Stage D: the Daily plan runs on ToolFrame (StepFrame, .ds-tool-q and .ds-tool-step-body); the other tools on
 // GuidedTool (.ds-guide-question and .ds-guide-body). Both questions are .ds-q, and both foots .ds-tool-foot.
 const heading = async () => (await page.locator('.ds-q').first().textContent()).trim();
+// B223 (cycle 25): a press on a step's answers in its first 400ms is ignored (GuidedTool's NEXT_GUARD_MS, as iOS and
+// Typeform ignore a tap on a screen that has only just appeared). A person never taps that fast; the driver waits it out
+// (B413, cycle 33: the review's first tick was being dropped by the guard, so it "no longer found" the to-do ticked).
+const ANSWER_GUARD_MS = 450;
 const body = () => page.locator('.ds-guide-body, .ds-tool-step-body').first();
 async function next() {
   const before = await heading();
   for (let i = 0; i < 6; i += 1) {
     await page.locator('.ds-tool-foot .ds-btn--primary').first().click();
     const moved = await until(async () => (await heading()) !== before, 1200);
-    if (moved) return;
+    if (moved) { await sleep(ANSWER_GUARD_MS); return; }
   }
   throw new Error(`Next didn't move on from "${before}"`);
 }
 async function open(path) {
   await page.goto(`${APP}${path}`);
   await page.waitForSelector('.ds-q', { timeout: 30000 });
+  await sleep(ANSWER_GUARD_MS);
 }
 // The last button, tapped until the page goes back to the sprint.
 async function finishWith(label) {
@@ -300,9 +305,24 @@ async function planDay(day, i, { picks, lastNight = [], panel = false }) {
     const r = (await db.from('day_plans').select('id, status, sleep_hours, sleep_quality').eq('user_id', me).eq('local_date', day)).data?.[0];
     return r?.status === 'finished' ? r : null;
   });
-  // The counter starts at the sleep target's middle (8 hours for 7 to 9; Polish 1), so half an hour more is 8.5.
-  pass(`${tag}: saved as set, with its sleep`, Boolean(row) && Number(row.sleep_hours) === 8.5 && row.sleep_quality === 'good', JSON.stringify(row));
+  // The counter starts at the sleep target's middle (8 hours for 7 to 9; Polish 1) on Monday, so half an hour more is
+  // 8.5; since cycle 6 (NEXT.md 8 Dec 08:35 answer 4) it starts at the last sleep answer this past week, so each later
+  // day's half an hour more is the day before's plus half an hour (B413, cycle 33: the driver still expected 8.5).
+  const slept = 8.5 + 0.5 * i;
+  pass(`${tag}: saved as set, with its sleep`, Boolean(row) && Number(row.sleep_hours) === slept && row.sleep_quality === 'good', `${JSON.stringify(row)} vs ${slept}`);
   return row;
+}
+
+// ---------------------------------------------------------------- an unplanned win, on the sprint page
+async function addWin(tag) {
+  await page.goto(`${APP}/performance-sprint`);
+  await page.getByRole('button', { name: 'Add an unplanned win' }).first().click({ timeout: 20000 });
+  const p = page.getByRole('dialog').last();
+  await p.locator('textarea').first().waitFor();
+  await p.locator('textarea').first().fill(WIN);
+  await p.getByRole('button', { name: 'Strengthen client relationships' }).click().catch(() => null);
+  await p.getByRole('button', { name: 'Add my win' }).click();
+  pass(`${tag}: the win's toast names the confidence bank`, Boolean(await until(async () => (await page.getByText(/your confidence bank/).count()) > 0, 10000)));
 }
 
 // ---------------------------------------------------------------- Daily review
@@ -342,15 +362,8 @@ async function reviewDay(day, i, { ticks, win = false, tomorrow = [] }) {
   await next();
   pass(`${tag}: Went well`, (await heading()) === 'What went well today?', await heading());
   await body().locator('textarea').first().fill(`Day ${i + 1} went to plan.`);
-  if (win) {
-    await page.getByRole('button', { name: 'Add an unplanned win' }).click(); // Polish 1: the + square, named by what it adds
-    const p = page.getByRole('dialog', { name: 'Add unplanned win' });
-    await p.locator('textarea').first().waitFor();
-    await p.locator('textarea').first().fill(WIN);
-    await p.getByRole('button', { name: 'Strengthen client relationships' }).click();
-    await p.getByRole('button', { name: 'Add my win' }).click();
-    pass(`${tag}: the win's toast names Confidence Bank`, Boolean(await until(async () => (await page.getByText('Win added to Strengthen client relationships and your confidence bank.').count()) > 0, 10000)));
-  }
+  // The unplanned win's second ask left the review in cycle 6 ("What went well today?", one box): the win is added on
+  // the sprint page instead (addWin, after the review).
   await next();
   await body().locator('textarea').first().fill('Leave time between calls.');
   await next();
@@ -390,8 +403,10 @@ try {
   const plan1 = await planDay(MONDAY, 0, { picks: ['Draft the trustees’ mandate proposal', 'Training sessions'], panel: true });
   const planTodos = (await db.from('day_plan_todos').select('todo_id, is_top').eq('day_plan_id', plan1.id)).data;
   pass('Monday plan: its to-dos are saved on the day', planTodos.length >= 1, JSON.stringify(planTodos));
-  const added = (await db.from('todos').select('sprint_id, planned_week, source, source_id').eq('user_id', me).eq('text', PANEL_TODO)).data?.[0];
-  pass('Monday plan: the to-do added in the panel is in week 4 of the sprint', added?.sprint_id === sprint.id && added.planned_week === WEEK && added.source === 'plan_my_day' && added.source_id === plan1.id, JSON.stringify(added));
+  const added = (await db.from('todos').select('sprint_id, planned_week, planned_on, strategy_id, source, source_id').eq('user_id', me).eq('text', PANEL_TODO)).data?.[0];
+  // B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3): Quick add's Strategy is optional and never pre-picked, so a
+  // to-do added with none is filed on its own day (134), outside the sprint's weeks: Monday's, from the Daily plan.
+  pass('Monday plan: the to-do added in Quick add, with no Strategy, is on Monday\'s own list', added && added.sprint_id === null && added.planned_week === null && added.strategy_id === null && added.planned_on === MONDAY && added.source === 'plan_my_day' && added.source_id === plan1.id, JSON.stringify(added));
   await page.waitForSelector('.ds-todos', { timeout: 30000 });
   const listed = await until(async () => {
     const t = await page.locator('.ds-todos').first().innerText();
@@ -401,7 +416,8 @@ try {
   await sprintScoreMatches(MONDAY, 'Monday plan');
   await shot('monday-sprint-after-plan');
 
-  await reviewDay(MONDAY, 0, { ticks: ['Draft the trustees’ mandate proposal', 'Training sessions', PANEL_TODO], win: true, tomorrow: THINGS });
+  await reviewDay(MONDAY, 0, { ticks: ['Draft the trustees’ mandate proposal', 'Training sessions', PANEL_TODO], tomorrow: THINGS });
+  await addWin('Monday');
   pass('Monday review: a ticked count habit logs one more', Number(await logOf('Training sessions', MONDAY)) === trainBefore + 1, `${trainBefore} then ${await logOf('Training sessions', MONDAY)}`);
   const done = (await db.from('todos').select('text, done_on').eq('user_id', me).in('text', ['Draft the trustees’ mandate proposal', PANEL_TODO])).data;
   pass('Monday review: the ticked to-dos are done on Monday', done.length === 2 && done.every((t) => t.done_on === MONDAY), JSON.stringify(done));
@@ -468,7 +484,9 @@ try {
   await next();
   await body().locator('textarea').first().fill(DEBRIEF.adjust);
   await next();
-  pass('debrief: Next week', (await heading()) === 'What’s planned for next week?', await heading());
+  // The debrief on Monday 26 Oct is a late one (C7-T3, NEXT.md 8 Dec 17:22 §3.1): week 5 has started, so "next week"
+  // is this week and the commit asks "What will you do first?" with a day (B413, cycle 33: the driver was stale).
+  pass('debrief: Next week', (await heading()) === 'What’s planned for this week?', await heading());
   await page.getByRole('button', { name: 'Add a to-do' }).click(); // Polish 1: the + square, named by what it adds
   const panel = page.getByRole('dialog', { name: 'Add to-do' });
   await panel.locator('textarea').first().waitFor();
@@ -478,9 +496,16 @@ try {
   pass('debrief: the to-do goes to week 5', Boolean(await until(async () => (await page.getByText('Added to week 5.').count()) > 0, 8000)));
   await next();
   // Stage D (Draft 11): the commit question, which can't be skipped; its answer is a to-do in next week.
-  pass('debrief: What will you do first on Monday?', (await heading()) === 'What will you do first on Monday?', await heading());
+  pass('debrief: What will you do first? (a late debrief)', (await heading()) === 'What will you do first?', await heading());
   pass('debrief: the commit question has no Skip', (await page.locator('.ds-tool-skip').count()) === 0);
   await body().locator('textarea, input').first().fill(MONDAY_FIRST);
+  // B434 (cycle 33; NEXT.md 10 Dec 06:22 answer 6): the Strategy is optional and nothing is picked; this journey picks
+  // one, so Monday's first step is a to-do in week 5.
+  const commitDd = body().getByRole('combobox', { name: 'Which Strategy does it serve? (optional)' });
+  pass('debrief: the commit\'s Strategy is optional, nothing picked', (await commitDd.count()) === 1 && (await commitDd.innerText()).trim() === 'Choose a Strategy', (await commitDd.count()) ? await commitDd.innerText() : 'no picker');
+  await commitDd.click();
+  await page.locator('[role=listbox]:visible [role=option]', { hasText: 'Strengthen client relationships' }).first().click();
+  await body().getByRole('radio', { name: 'Today', exact: true }).click();
   await next();
   pass('debrief: the summary', /^(Here’s your week, \S+\.|Great week, \S+\. You beat your standard\.)$/.test(await heading()), await heading());
   const streakLine = await page.locator('.ds-stat', { hasText: 'Debrief streak' }).innerText();
@@ -548,10 +573,11 @@ try {
   await until(async () => {
     const t = await page.locator('.ui-root').first().innerText();
     if (t.includes('Client mandates')) planText = t;
-    return /\b33 ?of 40\b/.test(nearOf(planText)) ? t : null;
+    return /\b33(?: ?of 40|, aiming for 40)\b/.test(nearOf(planText)) ? t : null;
   }, 20000);
+  // The plan page reads "33, aiming for 40 (started at 24)" since the objectives' progress line (133); "33 of 40" before.
   const near = nearOf(planText);
-  pass('plan page: Client mandates shows the debrief\'s 33', /\b33 ?of 40\b/.test(near), near.replace(/\n/g, ' | '));
+  pass('plan page: Client mandates shows the debrief\'s 33', /\b33(?: ?of 40|, aiming for 40)\b/.test(near), near.replace(/\n/g, ' | '));
   await shot('next-monday-plan');
 
   // ---------------------------------------------------------- 8: the redirects

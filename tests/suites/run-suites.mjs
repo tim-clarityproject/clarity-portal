@@ -371,6 +371,9 @@ const SUITES = [
   // The client's journeys end to end (Phase 2 step 8; Phase 3 step 5), on the stand-in's test client.
   { name: 'journeys', file: 'tests/phase2/journeys.mjs' },
   { name: 'journeys-week', file: 'tests/phase3/journeys.mjs' },
+  // Cycle 33, helper day: B429 (the saved zone wins over the device's for the daily tools' today), B434 (the debrief's
+  // commit Strategy optional, nothing pre-picked) and B437 (no bare 0% on the debrief), at 1280 and 390.
+  { name: 'c33-day', file: 'tests/c33/day.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
