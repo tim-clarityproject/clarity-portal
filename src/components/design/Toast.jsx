@@ -160,6 +160,11 @@ export function ToastProvider({ children }) {
     if (timer.current || phase === 'leaving') return;
     startTimer(Math.max(remaining.current, 1000));
   };
+  // The latest pause and resume, for the placing effect (B476's wait), which outlives the render that made it.
+  const pauseRef = useRef(pause);
+  const resumeRef = useRef(resume);
+  pauseRef.current = pause;
+  resumeRef.current = resume;
 
   // Undo runs once, even on a double tap.
   const undone = useRef(new Set());
@@ -187,9 +192,14 @@ export function ToastProvider({ children }) {
   const toastId = toast?.id;
   const stillRef = useRef(false);
   stillRef.current = Boolean(toast?.still);
+  // B514: the toast on screen as this render sees it, so its going (none after it) gives the page's scroll back smoothly,
+  // while one replaced by the next puts it back at once for the next toast to place from.
+  const shownIdRef = useRef(null);
+  shownIdRef.current = toastId ?? null;
   useLayoutEffect(() => {
     if (toastId == null) return undefined;
     let putBack = () => {};
+    let waiting = false;
     const place = () => {
       putBack();
       try {
@@ -197,6 +207,9 @@ export function ToastProvider({ children }) {
       } catch {
         putBack = () => {};
       }
+      // B476: a toast waiting for a phone sheet to close (toastPlace's 'wait') holds its time, and has it all once shown.
+      if (putBack.mode === 'wait' && !waiting) { waiting = true; pauseRef.current(); }
+      else if (putBack.mode !== 'wait' && waiting) { waiting = false; resumeRef.current(); }
     };
     place();
     // A toast that arrives as a panel or a phone's Quick add sheet closes is placed while the panel is still fading out
@@ -241,7 +254,7 @@ export function ToastProvider({ children }) {
       drawn = setTimeout(place, 200);
     }) : null;
     watch?.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-    return () => { clearTimeout(settled); clearTimeout(resized); clearTimeout(risen); clearTimeout(drawn); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
+    return () => { clearTimeout(settled); clearTimeout(resized); clearTimeout(risen); clearTimeout(drawn); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(shownIdRef.current == null); };
   }, [toastId, focus]);
 
   return (

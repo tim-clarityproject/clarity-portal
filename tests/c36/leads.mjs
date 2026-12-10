@@ -290,20 +290,14 @@ async function today(width, withToast) {
       if (!phone) check(`${t}: the bell is in view ${when}`, look.bell != null && look.bell >= 0, JSON.stringify(look));
     };
     if (withToast) {
-      const seen = await until(async () => ((await words(page.locator('.ds-toast-region').first())).includes(who) ? true : null), 20000);
-      check(`${t}: the reminder toast shows`, Boolean(seen));
-      await page.waitForTimeout(700);
+      // B497 (cycle 37; NEXT.md 10 Dec 16:22): with the reminder switched on, the bar on screen is the reminder; no toast
+      // says it again (the page re-reads its calls every 15 seconds, so wait past one).
+      await settle(page, 17000);
       const during = await measure();
-      check(`${t}: the next-call bar shows with the toast`, during.bar != null, JSON.stringify(during));
-      atTop(during, 'with the toast showing');
-      // The toast still covers nothing a person can see (the page's room at the foot hides what is under it).
-      const covers = (await page.evaluate(designProblems, { phone })).problems.filter((x) => x.startsWith('toast-clear'));
-      check(`${t}: the toast covers nothing (toast-clear)`, covers.length === 0, covers.slice(0, 2).join(' | '));
-      await shot(page, `b498-${width}-toast`);
-      await until(async () => (!(await words(page.locator('.ds-toast-region').first())).includes(who) ? true : null), 15000);
-      await page.waitForTimeout(600);
-      atTop(await measure(), 'once the toast has gone');
-      await shot(page, `b498-${width}-toast-gone`);
+      check(`${t}: the next-call bar shows`, during.bar != null, JSON.stringify(during));
+      check(`${t}: no reminder toast repeats the bar on screen (B497)`, !during.toast.includes(who), during.toast);
+      atTop(during, 'with the reminder switched on');
+      await shot(page, `b498-${width}-switch-on`);
     } else {
       await settle(page, 4000);
       const look = await measure();

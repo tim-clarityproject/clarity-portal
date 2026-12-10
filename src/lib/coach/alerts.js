@@ -100,5 +100,16 @@ export function callRemindersDue(calls, settings, { now = new Date(), told = new
   });
 }
 
+/**
+ * B497 (NEXT.md 10 Dec 16:22, numbered 18:22): a reminder whose call is the one the next-call bar is showing, while the
+ * bar is on screen, is told by the bar alone, never a toast saying it again (a duplicate on one screen is a bug, rule 13).
+ * `barCall` is callForBar's call; `barOnScreen` whether its bar is drawn in the window now (focus mode hides it; on a
+ * laptop it can be scrolled away). The call still counts as told either way, so it never toasts later in the visit.
+ */
+export function reminderToast(call, { barCall = null, barOnScreen = false } = {}) {
+  if (!call) return false;
+  return !(barOnScreen && barCall && callKey(barCall) === callKey(call));
+}
+
 /** One call's key for "already told", so each call is told once. */
 export const callKey = (c) => `${c?.name || ''}|${c?.startsAt || ''}`;
