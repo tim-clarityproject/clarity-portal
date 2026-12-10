@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePlanOffer } from '../components/plans/PlanGate';
 import { valueLine } from '../lib/plans/planWords';
 import { SearchBox } from '../components/search/ClientSearch';
@@ -177,6 +177,31 @@ function useDeviceList(userId, name) {
 // "What needs you · 2" drawn, "What needs you, 2" heard (follow-up 8). The dot is drawn by CSS (`.home-count-dot`,
 // with empty alternative text), so the page's own text reads "What needs you, 2", never "What needs you · , 2" (C5-3:
 // the dot and the screen readers' comma were both in the text a copy or a reader of the page takes).
+// Whether Home's columns are stacked: home.css's B442 rules (the viewport under 1024px, or the columns' container under
+// 924px, blocks.css's container query). Measured, so the page's order can follow what's drawn (B508).
+const STACK_VIEWPORT = 1024;
+const STACK_CONTAINER = 924;
+function useStackedCols() {
+  const ref = useRef(null);
+  const guess = () => typeof window !== 'undefined' && window.innerWidth < STACK_VIEWPORT;
+  const [stacked, setStacked] = useState(guess);
+  useEffect(() => {
+    const box = ref.current?.parentElement;
+    const measure = () => {
+      // The container query reads the content box (inline-size), so the padding is taken off.
+      const cs = box ? getComputedStyle(box) : null;
+      const w = box ? box.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0) : Infinity;
+      setStacked(window.innerWidth < STACK_VIEWPORT || (w > 0 && w < STACK_CONTAINER));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const seen = typeof ResizeObserver !== 'undefined' && box ? new ResizeObserver(measure) : null;
+    seen?.observe(box);
+    return () => { window.removeEventListener('resize', measure); seen?.disconnect(); };
+  }, []);
+  return [ref, stacked];
+}
+
 function needsLabel(n) {
   if (!n) return HOME.needsLabel;
   return <>{HOME.needsLabel}<span className="home-count-dot" aria-hidden="true" /><span className="ds-sr">, </span>{n}</>;
@@ -585,6 +610,10 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     />
   );
 
+  // B508 (WCAG 2.4.3): where the columns stack (home.css B442), the cards are in the page in the order they're drawn,
+  // Today first, then What needs you and Upcoming, then Log today, so focus and a screen reader follow the eye; the
+  // two columns keep their own order (left, then right). The look is the CSS's, unchanged.
+  const [colsRef, stacked] = useStackedCols();
   const needsCard = (
     <Card label={needsLabel(needs.length)} link={{ children: HOME.needsAll, onClick: () => go('/coaching') }} className="home-needs">
       {needs.length
@@ -773,10 +802,17 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       {person === 'recovery' && recovery && <p className="home-line home-recovery-line">{RECOVERY_NUMBERS_LINE}</p>}
       {person === 'recovery' && recovery && <RecoveryBasics userId={userId} today={today} />}
 
-      <div className="ds-cols ds-cols--needs-first home-cols">
+      <div ref={colsRef} className="ds-cols ds-cols--needs-first home-cols">
         <div>
-          {logCard}
-          {todayCard}
+          {stacked ? [
+            todayCard && <Fragment key="today">{todayCard}</Fragment>,
+            <Fragment key="needs">{needsCard}</Fragment>,
+            <Fragment key="upcoming">{upcomingCard}</Fragment>,
+            logCard && <Fragment key="log">{logCard}</Fragment>,
+          ] : [
+            logCard && <Fragment key="log">{logCard}</Fragment>,
+            todayCard && <Fragment key="today">{todayCard}</Fragment>,
+          ]}
           {person === 'new' && onFree && (
             <Card label="Your plan" className="home-plan">
               {/* What the plan we put forward gives, in its value words (follow-up 11c, part 1; planWords.js). */}
@@ -816,8 +852,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           </div>
         </div>
         <div>
-          {needsCard}
-          {upcomingCard}
+          {!stacked && needsCard}
+          {!stacked && upcomingCard}
         </div>
       </div>
 

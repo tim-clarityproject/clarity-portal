@@ -57,9 +57,9 @@ export const LEAD_IN_CODES = Object.freeze(['H1', 'S1']);
 /** What each ⓘ on a personal question says (writing rule 45): what the area is, why it's asked, then who uses it. */
 export function whyLines(kind, coachName) {
   const use = coachName ? `${coachName} uses this to help, never to judge.` : 'It’s here to help you, never to judge.';
-  if (kind === 'alcohol') return ['Alcohol counts in Fuel and alcohol, one of the six Hardware areas.', 'Alcohol affects sleep and recovery.', use];
-  if (kind === 'mood') return ['Mood and energy is one of the six Hardware areas.', 'Mood and energy shape how you lead and decide.', use];
-  return ['Health is one of the six Hardware areas.', 'Health affects everything else.', use];
+  if (kind === 'alcohol') return ['Alcohol counts in Fuel and alcohol, one of the six Hardware areas.', 'It’s asked so you can see it beside your sleep and recovery.', use];
+  if (kind === 'mood') return ['Mood and energy is one of the six Hardware areas.', 'It’s asked so you can see how you’re doing beyond the work itself.', use];
+  return ['Health is one of the six Hardware areas.', 'It’s asked so you can see the whole picture.', use];
 }
 
 /** "Why we ask", in the side panel (three sentences: Tim, 16 Nov, 23:31). */
@@ -442,11 +442,11 @@ export function previousCheckin(checkins = [], month) {
 // plain lines under it. M12 has suggestions only for the Hardware areas,
 // which is where methods M13 picks from.
 export const TIPS = Object.freeze({
-  sleep: ['Same wake-up time every day', 'Keep it within 30 minutes, weekends too.', 'It’s the most reliable way to improve sleep quality.'],
-  stress: ['A 3-minute Breathe before your hardest meeting', 'Short, regular resets bring stress down more than one long break.'],
+  sleep: ['Same wake-up time every day', 'Keep it within 30 minutes, weekends too.', 'It’s a simple place to start with sleep.'],
+  stress: ['A 3-minute Breathe before your hardest meeting', 'Short, regular resets are worth building into your week.'],
   movement: ['Three 30-minute training sessions a week', 'Choose the kind of training that suits you.', 'That gets you most of the way to 150 minutes.'],
-  fuel: ['Two alcohol-free days in a row each week', 'Two days in a row gives your body a full break.'],
-  mood_energy: ['One thing each day you enjoy for its own sake', 'Small, regular pleasures lift mood fastest.'],
+  fuel: ['Two alcohol-free days in a row each week', 'Pick the two days that suit your week.'],
+  mood_energy: ['One thing each day you enjoy for its own sake', 'Small, regular pleasures are worth planning in.'],
   health: ['Book the check-up you’ve been putting off', 'One appointment this month.'],
 });
 
@@ -479,39 +479,39 @@ export const SUGGESTED = Object.freeze({
  */
 export const OPTIONS = Object.freeze({
   sleep: [
-    { key: 'wake', text: 'The same wake-up time every day', reason: 'A steady wake-up time sets your body clock, so sleep comes more easily.', as: 'habit', habit: { name: 'Same wake-up time', measure: 'yes_no_days_target', target: '7', per: 'week' } },
-    { key: 'wind', text: 'A sleep wind down most evenings', reason: 'Writing down what’s on your mind makes it easier to switch off.', as: 'habit', habit: { name: 'Sleep wind down', measure: 'yes_no_days_target', target: '5', per: 'week' } },
-    { key: 'screens', text: 'No screens in the hour before bed', reason: 'A quieter last hour helps you fall asleep sooner.', as: 'habit', habit: { name: 'No screens in the hour before bed', measure: 'yes_no_days_target', target: '5', per: 'week' } },
-    { key: 'caffeine', text: 'No caffeine after midday', reason: 'Caffeine late in the day can keep sleep light.', as: 'habit', habit: { name: 'No caffeine after midday', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'wake', text: 'The same wake-up time every day', reason: 'A steady wake-up time is a simple place to start.', as: 'habit', habit: { name: 'Same wake-up time', measure: 'yes_no_days_target', target: '7', per: 'week' } },
+    { key: 'wind', text: 'A sleep wind down most evenings', reason: 'Write down what’s on your mind, then close the day.', as: 'habit', habit: { name: 'Sleep wind down', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'screens', text: 'No screens in the hour before bed', reason: 'Charge your phone outside the bedroom.', as: 'habit', habit: { name: 'No screens in the hour before bed', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'caffeine', text: 'No caffeine after midday', reason: 'Try it for a few weeks and see how you sleep.', as: 'habit', habit: { name: 'No caffeine after midday', measure: 'yes_no_days_target', target: '5', per: 'week' } },
   ],
   stress: [
-    { key: 'breathe', text: 'A 3-minute Breathe before your hardest meeting', reason: 'Short, regular resets bring stress down more than one long break.', as: 'habit', habit: { name: 'A 3-minute Breathe before my hardest meeting', measure: 'yes_no_days_target', target: '5', per: 'week' } },
-    { key: 'break', text: 'A 10-minute break away from screens each afternoon', reason: 'A real break lets your mind settle before the rest of the day.', as: 'habit', habit: { name: '10-minute break away from screens', measure: 'yes_no_days_target', target: '5', per: 'week' } },
-    { key: 'block', text: 'One block of protected thinking time this week', reason: 'Time set aside for the big things stops them pressing on every hour.', as: 'todo', todo: 'Book one block of protected thinking time' },
-    { key: 'shutdown', text: 'A clear end to each workday', reason: 'Closing the day on purpose makes it easier to switch off at night.', as: 'habit', habit: { name: 'Close my workday on purpose', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'breathe', text: 'A 3-minute Breathe before your hardest meeting', reason: 'Short, regular resets are worth building into your week.', as: 'habit', habit: { name: 'A 3-minute Breathe before my hardest meeting', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'break', text: 'A 10-minute break away from screens each afternoon', reason: 'Set a reminder so it happens.', as: 'habit', habit: { name: '10-minute break away from screens', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'block', text: 'One block of protected thinking time this week', reason: 'Book it in your calendar for the thing that matters most.', as: 'todo', todo: 'Book one block of protected thinking time' },
+    { key: 'shutdown', text: 'A clear end to each workday', reason: 'Write tomorrow’s first step, then close the laptop.', as: 'habit', habit: { name: 'Close my workday on purpose', measure: 'yes_no_days_target', target: '5', per: 'week' } },
   ],
   movement: [
     { key: 'training', text: 'Three 30-minute training sessions a week', reason: 'Choose the kind of training that suits you.', as: 'habit', habit: { name: '30-minute training session', measure: 'count', target: '3', per: 'week' } },
-    { key: 'strength', text: 'Two strength sessions a week', reason: 'Strength keeps your body ready for everything else you do.', as: 'habit', habit: { name: 'Strength session', measure: 'count', target: '2', per: 'week' } },
-    { key: 'trainer', text: 'A session with a trainer or coach', reason: 'One session gives you a plan that fits your body.', as: 'todo', todo: 'Book a session with a trainer or coach' },
-    { key: 'stand', text: 'Standing up and moving every hour at work', reason: 'Breaking up long sitting keeps your energy steadier.', as: 'habit', habit: { name: 'Up and moving every hour', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'strength', text: 'Two strength sessions a week', reason: 'Bodyweight training at home counts too.', as: 'habit', habit: { name: 'Strength session', measure: 'count', target: '2', per: 'week' } },
+    { key: 'trainer', text: 'A session with a trainer or coach', reason: 'Ask for a plan you can follow on your own.', as: 'todo', todo: 'Book a session with a trainer or coach' },
+    { key: 'stand', text: 'Standing up and moving every hour at work', reason: 'Your phone or watch can remind you each hour.', as: 'habit', habit: { name: 'Up and moving every hour', measure: 'yes_no_days_target', target: '5', per: 'week' } },
   ],
   fuel: [
-    { key: 'af_days', text: 'Two alcohol-free days in a row each week', reason: 'Two days in a row gives your body a full break.', as: 'habit', habit: { name: 'Alcohol-free day', measure: 'yes_no_days_target', target: '2', per: 'week' } },
-    { key: 'water', text: 'A glass of water with every meal', reason: 'Staying topped up keeps your focus and energy steadier.', as: 'habit', habit: { name: 'Water with every meal', measure: 'yes_no_days_target', target: '5', per: 'week' } },
-    { key: 'meals', text: 'Planning the week’s meals ahead', reason: 'Deciding ahead makes the easy choice the good one.', as: 'habit', habit: { name: 'Plan the week’s meals', measure: 'yes_no_weekly', target: '', per: 'week' } },
-    { key: 'lunch', text: 'A proper lunch away from your desk', reason: 'A real meal at midday keeps the afternoon steady.', as: 'habit', habit: { name: 'Proper lunch away from my desk', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'af_days', text: 'Two alcohol-free days in a row each week', reason: 'Pick the two days that suit your week.', as: 'habit', habit: { name: 'Alcohol-free day', measure: 'yes_no_days_target', target: '2', per: 'week' } },
+    { key: 'water', text: 'A glass of water with every meal', reason: 'Keep a bottle on your desk as well.', as: 'habit', habit: { name: 'Water with every meal', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'meals', text: 'Planning the week’s meals ahead', reason: 'Pick one time each week to plan them.', as: 'habit', habit: { name: 'Plan the week’s meals', measure: 'yes_no_weekly', target: '', per: 'week' } },
+    { key: 'lunch', text: 'A proper lunch away from your desk', reason: 'Block it in your calendar like a meeting.', as: 'habit', habit: { name: 'Proper lunch away from my desk', measure: 'yes_no_days_target', target: '5', per: 'week' } },
   ],
   mood_energy: [
-    { key: 'enjoy', text: 'One thing each day you enjoy for its own sake', reason: 'Small, regular pleasures lift mood fastest.', as: 'habit', habit: { name: 'One thing I enjoy for its own sake', measure: 'yes_no_days_target', target: '7', per: 'week' } },
-    { key: 'daylight', text: 'Time outside in daylight each morning', reason: 'Morning light lifts your energy for the day.', as: 'habit', habit: { name: 'Time outside in daylight', measure: 'yes_no_days_target', target: '5', per: 'week' } },
-    { key: 'forward', text: 'Something to look forward to this month', reason: 'Having something ahead lifts the weeks before it.', as: 'todo', todo: 'Book something to look forward to' },
-    { key: 'connect', text: 'Time with someone who gives you energy', reason: 'Good company is one of the quickest lifts there is.', as: 'habit', habit: { name: 'Time with someone who gives me energy', measure: 'count', target: '2', per: 'week' } },
+    { key: 'enjoy', text: 'One thing each day you enjoy for its own sake', reason: 'Small, regular pleasures are worth planning in.', as: 'habit', habit: { name: 'One thing I enjoy for its own sake', measure: 'yes_no_days_target', target: '7', per: 'week' } },
+    { key: 'daylight', text: 'Time outside in daylight each morning', reason: 'A short walk before work counts.', as: 'habit', habit: { name: 'Time outside in daylight', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'forward', text: 'Something to look forward to this month', reason: 'Book it now so it’s in the diary.', as: 'todo', todo: 'Book something to look forward to' },
+    { key: 'connect', text: 'Time with someone who gives you energy', reason: 'Choose someone you’d like to see more of.', as: 'habit', habit: { name: 'Time with someone who gives me energy', measure: 'count', target: '2', per: 'week' } },
   ],
   health: [
     { key: 'checkup', text: 'The check-up you’ve been putting off', reason: 'One appointment this month.', as: 'todo', todo: 'Book the check-up I’ve been putting off' },
-    { key: 'physio', text: 'A physio assessment', reason: 'An expert eye finds what’s getting in the way.', as: 'todo', todo: 'Book a physio assessment' },
-    { key: 'mobility', text: '10 minutes of mobility each day', reason: 'A few minutes a day keeps you moving freely.', as: 'habit', habit: { name: '10 minutes of mobility', measure: 'yes_no_days_target', target: '5', per: 'week' } },
+    { key: 'physio', text: 'A physio assessment', reason: 'Worth booking if pain or an injury keeps coming back.', as: 'todo', todo: 'Book a physio assessment' },
+    { key: 'mobility', text: '10 minutes of mobility each day', reason: 'Try it after you wake up or before bed.', as: 'habit', habit: { name: '10 minutes of mobility', measure: 'yes_no_days_target', target: '5', per: 'week' } },
   ],
 });
 /** How long "Already doing this" keeps an option from being offered again (Tim: "a few months"). */

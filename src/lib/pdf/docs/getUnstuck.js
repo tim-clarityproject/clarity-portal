@@ -1,5 +1,6 @@
 import { formatDocDate, parseDbTimestamp } from '../../dateFormatter';
 import { nextSteps, planContent, TOOL_NAME, WHERE, whenWords, whereLine } from '../../getUnstuck/model';
+import { getAppDay } from '../../time/appDay';
 
 // A Get unstuck plan as a document for the shared PDF template (mock-up M9).
 // Action first: the next steps come straight after the At a glance panel,
@@ -29,14 +30,17 @@ function changedSince(updatedAt, createdAt) {
  *   where the plan itself has them (this week or the backlog), and no others do
  * @param {string|Date|null} [input.createdAt] when the plan was first saved
  * @param {string|Date|null} [input.updatedAt] the last save; shown as "Updated" when after the first
- * @param {string|Date|null} [input.today] the document's date when the plan isn't saved yet (today)
+ * @param {string|Date|null} [input.today] the document's date when the plan isn't saved yet (the app's day by default)
  */
 export function getUnstuckPdf({
   plan, person = '', organisation = '', guest = false, where = null, createdAt = null, updatedAt = null, today = null,
 }) {
   const { goal, constraints, opportunities, options, nextSteps: steps } = planContent(plan);
   const who = oneLine(person) || oneLine(organisation) || null;
-  const date = createdAt || today || new Date();
+  // B504 (NEXT.md 10 Dec 19:22; time-zones rule 13): an unsaved plan (a guest's) is dated by the app's day on the
+  // person's own clock (getAppDay: 04:00 to 03:59), heading and file name both, never the calendar day, so a step
+  // picked as "Tomorrow" at 03:40 is never the day the plan is dated.
+  const date = createdAt || today || getAppDay();
 
   // Where each next step is, under its words. The model's own lines, and
   // only for a step that has a place: a PDF is read later, so it never says

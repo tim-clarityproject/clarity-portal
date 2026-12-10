@@ -429,9 +429,22 @@ const SUITES = [
     { tag: 'commit', env: { PARTS: 'commit', SIZES: '390,1280' } },
     { tag: 'home', env: { PARTS: 'home,dash,gaps', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'wash,audit,commit,home,dash,gaps', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 37, helper client (NEXT.md 10 Dec 19:22 and 18:22): B460 (197 learnt with one read at sign-in, so a person with
+  // no to-dos keeps a later week's Quick add as "Week of …"; before 197 the old safe day, nothing refused), B502 (no "Every
+  // to-do serves…" beside an optional Strategy), B504 (a guest's Get unstuck PDF dated by the app's day in Tokyo), B509 (the
+  // Time audit closes with where its to-do went), B508 (Home's page order is its drawn order), and a second person's walk
+  // of B488 and B499 (Grace), at 390 and 1280. The real date (an afternoon zone for B488).
+  { name: 'c37-client', file: 'tests/c37/client.mjs', setWeek: false, runs: [
+    { tag: 'weekof', env: { PARTS: 'weekof,nodb', SIZES: '390,1280' } },
+    { tag: 'words', env: { PARTS: 'strat,audit', SIZES: '390,1280' } },
+    { tag: 'guest', env: { PARTS: 'guest', SIZES: '390,1280' } },
+    { tag: 'home', env: { PARTS: 'order,home2,dash2', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'weekof,nodb,strat,guest,audit,order,home2,dash2', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
+    // Home itself (cycle 37, B508's page order): no other run named it.
+    { tag: 'home', env: { ONLY: '^home$' } },
     { tag: 'daily+reviews+account', env: { ONLY: '^(daily-|weekly-|monthly-|recovery|my-|sprint-review|build-first)' } },
     { tag: 'tools', env: { ONLY: '^(get-unstuck|guest-|team-check|wash-|peak-|travel-|home-travel)' } },
     { tag: 'hc+agreements', env: { ONLY: '^(hc-inside|client-agreement|quote|sponsor-sign)' } },

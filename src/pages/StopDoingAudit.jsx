@@ -11,7 +11,9 @@ import { Loading, TextBox, AddButton, IconButton, Choice, Counter, Row, Rows, us
 import CommitDay from './toolFocus/CommitDay';
 import { newId } from '../lib/syncQueue';
 import { titleFrom } from '../lib/draft6Tools/shared';
-import { cleanTodo } from '../lib/draft6Tools/commitTodo';
+import { cleanTodo, commitCloseToast } from '../lib/draft6Tools/commitTodo';
+import { localToday } from '../lib/performance/rows';
+import { dayKeyWords } from '../lib/time/words';
 import { WHEN_LABELS, WHEN_NEEDED } from '../lib/feedback/model';
 import useCommitTodo from './toolFocus/useCommitTodo';
 import './toolFocus/draft6.css';
@@ -50,6 +52,8 @@ export default function StopDoingAudit() {
   const [todo, setTodoState] = useState(null);
   const todoRef = useRef(null);
   const setTodo = (t) => { todoRef.current = t; setTodoState(t); };
+  // The to-do the audit had when it opened (a saved audit's), so the close names only one made on this visit (B509).
+  const startTodo = useRef(null);
   const [whenError, setWhenError] = useState('');
   const [isLoading, setIsLoading] = useState(Boolean(location.state?.decisionId));
   const [isSaving, setIsSaving] = useState(false);
@@ -116,6 +120,7 @@ export default function StopDoingAudit() {
       setTimeUse(formData.timeUse || '');
       if (formData.when && typeof formData.when === 'object') setWhen({ date: formData.when.date || '', time: formData.when.time || '' });
       setTodo(cleanTodo(formData.commitTodo));
+      startTodo.current = cleanTodo(formData.commitTodo)?.id || null;
       setIsLoading(false);
     })();
     return () => { cancelled = true; };
@@ -203,7 +208,10 @@ export default function StopDoingAudit() {
       setDecisionId(savedId);
       clearProgress();
       clearDraft();
-      navigate('/time-audit/summary', { state: { decisionId: savedId, toast: 'Saved.' } });
+      // B509 (cycle 36; B333's form): "Added to Fri 11 Dec." when this visit's commit made a to-do; "Saved." otherwise.
+      const today = localToday();
+      const added = commitCloseToast(todoRef.current, { startId: startTodo.current, today, dayWords: (k) => dayKeyWords(k, { year: true, today }) });
+      navigate('/time-audit/summary', { state: { decisionId: savedId, toast: added || 'Saved.' } });
     } catch (error) {
       console.error('[StopDoingAudit] save failed:', error);
       setSaveError('That didn’t save. Check your connection and try again.');

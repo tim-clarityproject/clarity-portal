@@ -16,6 +16,7 @@ import { ToastProvider } from './components/design/Toast';
 import { useToast } from './components/design/toastContext';
 import { startUpdateChecks } from './lib/appUpdate';
 import { startWarming } from './lib/warmDevice';
+import { learnWeekOf } from './lib/performance/weekOfRead';
 import { CoachChatProvider } from './components/coach/CoachChat';
 import ProtectedLayout from './components/ProtectedLayout';
 import ScrollToTop from './components/ScrollToTop';
@@ -471,6 +472,8 @@ function AppContent() {
   const ownPart = /^\/(coach|book|poll|workshop)(\/|$)/.test(location.pathname);
   // The key pages' data kept on the device, once per visit (warmDevice.js).
   useEffect(() => { if (!ownPart) startWarming(user?.id ?? null); }, [user?.id, ownPart]);
+  // B460 (NEXT.md 10 Dec 18:22 4i): whether 197 has run, learnt with one read at sign-in (weekOfRead.js), never a write.
+  useEffect(() => { if (user?.id && !ownPart) learnWeekOf(); }, [user?.id, ownPart]);
   // Every page's part of the app, once the first screen is up (page() above).
   useEffect(() => { if (!isLoading && !ownPart) preloadAllPagesWhenIdle(); }, [isLoading, ownPart]);
 

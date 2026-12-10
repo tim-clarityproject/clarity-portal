@@ -10,6 +10,7 @@ import { friendlyError } from '../../lib/friendlyError';
 import { NONE_OF_THESE, ownDayToast } from '../../lib/performance/commitQuestions';
 import { dayKeyWords } from '../../lib/time';
 import { ownTodoWhen, weekOfToast } from '../../lib/performance/weekOf';
+import { weekOfKnownSoon } from '../../lib/performance/weekOfRead';
 
 // Logging and to-dos, one way for every page that has them (the
 // Performance Sprint and Home, Phase 4 step 2): never a second way to save.
@@ -229,7 +230,10 @@ export function useSprintActions({ userId, data, setData, view, today }) {
   // runs on the database, the week's first day as before (weekOf.js).
   const addOwnTodo = async (id, form, backlog) => {
     const weekStart = !backlog && form.week !== view.current ? view.calendar?.weeks?.[form.week - 1]?.start || null : null;
-    const { plannedOn, plannedWeekOf } = backlog ? { plannedOn: null, plannedWeekOf: null } : ownTodoWhen({ weekStart, today });
+    // A later week asks the sign-in read's answer first (weekOfRead.js; at most 1.5 seconds), so a person with no to-dos
+    // keeps the week too.
+    const ready = weekStart && weekStart > today ? await weekOfKnownSoon() : false;
+    const { plannedOn, plannedWeekOf } = backlog ? { plannedOn: null, plannedWeekOf: null } : ownTodoWhen({ weekStart, today, ready });
     const day = plannedOn;
     const row = newTodoRow({ id, text: form.text, strategyId: null, impact: form.impact, week: null, sprintId: null, today, source: form.source, sourceId: form.sourceId, plannedOn: day, plannedWeekOf });
     changeRows((d) => ({ backlogTodos: [...(d.backlogTodos || []), row] }));
