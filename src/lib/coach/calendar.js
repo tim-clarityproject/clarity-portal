@@ -79,11 +79,39 @@ export function undoOf(plan, data = {}) {
   const save = [];
   const remove = [];
   for (const [table, row] of plan.save || []) { const was = before(table, row.id); if (was) save.push([table, was]); else remove.push([table, row.id]); }
-  for (const [table, id] of plan.remove || []) { const was = before(table, id); if (was) save.push([table, was]); }
-  // Parents go back before their parts (a series before its edited times).
-  save.sort((a, b) => Number(Boolean(a[1].series_id || a[1].travel_for || a[1].item_id)) - Number(Boolean(b[1].series_id || b[1].travel_for || b[1].item_id)));
+  for (const [table, id] of plan.remove || []) { const was = before(table, id); if (was && !save.some(([t, r]) => t === table && r.id === id)) save.push([table, was]); }
+  // Parents go back before their parts, by table, as the database's rules ask: a session before the call that points at
+  // it (B443, cycle 33: a client call's row was refused, 42501, while its session was still to come back), a call
+  // before its guests, a series before its edited times and travel. The sort keeps each table's own order.
+  save.sort((a, b) => restoreRank(a) - restoreRank(b));
   return { save, remove };
 }
+
+// B443: the order rows go back in. Polls and their options before a call held for one; sessions before calls; a call
+// before its edited times and travel; then its guests; then anything else that points at a call (a placed to-do).
+const RESTORE_ORDER = [T.polls, T.pollOptions, T.pollPeople, T.sessions, T.items, T.guests];
+function restoreRank([table, row]) {
+  const at = RESTORE_ORDER.indexOf(table);
+  return (at < 0 ? RESTORE_ORDER.length : at) * 2 + (table === T.items && (row?.series_id || row?.travel_for) ? 1 : 0);
+}
+
+/**
+ * B443: the calls an Undo puts back after a cancel the server tells (095): their ids, so the Undo takes back the
+ * cancellation still waiting to go (194's coach_withdraw_call_notices), as Google Calendar's Undo tells nobody.
+ */
+export function callsBack(p) {
+  const removed = new Set((p?.remove || []).filter(([t]) => t === T.items).map(([, id]) => id));
+  return (p?.undo?.save || []).filter(([t, row]) => t === T.items && removed.has(row.id) && noticeOwned(row)).map(([, row]) => row.id);
+}
+
+/** B443: what an Undo the database refused says. The screen goes back to the change, which still stands. */
+export const UNDO_REFUSED_CALL = 'That couldn’t be undone. The call is still cancelled.';
+export const UNDO_REFUSED = 'That couldn’t be undone. Your change is still in place.';
+export const undoRefusedWords = (p) => {
+  const removed = new Set((p?.remove || []).filter(([t]) => t === T.items).map(([, id]) => id));
+  const call = (p?.undo?.save || []).some(([t, row]) => t === T.items && removed.has(row.id) && CALL_KINDS.includes(row.kind));
+  return call ? UNDO_REFUSED_CALL : UNDO_REFUSED;
+};
 
 const plan = (data, { save = [], remove = [], ...rest }) => ({ save, remove, undo: undoOf({ save, remove }, data), problem: null, ...rest });
 const refused = (problem) => ({ save: [], remove: [], undo: { save: [], remove: [] }, problem, words: '' });
@@ -101,6 +129,13 @@ export const CALL_KINDS = ['client_call', 'chemistry', 'connection'];
  * "Discovery call: Grace Liu" still says "Grace’s time", "Hi Grace," and "Grace isn’t told", never "Discovery".
  */
 export const entryPerson = (e) => String((e?.item?.title ?? e?.title) || '').replace(/^discovery call:\s*/i, '').trim();
+
+/**
+ * B417 (NEXT.md 10 Dec 09:22 answer 3): a call's side panel says what it is in its small label ("Discovery call"), so
+ * its title is the person alone ("Søren Holm"), never "Discovery call: Søren Holm" under that label. The calendar's
+ * tiles keep B245's "Discovery call: Søren". A title with no person in it stays as it is.
+ */
+export const panelTitle = (e) => (e?.kind === 'chemistry' ? entryPerson(e) || e?.title || '' : e?.title || '');
 
 export function discoveryTitle(item) {
   const t = String(item?.title || '').trim();
@@ -662,6 +697,10 @@ export function searchItems({ items = [], guests = [], coachZone, todayKey }) {
 // ---------------------------------------------------------------- the views
 
 export const CAL_VIEWS = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'schedule', label: 'Schedule' }];
+/** B418 (NEXT.md 10 Dec 09:22 answer 4f): the calendar's view switch, Day, Week, Month, as Google Calendar's. */
+export const CALENDAR_VIEWS = Object.freeze(['day', 'week', 'month']);
+/** The part of the switch a view shows chosen: the Schedule (a list of days) sits under Week. */
+export const switchView = (view) => (view === 'day' || view === 'month' ? view : 'week');
 /** The view a screen starts on: Schedule on a phone, the week everywhere else. */
 export const startingView = (phone) => (phone ? 'schedule' : 'week');
 export const SCHEDULE_DAYS = 28;

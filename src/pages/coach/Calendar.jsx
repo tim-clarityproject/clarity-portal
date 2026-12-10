@@ -4,7 +4,7 @@ import { Button, CalendarBar, DisclosureArrow, Dropdown, Loading, MonthGrid, Pag
 import { dayTitle, monthTitle } from '../../components/design/Blocks';
 import { CALENDAR_ADD, CALENDAR_LINE, CALENDAR_TYPES, CALENDAR_SETTINGS } from '../../content/pageLines/coach';
 import {
-  associateEntries, CAL_VIEWS, gridColumnsMax, HIDE_TODOS, HOURS_HELP, HOURS_SAVED, hoursToSave, hoursWindow, OFFER_TIMES, scheduleDays, scheduleTitle, SHOW_TODOS, stepView, viewRange, weekendHasSomething, workingHours,
+  associateEntries, CAL_VIEWS, CALENDAR_VIEWS, switchView, gridColumnsMax, HIDE_TODOS, HOURS_HELP, HOURS_SAVED, hoursToSave, hoursWindow, OFFER_TIMES, scheduleDays, scheduleTitle, SHOW_TODOS, stepView, viewRange, weekendHasSomething, workingHours,
 } from '../../lib/coach/calendar';
 import { firstName } from '../../lib/coach/model';
 import { addDays, instantAt } from '../../lib/time/index.js';
@@ -169,7 +169,8 @@ export default function Calendar({ side = null }) {
             onPrev={() => go({ day: stepView(view, day, -1, { weekends }) })}
             onNext={() => go({ day: stepView(view, day, 1, { weekends }) })}
             onToday={() => go({ day: cal.todayKey })}
-            view={view === 'month' ? 'month' : 'week'}
+            view={switchView(view)}
+            views={CALENDAR_VIEWS}
             onView={(v) => { setHours(null); go({ view: v }); }}
             filter={<div className="cc-cal-filter"><Dropdown label="Show" options={CALENDAR_TYPES} value={type} onChange={setType} /></div>}
           />

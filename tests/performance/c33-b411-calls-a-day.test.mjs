@@ -87,6 +87,6 @@ test('B411: 193 is written to the migration rules', () => {
   assert.match(read('supabase/193_calls_a_day_test.sql'), /193 CHECKS PASSED/);
   assert.match(read('supabase/MIGRATION_LOG.md'), /\| 193 \| `193_calls_a_day` \|.*\| ☐ \| ☐ \|/);
   assert.match(read('docs/rules/go-live.md'), /193_calls_a_day\.sql/);
-  assert.match(read('scripts/go-live-migrate.sh'), /PART4="[^"]* 193"/);
+  assert.match(read('scripts/go-live-migrate.sh'), /PART4="[^"]* 193( [0-9]+)*"/);
   assert.match(read('supabase/check-migrations-run.sql'), /\(193, '193_calls_a_day'/);
 });

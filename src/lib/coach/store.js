@@ -1813,6 +1813,20 @@ export function forgetRows(userId, pairs) {
   write(userId, state);
 }
 
+/**
+ * B443 (cycle 33; 194): once an Undo has put a cancelled call back, the cancellation still waiting to go (095's notice,
+ * due 15 seconds after the cancel) is taken back, with the call's own "booked" notice the Undo just made, so nobody is
+ * told anything, as Google Calendar's Undo. Resolves how many it took back, or null when it can't be asked (offline, or
+ * before Tim runs 194: 095's notices then still tell the cancel and the call put back together as nothing, noticeJobs).
+ */
+export async function withdrawCallNotices(itemId) {
+  if (!itemId || (await coachReady()) !== true) return null;
+  try {
+    const { data, error } = await supabase.rpc('coach_withdraw_call_notices', { p_item: itemId });
+    return error ? null : Number(data) || 0;
+  } catch { return null; }
+}
+
 /** Puts rows on the device as the database has them (what a checked function has just written). */
 export function noteRows(userId, pairs) {
   let state = read(userId);
