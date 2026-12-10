@@ -1762,11 +1762,32 @@ export function replyWords(guests) {
 
 export const MAX_CALLS_A_DAY = 5;
 export const BOOKING_LENGTHS = SESSION_LENGTHS;
+/**
+ * B411 (cycle 33; Calendly's "max events per day" takes any number, or none): the calls a day is picked from 1 to 12 or
+ * "No limit". Settings keeps No limit as 'none' (coach_settings.booking.per_day), a call type as a null day_limit; 193's
+ * _cal_day_cap and _cal_free_times read them the same way.
+ */
+export const NO_LIMIT = 'none';
+const noLimit = (v) => String(v ?? '').trim().toLowerCase() === NO_LIMIT;
+/** A call type's day_limit, or a picked value, that means No limit (null on the row, 'none' in the picker). */
+const noTypeLimit = (v) => v === null || noLimit(v);
 
-/** Settings' Booking limits, each read as its leading whole number and kept inside its bounds (as 051's _cal_setting). */
+/** Settings' Booking limits, each read as its leading whole number and kept inside its bounds (as 051's _cal_setting). perDay is null for No limit (193). */
 export function bookingLimits(settings) {
   const read = (key, start, low, high) => { const m = /^\s*(\d{1,4})/.exec(String(settings?.booking?.[key] ?? '')); return Math.min(high, Math.max(low, m ? Number(m[1]) : start)); };
-  return { gap: read('gap', GAP_MINUTES, 0, 120), perDay: read('per_day', MAX_CALLS_A_DAY, 1, 20), notice: read('notice', 24, 0, 720), ahead: read('ahead', 4, 1, 12) };
+  const perDay = noLimit(settings?.booking?.per_day) ? null : read('per_day', MAX_CALLS_A_DAY, 1, 20);
+  return { gap: read('gap', GAP_MINUTES, 0, 120), perDay, notice: read('notice', 24, 0, 720), ahead: read('ahead', 4, 1, 12) };
+}
+/**
+ * The calls a day that holds for a booking (193, as _cal_free_times): the call type's own limit for its booking page,
+ * and Settings' for every booking; the lower of the two, null when neither has one. Coaching sessions and single-use
+ * links have no call type, so only Settings' holds for them (before 193 they were held to 5 whatever Settings said).
+ */
+export function callsADay(settings, callType = null) {
+  const own = callType && callType.day_limit != null && Number(callType.day_limit) >= 1 ? Number(callType.day_limit) : null;
+  const all = bookingLimits(settings).perDay;
+  if (own == null) return all;
+  return all == null ? own : Math.min(own, all);
 }
 
 /** The Booking limits as Settings shows them: "15 minutes", "5", "24 hours", "4 weeks". */
@@ -1776,7 +1797,7 @@ export function bookingLimitWords(settings) {
 }
 export const BOOKING_LIMIT_ROWS = [
   { key: 'gap', label: 'Gap between calls', unit: 'minutes between calls', min: 0, max: 120, step: 5 },
-  { key: 'per_day', label: 'Calls a day, at most', unit: 'calls a day', min: 1, max: 20, step: 1 },
+  { key: 'per_day', label: 'Calls a day, at most', unit: 'calls a day', min: 1, max: 20, step: 1, none: true },
   // B111 (cycle 7): these two are for coaching sessions only (`my_booking_times`, a client's move and their booking
   // link); each booking page keeps its own, under Pages and links. The names say so.
   { key: 'notice', label: 'Notice for a coaching session', unit: 'hours of notice', min: 0, max: 720, step: 1 },
@@ -1794,8 +1815,9 @@ export const LIMIT_CHOICES = Object.freeze({
   gap: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
   gap_before: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
   gap_after: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
-  per_day: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
-  day_limit: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
+  // B411: 1 to 12, then No limit (limitOptions adds it); a 15 or 20 saved before stays in its place.
+  per_day: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  day_limit: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   notice: [0, 1, 2, 4, 8, 12, 24, 48, 72, 96, 168, 336],
   notice_hours: [0, 1, 2, 4, 8, 12, 24, 48, 72, 96, 168, 336],
   ahead: [1, 2, 3, 4, 6, 8, 10, 12],
@@ -1808,7 +1830,7 @@ export function limitWords(key, value) {
   const n = Number(value);
   switch (key) {
     case 'gap': case 'gap_before': case 'gap_after': return n === 0 ? 'No gap' : plural(n, 'minute', 'minutes');
-    case 'per_day': case 'day_limit': return plural(n, 'call', 'calls');
+    case 'per_day': case 'day_limit': return noTypeLimit(value) ? 'No limit' : plural(n, 'call', 'calls');
     case 'notice': case 'notice_hours':
       if (n === 0) return 'No notice';
       if (n % 168 === 0) return plural(n / 168, 'week', 'weeks');
@@ -1827,8 +1849,10 @@ export function limitWords(key, value) {
 export function limitOptions(key, current) {
   const list = [...(LIMIT_CHOICES[key] || [])];
   const now = Number(current);
-  if (Number.isFinite(now) && now >= 0 && !list.includes(now)) { list.push(now); list.sort((a, b) => a - b); }
-  return list.map((n) => ({ value: String(n), label: limitWords(key, n) }));
+  if (current != null && !noLimit(current) && Number.isFinite(now) && now >= 0 && !list.includes(now)) { list.push(now); list.sort((a, b) => a - b); }
+  const out = list.map((n) => ({ value: String(n), label: limitWords(key, n) }));
+  // B411: the calls a day ends with No limit, as Calendly's max per day can be left empty.
+  return key === 'per_day' || key === 'day_limit' ? [...out, { value: NO_LIMIT, label: 'No limit' }] : out;
 }
 
 /** "30 minutes, 24 hours’ notice, 4 weeks ahead": a call type's page in Settings. */
@@ -1954,7 +1978,8 @@ export function freeTimes({
   const limits = bookingLimits(settings);
   const before = Math.max(callType?.gap_before ?? 0, limits.gap) * MIN;
   const after = Math.max(callType?.gap_after ?? 0, limits.gap) * MIN;
-  const perDay = Math.min(callType?.day_limit ?? MAX_CALLS_A_DAY, limits.perDay);
+  // B411 (193): a call type's own limit and Settings', never a fixed 5; Infinity for No limit.
+  const perDay = callsADay(settings, callType) ?? Infinity;
   const notice = noticeHours ?? callType?.notice_hours ?? limits.notice;
   const ahead = aheadWeeks ?? callType?.ahead_weeks ?? limits.ahead;
   const len = minutes * MIN;
@@ -2007,7 +2032,7 @@ export function callProblem({ start, minutes, clientZone, coachZone, settings = 
   const near = busy.find((o) => o.isCall && o.start < s + len + limits.gap * MIN && o.end > s - limits.gap * MIN);
   if (near) return `That’s within ${limits.gap} minutes of ${near.title}. Choose a time with a gap either side.`;
   const day = wallClock(start, coachZone).date;
-  if (busy.filter((o) => o.isCall && wallClock(o.start, coachZone).date === day).length >= limits.perDay) return `That day already has ${limits.perDay} calls. Choose another day.`;
+  if (limits.perDay != null && busy.filter((o) => o.isCall && wallClock(o.start, coachZone).date === day).length >= limits.perDay) return `That day already has ${limits.perDay} calls. Choose another day.`;
   return null;
 }
 
@@ -2959,7 +2984,7 @@ export const CALL_TYPE_ROWS = [
   { key: 'gap_after', label: 'Gap after', unit: 'minutes after', min: 0, max: 120, step: 5 },
   { key: 'notice_hours', label: 'Notice needed', unit: 'hours of notice', min: 0, max: 720, step: 1 },
   { key: 'ahead_weeks', label: 'Open this far ahead', unit: 'weeks ahead', min: 1, max: 12, step: 1 },
-  { key: 'day_limit', label: 'Calls a day, at most', unit: 'calls a day', min: 1, max: 20, step: 1 },
+  { key: 'day_limit', label: 'Calls a day, at most', unit: 'calls a day', min: 1, max: 20, step: 1, none: true },
 ];
 export const QUESTIONS_MAX = 10;
 /** A whole number typed into a number editor, or null. */
@@ -2974,7 +2999,7 @@ export function numberProblem(row, typed) {
 /** A call type's draft checked: the first calm line, or null. */
 export function callTypeProblem(draft) {
   if (!clean(draft.name)) return 'Type a name to carry on.';
-  for (const row of CALL_TYPE_ROWS) { const p = numberProblem(row, draft[row.key]); if (p) return `${row.label} ${p.charAt(0).toLowerCase()}${p.slice(1)}`; }
+  for (const row of CALL_TYPE_ROWS) { if (row.none && noTypeLimit(draft[row.key])) continue; const p = numberProblem(row, draft[row.key]); if (p) return `${row.label} ${p.charAt(0).toLowerCase()}${p.slice(1)}`; }
   return null;
 }
 /** The questions a call type keeps: each typed line that holds something, at most 10, keeping an old question's id and kind. */
@@ -2986,7 +3011,10 @@ export function questionsToSave(rows, newId) {
 export const questionLabel = (q) => clean(q?.label ?? q?.q ?? '');
 
 /** The limit a number editor saves: the number itself (bookingLimits reads it, and 051 its leading whole number). */
-export const limitToSave = (booking, key, typed) => ({ ...(booking || {}), [key]: wholeNumber(typed) });
+export const limitToSave = (booking, key, typed) => ({ ...(booking || {}), [key]: key === 'per_day' && noLimit(typed) ? NO_LIMIT : wholeNumber(typed) });
+/** A call type's number as its picker shows it ('none' for No limit) and as it is saved (null for No limit; B411). */
+export const typeLimitShown = (row, value) => (row.none && noTypeLimit(value) ? NO_LIMIT : String(Number(value) || 0));
+export const typeLimitToSave = (row, value) => (row.none && noTypeLimit(value) ? null : Number(value));
 
 // ---- Book a call
 

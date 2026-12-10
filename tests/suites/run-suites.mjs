@@ -410,6 +410,17 @@ const SUITES = [
   { name: 'c27-agree', file: 'tests/agree/c27-agree.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 32 (setup; NEXT.md 10 Dec 00:22 answer 2): B143, a package picked after a per-session start is invoiced its own way, said on one line, and Edit takes it back.
   { name: 'c32-setup', file: 'tests/agree/c32-setup.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 33 (agree): B412, a question opened by Edit on the agreement's check saves with "Save my edit" and returns to the
+  // check (rule 29am), as c01 Rowan (London) and c04 Joaquín (Chicago).
+  { name: 'c33-check-edit', file: 'tests/agree/c33-check-edit.mjs', runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04' } },
+    { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04' } },
+  ] },
+  // Cycle 33 (agree): B411, the calls a day goes to 12 or No limit (193); a client books the 8th call on a day.
+  { name: 'c33-calls-a-day', file: 'tests/coach/c33-calls-a-day.mjs', sql: ['supabase/migrations/193_calls_a_day.sql', 'supabase/193_calls_a_day_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04' } },
+    { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04' } },
+  ] },
   // Cycle 27, work: B286 (a workshop's answers, the list downloaded), B287 (on the Calendar, busy: 167), the coach's own
   // time on a workshop, B288's line and B277's Settings lines, as c01 (London) and c04 (Chicago).
   { name: 'c27-workshops', file: 'tests/coach/c27-workshops.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

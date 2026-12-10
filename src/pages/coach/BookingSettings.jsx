@@ -6,7 +6,7 @@ import { hoursZoneOf } from '../../lib/time/travelZone';
 import { newId, saveRow } from '../../lib/coach/store';
 import {
   BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
-  hasOpenWeek, limitOptions, LIMITS_NOTE, limitToSave, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
+  hasOpenWeek, limitOptions, LIMITS_NOTE, limitToSave, NO_LIMIT, typeLimitShown, typeLimitToSave, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
 } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
 import { InlineLink, TextLink } from './parts';
@@ -51,7 +51,7 @@ function CallTypePanel({ cal, type, onClose }) {
     const line = callTypeProblem(d);
     if (line) { setProblem(line); return; }
     busy.current = true;
-    const next = { ...type, ...Object.fromEntries(CALL_TYPE_ROWS.map((r) => [r.key, Number(d[r.key])])), name: d.name.trim() === shownCallName(type.name) ? type.name : d.name.trim(), description: String(d.description || '').trim() || null, active: d.active !== false, questions: questionsToSave(d.questions, newId) };
+    const next = { ...type, ...Object.fromEntries(CALL_TYPE_ROWS.map((r) => [r.key, typeLimitToSave(r, d[r.key])])), name: d.name.trim() === shownCallName(type.name) ? type.name : d.name.trim(), description: String(d.description || '').trim() || null, active: d.active !== false, questions: questionsToSave(d.questions, newId) };
     try {
       const status = await saveRow(cal.userId, 'coach_call_types', next);
       toast.saved({ message: status === 'queued' ? 'Will sync' : 'Saved', long: true, onUndo: () => saveRow(cal.userId, 'coach_call_types', type).catch(() => {}) });
@@ -64,7 +64,7 @@ function CallTypePanel({ cal, type, onClose }) {
       <div className="cc-field"><TextBox label="A line under the name" value={d.description || ''} maxLength={300} onChange={(v) => set({ description: v })} /></div>
       {CALL_TYPE_ROWS.map((r) => (
         <div key={r.key} className="cc-field" data-limit={r.key}>
-          <Dropdown label={r.label} options={limitOptions(r.key, d[r.key])} value={String(Number(d[r.key]) || 0)} onChange={(v) => set({ [r.key]: Number(v) })} />
+          <Dropdown label={r.label} options={limitOptions(r.key, d[r.key])} value={typeLimitShown(r, d[r.key])} onChange={(v) => set({ [r.key]: typeLimitToSave(r, v) })} />
         </div>
       ))}
       <div className="cc-field">
@@ -143,7 +143,7 @@ export default function BookingSettings() {
           <Dropdown
             label={row.label}
             options={limitOptions(row.key, limits[LIMIT_KEYS[row.key]])}
-            value={String(limits[LIMIT_KEYS[row.key]])}
+            value={row.key === 'per_day' && limits.perDay == null ? NO_LIMIT : String(limits[LIMIT_KEYS[row.key]])}
             onChange={(v) => set(limitToSave(booking, row.key, v)).catch(() => {})}
           />
         </div>

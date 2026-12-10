@@ -245,6 +245,8 @@ with checks (number, name, what, query) as (values
    'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''currency''))::int as n')
   ,(191, '191_claim_files_health_check_step', 'nothing extra to check (it makes earlier things again)',
    null)
+  ,(193, '193_calls_a_day', 'function _cal_day_cap',
+   'select (exists (select 1 from pg_proc where proname = ''_cal_day_cap'' and pronamespace = ''public''::regnamespace))::int as n')
   -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is

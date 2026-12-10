@@ -19,7 +19,7 @@
 # in number order, straight after the merge of next, after a backup. It stops at the first error and says the file to
 # carry on from ("part4 from 147"). 137 asks for a read-only count on live first (go-live.md); 175 and 186 must each
 # run once, in order, so after a stop carry on from the file that stopped, never from 094. Check it with "check",
-# which knows every number up to 191 (scripts/make-migration-checks.mjs). A new migration joins PART4 below
+# which knows every number up to 193 (scripts/make-migration-checks.mjs). A new migration joins PART4 below
 # (tests/performance/go-live-migrate.test.mjs fails otherwise).
 #
 # Each file runs whole, in one transaction of its own (as the SQL Editor runs a paste): it all happens or none of
@@ -50,7 +50,7 @@ MIG="$REPO/supabase/migrations"
 PART1="024 TEST024 025 TICK001-024 022 023 TICK022-023 026 027 028 029 030 031 032 033"
 PART2="034 036 037 035 038 039 040 041 TEST041 042 043 044 045 046 047 048 049 050 051 052 053 054 055 056 057 058 059 060 061 062 063 064 065 066 068 069 070 071 072 073 074 075 076 077 078 079 080 081 082 083 084 085 086 087 088 089 090 091 092"
 PART3="021 TICK021"
-PART4="094 095 096 097 098 099 100 101 102 103 104 105 106 107 111 112 114 116 118 123 125 126 127 128 130 131 132 133 134 135 136 137 138 140 142 146 147 148 149 150 151 152 154 155 156 158 159 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 179 180 181 182 183 184 185 186 187 188 189 191"
+PART4="094 095 096 097 098 099 100 101 102 103 104 105 106 107 111 112 114 116 118 123 125 126 127 128 130 131 132 133 134 135 136 137 138 140 142 146 147 148 149 150 151 152 154 155 156 158 159 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 179 180 181 182 183 184 185 186 187 188 189 191 193"
 
 file_of() {
   local f
