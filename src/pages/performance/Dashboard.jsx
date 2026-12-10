@@ -487,7 +487,8 @@ function ObjectiveRow({ row, phone }) {
   );
   const bar = <GoalBar bar={row.bar} />;
   return (
-    <div className="dash-crow">
+    // B478: on a phone the value sits under the name (design rule "list values under the name on a phone"; `squeeze`).
+    <div className="dash-crow dash-crow--obj">
       <div className="dash-crow-n">
         <b className="dash-crow-nb"><span className="ds-onum" aria-hidden="true">{row.number}</span><span>{row.name}</span></b>
         {/* Each words once (Tim's walk, item 16): a line that repeats the name is left out. */}
