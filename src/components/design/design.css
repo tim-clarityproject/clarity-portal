@@ -3070,10 +3070,6 @@
 
 .ui-root .ds-error .ds-line { display: block; color: var(--error-text); }
 
-.ui-root .ds-error-mark {
-  display: none;
-}
-
 /* ---------- Logo mark and Continue with Google ---------- */
 
 .ui-root .ds-brand-mark {
@@ -3910,14 +3906,19 @@
   white-space: nowrap;
 }
 
+/* B451 (cycle 34): Next full width at the foot at every width (the Guided tool frame, NEXT.md 8 Dec 04:25 answer 13),
+   the guest's straight-in tools and the signed-in ones alike; Skip this step and the summary's aside centred under it. */
+.ui-root .ds-guide-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+.ui-root .ds-guide-foot > .ds-guide-next { width: 100%; }
+.ui-root .ds-guide-foot .ds-more { justify-content: center; }
+.ui-root .ds-guide-foot > .ds-guide-foot-aside { justify-content: center; }
+
 @container guide (max-width: 600px) {
-  .ui-root .ds-guide-foot {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-  }
   .ui-root .ds-guide-foot .ds-btn { width: 100%; }
-  .ui-root .ds-guide-foot .ds-more { justify-content: center; }
   /* Words stacked under each other share one centre (rule 11). */
   .ui-root .ds-guide-foot .ds-chevron { display: none; }
   .ui-root .ds-guide-foot-own { flex-direction: column; align-items: stretch; gap: var(--space-1); }

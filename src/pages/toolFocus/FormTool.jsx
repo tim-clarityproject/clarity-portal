@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ToolFrame, useToast } from '../../components/design';
+import { ErrorMessage, ToolFrame, useToast } from '../../components/design';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 import './formTool.css';
 
@@ -50,10 +50,7 @@ export default function FormTool({
       >
         {children}
         {need && (
-          <div className="ds-error ft-need" role="alert">
-            <span className="ds-error-mark" aria-hidden="true">!</span>
-            <span>{need}</span>
-          </div>
+          <ErrorMessage className="ft-need">{need}</ErrorMessage>
         )}
         {saveError && <p className="plan-save-error ft-need" role="alert">{saveError}</p>}
       </ToolFrame>

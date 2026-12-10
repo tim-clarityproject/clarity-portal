@@ -17,6 +17,7 @@ import { PageOpening,
   IconButton,
   Loading,
   MomentNumber,
+  ErrorMessage,
   MultiChoice,
   PageHeader,
   PeakMomentList,
@@ -810,10 +811,7 @@ function FlightPanel({ title, flight, check, onClose, onSave }) {
     >
       <FlightFields flight={f} onChange={(x) => { setF(x); if (problem) setProblem(check(x)); }} />
       {problem && (
-        <div className="ds-error travel-problem" role="alert">
-          <span className="ds-error-mark" aria-hidden="true">!</span>
-          <span>{problem}</span>
-        </div>
+        <ErrorMessage className="travel-problem">{problem}</ErrorMessage>
       )}
     </SlidePanel>
   );

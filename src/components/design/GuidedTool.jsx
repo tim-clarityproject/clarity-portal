@@ -11,7 +11,7 @@ import { ExplainInfo } from './Explain';
 import InfoPop from './InfoPop';
 import { useEscapeLayer, pushLayer } from './layers';
 import { lockPage, openerOf, returnFocus, trapTab, unlockPage } from './pageLock';
-import { SaveStatus } from './Status';
+import { ErrorMessage, SaveStatus } from './Status';
 import { themeProps, useThemeScope } from './themeScope';
 import { STEP_PREFIX, openStepIndex } from './guideDraft';
 import useKeepScroll from './useKeepScroll';
@@ -830,10 +830,7 @@ export default function GuidedTool({
                     <div className="ds-guide-body">{step.render(tool)}</div>
                     {/* Never a greyed-out button: a calm line says what is needed (M9). */}
                     {problem && (
-                      <div className="ds-error ds-guide-problem" role="alert">
-                        <span className="ds-error-mark" aria-hidden="true">!</span>
-                        <span>{problem}</span>
-                      </div>
+                      <ErrorMessage className="ds-guide-problem">{problem}</ErrorMessage>
                     )}
                   </>
                 )}

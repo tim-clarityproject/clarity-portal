@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
   CoachContext,
+  ErrorMessage,
   GuestFrame,
   GuestTitle,
   PdfDownload,
@@ -340,10 +341,7 @@ function SaveEnd({ tool, adapter, plan, token, view, email, saved, sent, account
               onChange={(ev) => { onEmail(ev.target.value); if (problem) setProblem(null); }}
             />
             {problem && (
-              <div className="ds-error ds-guest-problem" role="alert">
-                <span className="ds-error-mark" aria-hidden="true">!</span>
-                <span>{problem}</span>
-              </div>
+              <ErrorMessage className="ds-guest-problem">{problem}</ErrorMessage>
             )}
             <div className="ds-guest-save-go"><Button variant="primary" type="submit">Email me a link to come back to this</Button></div>
           </form>

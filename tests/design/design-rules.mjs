@@ -65,6 +65,7 @@
 //   bare-zero     also a nought with its unit in words ("0 minutes") as a headline figure (F8); a price among prices
 //                 (data-price: the Free plan's "£0" beside the others, M28 s-levels) is not one (Stage D)
 //   coral-fill    any coral background, a mistake's included: a mistake is one coral line of words (Tim, 26 Nov, 15:55)
+//   mistake-mark  a mistake (.ds-error, .si-err) with a "!", shown or hidden, or drawn in a box (B450, cycle 34)
 //
 // Tim's walk fixes (27 Nov):
 //   add           "+ Add" in a card's head not the 32px square (soft grey, no outline, 8px corners, 16px plus, level with
@@ -289,6 +290,16 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     if (coralFill(getComputedStyle(el).backgroundColor)) filled.add(name(el));
   }
   if (filled.size) say('coral-fill', `a coral background (a mistake is a coral line of words, never a box): ${[...filled].slice(0, 5).join(', ')}`);
+
+  // mistake-mark (B450, cycle 34): a mistake is one 13px coral line of words (Tim, 26 Nov, 15:55), so it carries no "!"
+  // (shown or hidden: the shared ErrorMessage has none) and no box round it (an edge all the way round, or a fill).
+  for (const el of top.querySelectorAll('.ds-error, .si-err, [data-mistake]')) {
+    if (!vis(el)) continue;
+    const st = getComputedStyle(el);
+    const bang = [...el.querySelectorAll('*')].some((n) => n.textContent.trim() === '!');
+    const boxed = ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(st[`border${side}Width`]) > 0) || !clear(st.backgroundColor);
+    if (bang || boxed) say('mistake-mark', `${name(el)} is a mistake ${bang ? 'with a "!"' : 'in a box'} (a mistake is one coral line of words)`);
+  }
 
   // card: the label at the padding from the top and left, the last row ending the padding from the bottom.
   for (const card of top.querySelectorAll('.ds-card')) {
