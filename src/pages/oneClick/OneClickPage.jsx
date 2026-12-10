@@ -11,7 +11,7 @@ import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/
 import { selfFunded } from '../../lib/agreements/terms';
 import { firstPayment } from '../../lib/agreements/settling';
 import { moneyText } from '../../lib/agreements/currency';
-import { agreementNow } from '../../lib/agreements/duringAgreement';
+import { agreementNow, signedDay } from '../../lib/agreements/duringAgreement';
 import { tidyAgreements } from '../../lib/coaching/agreementRules';
 import { agreementSections, glanceRows } from '../../lib/coaching/agreements';
 import { AGREE_TICK, FULL_NAME, pendingClause, pendingLine } from '../../lib/coaching/clientMoney';
@@ -35,6 +35,8 @@ import '../coach/booking.css';
 import '../coaching/clientAgreement.css';
 import { COMPANY_WEBSITE } from '../../lib/pdf/theme';
 import './oneClick.css';
+// B461: the day it was signed, so a one-off's instalments name their own days.
+const signedDayOf = (v) => (v?.signedAt ? signedDay({ client_signed_at: v.signedAt }) : null);
 
 // A one-click link's page (073; M29, Tim approved 30 Nov 2026): /l/<token>. One link opens one thing for one person with
 // no sign-in, and nothing else in the portal opens from it. Every page follows the public booking page (the crosshair,
@@ -127,7 +129,7 @@ function readerPoints(version, choice, clauses, today) {
   if ((version?.clauses || []).some(isNewClause) && t.kind) {
     const now = version.signedAt ? agreementNow(version.now || {}, t) : null;
     const shown = now?.end && now.end !== t.endsOn ? { ...t, endsOn: now.end } : t;
-    try { return mainPoints(shown, { choice, seesMoney: !version.fundedBy, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today }); } catch { /* the older rows below */ }
+    try { return mainPoints(shown, { choice, seesMoney: !version.fundedBy, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today, signedDay: signedDayOf(version) }); } catch { /* the older rows below */ }
   }
   return glanceRows(version);
 }

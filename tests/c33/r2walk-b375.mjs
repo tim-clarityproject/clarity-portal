@@ -137,11 +137,11 @@ try {
   await opt.click();
   await amount.fill('45');
   await page.waitForTimeout(500);
-  const costLine = await page.locator('[data-line="paid-in-pounds"]').innerText().catch(() => '');
+  const costLine = await page.locator('[data-line="paid-in-pounds"], [data-line="no-rate"]').innerText().catch(() => '');
   record.push({ step: '5-cost-line', words: costLine });
   console.log(`note the one-off cost's line with the rate off: "${costLine}"`);
   check('the one-off cost says plainly the rate isn’t available (not a bare £0)', /rate isn’t available/.test(costLine) && !/£0\b/.test(costLine), costLine);
-  await page.locator('[data-line="paid-in-pounds"]').scrollIntoViewIfNeeded().catch(() => {});
+  await page.locator('[data-line="paid-in-pounds"], [data-line="no-rate"]').scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, '5-cost-rate-off');
 } catch (e) {
   fail += 1;

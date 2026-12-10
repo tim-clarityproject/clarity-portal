@@ -141,7 +141,7 @@ try {
       const again = await pageAs(OWNER, width);
       await openInvoice(again.page, inv.id);
       const after = await until(async () => { const x = await pageText(again.page); return /Refund/.test(x) ? x : null; }, 12000) || await pageText(again.page);
-      check(`A ${tag}: "Settled" once, with its day and way`, (after.match(/\bSettled\b/g) || []).length === 1 && /Today, by cheque/.test(after), after.slice(0, 600));
+      check(`A ${tag}: "Settled" once, with its day and way`, (after.match(/\bSettled\b/g) || []).length === 1 && /\b\d{1,2} [A-Z][a-z]{2}( \d{4})? · Cheque\b/.test(after), after.slice(0, 600)); // B468 (cycle 35): a date and the way
       check(`A ${tag}: What you can do offers Refund and Download the PDF`, /Refund/.test(after) && /Download the PDF/.test(after), after.slice(0, 600));
       check(`A ${tag}: no bank-transfer line after a cheque`, !/matched to this invoice by Stripe/.test(after));
       check(`A ${tag}: nothing emailed`, sent().filter((m) => String(m.subject || '').includes(numberOf(inv))).length === 0);

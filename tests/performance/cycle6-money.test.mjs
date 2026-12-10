@@ -32,7 +32,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 test('1: a settled invoice says "Settled" once, with its day and way, in Where it is', () => {
   const inv = { id: 'i1', status: 'paid', total_minor: 30000, paid_minor: 30000, paid_at: '2026-12-04T12:00:00Z', profile_id: 'p', settles_to: 'client', due_on: '2026-12-21', issued_on: '2026-11-28', stripe_number: 'CLARITY-11679' };
   const rows = sentRows({ invoice: inv, profile: null, orgName: '', today: '2026-12-08', payments: [{ invoice_id: 'i1', method: 'cheque', paid_at: inv.paid_at, added_by_coach: true }] });
-  assert.deepEqual(rows.filter((r) => r.label === 'Settled').map((r) => r.value), ['Fri 4 Dec, by cheque']);
+  assert.deepEqual(rows.filter((r) => r.label === 'Settled').map((r) => r.value), ['Fri 4 Dec · Cheque']); // B468 (cycle 35)
   assert.equal(rows.filter((r) => /Settled/.test(`${r.label} ${r.value}`)).length, 1);
 });
 

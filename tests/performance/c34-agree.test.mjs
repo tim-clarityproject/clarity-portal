@@ -84,7 +84,7 @@ test('B452: every workshop way says what its engagement says', () => {
   assert.equal(oneoffSettleWords(up), '£4,000, in full, up front');
   assert.equal(schedule(up, { signedDay: TODAY }).length, 1);
   const three = made(workshop({ invoicing: 'instalments', instalments: 3 }));
-  assert.equal(oneoffSettleWords(three), '£4,000, in 3 monthly payments of £1,333.33, with £1,333.34 for the first');
+  assert.equal(oneoffSettleWords(three), '£4,000, in 3 monthly payments of £1,333.33, with £1,333.34 for the first, starting at signing');
   assert.equal(schedule(three, { signedDay: TODAY }).length, 3);
   // No way picked yet: up front, as before (nothing carried to say otherwise; the fee is asked then).
   const none = made(workshop({ invoicing: null }));

@@ -491,7 +491,8 @@ export function orgInvoiceRows({ organisationId, clients = [], sessions = [], en
   const people = new Set(clients.filter((c) => c.organisation_id === organisationId).map((c) => c.id));
 
   const engs = new Set((engagements || []).filter((e) => e.organisation_id === organisationId || people.has(e.profile_id)).map((e) => e.id));
-  const liveSessions = new Set((sources || []).filter((s) => s.session_id && !s.released_at).map((s) => s.session_id));
+  // B462: a session on a client's own share of a split (114's share 'client') is still the organisation's to invoice.
+  const liveSessions = new Set((sources || []).filter((s) => s.session_id && !s.released_at && s.share !== 'client').map((s) => s.session_id));
   const liveEntries = new Set((sources || []).filter((s) => s.time_entry_id && !s.released_at).map((s) => s.time_entry_id));
   const out = [];
   for (const s of sessions || []) {
@@ -658,6 +659,9 @@ export function dueByTransfer(invoice, orgName = '') {
   return invoice.settles_to === 'organisation' || (!invoice.profile_id && Boolean(invoice.organisation_id)) || (Boolean(orgName) && invoice.settles_to !== 'client');
 }
 
+/** B468: how it was settled as a name ("by bank transfer": "Bank transfer", "in cash": "Cash"), for "Thu 10 Dec · Bank transfer". */
+export const wayName = (how) => { const w = String(how || '').replace(/^(by|in) /, ''); return w ? `${w[0].toUpperCase()}${w.slice(1)}` : ''; };
+
 export function sentRows({ invoice, profile, orgName = '', clientName = '', pages = null, today, payments = [], method = null }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
   // B377 (cycle 31): named by its payer, as the PDF names itself (api/_invoicePdf.js): a client-billed invoice for an
@@ -676,14 +680,17 @@ export function sentRows({ invoice, profile, orgName = '', clientName = '', page
   const how = (method ? settleWayWords(method) : '') || methodsWords(mine);
   const byOrg = dueByTransfer(invoice, orgName);
   const day = (stamp) => (stamp && dayOfStamp(stamp) === today ? 'Today' : stamp ? dayKeyWords(dayOfStamp(stamp), { year: true, today }) : '');
-  const paidWords = invoice.status === 'paid' ? [day(invoice.paid_at) || 'Settled', how].filter(Boolean).join(', ') : '';
+  // B468 (cycle 35; NEXT.md 10 Dec 12:22 h, as Stripe shows the paid date): settled, its day as a date (never "Today")
+  // and how it came, "Thu 10 Dec · Bank transfer", in the Due row's place.
+  const paidDay = invoice.paid_at ? dayKeyWords(dayOfStamp(invoice.paid_at), { year: true, today }) : '';
+  const paidWords = invoice.status === 'paid' ? [paidDay || 'Settled', wayName(how)].filter(Boolean).join(' · ') : '';
   const rows = [
     { label: 'Sent to', value: invoice.payer_email || profile?.invoices_email || '' },
     { label: 'Attached', value: `${file}, one file${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}` },
     // B435 (cycle 33; NEXT.md 10 Dec 06:22 point 8): a voided invoice has no due day, as Stripe shows none on a void.
     // B436: how late it is goes on the Due row ("Sun 6 Dec, 4 days overdue", as Stripe's invoice page puts Overdue by
     // its due date), never under Settled, which only ever says when it was settled, "Not yet" or voided.
-    { label: 'Due', value: invoice.due_on && !voided ? [`${dayKeyWords(invoice.due_on, { year: true, today })}${byOrg ? ', by bank transfer' : ''}`, partSettled ? null : overdueWords(invoice, today)].filter(Boolean).join(', ') : '' },
+    { label: 'Due', value: invoice.due_on && !voided && invoice.status !== 'paid' ? [`${dayKeyWords(invoice.due_on, { year: true, today })}${byOrg ? ', by bank transfer' : ''}`, partSettled ? null : overdueWords(invoice, today)].filter(Boolean).join(', ') : '' },
     // Cycle 5, B71: a part-settled invoice has no "Settled: Not yet": its Amount paid and Amount due say it (below).
     ...(partSettled ? [] : [{ label: 'Settled', value: invoice.status === 'paid' ? paidWords
       : voided ? 'Voided, nothing is owed' : 'Not yet', done: invoice.status === 'paid' }]),

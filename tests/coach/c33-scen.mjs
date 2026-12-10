@@ -96,7 +96,7 @@ try {
       await panel(page).locator('[data-field="instalments"]').waitFor();
       await pickCount(page, panel(page).locator('[data-field="instalments"]'), 'How many instalments?', '3 instalments');
       const words = (await panel(page).innerText()).replace(/\s+/g, ' ');
-      check(`W ${at} the line under it says what is drafted`, words.includes('The workshop’s price in equal parts, the first drafted now and one a month after the day'), words.slice(0, 600));
+      check(`W ${at} the line under it says what is drafted`, words.includes('The workshop’s price in equal parts, the first drafted now and one a month after it'), words.slice(0, 600));
       await panel(page).getByRole('textbox', { name: 'Package price' }).fill('4300');
       const shown = await panel(page).locator('[data-field="currency"]').first().getAttribute('data-currency').catch(() => '');
       check(`W ${at} Calgary starts in Canadian dollars`, /CAD/.test(shown || ''), shown);

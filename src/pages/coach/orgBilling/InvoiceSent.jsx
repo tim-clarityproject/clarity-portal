@@ -217,7 +217,7 @@ export default function InvoiceSent() {
     <div className="cc-page">
       <div className="cc-col cc-money-page">
         <Back to={backOrg ? backOrg.name : client ? client.name : 'Today'} onClick={() => (backOrg ? navigate(`/coach/organisations/${backOrg.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
-        <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(shown, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
+        <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(shown, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : voided ? MONEY_LINES.invoiceVoided : settled ? MONEY_LINES.invoiceSettled : MONEY_LINES.invoiceSent}
           action={settled || voided || check ? null : (
             // B410 (cycle 33; NEXT.md 10 Dec 10:22 answer 4, Stripe's "Mark invoice as paid"): the check opens as a panel
             // over the invoice (from the right on a laptop, rising from the bottom on a phone), so the day, the way and its

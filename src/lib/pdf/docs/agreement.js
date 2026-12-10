@@ -109,7 +109,7 @@ export function agreementPdf({ version: v, signature = null, coachSignature = nu
     let n = 0;
     const shown = resolveChoice(v.clauses, choice).filter((c) => c && (sees || !(c.money === true || c.money === 'true')))
       .map((c) => ({ ...c, number: (n += 1) }));
-    main = newMainPoints({ ...t, coachName: t.coachName || coach }, { choice: choice || 'upfront', seesMoney: sees, clauses: shown });
+    main = newMainPoints({ ...t, coachName: t.coachName || coach }, { choice: choice || 'upfront', seesMoney: sees, clauses: shown, signedDay: v.signedAt ? date : null });
     sections = shown.map((c) => ({ title: `${c.number}. ${c.title}`, blocks: reasonBlocks(c) }));
   } else {
     main = glanceRows(v);

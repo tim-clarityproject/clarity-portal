@@ -26,7 +26,7 @@ import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, la
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { CurrencyEdit } from './engagementParts';
 import { useRates } from './agreements/builderParts';
-import { paidColumns, paidInPounds, paidLine } from '../../lib/finance/paidIn';
+import { NO_RATE, TYPE_THE_RATE, paidColumns, paidInPounds, paidLine, typedRateOf } from '../../lib/finance/paidIn';
 import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
 
 // Finances' shared parts (Phase 6b run 2; M11 C4 to C9): the data every tab reads, the months chart, the cash flow's
@@ -857,8 +857,18 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
   // rate for every total (B148's date rule); recurring outgoings stay in pounds.
   const cur = once ? form.currency || 'GBP' : 'GBP';
   const paidMinor = poundsFromTyped(form.amount, { currency: cur });
-  const conv = cur !== 'GBP' && paidMinor != null ? paidInPounds(paidMinor, cur, rates, { today: todayKey }) : null;
+  // B482 s (cycle 35; NEXT.md 10 Dec 12:22 s): with no rate for the currency, the agreement builder's "Type today's
+  // rate" (B375) in place, never "Add it in pounds for now"; a typed rate is for this cost only, kept on its row (159).
+  const typedHere = form.currency === cur && form.rateFor === cur ? form.typedRate : null;
+  const conv = cur !== 'GBP' && paidMinor != null ? paidInPounds(paidMinor, cur, rates, { today: todayKey, typed: typedHere }) : null;
+  const keepRate = () => {
+    const n = typedRateOf(form.rateTyping);
+    if (!n) { setProblem({ at: 'rate', words: 'Type the rate as a number, such as 1.27.' }); return; }
+    setForm((f) => ({ ...f, typedRate: n, rateFor: cur, rateOpen: false }));
+    setProblem(null);
+  };
   const save = async () => {
+    if (conv?.noRate) { setForm((f) => ({ ...f, rateOpen: true })); setProblem({ at: 'rate', words: TYPE_THE_RATE }); return; }
     const amount = cur === 'GBP' ? paidMinor : conv && !conv.problem ? conv.poundsMinor : null;
     // B371 (cycle 31): each refusal under the box it's about, brought into view with that box focused (refusalInView.js).
     if (!form.name.trim()) { setProblem({ at: 'name', words: 'Type what it is to carry on.' }); return; }
@@ -903,7 +913,22 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
           : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
       </div>
       {problem?.at === 'amount' && <div data-line="amount-problem">{outAt('amount')}</div>}
-      {once && cur !== 'GBP' && paidMinor != null && <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}</p>}
+      {once && cur !== 'GBP' && paidMinor != null && !conv?.noRate && (
+        <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}
+          {conv?.typed && !form.rateOpen && <>{' '}<button type="button" className="ds-link" data-action="edit-rate" onClick={() => setForm((f) => ({ ...f, rateOpen: true, rateTyping: String(f.typedRate || '') }))}>Edit the rate</button></>}</p>
+      )}
+      {once && cur !== 'GBP' && conv?.noRate && !form.rateOpen && (
+        <p className="cc-note" data-line="no-rate">{NO_RATE}{' '}<button type="button" className="ds-link" data-action="type-rate" onClick={() => { setForm((f) => ({ ...f, rateOpen: true })); setProblem(null); }}>Type today’s rate</button></p>
+      )}
+      {once && cur !== 'GBP' && form.rateOpen && (
+        <div className="cc-field" data-part="cost-rate">
+          <TextField label={`How many ${(CURRENCY[cur]?.symbol || `${cur} `).trim()} to £1 today?`} inputMode="decimal" value={form.rateTyping || ''} placeholder="Such as 1.27" autoComplete="off" autoFocus
+            onChange={(e) => { setForm({ ...form, rateTyping: e.target.value }); setProblem(null); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); keepRate(); } if (e.key === 'Escape') { e.preventDefault(); setForm((f) => ({ ...f, rateOpen: false })); } }} />
+          {outAt('rate')}
+          <div className="cc-rate-keep"><Button onClick={keepRate}>Keep this rate</Button></div>
+        </div>
+      )}
       {once && <div className="cc-field"><DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
       {once && nameField}
       <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} placeholder="Pick a group" onChange={(v) => { setForm({ ...form, group: v }); setProblem(null); }} />

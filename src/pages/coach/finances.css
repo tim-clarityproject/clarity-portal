@@ -342,3 +342,4 @@
 @media (max-width: 600px) {
   .ui-root .ds-card-head:has(.ds-explain-link) + .fin-ctl { margin-top: calc(var(--space-px18) + var(--space-2)); }
 }
+.ui-root .cc-rate-keep { margin-top: var(--space-2); }
