@@ -1,6 +1,7 @@
 import { dayIn } from '../time/index.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
 import { financeZone, monthKey } from './year.js';
+import { billedToOrganisation } from '../billing/invoicePayer.js';
 
 // Income (Phase 6b run 2, step 2: Money). Plain sums over the rows 061 keeps, checked by tests/performance/finance-income.test.mjs.
 //
@@ -18,6 +19,18 @@ export const DEFAULT_SECTORS = Object.freeze(['Business', 'Sport', 'Medicine', '
 
 const byId = (rows) => new Map((rows || []).filter((r) => r && r.id != null).map((r) => [r.id, r]));
 const num = (v) => (v == null || v === '' ? null : Number(v));
+
+/**
+ * B428 (cycle 33; NEXT.md 10 Dec 06:22 answer 7, B377's family): who a payment is from. A payment against an invoice is
+ * its payer's: the organisation's only for one billed to it (settles_to, invoicePayer.js), else the client's, so a
+ * client-billed invoice for an organisation's client (Freya Lund's PRACTICE-0009, Calder Wolfe Racing's client) sits
+ * under the client in Money's By client, the export's Paid by and VAT's country. A payment with no invoice keeps its own.
+ */
+export function payerOf(p = {}, i = {}) {
+  if (!i || i.id == null) return { profile_id: p.profile_id ?? null, organisation_id: p.organisation_id ?? null };
+  if (billedToOrganisation(i)) return { profile_id: p.profile_id ?? i.profile_id ?? null, organisation_id: p.organisation_id ?? i.organisation_id ?? null };
+  return { profile_id: p.profile_id ?? i.profile_id ?? null, organisation_id: null };
+}
 
 /** The day an instant (a database timestamp, read through parseDbTimestamp) falls on, on Tim's clock. */
 export function dayOnTimsClock(at, zone) {
@@ -55,11 +68,12 @@ export function incomeLines({ payments = [], creditNotes = [], invoices = [], zo
     const i = inv.get(p.invoice_id) || {};
     const day = dayOnTimsClock(p.paid_at, zone);
     const { pounds, pending, rate } = paymentPounds(p);
+    const payer = payerOf(p, i);
     lines.push({
       id: p.id ?? null, kind: 'payment', day, month: monthKey(day), pounds, pending, amount_minor: Number(p.amount_minor),
       currency: p.currency, rate, fee_minor: Number(p.fee_minor) || 0, sector: p.sector ?? i.sector ?? null,
-      invoice_id: p.invoice_id ?? null, profile_id: p.profile_id ?? i.profile_id ?? null,
-      organisation_id: p.organisation_id ?? i.organisation_id ?? null, payment_id: null,
+      invoice_id: p.invoice_id ?? null, profile_id: payer.profile_id,
+      organisation_id: payer.organisation_id, payment_id: null,
       added_by_coach: Boolean(p.added_by_coach), method: p.method ?? null, at: p.paid_at,
       payer_name: p.payer_name ?? null, what_for: p.what_for ?? null,
       // Brought in by the Stripe history import (097).
@@ -87,8 +101,8 @@ export function incomeLines({ payments = [], creditNotes = [], invoices = [], zo
     lines.push({
       id: c.id ?? null, kind: 'refund', day, month: monthKey(day), pounds, pending: pounds == null, amount_minor: -amount,
       currency: c.currency, rate: original?.rate ?? null, fee_minor: 0, sector: original?.sector ?? i.sector ?? null,
-      invoice_id: c.invoice_id ?? null, profile_id: original?.profile_id ?? i.profile_id ?? null,
-      organisation_id: original?.organisation_id ?? i.organisation_id ?? null, payment_id: original?.id ?? null,
+      invoice_id: c.invoice_id ?? null, profile_id: original ? original.profile_id : payerOf({}, i).profile_id,
+      organisation_id: original ? original.organisation_id : payerOf({}, i).organisation_id, payment_id: original?.id ?? null,
       added_by_coach: false, method: null, at: c.created_at, number: c.number ?? null,
     });
   }
