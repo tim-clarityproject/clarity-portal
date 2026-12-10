@@ -21,7 +21,7 @@ import * as q from '../../src/lib/agreements/questions.js';
 import { blankTerms } from '../../src/lib/agreements/terms.js';
 import { mainPoints } from '../../src/lib/agreements/clauses.js';
 import { oneoffSettleWords, schedule } from '../../src/lib/agreements/settling.js';
-import { pricedLines } from '../../src/lib/agreements/orgInvoice.js';
+import { pricedLines, shareWords } from '../../src/lib/agreements/orgInvoice.js';
 import { orgInvoiceRows, sentRows, wayName } from '../../src/lib/agreements/duringAgreement.js';
 import { MONEY_LINES } from '../../src/content/pageLines/coach.js';
 import { NO_RATE, paidInPounds, paidLine, typedRateOf } from '../../src/lib/finance/paidIn.js';
@@ -91,6 +91,8 @@ test('B462: the organisation’s own invoice charges its 60% share, "(60% of £1
   assert.match(p.lines[0].description, / \(60% of £150\)$/);
   assert.equal(p.lines[0].detail, '£90 a session (60% of £150)');
   assert.deepEqual(p.orgShare.map((r) => r.key), ['s:x1', 's:x2'], 'claimed for the organisation’s share only');
+  assert.equal(shareWords(club.name, p.shares['s:x1']), 'Aberdyfi Rowing Club pays 60%: £90 of £150.', 'said under the row on New invoice');
+  assert.match(readFileSync('src/pages/coach/orgBilling/NewInvoice.jsx', 'utf8'), /data-share=\{r\.key\}>\{shareWords\(org\.name, priced\.shares\[r\.key\]\)\}/);
   // A typed price for a split client is shared too; a client the club funds in full is charged the whole.
   const whole = pricedLines({ orgName: club.name, rows, engagements: [ffion({ split_percent: null })], organisationId: club.id });
   assert.equal(whole.total, 30000);

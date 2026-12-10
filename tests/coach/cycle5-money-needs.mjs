@@ -194,7 +194,7 @@ try {
     // The page refreshes from the server's copy quietly; it is waited for, as a coach would see it arrive.
     const page2 = await until(async () => { const x = await page.locator('.cc-money-page').innerText(); return /Settled[\s\S]*by cheque/.test(x) ? x : null; }, 15000)
       || await page.locator('.cc-money-page').innerText();
-    check('A the page reads the day and "by cheque"', /Settled[\s\S]*by cheque/.test(page2), page2.slice(0, 600));
+    check('A the page reads the day and "· Cheque"', /Settled[\s\S]*\d{1,2} [A-Z][a-z]{2}( \d{4})? · Cheque/.test(page2), page2.slice(0, 600)); // B468 (cycle 35)
     check('A nothing was emailed', sent().length === 0, JSON.stringify(sent().map((m) => m.subject)));
     await shot(page, 'A-settled-1280');
     await ctx.close();
@@ -214,7 +214,7 @@ try {
     const [pay] = (await rest(`payments?select=*&invoice_id=eq.${toSettlePhone.id}`)) || [];
     check('B 390: settled by bank transfer (the way to start with) on the day picked', Boolean(paid) && pay?.method === 'bank_transfer' && String(pay?.paid_at || '').startsWith(daysAgo(2)), JSON.stringify(pay));
     await settle(page, 1500);
-    check('B 390: the page reads "by bank transfer"', /by bank transfer/.test(await page.locator('.cc-money-page').innerText()));
+    check('B 390: the page reads "· Bank transfer"', / · Bank transfer/.test(await page.locator('.cc-money-page').innerText())); // B468 (cycle 35)
     const wide = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check('B 390: nothing runs off the side', wide);
     await shot(page, 'B-settled-390');

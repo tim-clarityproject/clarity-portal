@@ -6,7 +6,7 @@ import { AddLink, Card, Empty, PageOpening, Row, Rows } from '../../../component
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
-import { dueOn, evidenceHint, missingPriceWords, pageCount, pageWords, pricedLines, problems, rate as rateFor, totalWords } from '../../../lib/agreements/orgInvoice';
+import { dueOn, evidenceHint, missingPriceWords, pageCount, pageWords, pricedLines, problems, rate as rateFor, shareWords, totalWords } from '../../../lib/agreements/orgInvoice';
 import { scheduledProfiles, billTo, invoicePeriod, olderWords, openPo, orgInvoiceRows, rowDay, rowHours } from '../../../lib/agreements/duringAgreement';
 import { uploadReceipt } from '../../../lib/coach/financeActions';
 import { coachZoneOf } from '../../../lib/coach/calendar';
@@ -172,6 +172,8 @@ export default function NewInvoice() {
           <Checkbox checked={isTicked(r.key)} onChange={(on) => { setTicked((was) => ({ ...was, [r.key]: on })); setProblem(null); }}>{`${rowDay(r.day, p.todayKey)}, ${r.what}`}</Checkbox>
           <span className="ny-qrow-h">{rowHours(r.minutes)}</span>
         </div>
+        {/* B462 (cycle 35): a client the organisation funds with them is charged at its share, said under the row. */}
+        {isTicked(r.key) && priced.shares?.[r.key] && <p className="cc-money-missing" data-share={r.key}>{shareWords(org.name, priced.shares[r.key])}</p>}
         {/* B427: a row with no price says so on itself, with its price box right there (never £0, never red above the card). */}
         {/* The box stays open while it's being typed in, even once the price makes the row priced. */}
         {!missing && editing !== `price:${r.key}` && isTicked(r.key) && typedKeys.has(r.key) && (isSession ? sessionPriceMinor > 0 : rateMinor > 0) && (

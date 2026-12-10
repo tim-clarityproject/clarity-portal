@@ -915,10 +915,10 @@ export function OutgoingPanel({ panel, groups: given, onClose }) {
       {problem?.at === 'amount' && <div data-line="amount-problem">{outAt('amount')}</div>}
       {once && cur !== 'GBP' && paidMinor != null && !conv?.noRate && (
         <p className="cc-note" data-line="paid-in-pounds">{paidLine(paidMinor, cur, conv, { today: todayKey })}
-          {conv?.typed && !form.rateOpen && <>{' '}<button type="button" className="ds-link" data-action="edit-rate" onClick={() => setForm((f) => ({ ...f, rateOpen: true, rateTyping: String(f.typedRate || '') }))}>Edit the rate</button></>}</p>
+          {conv?.typed && !form.rateOpen && <>{' '}<button type="button" className="ds-link cc-rate-link" data-action="edit-rate" onClick={() => setForm((f) => ({ ...f, rateOpen: true, rateTyping: String(f.typedRate || '') }))}>Edit the rate</button></>}</p>
       )}
       {once && cur !== 'GBP' && conv?.noRate && !form.rateOpen && (
-        <p className="cc-note" data-line="no-rate">{NO_RATE}{' '}<button type="button" className="ds-link" data-action="type-rate" onClick={() => { setForm((f) => ({ ...f, rateOpen: true })); setProblem(null); }}>Type today’s rate</button></p>
+        <p className="cc-note" data-line="no-rate">{NO_RATE}{' '}<button type="button" className="ds-link cc-rate-link" data-action="type-rate" onClick={() => { setForm((f) => ({ ...f, rateOpen: true })); setProblem(null); }}>Type today’s rate</button></p>
       )}
       {once && cur !== 'GBP' && form.rateOpen && (
         <div className="cc-field" data-part="cost-rate">

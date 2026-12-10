@@ -343,3 +343,8 @@
   .ui-root .ds-card-head:has(.ds-explain-link) + .fin-ctl { margin-top: calc(var(--space-px18) + var(--space-2)); }
 }
 .ui-root .cc-rate-keep { margin-top: var(--space-2); }
+/* B482 s (cycle 35): "Type today's rate" and "Edit the rate" sit in the grey line at its size, as the agreement
+   builder's check draws them (.ab-change), with the 44px tap area. */
+.ui-root .cc-note .cc-rate-link:not(#_) { position: relative; display: inline; min-height: 0 !important; font-size: inherit !important; line-height: inherit; color: var(--text-2); }
+.ui-root .cc-note .cc-rate-link::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap-min)); height: var(--tap-min); transform: translate(-50%, -50%); }
+@media (hover: hover) { .ui-root .cc-note .cc-rate-link:hover { color: var(--text); } }

@@ -89,7 +89,8 @@ export function engagementSessionPrice(e, minutes) {
  *   engagements  the coach's engagements (profile_id, organisation_id, kind, price_minor, price_per, currency, status, …)
  * Answers { currency, lines, total, hourly (the rows at the hourly rate), perSession (the rows at a price), unpriced (the
  * rows with no price at all: never a £0 line), problem, orgShare (the session rows charged at the organisation's share of
- * a split, B462: claimed for its share only, so the client's own share is still drafted from the engagement) }.
+ * a split, B462: claimed for its share only, so the client's own share is still drafted from the engagement), shares
+ * ({ [row key]: { pct, price, whole, currency } } for those rows, said under each on the page) }.
  */
 export function pricedLines({ orgName = '', rows: list = [], engagements = [], organisationId = null, rateMinor = 0, sessionPriceMinor = 0, profileCurrency = 'GBP', timesheet = false }) {
   const isSession = (row) => row.kind === 'session' || Boolean(row.sessionId);
@@ -109,12 +110,13 @@ export function pricedLines({ orgName = '', rows: list = [], engagements = [], o
   const byPrice = new Map();
   const hourly = [];
   const orgShare = [];
+  const shares = {};
   for (const r of list || []) {
     const whole = priceOf(r) || (typed && isSession(r) ? { price: typed, currency: profileCurrency } : null);
     if (!whole) { hourly.push(r); continue; }
     const pct = shareOf(r);
     const p = pct ? { ...whole, price: Math.round((whole.price * pct) / 100), whole: whole.price, pct } : whole;
-    if (pct) orgShare.push(r);
+    if (pct) { orgShare.push(r); shares[r.key] = { pct, price: p.price, whole: p.whole, currency: p.currency }; }
     const key = `${p.currency}:${p.price}:${p.pct || ''}:${p.whole || ''}`;
     if (!byPrice.has(key)) byPrice.set(key, { ...p, rows: [] });
     byPrice.get(key).rows.push(r);
@@ -140,8 +142,11 @@ export function pricedLines({ orgName = '', rows: list = [], engagements = [], o
   const problem = currencies.length > 1
     ? `An invoice is in one currency, so untick the sessions in ${currencies.map((c) => moneyText(0, c).replace(/[\d.,\s]/g, '') || c).join(' or the ones in ')}.`
     : null;
-  return { currency, lines: lines.map(({ currency: _c, ...l }) => l), total: lines.reduce((a, l) => a + l.amount, 0), hourly, perSession, unpriced, problem, orgShare };
+  return { currency, lines: lines.map(({ currency: _c, ...l }) => l), total: lines.reduce((a, l) => a + l.amount, 0), hourly, perSession, unpriced, problem, orgShare, shares };
 }
+
+/** B462: a split row's share, said under it: "Harbour Rowing pays 60%: £90 of £150." */
+export const shareWords = (orgName, share) => `${orgName} pays ${share.pct}%: ${moneyText(share.price, share.currency)} of ${moneyText(share.whole, share.currency)}.`;
 
 /** A row's missing price, said on the row (B427): "No price for this session." or "No hourly rate for this time." */
 export const missingPriceWords = (row) => ((row?.kind === 'session' || row?.sessionId) ? 'No price for this session.' : 'No hourly rate for this time.');

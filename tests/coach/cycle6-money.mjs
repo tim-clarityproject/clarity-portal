@@ -129,7 +129,7 @@ try {
       const pending = await until(async () => { const r = await row(inv); return r?.settle_due_at ? r : null; }, 4000);
       check(`A ${tag}: the server keeps the pending mark at once (127)`, Boolean(pending) && pending.status === 'sent' && pending.settle_pending?.method === 'cheque', JSON.stringify([pending?.status, pending?.settle_pending]));
       const words = await pageText(page);
-      check(`A ${tag}: the page reads settled at once, "Settled" said once`, (words.match(/\bSettled\b/g) || []).length === 1 && /by cheque/.test(words), words.slice(0, 500));
+      check(`A ${tag}: the page reads settled at once, "Settled" said once`, (words.match(/\bSettled\b/g) || []).length === 1 && / · Cheque\b/.test(words), words.slice(0, 500)); // B468 (cycle 35)
       check(`A ${tag}: while it waits, no bank-transfer line and no second card of actions`, !/matched to this invoice by Stripe/.test(words) && !/WHAT YOU CAN DO|What you can do/.test(words), words.slice(0, 500));
       await shot(page, `A-pending-${tag}`);
       // The coach closes the tab straight away, inside the 12 seconds.
