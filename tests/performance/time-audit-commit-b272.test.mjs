@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHOOSE_STRATEGY, STRATEGY_TO_CARRY_ON, commitStrategyMissing, commitStrategyOf } from '../../src/lib/draft6Tools/commitTodo.js';
+import { CHOOSE_STRATEGY, commitStrategyMissing, commitStrategyOf } from '../../src/lib/draft6Tools/commitTodo.js';
 import { QUARTER_TIMES } from '../../src/components/design/clockTimes.js';
 
 const S = [{ value: 's1', label: 'Write the thesis before every trade' }, { value: 's2', label: 'Protect the mornings' }];
@@ -26,9 +26,10 @@ test('the other tools keep their behaviour until decided (the first Strategy)', 
   assert.equal(commitStrategyOf('s2', S, false), 's2');
 });
 
-test('Finish is held only while the to-do is wanted, there are several Strategies and none is picked', () => {
+// B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3 and 23:22): the Strategy is optional, so Finish is never held.
+test('Finish is never held for a Strategy (B378)', () => {
   const base = { choose: true, canAdd: true, ticked: true, strategies: S, strategyId: null };
-  assert.equal(commitStrategyMissing(base), true);
+  assert.equal(commitStrategyMissing(base), false);
   assert.equal(commitStrategyMissing({ ...base, strategyId: 's1' }), false);
   assert.equal(commitStrategyMissing({ ...base, ticked: false }), false, 'unticked: no to-do, nothing to ask');
   assert.equal(commitStrategyMissing({ ...base, canAdd: false }), false, 'no sprint: no to-do');
@@ -38,7 +39,6 @@ test('Finish is held only while the to-do is wanted, there are several Strategie
 
 test('the words are Quick add\'s', () => {
   assert.equal(CHOOSE_STRATEGY, 'Choose a Strategy');
-  assert.equal(STRATEGY_TO_CARRY_ON, 'Choose a Strategy to carry on.');
   const quick = readFileSync(new URL('../../src/components/design/TodoPanels.jsx', import.meta.url), 'utf8');
   assert.match(quick, /strategy: 'Choose a Strategy to carry on\.'/);
 });

@@ -204,9 +204,10 @@ export default function useToolTodo() {
     });
   }, [userId, data, current, rowOf, setData, toast]);
 
-  const moveFor = useCallback((id, when) => {
+  // toWeek false (B378, cycle 31): a commit's to-do whose Strategy was taken off leaves the sprint's weeks (its day kept).
+  const moveFor = useCallback((id, when, { toWeek = true } = {}) => {
     if (!userId || !id) return null;
-    const to = weekFor(when);
+    const to = toWeek ? weekFor(when) : null;
     const on = today;
     setData((d) => (d ? { ...d, ...withTodoMoved(d, id, { sprintId, week: to, on }) } : d));
     moveTodo(userId, id, { sprintId, week: to, on }).catch(() => null);

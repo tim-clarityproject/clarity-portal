@@ -46,6 +46,7 @@ import {
   loadCheckinPage,
   loadCheckinRow,
   editCommitTodo,
+  moveTodo,
   saveSharing,
   saveTodo,
 } from '../../lib/performance/api';
@@ -102,9 +103,10 @@ import { PORTAL_NAME } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
-import { PLAN_FIRST_QUESTION, commitDayOptions, commitDayProblem, commitTodo, dayAfter, shortDay } from '../../lib/performance/commitQuestions';
+import { PLAN_FIRST_QUESTION, commitDayOptions, commitDayProblem, dayAfter, shortDay } from '../../lib/performance/commitQuestions';
 import { LEAD_IN_CODES, PAST_LEAD_IN, coachReadsLine } from '../../lib/performance/checkin';
-import { STRATEGY_TO_CARRY_ON, commitStrategyOf } from '../../lib/draft6Tools/commitTodo';
+import { commitStrategyOf, commitTodoOf, pickValue } from '../../lib/draft6Tools/commitTodo';
+import { withTodoMoved } from '../../lib/performance/sprintPage';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import { firstTodoPlace } from '../../lib/performance/sprintStart';
@@ -603,17 +605,19 @@ function CheckinFlow({ userId, today, month, loaded }) {
   // pressed and edited in place after. Kept on the device as _first until then.
   const planStrategies = (sprint.data?.strategies || []).map((x) => ({ value: x.id, label: x.name }));
   // B272 everywhere (cycle 28): never the first Strategy for them; the only one when there is one, else their own pick.
+  // B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3): optional. "None of these", or nothing picked, keeps the step as
+  // a to-do with no Strategy on its own day (134), outside the sprint's weeks, as Get unstuck's.
   const firstStrategy = commitStrategyOf(answers._firstStrategy, planStrategies, true);
   const committing = useRef(false);
   const commitFirst = async () => {
     const sid = commitStrategyOf(latest.current.answers._firstStrategy, planStrategies, true);
-    const t = sid ? commitTodo(latest.current.answers._first, sid, planStrategies) : null;
+    const t = commitTodoOf(latest.current.answers._first, sid, planStrategies);
     const sv = sprint.data ? sprintPageView(sprint.data, { today }) : null;
     // Words need their day (C7-T10, NEXT.md 8 Dec 17:22 §2): without one nothing is made (Skip this step).
     if (!t || committing.current || !sv || commitDayProblem({ text: t.text, day: latest.current.answers._firstOn })) return;
     const inAnswers = latest.current.answers._firstTodo;
     const had = (inAnswers && commitLive(inAnswers) ? inAnswers : null) || madeCommit();
-    if (had && had.text === t.text && had.strategyId === t.strategyId) return;
+    if (had && had.text === t.text && (had.strategyId || null) === t.strategyId) return;
     committing.current = true;
     try {
       const commit = (id) => {
@@ -633,6 +637,12 @@ function CheckinFlow({ userId, today, month, loaded }) {
           gone = r?.status === 'saved' && !r.data?.length;
           return r;
         });
+        // B378: a Strategy taken off takes it out of the sprint's weeks (its day kept), as 134's own to-dos are.
+        if (!gone && !t.strategyId && had?.strategyId) {
+          const out = { sprintId: null, week: null, on: today };
+          sprint.setData((d) => ({ ...d, ...withTodoMoved(d, editId, out) }));
+          sent(() => moveTodo(userId, editId, out));
+        }
         if (!gone) return;
         sprint.setData((d) => ({ ...d, todos: (d.todos || []).filter((x) => x.id !== editId), backlogTodos: d.backlogTodos ? d.backlogTodos.filter((x) => x.id !== editId) : d.backlogTodos }));
       }
@@ -643,7 +653,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
       const plannedOn = /^\d{4}-\d{2}-\d{2}$/.test(latest.current.answers._firstOn || '') ? latest.current.answers._firstOn : null;
       const plannedTime = plannedOn ? latest.current.answers._firstTime || null : null;
       const place = running && plannedOn ? firstTodoPlace({ startOn: sv.dates?.start, lengthWeeks: sv.lengthWeeks, plannedOn }) : null;
-      const inSprint = running && (!place || place.sprint);
+      const inSprint = running && Boolean(t.strategyId) && (!place || place.sprint);
       const sprintId = inSprint ? sv.sprintId : null;
       const week = inSprint ? (place ? place.week : sv.current) : null;
       commit(id);
@@ -671,8 +681,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
     skipMoves: true,
     ...(workOnExamples.length ? { example: workOnExamples } : {}),
     eye,
-    check: () => (finishedBefore ? null : commitDayProblem({ text: answers._first, day: answers._firstOn })
-      || (planStrategies.length > 1 && !firstStrategy ? STRATEGY_TO_CARRY_ON : null)),
+    check: () => (finishedBefore ? null : commitDayProblem({ text: answers._first, day: answers._firstOn })),
     // The Guided tool frame (8 Dec 04:25; NEXT.md 9 Dec 17:22, sweep slice 3 answer 7): before anything is typed only
     // Skip this step shows; once something is typed only Next shows, and a press with no day says so.
     empty: () => !finishedBefore && !String(answers._first || '').trim(),
@@ -683,8 +692,9 @@ function CheckinFlow({ userId, today, month, loaded }) {
         text={answers._first || ''}
         onText={(v) => patchAnswers((a) => ({ ...a, _first: v }))}
         strategies={planStrategies}
-        strategyId={firstStrategy}
+        strategyId={pickValue(answers._firstStrategy, firstStrategy)}
         onStrategy={(v) => patchAnswers((a) => ({ ...a, _firstStrategy: v }))}
+        none
         date={answers._firstOn || ''}
         onDate={(v) => patchAnswers((a) => ({ ...a, _firstOn: v }))}
         days={commitDayOptions(today)}

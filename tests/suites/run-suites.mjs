@@ -553,8 +553,10 @@ const SUITES = [
   // poll's zone, B262, B258, Fathom's Remember and its three follow-ups, the plan pop-up's Monthly / Yearly (B275) and the
   // peak review's, team check's and inside Health Check's commits with nothing pre-picked; each screen recorded.
   { name: 'walk-c29', file: 'tests/personas/walk-c29.mjs', runs: [
-    { tag: '1280-guests', env: { SIZES: '1280', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '1280-coach', env: { SIZES: '1280', PARTS: 'stage,choosing,fathom,plan,commits' } },
-    { tag: '390-guests', env: { SIZES: '390', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '390-coach', env: { SIZES: '390', PARTS: 'stage,choosing,fathom,plan,commits' } }] },
+    { tag: '1280-guests', env: { SIZES: '1280', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '1280-coach', env: { SIZES: '1280', PARTS: 'stage,choosing,fathom,plan' } },
+    { tag: '390-guests', env: { SIZES: '390', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '390-coach', env: { SIZES: '390', PARTS: 'stage,choosing,fathom,plan' } },
+    // Cycle 31 (B378): the peak review, team check and Health Check commits with no Strategy, a run of their own.
+    { tag: '1280-commits', env: { SIZES: '1280', PARTS: 'commits' } }, { tag: '390-commits', env: { SIZES: '390', PARTS: 'commits' } }] },
   // Cycle 30 (alerts): sweep slice 0's coach-side bugs. B340 (184: a lead's single-use link books into that lead by id),
   // B341 and B342 (the booked and 10-minute toasts on the coach's own clock, the next-call bar kept in view on a phone),
   // B343 (a lead's Book a call never picks a client by name), B345 (184: a password set isn't "not set up yet") and B347

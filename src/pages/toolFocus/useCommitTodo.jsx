@@ -1,12 +1,12 @@
-import { useContext, useRef, useState } from 'react';
+import { useContext, useRef } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { Checkbox, ErrorMessage, useToolTodo } from '../../components/design';
+import { Checkbox, useToolTodo } from '../../components/design';
 import CommitStrategyPick from './CommitStrategyPick';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
-import { commitTodo } from '../../lib/performance/commitQuestions';
 import { commitStillThere, keepCommit, readCommit } from '../../lib/performance/commitKept';
 import { newId, waitingFor } from '../../lib/syncQueue';
-import { STRATEGY_TO_CARRY_ON, commitStrategyMissing, commitStrategyOf, COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo } from '../../lib/draft6Tools/commitTodo';
+import { commitStrategyOf, commitTodoOf, COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, pickValue, wantsTodo } from '../../lib/draft6Tools/commitTodo';
+import { NONE_OF_THESE } from '../../lib/performance/commitQuestions';
 
 // The commit to-do of the Meeting planner, Pre-mortem, Pressure plan and the peak review (B92) (NEXT.md 19:25 item 2; the rules in
 // src/lib/draft6Tools/commitTodo.js). Saved only through the one shared way (useToolTodo: the sprint page's device
@@ -21,8 +21,10 @@ import { STRATEGY_TO_CARRY_ON, commitStrategyMissing, commitStrategyOf, COMMIT_S
 //   tickLabel   the tick's words (default "Add to my to-dos"; the inside Health Check's next step says "Add it to my week")
 // The Strategy is never picked for the person, in any tool (B272, cycle 26 for the Time audit; everywhere since cycle 28,
 // NEXT.md 9 Dec 17:22 answer 10): with several Strategies the one shared picker (CommitStrategyPick) starts on
-// "Choose a Strategy", and the step says "Choose a Strategy to carry on." until one is picked or the tick is taken off.
-// One Strategy is still the one (no picker shows).
+// "Choose a Strategy". One Strategy is still the one (no picker shows), as Get unstuck's.
+// B378 (cycle 31; NEXT.md 9 Dec 22:22 rule 9 point 3, 22:41 point 3, 23:22): the Strategy is optional. "None of these"
+// is offered, and nothing picked is the same: the step is kept as a to-do with no Strategy on its own day (134; useToolTodo's
+// `own`), as Get unstuck files one. Nothing ever holds the commit for a Strategy: `check()` answers false, `problem` null.
 // Gives { tick, onNext, check, problem }: `tick` goes under the commit step's answer, `onNext` is that step's onNext
 // (it answers { added: true } when it made a new to-do, whose own toast then says so; B333);
 // a GuidedTool step adds `problem` to its own check (`check: () => mine(a) || commit.problem`), and a tool with its
@@ -38,8 +40,6 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
   const { date } = commitOf(tool, answers);
   const ticked = wantsTodo(kept, date);
   const strategyId = commitStrategyOf(kept?.strategyId, todos.strategies, choose);
-  const [strategyError, setStrategyError] = useState('');
-  const strategyMissing = commitStrategyMissing({ choose, canAdd: todos.canAdd, ticked, strategies: todos.strategies, strategyId });
   // A tool with several commits under one id (a peak moment's reviews, one a day it comes round) names its own.
   const commitName = keyName || `${tool}:${decisionId}`;
 
@@ -51,26 +51,22 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
     <div className="d6-commit-todo">
       <Checkbox checked={ticked} onChange={(add) => keep({ add })}>{tickLabel}</Checkbox>
       {ticked && (
-        <CommitStrategyPick strategies={todos.strategies} value={strategyId} onChange={(v) => { setStrategyError(''); keep({ add: true, strategyId: v }); }} />
+        <CommitStrategyPick none strategies={todos.strategies} value={pickValue(kept?.strategyId, strategyId)} onChange={(v) => keep({ add: true, strategyId: v })} />
       )}
-      {ticked && strategyError && strategyMissing && <ErrorMessage>{strategyError}</ErrorMessage>}
     </div>
   ) : null;
 
-  const check = () => {
-    if (!strategyMissing) return false;
-    setStrategyError(STRATEGY_TO_CARRY_ON);
-    return true;
-  };
+  // B378: a Strategy is never needed to carry on.
+  const check = () => false;
 
   const onNext = async () => {
     if (busy.current || !todos.canAdd || !todos.ready) return;
-    if (strategyMissing) return;
     const a = answersRef.current;
     const now = commitOf(tool, a);
     const had0 = cleanTodo(a.todo);
     const add = wantsTodo(had0, now.date);
-    const t = commitTodo(now.text, had0?.strategyId || strategyId, todos.strategies);
+    const picked = had0?.strategyId === NONE_OF_THESE ? NONE_OF_THESE : null; // kept as picked, so it still reads None of these
+    const t = commitTodoOf(now.text, commitStrategyOf(had0?.strategyId, todos.strategies, choose), todos.strategies);
     // The to-do it made: the plan's answers, else this device's copy (a reload before the plan was saved).
     const device = readCommit(userId, commitName);
     const had = had0?.id ? had0 : device ? { ...(had0 || {}), ...device, date: had0?.date || '', time: had0?.time || '', week: had0?.week ?? null } : had0;
@@ -90,18 +86,20 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
         let gone = false;
         if (step.words) gone = await todos.edit(had.id, t);
         if (!gone) {
-          const week = step.move ? todos.moveFor(had.id, now.date) : had.week;
+          // With no Strategy it leaves the sprint's weeks (its day kept); with one it goes to its day's week (B378).
+          const week = step.move ? todos.moveFor(had.id, now.date, { toWeek: step.move.week != null }) : had.week;
+          if (step.move && !t.strategyId && !step.when) todos.setWhen(had.id, { on: now.date, time: now.time });
           if (step.when) todos.setWhen(had.id, { on: now.date, time: now.time });
-          keep({ id: had.id, text: t.text, strategyId: t.strategyId, date: now.date, time: now.time, week: week ?? null });
+          keep({ id: had.id, text: t.text, strategyId: t.strategyId || picked, date: now.date, time: now.time, week: week ?? null });
           keepCommit(userId, commitName, { id: had.id, text: t.text, strategyId: t.strategyId });
           return;
         }
         // Deleted since on another device: a new one is made (F3).
       }
       const id = newId();
-      const week = todos.weekFor(now.date);
+      const week = t.strategyId ? todos.weekFor(now.date) : null;
       // Kept before it is sent, so a quick Save my plan carries its id.
-      keep({ add: true, id, text: t.text, strategyId: t.strategyId, date: now.date, time: now.time, week: week ?? null });
+      keep({ add: true, id, text: t.text, strategyId: t.strategyId || picked, date: now.date, time: now.time, week: week ?? null });
       keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
       const made = await todos.add({
         id,
@@ -113,6 +111,8 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
         source: COMMIT_SOURCE[tool],
         sourceId: decisionId,
         onUndone: () => keep({ add: false, id: null, week: null }),
+        // No Strategy (nothing picked, or None of these): kept on its day as a step of the person's own (134).
+        own: !t.strategyId,
       });
       if (!made) keep({ id: null, week: null });
       return { added: Boolean(made) };
@@ -121,5 +121,5 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
     }
   };
 
-  return { tick, onNext, check, problem: strategyMissing ? STRATEGY_TO_CARRY_ON : null };
+  return { tick, onNext, check, problem: null };
 }
