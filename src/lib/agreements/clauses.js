@@ -4,7 +4,7 @@ import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from
 import { blockMinutes } from './hours.js';
 import { investmentWords, oneoffInstalments, oneoffSettleWords, paymentsWords, teamOptions } from './settling.js';
 import { ALL_CLAUSE_KEYS, clauseKeys, PROVIDER, sessionsText, STANDARD, termMonths } from './standardWording.js';
-import { isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, PLACES, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, oneoffWhere, PLACES, selfFunded } from './terms.js';
 import { canChoose } from './upfront.js';
 
 // An agreement's clauses as its reader sees them (brief items 15 to 17; M28's clauses(), points()): the standard
@@ -168,7 +168,7 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     return [...head,
       { label: 'Your coaching', value: t.work || '' },
       { label: 'When', value: t.oneoff?.on ? dayKeyWords(t.oneoff.on, { year: true }) : '' },
-      { label: 'Where', value: t.oneoff?.place === 'inperson' ? 'In person' : 'On Zoom' },
+      { label: 'Where', value: oneoffWhere(t) },
       // B452: how it's settled in the one set of words (a deposit then the rest says both and the rest's day).
       // B461: once signed, the instalments' own days (the first the signing day, then one a month).
       moneyRow(t, seesMoney, () => oneoffSettleWords(t, { signedDay })),

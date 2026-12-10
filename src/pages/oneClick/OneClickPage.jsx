@@ -19,7 +19,7 @@ import { AGREE_TICK, FULL_NAME, pendingClause, pendingLine } from '../../lib/coa
 import { storedPdf } from '../../lib/coaching/clientAsk';
 import { isOnline } from '../../lib/connection';
 import {
-  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere, whoCallsByLink, withdrawnByLink,
+  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, pauseByLink, signByLinkHere, whoCallsByLink, withdrawnByLink,
 } from '../../lib/oneClick/asks';
 import { cutoffButton, cutoffLine, cutoffMessage, pastCutoff } from '../../lib/coach/calendar';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
@@ -364,6 +364,11 @@ function SessionLink({ token, link, reload }) {
   const [cutoff, setCutoff] = useState(null);
   useEffect(() => { let on = true; cutoffByLink(token).then((h) => { if (on) setCutoff(h); }); return () => { on = false; }; }, [token]);
   const go = (v) => { setView(v); setProblem(null); if (v === 'move') setChosen(null); };
+  // B490 (198): while coaching is paused, Move says so first (B467's line) over the times after the pause, which
+  // link_times already keeps to; an open-ended pause has no times to offer, so the line stands alone.
+  const [pause, setPause] = useState(undefined);
+  const askPause = useCallback(() => pauseByLink(token).then((p) => setPause(pauseOf({ paused: p }))), [token]);
+  useEffect(() => { if (view === 'move') askPause(); }, [view, askPause]);
 
   if (link.state === 'cancelled' || view === 'cancelled') {
     // Only what's true (Claude's call, 1 Dec): the calendar's own cancellation went when the portal had sent the invite;
@@ -406,6 +411,7 @@ function SessionLink({ token, link, reload }) {
         if (r.data.late) cancelInvite();
         return;
       }
+      if (st === 'paused') { setChosen(null); setPause(pauseOf(r.data)); setView('move'); setProblem(pausedBookingLine({ to: pauseOf(r.data)?.to, coach: coachFirst, today: dayIn(zone) })); return; }
       setProblem(st === 'taken' ? 'That time has just gone. Choose another.' : st === 'cooling' ? coolingLine(r.data.bookable_from, zone) : r.message || LINK.didntLoad);
     } catch { setProblem(failedWords()); } finally { busy.current = false; }
   };
@@ -444,11 +450,14 @@ function SessionLink({ token, link, reload }) {
     return (
       <Frame>
         {back}
-        <PageOpening label={`Moving ${atWords(s.starts_at, zone).replace(' at ', ', ')}`} title={LINK.moveTitle} line={LINK.dayThenTime} />
-        <Picker token={token} on zone={zone} setZone={setZone} minutes={s.minutes} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} />
+        <PageOpening label={`Moving ${atWords(s.starts_at, zone).replace(' at ', ', ')}`} title={LINK.moveTitle} line={pause && !pause.to ? null : LINK.dayThenTime} />
+        {pause && !problem && <p className="cc-book-read" role="status" data-line="paused">{pausedBookingLine({ to: pause.to, coach: coachFirst, today: dayIn(zone) })}</p>}
+        {pause === undefined ? <div role="status" aria-label="Loading" /> : pause && !pause.to ? null : (
+          <Picker token={token} on zone={zone} setZone={setZone} minutes={s.minutes} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} />
+        )}
         {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
         {problem && <MistakeLine>{problem}</MistakeLine>}
-        <div className="oc-acts"><Main onClick={() => doMove(false)}>{LINK.move}</Main></div>
+        {!(pause && !pause.to) && pause !== undefined && <div className="oc-acts"><Main onClick={() => doMove(false)}>{LINK.move}</Main></div>}
       </Frame>
     );
   }

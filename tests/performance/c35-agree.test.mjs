@@ -31,7 +31,7 @@ test('B473: a funded workshop keeps its day and place, never its money (forClien
   assert.equal(cut.work, 'Team day for the rowing squad');
   assert.ok(!('currency' in cut) && !('totalMinor' in cut));
   assert.ok(!/2600|1300|260000|130000/.test(JSON.stringify(cut)), JSON.stringify(cut));
-  assert.deepEqual(FUNDED_PARTS.oneoff, ['on', 'place']);
+  assert.deepEqual(FUNDED_PARTS.oneoff, ['on', 'place', 'where']); // B491 (198): its typed place too
   assert.ok(!FUNDED_KEYS.includes('oneoff'), 'oneoff is never kept whole');
   // Self-funded: every key, as before.
   const own = { ...WORKSHOP, fundedBy: null };

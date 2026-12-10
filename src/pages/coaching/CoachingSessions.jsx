@@ -117,7 +117,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     try { const now = Date.now(); setStarts((await loadMyTimes(new Date(now), new Date(now + MY_BOOKING_DAYS * DAY_MS), minutes)).data); } catch { setStarts([]); setProblem(NO_ANSWER); }
   };
   const openTimes = async (next, minutes = null) => {
-    setMode(next); setChosen(null); setProblem(null); setStarts(null); setClosed(null);
+    setMode(next); setChosen(null); setProblem(null); setStarts(null); setClosed(null); setPause(null);
     let ask = minutes;
     if (next.kind === 'book') {
       let info = null;
@@ -128,6 +128,15 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
       setOffer(o);
       ask = o.lengths[0] || null;
       setLength(ask);
+    }
+    // B490 (198): a move while coaching is paused says so first, as booking does (B467), over the times after the pause
+    // (my_booking_times leaves out every time inside it); an open-ended pause has no times to offer, so it closes.
+    if (next.kind === 'move') {
+      let info = null;
+      try { info = await loadMyBookingInfo(); } catch { info = null; }
+      const p = info?.there && info.data?.status === 'paused' ? pauseOf(info.data) : null;
+      setPause(p);
+      if (p && !p.to) { setClosed('paused'); setStarts([]); return; }
     }
     await loadTimes(ask);
   };
@@ -154,6 +163,15 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     if (status === 'moved') { askNoticesNow(); await done('Moved'); return; }
     if (status === 'late') { setMode({ ...mode, late: true }); return; }
     if (status === 'too_late') { setCutoff(answer.data?.cutoff_hours ?? cutoff ?? 24); setMode(null); await load(); return; }
+    // B490 (198): a new time inside a pause is refused; the line names the pause and the times are asked again.
+    if (status === 'paused') {
+      const p = pauseOf(answer.data);
+      setPause(p); setChosen(null); setMode({ ...mode, late: false });
+      if (p && !p.to) { setClosed('paused'); setStarts([]); return; }
+      await loadTimes(mode.session.minutes);
+      setProblem(pausedBookingLine({ to: p?.to, coach: coachName, today: dayIn(zone) }));
+      return;
+    }
     setProblem(bookingWords(status));
   });
   const cancel = (lateOk) => once(async () => {
@@ -210,6 +228,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
         {mode && mode.kind !== 'cancel' && (
           <div ref={bookRef} className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
             {!closed && <p className="coaching-ask-line">{mode.kind === 'move' ? `Choose a new time for ${mySessionWords(mode.session, zone)}.` : `Choose a time with ${who}.`}</p>}
+            {!closed && mode.kind === 'move' && pause?.to && !problem && <p className="coaching-note" role="status" data-line="paused">{pausedBookingLine({ to: pause.to, coach: coachName, today: dayIn(zone) })}</p>}
             {!closed && <p className="coaching-note">The times are in {zoneLabel(zone)}.</p>}
             {!closed && mode.kind === 'book' && offer && offer.lengths.length > 1 && (
               <InlineChoice label="How long?" options={offer.lengths.map((m) => ({ value: String(m), label: `${m} minutes` }))} value={length == null ? null : String(length)} onChange={pickLength} />
@@ -226,7 +245,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             <div ref={actsRef} className="coaching-acts" data-foot="booking">
               {priceLine && <p className="coaching-note coaching-price--foot" data-line="booking-price-foot">{priceLine}</p>}
               {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
-              {mode.kind === 'move' && <Button variant="outline" onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
+              {mode.kind === 'move' && !closed && <Button variant="outline" onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
               <Button variant="text" onClick={() => setMode(null)}>{late ? late.stay : 'Not now'}</Button>
             </div>
           </div>

@@ -6,7 +6,7 @@ import { termEnds } from './renewals.js';
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
 import { agreementTotal, equalCount, oneoffDeposit, oneoffInstalments, oneoffSettleWords, paymentsWords, teamOptions } from './settling.js';
-import { blankTerms, isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, MIN_TERMS, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
+import { blankTerms, isOngoing, isPerSession, isProBonoTerms, kindOf, minMonths, MIN_TERMS, oneoffWhere, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
 import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
@@ -517,9 +517,11 @@ export { perWords };
 
 // ---------------------------------------------------------------- the "So far:" line and the check
 
-/** The words for who funds it (Stage D item 11: clients invest and settle, organisations fund): "funded by Sam" or "funded by Morrow Cycles". */
+/** The words for who funds it (Stage D item 11: clients invest and settle, organisations fund): "self-funded" or "funded by Morrow Cycles". */
 // Pro bono (152): nobody funds it.
-const paidBy = (t, first) => (isProBonoTerms(t) ? 'pro bono' : selfFunded(t) && kindOf(t) !== 'team' ? `funded by ${first}` : `funded by ${text(t.orgName) || text(t.fundedBy) || 'the organisation'}`);
+// B491 (cycle 36): "funded by" is for an organisation (legal final: an organisation "funds" coaching); a client who
+// settles it themselves is "self-funded", never "funded by Dana".
+const paidBy = (t, first) => (isProBonoTerms(t) ? 'pro bono' : selfFunded(t) && kindOf(t) !== 'team' ? 'self-funded' : `funded by ${text(t.orgName) || text(t.fundedBy) || 'the organisation'}`);
 // A day in the lines: with `today` known, the year shows only when it isn't today's (writing rule 28); without it, as before
 // (the start without its year, the end with it).
 const startWords = (day, today = null) => (day ? dayKeyWords(day, today ? { year: true, today } : {}) : '');
@@ -609,7 +611,7 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   } else if (k === 'retainer') {
     out.push({ key: 'when', text: `${t.retainer?.sessions || ''}, ${where}, from ${startWords(t.startsOn, today)}, in 6-month terms${place}`, edit: at('When') });
   } else if (k === 'oneoff') {
-    out.push({ key: 'when', text: `${t.oneoff?.on ? `On ${endWords(t.oneoff.on, today)}` : 'On a day you agree'}, ${t.oneoff?.place === 'inperson' ? 'in person' : 'on Zoom'}${place}`, edit: at('When') });
+    out.push({ key: 'when', text: `${t.oneoff?.on ? `On ${endWords(t.oneoff.on, today)}` : 'On a day you agree'}, ${oneoffWhere(t, { lower: true })}${place}`, edit: at('When') });
   } else if (k === 'team') {
     out.push({ key: 'when', text: `${t.team?.sessions || ''}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, from ${startWords(t.startsOn, today)}${t.endsOn ? ` to ${endWords(t.endsOn, today)}` : ''}${place}`, edit: at('When') });
   }

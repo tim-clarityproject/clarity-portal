@@ -107,6 +107,8 @@ export const RUN_MONTHS = Object.freeze([3, 6, 12]);
 export const endAfterMonths = (starts, n) => (/^\d{4}-\d{2}-\d{2}/.test(String(starts || '')) && Number.isInteger(n) && n > 0 ? addMonthsToDay(starts, n) : null);
 /** Where the sessions are (118's engagements.place_kind). */
 export const PLACE_ASKS = Object.freeze([{ value: 'zoom', label: 'Zoom' }, { value: 'phone', label: 'By phone' }, { value: 'in_person', label: 'In person' }]);
+/** B491 (cycle 36): the places a kind is offered; a workshop is a day with a group, on Zoom or in person, never a phone call. */
+export const placeAsks = (kind) => (kind === 'workshop' ? PLACE_ASKS.filter((p) => p.value !== 'phone') : PLACE_ASKS);
 /** The other lengths a client may also book: the usual ones and any saved, never the usual length itself. */
 export function alsoLengths(minutes, saved = []) {
   const out = [...LENGTHS, ...saved.filter((m) => Number.isInteger(m) && m >= 15 && m <= 240 && m % 15 === 0)];
@@ -238,7 +240,7 @@ export function draftProblem(d, { orgName = '' } = {}) {
   if (need('hours') && !(Number(d.hours) > 0 && Number(d.hours) <= 10000)) return { at: 'hours', line: 'Choose how many hours to carry on.' };
   if (need('every') && !d.every) return { at: 'every', line: 'Choose how often to carry on.' };
   if (need('minutes') && !(Number.isInteger(d.minutes) && d.minutes >= 5 && d.minutes <= 600)) return { at: 'minutes', line: 'Choose the usual length to carry on.' };
-  if (need('place') && d.placeKind === 'in_person' && !String(d.place || '').trim()) return { at: 'place', line: 'Type where the sessions are to carry on.' };
+  if (need('place') && d.placeKind === 'in_person' && !String(d.place || '').trim()) return { at: 'place', line: d.kind === 'workshop' ? 'Type where the workshop is to carry on.' : 'Type where the sessions are to carry on.' };
   if (need('price') && d.price != null && !(Number.isInteger(d.price) && d.price >= 0 && d.price <= 100000000)) return { at: 'price', line: 'Type the price of a session.' };
   if (need('price') && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
   if (need('starts') && !d.starts) return { at: 'starts', line: d.kind === 'workshop' ? 'Choose the day of the workshop to carry on.' : 'Choose the day it starts to carry on.' };
@@ -383,6 +385,8 @@ export function keepPriceUnit(d, patch) {
   // default (Google Calendar and Calendly ask the event's day). The form's own start (today, never picked) is let go when
   // the kind becomes a workshop, so Save says "Choose the day of the workshop to carry on." under the picker, and comes
   // back when another kind is chosen again. A day the coach picked, or one saved before, is always kept.
+  // B491 (cycle 36): a workshop is never by phone; a phone place picked for another kind goes back to Zoom with it.
+  if (patch.kind === 'workshop' && !('placeKind' in patch) && d.placeKind === 'phone') patch = { ...patch, placeKind: 'zoom', place: '', whoCalls: 'coach' };
   if (patch.kind && !('starts' in patch) && !d.startsPicked && d.startsDefault) {
     if (patch.kind === 'workshop' && d.kind !== 'workshop' && d.starts === d.startsDefault) patch = { ...patch, starts: '' };
     else if (patch.kind !== 'workshop' && d.kind === 'workshop' && !d.starts) patch = { ...patch, starts: d.startsDefault };
