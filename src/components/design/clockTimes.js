@@ -31,6 +31,7 @@ export function cleanTime(t) {
  *   "9" 09:00, "09" 09:00, "14" 14:00, "930" 09:30, "0930" 09:30, "1415" 14:15, "14:15", "14.15", "9:05",
  *   "2pm" 14:00, "2:30 pm" 14:30, "12am" 00:00, "12pm" 12:00, "9a" 09:00, "noon" 12:00, "midnight" 00:00.
  *   One digit after the colon is the tens of the minutes, as Google Calendar reads it (B306): "14:3" 14:30, "9:5" 09:50.
+ *   A colon with nothing after it yet is the hour (B470): "17:" 17:00, "9:" 09:00.
  * Refused: "24", "25:00", "960", "13pm", "9:6" (60 minutes), letters on their own.
  */
 export function parseTyped(text) {
@@ -38,7 +39,8 @@ export function parseTyped(text) {
   if (!s) return null;
   if (s === 'noon' || s === 'midday') return '12:00';
   if (s === 'midnight') return '00:00';
-  const m = /^(\d{1,2})(?:[:.h](\d{1,2})|(\d{2}))?\s*(a|am|a\.m\.|p|pm|p\.m\.)?$/.exec(s);
+  // B470 (cycle 35): the colon with nothing after it yet is the hour ("17:" 17:00, "9:" 09:00), so Enter takes it.
+  const m = /^(\d{1,2})(?:[:.h](\d{1,2})?|(\d{2}))?\s*(a|am|a\.m\.|p|pm|p\.m\.)?$/.exec(s);
   if (!m) return null;
   let h = Number(m[1]);
   // A single digit after the colon is tens ("14:3" is 14:30), never 14:03 and never dropped (B306).

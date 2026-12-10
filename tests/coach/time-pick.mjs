@@ -229,6 +229,22 @@ try {
       await page.keyboard.press('Enter');
       t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('14:30') ? r : null; });
       check(`B306 ${at}: "14:3" and Enter saves 14:30, never 14:00`, Boolean(t), JSON.stringify(await coachTodo()));
+      // B470 (cycle 35): "17:" and "9:" are the hour, so Enter takes the highlighted time, as Google Calendar does.
+      for (const [typed, want] of [['17:', '17:00'], ['9:', '09:00']]) {
+        await box.focus();
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+        await page.keyboard.type(typed);
+        await page.waitForTimeout(150);
+        const lit = (await listFacts(page, 'Time')).active;
+        await page.keyboard.press('Enter');
+        t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith(want) ? r : null; });
+        check(`B470 ${at}: "${typed}" highlights ${want} and Enter saves it, no mistake line`, lit === want && Boolean(t) && (await panel.locator('.ds-error').filter({ hasText: 'Type a time like 14:30.' }).count()) === 0, `${lit} ${JSON.stringify(await coachTodo())}`);
+      }
+      await box.focus();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.type('14:3');
+      await page.keyboard.press('Enter');
+      t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('14:30') ? r : null; });
       // Words that aren't a time: a mistake line under the box, and nothing taken.
       await box.focus();
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');

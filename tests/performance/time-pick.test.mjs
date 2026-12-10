@@ -4,7 +4,7 @@
 // Run with npm run test:performance.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QUARTER_TIMES, UNREADABLE_TIME, cleanTime, clockText, leaveWith, minutesOf, nearestIndex, parseTyped, startIndex, unreadableTime } from '../../src/components/design/clockTimes.js';
+import { QUARTER_TIMES, UNREADABLE_TIME, cleanTime, clockText, handOnPress, leaveWith, minutesOf, nearestIndex, parseTyped, startIndex, unreadableTime } from '../../src/components/design/clockTimes.js';
 
 test('the list is every quarter hour of the day, 00:00 to 23:45', () => {
   assert.equal(QUARTER_TIMES.length, 96);
@@ -38,9 +38,24 @@ test('B306: a short typed minute is its tens, as Google Calendar reads it, never
 });
 
 test('B306: words that aren’t a time are refused with a mistake line, never taken as another time', () => {
-  for (const typed of ['14:', 'half two', '25', '9:6']) assert.equal(unreadableTime(typed), true, `"${typed}"`);
+  // ("14:" was refused here until B470, cycle 35: a colon with nothing after it is now the hour, as Google takes it.)
+  for (const typed of ['half two', '25', '9:6', ':30', '14::']) assert.equal(unreadableTime(typed), true, `"${typed}"`);
   for (const typed of [null, '', '  ', '14:3', '9', '2pm']) assert.equal(unreadableTime(typed), false, `"${typed}"`);
   assert.equal(UNREADABLE_TIME, 'Type a time like 14:30.');
+});
+
+test('B470: a colon with nothing after it yet is the hour, so Enter takes the highlighted time (Google Calendar)', () => {
+  assert.equal(parseTyped('17:'), '17:00');
+  assert.equal(parseTyped('9:'), '09:00');
+  assert.equal(parseTyped('09:'), '09:00');
+  assert.equal(parseTyped('9.'), '09:00');
+  assert.equal(parseTyped('2:pm'), '14:00');
+  assert.equal(unreadableTime('17:'), false);
+  assert.equal(unreadableTime('9:'), false);
+  assert.equal(leaveWith('17:', '09:00'), '17:00');
+  assert.equal(handOnPress('9:', '14:00'), '09:00');
+  assert.equal(nearestIndex(parseTyped('17:')), 68);
+  assert.equal(parseTyped('24:'), null);
 });
 
 test('the list opens at the chosen time, else the next quarter hour from now', () => {
