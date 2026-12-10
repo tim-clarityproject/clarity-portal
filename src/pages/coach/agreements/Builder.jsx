@@ -32,7 +32,7 @@ import {
 import { SUPERSEDED_MESSAGE } from '../../../lib/friendlyError';
 import { builderClosed } from '../../../content/pageLines/coach';
 import { Back, useCoachPortal } from '../parts';
-import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRates } from './builderParts';
+import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, ratesDidFail, useAgreementDraft, useRates } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
 import { agreementHome, builderTitle, quoteLeadOf } from '../../../lib/coach/leadQuote';
 import MistakeLine from '../../../components/agreements/MistakeLine';
@@ -976,6 +976,10 @@ function CheckRate({ t, rates, ctx, onTerms }) {
   const [typing, setTyping] = useState(t.fxTyped ? String(t.fxTyped) : '');
   const [problem, setProblem] = useState(null);
   if (c === 'GBP' || !onTerms || (r.source !== null && r.source !== 'typed')) return null;
+  // B375 (NEXT.md 10 Dec 02:22 answer 12): while today's rates are on their way the check shows only the client's
+  // currency, with no line; once the ask has failed (not just slow), one grey line says so.
+  const failed = rates == null && ratesDidFail();
+  if (rates == null && !failed && r.source !== 'typed') return null;
   const sym = (CURRENCY[c]?.symbol || `${c} `).trim();
   const keep = () => {
     const raw = typing.trim();
@@ -1006,12 +1010,15 @@ function CheckRate({ t, rates, ctx, onTerms }) {
     );
   }
   return (
-    <span className="ab-check-rate" data-part="check-rate">
-      {'Today’s rate isn’t available for this currency.'}{' '}
+    <span className="ab-check-rate" data-part="check-rate" data-line={failed ? 'rate-failed' : undefined}>
+      {failed ? POUND_FIGURE_NOT_AVAILABLE : 'Today’s rate isn’t available for this currency.'}{' '}
       <button type="button" className="ds-link ab-change" data-action="type-rate" onClick={() => setOpen(true)}>Type today’s rate</button>
     </span>
   );
 }
+
+/** B375's one grey line on the check when today's rates couldn't be read (NEXT.md 10 Dec 02:22 answer 12). */
+const POUND_FIGURE_NOT_AVAILABLE = 'The pound figure isn’t available right now.';
 
 const NOTE_MAX = 1000;
 
