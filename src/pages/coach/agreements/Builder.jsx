@@ -22,7 +22,7 @@ import { wordingLine } from '../../../lib/agreements/differences';
 import {
   LENGTH_CHOICES, MOMENTUM_CHOICES, RETAINER_COUNTS, retainerParts, retainerSessionsLine, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
   answer, asQuestionnaire, blankFrom, checkLines, startNotPast, termFit, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
-  currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
+  afterCheckEdit, currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
@@ -116,11 +116,13 @@ function useStep(keys, { atCheck = false } = {}) {
   // walks its own group, as before.
   const ask = fromCheck ? (params.get('ask') || '').split(',').filter((k) => keys.includes(k)) : [];
   const depth = Number(location.state?.abStep) || 0;
-  const go = useCallback((next, { check = false, replace = false, keepAsk = false } = {}) => {
+  const go = useCallback((next, { check = false, replace = false, keepAsk = false, ask: askList = null } = {}) => {
     const p = new URLSearchParams(params);
     p.set('q', next);
     if (check) p.set('from', 'check'); else p.delete('from');
-    if (!keepAsk || !check) p.delete('ask');
+    // B412: an Edit that asks only its own question (or what an edit made newly needed) carries that list (?ask=).
+    if (check && askList?.length) p.set('ask', askList.join(','));
+    else if (!keepAsk || !check) p.delete('ask');
     navigate({ search: `?${p}` }, replace ? { replace: true, state: location.state } : { state: { ...(location.state || {}), abStep: depth + 1 } });
   }, [params, navigate, location.state, depth]);
   const back = useCallback((prev, opts) => {
@@ -261,8 +263,13 @@ function AgreementQuestions({ d }) {
   const keys = keysOf(terms);
   const { key, fromCheck, go, back, ask } = useStep(keys, { atCheck: Boolean(terms.seenCheck) });
   // The records' unanswered questions, in turn: the one after this, or none (then the check).
-  const askAfter = ask.length ? ask[ask.indexOf(key) + 1] || null : undefined;
   const index = keys.indexOf(key);
+  // B412: the questions as they stood when this one opened, so Next can tell what an edit has newly made needed.
+  const openedKeys = useRef({ key, keys });
+  if (openedKeys.current.key !== key) openedKeys.current = { key, keys };
+  // Where Next goes from a question opened by Edit on the check: on through its list or group, to what the edit made
+  // newly needed, or back to the check ("Save my edit"; rule 29am).
+  const editPath = fromCheck ? afterCheckEdit({ keys, opened: openedKeys.current.keys, key, ask: ask.length ? ask : null }) : null;
   const last = key === 'check';
   // A figure typed for another question isn't carried to this one.
   useEffect(() => { setEntry(null); setProblem(null); }, [key]);
@@ -278,19 +285,16 @@ function AgreementQuestions({ d }) {
     if (stop) { setProblem(stop); return; }
     const ks = keysOf(termsRef.current);
     const i = ks.indexOf(key);
-    if (fromCheck && askAfter !== undefined) {
-      if (askAfter) go(askAfter, { check: true, keepAsk: true }); else go('check');
-      return;
-    }
     if (fromCheck) {
-      const nk = ks[i + 1];
-      if (nk && nk !== 'check' && groupOf(nk) === groupOf(key)) go(nk, { check: true });
-      else go('check');
+      // B412: read from the answers as they are now (a one-tap answer arrives just before this).
+      const path = afterCheckEdit({ keys: ks, opened: openedKeys.current.keys, key, ask: ask.length ? ask : null });
+      if (path.to === 'check') go('check');
+      else go(path.to, { check: true, ask: path.ask });
       return;
     }
     if (i < ks.length - 1) go(ks[i + 1]);
   // keysOf reads only forOrg; ctx is read through its ref.
-  }, [key, fromCheck, go, forOrg, entry, askAfter]);
+  }, [key, fromCheck, go, forOrg, entry, ask]);
   const nextRef = useRef(next);
   nextRef.current = next;
   const soon = () => setTimeout(() => nextRef.current(), ONE_TAP_MS);
@@ -390,8 +394,10 @@ function AgreementQuestions({ d }) {
     const orgNow = fresh.funder === 'org' ? fresh.organisationId || null : (agreement.organisation_id && agreement.organisation_id === wasFunder ? null : agreement.organisation_id || null);
     save(fresh, { agreementChange: { organisation_id: orgNow } });
     toast.saved({ message: `${possessive(first)} record is updated` });
-    const askedBefore = questionKeys(before, { forOrg }).includes('fee');
-    if (!askedBefore && questionKeys(fresh, { forOrg }).includes('fee')) go('fee', { check: true });
+    // B412: what the record's change made newly needed is asked, just that, then the check.
+    const askedBefore = questionKeys(before, { forOrg });
+    const added = questionKeys(fresh, { forOrg }).filter((k) => k !== 'check' && !askedBefore.includes(k));
+    if (added.includes('fee')) go(added[0], { check: true, ask: added });
   };
 
   const words = questionWords(key, terms, ctx);
@@ -405,8 +411,7 @@ function AgreementQuestions({ d }) {
   // A long first name would wrap the button's words (words never wrap inside a control): then it's "Sign and send".
   const sendLabel = sendAs === 'quote' ? 'Sign and send the quote' : sendWords({ kind: kindOf(terms), first });
   const nextLabel = last ? (sendLabel.length > 28 ? 'Sign and send' : sendLabel)
-    : fromCheck && askAfter !== undefined ? (askAfter ? 'Next' : 'Back to the check')
-      : fromCheck ? (keys[index + 1] && keys[index + 1] !== 'check' && groupOf(keys[index + 1]) === group ? 'Next' : 'Back to the check') : 'Next';
+    : editPath ? (editPath.to === 'check' ? 'Save my edit' : 'Next') : 'Next';
 
   return (
     <div className="ab-q-page">
@@ -424,7 +429,7 @@ function AgreementQuestions({ d }) {
         onBack={index > 0 || fromCheck ? () => {
           // Opened by Change on the check (P3): Back from the group's first question returns to the check, and within
           // the group it stays in Change's path. One step back in history where the step before was the builder's (Q1).
-          if (fromCheck && askAfter !== undefined) { const prev = ask[ask.indexOf(key) - 1]; if (prev) back(prev, { check: true, keepAsk: true }); else back('check'); return; }
+          if (fromCheck && ask.length) { const prev = ask[ask.indexOf(key) - 1]; if (prev) back(prev, { check: true, keepAsk: true }); else back('check'); return; }
           if (fromCheck) { const prev = keys[index - 1]; if (groupOf(prev) === groupOf(key)) back(prev, { check: true }); else back('check'); return; }
           back(keys[index - 1]);
         } : undefined}
@@ -1040,7 +1045,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
           )}
           {lines.map((l) => (
             <Row key={l.key} name={l.text} sub={l.key === 'fee' ? <CheckRate t={t} rates={rates} ctx={ctx} onTerms={onTerms} /> : undefined}
-              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : l.key === 'fit' ? 'how often you meet' : l.key === 'invoicing' ? 'how it’s invoiced' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
+              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : l.key === 'fit' ? 'how often you meet' : l.key === 'invoicing' ? 'how it’s invoiced' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true, ask: l.only ? [l.edit] : null }))}>Edit</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />

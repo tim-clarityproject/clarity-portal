@@ -142,7 +142,11 @@ export function calStandIn({ store, ME, me, clock, no }) {
     const gap = setting(coach, 'gap', 15, 0, 120);
     const before = Math.max(gapBefore ?? 0, gap) * MIN;
     const after = Math.max(gapAfter ?? 0, gap) * MIN;
-    const limit = Math.min(dayLimit ?? 5, setting(coach, 'per_day', 5, 1, 20));
+    // 193 (B411): the call type's own limit (its row, only with a type; null is No limit) and Settings' ('none' is No
+    // limit), the lower; Infinity when neither. dayLimit is no longer read, as 193's _cal_free_times.
+    const own = type ? rows.coach_call_types.find((t) => t.id === type && t.coach_id === coach)?.day_limit ?? null : null;
+    const cap = String(settingsOf(coach).booking?.per_day ?? '').trim().toLowerCase() === 'none' ? null : setting(coach, 'per_day', 5, 1, 20);
+    const limit = Math.min(own ?? Infinity, cap ?? Infinity);
     const len = minutes * MIN;
     const lo = Math.ceil(Math.max(ms(from), now() + notice * HOUR) / (15 * MIN)) * 15 * MIN;
     const hi = Math.min(ms(to), now() + ahead * 7 * DAY_MS, lo + 45 * DAY_MS);
@@ -546,7 +550,7 @@ export function calStandIn({ store, ME, me, clock, no }) {
         if (!/^[a-z][a-z0-9_]{0,39}$/.test(r.key ?? '') || !named(r.name, 1, 80)) bad(table, 'key or name');
         const m = r.minutes ?? 30;
         if (!(Number.isInteger(m) && m >= 15 && m <= 240 && m % 15 === 0)) bad(table, 'minutes');
-        if (!((r.notice_hours ?? 24) >= 0 && (r.notice_hours ?? 24) <= 720 && (r.ahead_weeks ?? 4) >= 1 && (r.ahead_weeks ?? 4) <= 12 && (r.day_limit ?? 5) >= 1 && (r.day_limit ?? 5) <= 20)) bad(table, 'limits');
+        if (!((r.notice_hours ?? 24) >= 0 && (r.notice_hours ?? 24) <= 720 && (r.ahead_weeks ?? 4) >= 1 && (r.ahead_weeks ?? 4) <= 12 && (r.day_limit === null || ((r.day_limit ?? 5) >= 1 && (r.day_limit ?? 5) <= 20)))) bad(table, 'limits');
         if (!Array.isArray(r.questions ?? []) || (r.questions ?? []).length > 10) bad(table, 'questions');
         if (rows.coach_call_types.some((x) => x.id !== r.id && x.coach_id === r.coach_id && x.key === r.key)) no('23505', 'duplicate key value violates unique constraint "coach_call_types_key_idx"', 409);
       }

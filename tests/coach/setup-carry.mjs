@@ -146,7 +146,7 @@ async function newAgreement(page, profileId, { fee, rsess = null }) {
       if (await em.count()) await em.fill(`samira.${tag}@falcons.example.com`);
     }
     if ((await q()) === now) {
-      await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click();
+      await page.getByRole('button', { name: /^(Next|Save my edit)$/ }).last().click();
       await until(async () => (await q()) !== now, 4000);
     }
   }

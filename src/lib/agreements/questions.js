@@ -126,6 +126,33 @@ export function questionKeys(t, { pkgMode = false, forOrg = false } = {}) {
 /** The first question of a group (Change on the check opens it). */
 export const firstOfGroup = (keys, group) => keys.find((k) => groupOf(k) === group) || keys[0];
 
+/**
+ * Where Next goes from a question opened by Edit on the check (B412, cycle 33; rule 29am, the edit pattern: a question
+ * opened from a summary saves with "Save my edit" and returns to it). `keys` are the questions now, `opened` the
+ * questions as they stood when this one opened, `key` this one. `ask` is the list this Edit asks in turn (one question's
+ * own Edit, the records' unanswered questions, or what an edit made newly needed); null for a line that sums up a group
+ * ("when", "the fee"), which walks its group's questions. Either way it walks on only to a question still to come in
+ * that list or group, or one the edit has just made needed (then it asks just those), and otherwise returns to the check.
+ * Returns { to, ask }: `to` the next question or 'check', `ask` the list to carry (null to carry none).
+ */
+export function afterCheckEdit({ keys, opened = keys, key, ask = null }) {
+  const was = new Set(opened || []);
+  const added = keys.filter((k) => k !== 'check' && k !== key && !was.has(k) && !(ask || []).includes(k));
+  if (ask) {
+    const i = ask.indexOf(key);
+    const rest = [...added, ...ask.slice(i + 1)].filter((k, j, all) => keys.includes(k) && all.indexOf(k) === j);
+    if (!rest.length) return { to: 'check', ask: null };
+    return { to: rest[0], ask: [...ask.slice(0, i + 1), ...rest] };
+  }
+  const i = keys.indexOf(key);
+  const groupRest = [];
+  for (let j = i + 1; j < keys.length && keys[j] !== 'check' && groupOf(keys[j]) === groupOf(key); j += 1) groupRest.push(keys[j]);
+  const outside = added.filter((k) => !groupRest.includes(k));
+  if (outside.length) { const list = [...groupRest, ...outside]; return { to: list[0], ask: [key, ...list] }; }
+  if (groupRest.length) return { to: groupRest[0], ask: null };
+  return { to: 'check', ask: null };
+}
+
 // ---------------------------------------------------------------- the questions' words
 
 /**
@@ -579,7 +606,8 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   // B143: a package picked after a per-session start says, on one line, how its invoicing changes; Edit opens how it's
   // settled, where "after each session" is one tap away.
   const changed = invoicingChangeLine(t);
-  if (changed) out.push({ key: 'invoicing', text: changed, edit: keys.includes('settle') ? 'settle' : at('Money') });
+  // B412 (cycle 33): it is one question's line, so its Edit asks only that question and returns to the check.
+  if (changed) out.push({ key: 'invoicing', text: changed, edit: keys.includes('settle') ? 'settle' : at('Money'), only: keys.includes('settle') });
   if (k !== 'hours' && k !== 'oneoff') {
     const also = alsoIncluded(t);
     out.push({ key: 'also', text: also.length ? `Also included: ${andList(also)}` : 'Nothing extra included', edit: at('Included') });

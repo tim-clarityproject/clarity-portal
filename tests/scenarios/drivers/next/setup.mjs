@@ -317,8 +317,8 @@ async function answer(page, rec, re, what) {
 }
 async function next(page, rec) {
   const before = await question(page);
-  // Opened from the check (an agreement made from the engagement opens at the one thing it can't say): "Back to the check".
-  await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click(); rec.step('Next');
+  // Opened from the check (an agreement made from the engagement opens at the one thing it can't say): "Save my edit" (B412).
+  await page.getByRole('button', { name: /^(Next|Save my edit)$/ }).last().click(); rec.step('Next');
   await until(async () => (await question(page)) !== before, 4000);
 }
 const options = async (page) => (await page.getByRole('radio').allInnerTexts()).map((t) => t.split('\n')[0].trim());

@@ -247,6 +247,8 @@ with checks (number, name, what, query) as (values
    null)
   ,(192, '192_paid_alert_new_money_only', 'the paid alert skips stripe_history rows',
    'select coalesce(pg_get_functiondef(to_regprocedure(''public._invoice_paid_note_099()'')) like ''%stripe_history%'', false)::int as n')
+  ,(193, '193_calls_a_day', 'function _cal_day_cap',
+   'select (exists (select 1 from pg_proc where proname = ''_cal_day_cap'' and pronamespace = ''public''::regnamespace))::int as n')
   -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is

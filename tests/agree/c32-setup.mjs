@@ -47,11 +47,11 @@ const page = await ctx.newPage();
 page.setDefaultTimeout(20000);
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
 
-/** Back to the check from a question opened by an Edit there. */
+/** Back to the check (Save my edit) from a question opened by an Edit there. */
 async function toCheck() {
   for (let i = 0; i < 8; i += 1) {
     if (/Does this read right\?/.test(await words(page))) return true;
-    const back = page.getByRole('button', { name: 'Back to the check' }).last();
+    const back = page.getByRole('button', { name: 'Save my edit' }).last();
     const next = page.getByRole('button', { name: 'Next' }).last();
     if (await back.isVisible().catch(() => false)) await back.click();
     else if (await next.isVisible().catch(() => false)) await next.click();
