@@ -575,7 +575,10 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await open(page, `/coach/workshops/${ID.wsNext}`);
     await button(page, /^Show all/, false).click();
     await settle(page, 400);
-    const alma = page.locator('.cc-tickrow', { hasText: 'Alma Voss' }).getByRole('checkbox');
+    // B286 (cycle 29, BUILD-LIST: "the tick box still ticks them in on the day; the name opens them"): each person is a
+    // row of the list with the tick box "Alma Voss came" beside their name (cycle 32, C31-SUITES: the driver looked for
+    // the older .cc-tickrow, so the run stopped before its first check).
+    const alma = page.getByRole('checkbox', { name: 'Alma Voss came', exact: true });
     await alma.click();
     await settle(page, 800);
     pass('workshop: attendance is ticked on the day, with the shared tick box', (await alma.getAttribute('aria-checked')) === 'true' && (await alma.getAttribute('class')).includes('ds-check-box') && db.rows.workshop_attendees.some((a) => a.name === 'Alma Voss' && a.attended));

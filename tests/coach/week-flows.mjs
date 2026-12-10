@@ -54,6 +54,7 @@ import { guestStandIn } from './book-standin.mjs';
 import { dayKeyWords, instantAt, onQuarterHour, seriesCalls, seriesRule, wallClock } from '../../src/lib/time/index.js';
 import { reminderTimes } from '../../src/lib/coach/calendar.js';
 import { bookOwnTime, pickOwnDay } from './bookOwnTime.mjs';
+const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
@@ -594,7 +595,9 @@ async function run() {
       await dayButton(g.page, 'Mon 23').click(); await settle(g.page, 300);
       await g.page.locator('.cc-book-time', { hasText: /^7:00 am$/ }).click(); await settle(g.page, 400);
       await carryOn(g.page);
-      pass(`${tag}: both clocks show once a time is chosen`, /7:00 am Los Angeles time · 15:00 UK time/.test(await g.page.locator('.cc-book-when').textContent()), await g.page.locator('.cc-book-when').textContent());
+      // B265 (BUILD-LIST, cycle 26 close: "the visitor sees only their own time, one line at 390"): the chosen time is in
+      // Grace's own clock alone (cycle 32, C31-SUITES: stale words; the coach's clock is on the coach's own pages).
+      pass(`${tag}: the chosen time shows in the visitor's own clock alone`, /Mon 23 Nov, 7:00 am Los Angeles time/.test(await g.page.locator('.cc-book-when').textContent()) && !/UK time/.test(await g.page.locator('.cc-book-when').textContent()), await g.page.locator('.cc-book-when').textContent());
       await g.page.getByLabel('Your name').fill('Grace Liu');
       await g.page.getByLabel('Your email').fill('grace@example.invalid');
       await g.page.getByLabel('What would you like from the call?').fill('To think through a new role.');
@@ -673,19 +676,21 @@ async function run() {
       pass(`${tag}: Settings, Booking no longer counts it among the open links`, /2 open/.test(await page.locator('.cc-setrow', { hasText: 'Single-use links' }).textContent()), await page.locator('.cc-setrow', { hasText: 'Single-use links' }).textContent());
     }
     // ---- Offer times by email: in the reader's zone, nothing sent, nothing held
+    // B202 (NEXT.md 9 Dec 07:22; BUILD-LIST: built, cycle 28 sweep slice 4): the person is picked from clients and leads
+    // ("Who’s it for?"), the times are in their own zone from their record, and Email the times sends from the server
+    // (c24-offer-times walks the email and its links). The older "Their time zone" box and mailto draft are gone, so this
+    // walk picks Mia (New York) and two times, then cancels (cycle 32, C31-SUITES: the run stopped on the old box).
     const holds = await t.count('coach_cal_items', (i) => i.kind === 'hold');
     await t.go('/coach/calendar/offer');
+    const offerBar = page.locator('.cc-pickbar');
+    await offerBar.getByRole('searchbox', { name: 'Who’s it for?' }).or(offerBar.getByRole('textbox', { name: 'Who’s it for?' })).first().fill('Mia');
+    await offerBar.getByRole('listitem').filter({ hasText: 'Mia Torres' }).first().click(); await settle(page, 400);
+    pass(`${tag}: Mia is picked from the clients, and her times are said to be in New York time`, /Mia’s times are in New York time\./.test(flat(await offerBar.innerText())), flat(await offerBar.innerText()).slice(0, 200));
     await clickAt(page, '2026-11-18', 16 * 60 + 10);
     await clickAt(page, '2026-11-20', 10 * 60 + 10);
-    await pick(page.locator('.cc-pickbar'), page, 'Their time zone', 'Singapore');
-    let mail = decodeURIComponent((await page.locator('.cc-pickbar a.ds-link').getAttribute('href')) || '');
-    pass(`${tag}: for a reader in Singapore the draft gives their own days and 24-hour times: Thu 19 Nov, 00:00 and Fri 20 Nov, 18:00`, /^mailto:\?subject=/.test(mail) && /They are in Singapore time\./.test(mail) && /Thu 19 Nov, 00:00/.test(mail) && /Fri 20 Nov, 18:00/.test(mail), mail.slice(0, 260));
-    await pick(page.locator('.cc-pickbar'), page, 'Their time zone', 'New York');
-    mail = decodeURIComponent((await page.locator('.cc-pickbar a.ds-link').getAttribute('href')) || '');
-    pass(`${tag}: for a reader in New York, 12-hour: Wed 18 Nov, 11:00 am and Fri 20 Nov, 5:00 am`, /They are in New York time\./.test(mail) && /Wed 18 Nov, 11:00 am/.test(mail) && /Fri 20 Nov, 5:00 am/.test(mail) && !/\b(EST|EDT|GMT|BST)\b/.test(mail), mail.slice(0, 260));
-    await press(page.locator('.cc-pickbar'), page, 'Copy');
-    pass(`${tag}: Copy says what was copied; nothing is held and nothing is sent`, /^(Copied 2 times in New York time\.|That didn’t copy)/.test(await toast(page)) && (await t.count('coach_cal_items', (i) => i.kind === 'hold')) === holds, await toast(page));
+    pass(`${tag}: two free times are picked`, /^2 picked/.test(flat(await offerBar.locator('.cc-pickbar-count').innerText())), flat(await offerBar.innerText()).slice(0, 200));
     await press(page.locator('.cc-pickbar'), page, 'Cancel');
+    pass(`${tag}: Cancel holds nothing and sends nothing`, (await t.count('coach_cal_items', (i) => i.kind === 'hold')) === holds && !/cc-pickbar/.test(await page.content()));
     await t.done({ api: ['/api/booking-email'] });
   }
 
