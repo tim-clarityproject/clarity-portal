@@ -55,7 +55,7 @@ test('every invoice the import writes from 96 paid ones carries source stripe_hi
 });
 
 test('192 is in go-live part 4, its check, the log and the go-live notes', () => {
-  assert.match(read('scripts/go-live-migrate.sh'), /PART4="[^"]* 191 192"/);
+  assert.match(read('scripts/go-live-migrate.sh'), /PART4="[^"]* 191 192( [0-9]+)*"/);
   assert.match(read('supabase/check-migrations-run.sql'), /\(192, '192_paid_alert_new_money_only'/);
   assert.match(read('supabase/MIGRATION_LOG.md'), /\| 192 \| `192_paid_alert_new_money_only` \|.*\| ☐ \| ☐ \|/);
   assert.match(read('docs/rules/go-live.md'), /192_paid_alert_new_money_only\.sql/);
