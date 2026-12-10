@@ -52,6 +52,10 @@ async function pages(userId) {
     import('./performance/hooks'),
     import('./performance/rows'),
   ]);
+  // B429 (cycle 33): the day's copies are warmed under the person's own day, so the saved zone is read first (its
+  // device copy, else one read of the settings row), never the device's zone before it is known.
+  const { dayZoneKnown, settleDayZone } = await import('./performance/dayZone');
+  if (!dayZoneKnown(userId)) await settleDayZone(userId);
   const now = new Date();
   const today = localToday(undefined, now);
   const list = [

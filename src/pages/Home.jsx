@@ -6,6 +6,7 @@ import { saveOrQueue } from '../lib/syncQueue';
 import { alreadyOn } from '../components/SiteMenu';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useDayZoneReady } from '../lib/performance/dayZone';
 import { madeBeforeGoLive } from '../lib/preparingRule.js';
 import DesignHeader from '../components/DesignHeader';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
@@ -184,6 +185,21 @@ function needsLabel(n) {
 export default function Home() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
+  // B429: Home's day is worked out only once the person's saved zone is known (the saved zone wins over the device's;
+  // its device copy at once, else one read of the settings row), and follows it if it changes.
+  const zoneReady = useDayZoneReady(userId);
+  if (!zoneReady) {
+    return (
+      <div className="ui-root">
+        <DesignHeader />
+        <div className="home-page"><Loading label="Loading your day" className="ds-loading--page" /></div>
+      </div>
+    );
+  }
+  return <HomeOn user={user} userId={userId} />;
+}
+
+function HomeOn({ user, userId }) {
   const now = useNow();
   const today = localToday(undefined, now);
   const sprint = useSprintPage(userId);

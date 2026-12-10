@@ -83,11 +83,12 @@ test('with no saved zone, the device\'s zone decides (a child run in Sydney), an
 test('one place sets it: the person\'s settings read (api.js), cleared at sign out (AuthContext)', () => {
   const api = readFileSync(new URL('../../src/lib/performance/api.js', import.meta.url), 'utf8');
   const fn = api.slice(api.indexOf('async function readSettings'), api.indexOf('async function readSettings') + 1400);
-  assert.match(fn, /setAppDayZone\(zone\)/);
+  // B429 (cycle 33): through noteDayZone (performance/dayZone.js), which sets it and keeps the device's copy.
+  assert.match(fn, /noteDayZone\(userId, zone\)/);
   // 171 (NEXT.md 9 Dec 17:22, item 12): the zone in use, the travel zone first (travelZone.js), and the client's own
   // answer to the zone question (ZoneAsk.jsx) the one other place.
-  assert.match(fn, /setAppDayZone\(inUse\)/);
-  assert.match(readFileSync(new URL('../../src/components/ZoneAsk.jsx', import.meta.url), 'utf8'), /setAppDayZone\(zoneInUse\(/);
+  assert.match(fn, /noteDayZone\(userId, inUse\)/);
+  assert.match(readFileSync(new URL('../../src/components/ZoneAsk.jsx', import.meta.url), 'utf8'), /noteDayZone\(userId, inUse\)/);
   const auth = readFileSync(new URL('../../src/context/AuthContext.jsx', import.meta.url), 'utf8');
   assert.match(auth, /setAppDayZone\(null\)/);
   // The coach portal keeps its own zone (time-zones.md rule 12): it never sets the person's day zone.

@@ -96,6 +96,7 @@ import './performance.css';
 import './stepFrame.css';
 import StepFrame from './StepFrame';
 import { DAILY_PLAN } from '../../content/pageLines/client';
+import { useAppToday } from '../../lib/performance/dayZone';
 import { TODO_NEEDS } from '../../components/design/TodoPanels';
 import { COMMIT_STRATEGY_OPTIONAL, NONE_OF_THESE, strategyChoices } from '../../lib/performance/commitQuestions';
 
@@ -145,10 +146,18 @@ const stepKey = (userId, date) => `day-plan-${userId}-${date}`;
 export default function PlanMyDay() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
-  const params = useParams();
   // The day the page opened on, kept while it stays open: a tool carried
-  // past midnight stays on its day (and step) when the page redraws.
-  const [today] = useState(() => localToday());
+  // past midnight stays on its day (and step) when the page redraws. Fixed
+  // only once the person's saved zone is known (B429: the saved zone wins
+  // over the device's, so a Chicago phone on a London account files the
+  // plan on London's day), and re-keyed if that zone changes.
+  const today = useAppToday(userId);
+  if (!today) return <div className="ui-root plan-builder-wait"><Loading label="Loading your day" className="ds-loading--page" /></div>;
+  return <PlanMyDayOn userId={userId} today={today} />;
+}
+
+function PlanMyDayOn({ userId, today }) {
+  const params = useParams();
   const date = isDayKey(params.date) ? params.date : today;
   const loaded = useCachedLoad({ userId, name: cacheName(date), load: () => loadDayPlan(userId, date), deps: [date] });
   useLatestWhenSuperseded(loaded.reload);

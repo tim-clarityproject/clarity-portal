@@ -14,7 +14,8 @@ import {
 } from '../../components/design';
 import { useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
-import { WIND_DOWN_BREATHE_SECONDS, WIND_DOWN_THOUGHT_MAX, localToday, windDownNight } from '../../lib/performance';
+import { WIND_DOWN_BREATHE_SECONDS, WIND_DOWN_THOUGHT_MAX, windDownNight } from '../../lib/performance';
+import { useAppToday } from '../../lib/performance/dayZone';
 import { finishWindDown, readWindDown, refreshWindDown, saveWindDownThoughts } from '../../lib/performance/windDownStore';
 import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
@@ -52,12 +53,19 @@ const SAVE_ERROR = 'That didn’t save. Check your connection and try again.';
 export default function SleepWindDown() {
   const { user } = useContext(AuthContext);
   const userId = user?.id;
+  // B429: the night is fixed only once the person's saved zone is known (the saved zone wins over the device's).
+  const today = useAppToday(userId);
+  if (!today) return null; // a moment at most: the device's copy, or one read of the settings row
+  return <WindDownOn userId={userId} today={today} />;
+}
+
+function WindDownOn({ userId, today }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
   const [orbStyle] = useOrbStyle();
   // The night it is for, read once, so a wind-down carried past midnight stays on its night.
-  const [night] = useState(() => windDownNight({ today: localToday() }));
+  const [night] = useState(() => windDownNight({ today }));
   const [thoughts, setThoughts] = useState(() => {
     const kept = readWindDown(userId, night).thoughts;
     return kept.length ? kept : [''];

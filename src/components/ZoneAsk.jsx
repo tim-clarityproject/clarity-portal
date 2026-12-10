@@ -6,6 +6,7 @@ import { ownSettingsQuery } from '../lib/sharedReads';
 import { setPreferences } from '../lib/menuPins';
 import { supabase } from '../lib/supabase';
 import { deviceZone, setAppDayZone } from '../lib/time/index.js';
+import { noteDayZone } from '../lib/performance/dayZone';
 import { answersOnReturn, answerZone, zoneInUse, zoneQuestion } from '../lib/time/travelZone.js';
 import { useToast } from './design';
 import { closedThisVisit, closeThisVisit, ZoneQuestion } from './ZoneQuestion';
@@ -41,7 +42,8 @@ export function ClientZoneAsk() {
     const { home, answers, question } = state;
     setState(null);
     const next = answerZone({ home, inUse: question.inUse, answers, zone: question.zone, use });
-    setAppDayZone(zoneInUse(home, next.travelZone));
+    const inUse = zoneInUse(home, next.travelZone);
+    if (inUse) noteDayZone(userId, inUse); else setAppDayZone(null); // kept as the device's copy too (B429)
     try {
       const status = await setPreferences(userId, { travel_zone: next.travelZone, zone_answers: next.answers });
       toast.saved({ message: status === 'queued' ? 'Will sync' : 'Saved' });
