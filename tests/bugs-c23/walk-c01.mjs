@@ -58,8 +58,9 @@ try {
   await page.goto(`${APP}/coach/organisations/5eed0600-0003-4000-8000-000000000002`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
   await record(page, '3-organisation');
-  // B179: a session that has happened, its real length 75 minutes.
-  const ses = (await sql(`select s.id from public.coach_sessions s join public.coaches c on c.id = s.coach_id join auth.users u on u.id = c.user_id where u.email = '${OWNER}' and s.starts_at < now() - interval '2 hours' and s.recap_sent_at is null and s.profile_id is not null order by s.starts_at desc limit 1`))?.[0]?.id;
+  // B179: a session that has happened, its real length 75 minutes. Only a held one (or one not yet marked) has a Length:
+  // a late cancel shows Waive it instead (cycle 32 triage: the seed's newest past session, dated from today, was one).
+  const ses = (await sql(`select s.id from public.coach_sessions s join public.coaches c on c.id = s.coach_id join auth.users u on u.id = c.user_id where u.email = '${OWNER}' and s.starts_at < now() - interval '2 hours' and s.recap_sent_at is null and s.profile_id is not null and coalesce(s.outcome, 'held') = 'held' order by s.starts_at desc limit 1`))?.[0]?.id;
   if (ses) {
     taps = 0;
     await page.goto(`${APP}/coach/sessions/${ses}`, { waitUntil: 'networkidle' });
