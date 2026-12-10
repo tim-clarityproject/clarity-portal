@@ -143,7 +143,7 @@ try {
     check('O3 "Reminder sent to Harbour Rowing."', Boolean(await until(async () => /Reminder sent to Harbour Rowing\./.test(await words(page)))));
     await shot(page, '3b-sent');
     const emailed = tokenIn(sent[0]?.text);
-    check('O3 one email, to the sponsor, with the link to sign', sent.length === 1 && sent[0].to === 'polish-contact-3@example.com' && Boolean(emailed) && sent[0].subject === 'Coaching agreement for Harbour Rowing',
+    check('O3 one email, to the sponsor, with the link to sign', sent.length === 1 && sent[0].to === 'polish-contact-3@example.com' && Boolean(emailed) && sent[0].subject === 'Reminder: coaching agreement for Harbour Rowing', // NEXT.md 10 Dec 00:22 (words approved: the subject "Reminder: coaching agreement for {org}")
       JSON.stringify(sent.map((m) => ({ to: m.to, subject: m.subject }))));
     check('O3 in the sponsor reminder\'s words', /Just a nudge that the agreement for Harbour Rowing’s coaching is waiting for your signature\./.test(sent[0]?.text || ''));
     const links = await sql(`select (token is not null) as kept, ended_at is not null as ended, expires_at from public.sponsor_sign_links where agreement_id = '${SPONSOR_AG}' order by created_at`);
