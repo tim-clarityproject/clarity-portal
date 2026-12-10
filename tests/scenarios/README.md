@@ -12,7 +12,7 @@ every name, address and number is invented.
 | Set (`--job`) | Full | Fast | What each scenario does |
 |---|---|---|---|
 | `addClient` | 1,000 client profiles | 116 | Add client, the engagement, the agreement and how it's invoiced, book, move and cancel a session, send an invoice the way they're billed, a to-do for them |
-| `booking` | 240 | 35 | Book, move and cancel a session (who books, where they are, kind, length, place, notice, clashes, holidays, the clocks changing) |
+| `booking` | 240 | 40 | Book, move and cancel a session (who books, where they are, kind, length, place, notice, clashes, holidays, the clocks changing), the cancel told or not, then Undo or not |
 | `invoicing` | 240 | 55 | Send an invoice for each billing pattern, then a part payment, refund, void or credit note, in six currencies |
 | `todos` | 220 | 27 | Add a to-do (dates, times, repeats, priorities, a client or lead, overdue, from To-dos, a client's page or the calendar) |
 | `timeZones` | 220 | 41 | Choose or read a zone (every place, typed as a city, region, abbreviation or zone name; the coach abroad; the client travelling; days between the clocks changing) |
@@ -28,7 +28,7 @@ listed with its reason in the set's `rules`.
 ## When they run (Tim, 7 Dec)
 
 - **The fast subset runs in every run that changes code, before its preview commit**: `npm run test:scenarios:fast`.
-  About 7 minutes for all five sets on this Mac (274 scenarios; the full 1,920 take about an hour).
+  About 7 minutes for all five sets on this Mac (280 scenarios; the full 1,920 take about an hour).
 - **The full set runs at the start of each session while a branch is waiting, and always before any merge to main**:
   `npm run test:scenarios:full`, or `tests/scenarios/full.sh`, which also writes a dated results file and a one-line
   summary. Nothing is scheduled: there is no GitHub Action, no cron job and no overnight run.
@@ -47,7 +47,13 @@ node tests/scenarios/show.mjs <results.jsonl> addClient-0001        # one scenar
 ```
 
 `stand-in.mjs` (what the npm scripts call) needs the stand-in's snapshot and PostgREST: give `SCEN_POSTGREST_BIN`
-(tests/scale/README.md, "The browser suites' stand-in"). It makes the snapshot once per day (`tests/scale/db.mjs
+(tests/scale/README.md, "The browser suites' stand-in"). **Since cycle 35 (B483; NEXT.md 10 Dec 12:22 points p and t)
+every run is in the coach suites' set week** (C33-SEED, `tests/clock-shift.mjs`): the snapshot is seeded, and every
+stand-in, `run.mjs`, its drivers and every page start, at Wednesday 9 Dec 2026, 09:30 London and run on from there, so
+"under 24 hours", "next week" and "next month" fall on the same days whatever day the set runs, and the snapshot is
+made once (`scen-set-2026-12-09-0930-<key>.tar`), not once a day. `--real-date` runs on the real date as before. The
+pass rates broke once, in cycle 35's full run, the fresh baseline for both this and the booking set's new dimension. It
+makes the snapshot once (per set moment, or per day with `--real-date`) (`tests/scale/db.mjs
 --base`, then `seed.mjs --only 5,6`, then `seed-scenarios.sql` for today's reference rates), builds the app once
 against the first stand-in (a local build, never the live one, so the portal's Google and Zoom stand-ins can be
 switched on), serves it on 5040, starts `--stand-ins` stand-ins (three by default, on 55040, 55043 and 55046: each
@@ -156,6 +162,12 @@ who books, to-dos from the calendar, an agreement's own invoices).
   under load, never pressing it twice. The time zone set's days across the clocks changing are held to Google Calendar's
   own count, 5 and its month presses (B439, benchmarks.md), and a day the shared coach has already filled is passed for
   the next open one in the same gap, noted as `dayFull` (B440); the session panel's planted session is taken away again.
+
+- **Cycle 35 (B483; NEXT.md 10 Dec 12:22 points p and t; B443):** the booking set has two more dimensions, `tell`
+  (told or not told: "Tell [client]" left ticked, or unticked before Cancel the session) and `undo` (none, or Undo in
+  the toast straight after the cancel). Not told: nothing reaches the client. Undo: the session and its call are back at
+  their time, nothing waits to be told (194), nobody is emailed and the client's invitation is still there. Google
+  Calendar's count is 3 either way (its Send and Don't send are two buttons) and 4 with its Undo (benchmarks.md).
 
 Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
 time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.

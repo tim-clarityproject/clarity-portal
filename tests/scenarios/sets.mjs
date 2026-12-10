@@ -74,6 +74,11 @@ const BOOKING = {
     holiday: ['none', 'client_holiday', 'coach_away'],
     clocks: ['none', 'crosses_uk_change', 'crosses_client_change'],
     move: ['with_notice', 'inside_notice'],
+    // B483 (cycle 35; NEXT.md 10 Dec 12:22 points p and t; B443): the cancel, told or not told ("Tell [client]" ticked or
+    // not, as Google Calendar's Send or Don't send), and then Undo in the toast or not. Undo puts the call back exactly
+    // and tells nobody (194), as Google Calendar's Undo does.
+    tell: ['told', 'not_told'],
+    undo: ['none', 'undo'],
   },
   rules: [
     // A discovery call is with someone who isn't a client yet; a group session has a group, not one client's link.

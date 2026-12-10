@@ -11,7 +11,10 @@ export const BEST = {
   add: { tool: 'Pipedrive, Add person (and Google Calendar\'s time zone search)', base: 3, email: 1, org: 2, phone: 1, secondEmail: 2, zone: 2, traveller: 1 },
   // Stripe Billing from the customer (Create subscription, product by search, email invoice, Create) and DocuSign's
   // Use a template (Start, Use a template, the template, name, email, Send).
-  setup: { tool: 'Stripe Billing (subscription or invoice from a saved price) and DocuSign (send from a template)', docusign: 6, stripe: 5, startDate: 2, split: 5, deposit: 4 },
+  // A new paying organisation's billing email (+1; NEXT.md 10 Dec 12:22, answer 3c): Stripe can't email a new customer
+  // without one either. Since B433 every Add client scenario makes its own organisation, so it is always new here; where
+  // the organisation already has a contact on record the email is picked, not typed, and the +1 wouldn't apply.
+  setup: { tool: 'Stripe Billing (subscription or invoice from a saved price) and DocuSign (send from a template)', docusign: 6, stripe: 5, startDate: 2, split: 5, deposit: 4, orgEmail: 1 },
   // Google Calendar: click the slot, More options, title, guest by search, add Zoom, Save, Send. Length other than the
   // default hour: drag or pick the end (1). In person: Location (1). Phone: the number in Location (1). A day in a later
   // month: Google's own "Next month" presses to reach it, one a month from the month it opens on (NEXT.md 9 Dec 18:22,
@@ -19,8 +22,9 @@ export const BEST = {
   book: { tool: 'Google Calendar, create an event with a guest', base: 8, length: 1, location: 1, month: 1 },
   // Open the event, the time by its picker (open, pick), Save, Send the update.
   move: { tool: 'Google Calendar, change an event\'s time', base: 5 },
-  // Open the event, Delete, Send the cancellation.
-  cancel: { tool: 'Google Calendar, delete an event with guests', base: 3 },
+  // Open the event, Delete, Send the cancellation (or Don't send: the same one press, B483). Then Undo in the
+  // "Event deleted" bar (1), which puts it back and tells nobody.
+  cancel: { tool: 'Google Calendar, delete an event with guests (and Undo)', base: 3, undo: 1 },
   // Stripe Invoicing: Create invoice, customer by search, the price by search (amount and currency come with it), Send.
   // A due date other than the default 30 days: its picker (2). Each extra line: the price by search (2).
   invoice: { tool: 'Stripe Invoicing, Create invoice', base: 6, due: 2, line: 2, split: 6 },
@@ -67,7 +71,8 @@ export function bestSteps(part, s) {
       // picker opened, the day), as Google Calendar and Calendly ask an event's day; pro bono too, as its day is asked.
       const day = v(s, 'lifecycle') === 'mid_month_start' || v(s, 'engagement') === 'team_workshop' ? b.startDate : 0;
       if (v(s, 'payer') === 'pro_bono') return b.docusign + (v(s, 'engagement') === 'team_workshop' ? b.startDate : 0);
-      return b.docusign + b.stripe + day + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
+      const newOrg = ['organisation', 'sponsor', 'split'].includes(v(s, 'payer')) ? b.orgEmail : 0;
+      return b.docusign + b.stripe + day + newOrg + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
     }
     case 'book': {
       const b = BEST.book;
@@ -76,7 +81,7 @@ export function bestSteps(part, s) {
       return b.base + (length !== '60' ? b.length : 0) + (mode !== 'zoom' ? b.location : 0);
     }
     case 'move': return BEST.move.base;
-    case 'cancel': return BEST.cancel.base;
+    case 'cancel': return BEST.cancel.base + (v(s, 'undo') === 'undo' ? BEST.cancel.undo : 0);
     case 'invoice': {
       const b = BEST.invoice;
       const due = v(s, 'due') || 'in_30';

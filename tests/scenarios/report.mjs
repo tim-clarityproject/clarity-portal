@@ -14,6 +14,7 @@ const files = args.filter((a, i) => !a.startsWith('--') && !['--md', '--title'].
 const FIX = [
   // Cycle 33 (NEXT.md 10 Dec 07:22: every cause maps to a build-list row): the build list's own numbers come first.
   [/package-needs-a-set-of-sessions/, 'B438 (a workshop in instalments; cycle 33)'],
+  [/undo-|no-undo-after-cancel|client-told-when-not-asked|tell-stays-ticked|no-way-not-to-tell/, 'B443 (Undo after Cancel the session tells nobody; cycle 33), driven since B483 (cycle 35)'],
   [/zone:more-steps-than-best-tool/, 'B439 (time zones against Google Calendar’s own count; cycle 33)'],
   [/zone:driver-stopped|no-open-day-in-the-gap/, 'B440 (a day the shared coach filled; cycle 33)'],
   [/zone-found-only-by-another-place|zone-missing|client-time-not-shown|zone-not-found-by|place-not-found|place-found-only-by-region|place-found-in-another-zone/, 'Follow-up 16, part 1 (search any place in the world)'],
@@ -38,6 +39,7 @@ const BUILD = [
   [/zone-typed-again|price-set-in-pounds-first|setup:more-steps-than-best-tool/, 'Doc 17 (the builder opens on its review, currency picked, the place from the client)'],
   [/session-length-not-offered|no-phone-sessions|agreement-says-another-length|agreement-says-another-place/, 'Doc 61 (lengths and places); SC2'],
   [/sponsor-is-not-the-employer|no-split-funding|no-split-invoice|no-instalments|no-deposit-then-rest|no-monthly-in-advance|no-retainer-kind|no-package-plus-extras|no-hours-credit-kind|workshop-is-not-an-engagement|no-second-email|one-usual-length-only|per-session-needs-a-term|up-front-needs-a-set-of-sessions|settle-way-not-offered|invoice-not-drafted-from-the-engagement|one-off-session-is-a-workshop|no-monthly-in-arrears|invoice:more-steps-than-best-tool/, 'Doc 63 (every way Tim sells; the ways the engagement can’t say are typed by hand)'],
+  [/undo-|no-undo-after-cancel|client-told-when-not-asked|tell-stays-ticked|no-way-not-to-tell/, 'B443 (built in cycle 33): a regression if it fails'],
   [/invoice-currency-not-offered|invoice-in-another-currency/, 'SC1 (New invoice offers three currencies)'],
   [/^correction:/, 'Doc 56 (refund and void; doc 22); SC4'],
   [/travel-zone-unrecordable/, 'SC5 (to mark)'],

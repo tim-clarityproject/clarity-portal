@@ -494,6 +494,9 @@ export async function cancel({ page, s, rec, app, rest: r, state, api }) {
   state.rest = r;
   state.api = api;
   state.partStarted = Date.now();
+  // B483 (cycle 35; B443): told or not told, then Undo or not.
+  const told = s.values.tell !== 'not_told';
+  const undo = s.values.undo === 'undo';
   // Follow-up 15, item 7: "Cancel the session" in the session panel's foot, one confirm step with "Tell [client]" ticked.
   await page.goto(`${app}/coach/calendar?item=${state.session.id}`); rec.step('opened the session');
   const link = page.getByRole('button', { name: 'Cancel the session' }).first();
@@ -501,6 +504,12 @@ export async function cancel({ page, s, rec, app, rest: r, state, api }) {
   await link.click(); rec.step('Cancel the session');
   const tell = page.getByRole('checkbox', { name: /^Tell / }).first();
   if (await tell.count() && !(await tell.isChecked())) rec.wrong('tell-not-ticked', 'Tell the client starts unticked');
+  if (!told) {
+    // Not told: Tell unticked (Google Calendar asks Send or Don't send as two buttons; here it is the tick, then Cancel).
+    if (!(await tell.count())) rec.workaround('no-way-not-to-tell', 'the cancel has no "Tell" choice, so the client is told whatever the coach wants');
+    else { await tell.click(); rec.step('unticked Tell'); }
+    if (await tell.count() && (await tell.isChecked())) rec.wrong('tell-stays-ticked', 'Tell the client stayed ticked after unticking it');
+  }
   await page.locator('.ds-modal--shown').getByRole('button', { name: 'Cancel the session' }).last().click(); rec.step('Cancel the session (confirm)');
   let session = null;
   let item = null;
@@ -510,5 +519,55 @@ export async function cancel({ page, s, rec, app, rest: r, state, api }) {
     return (!session || session.outcome || session.status === 'cancelled') && !item;
   }, 8000);
   if (session && !session.outcome && session.status !== 'cancelled') rec.wrong('cancel-not-kept', `the session is still booked (outcome ${session.outcome}, calendar item ${item ? 'still there' : 'gone'})`);
-  await sentToClient({ s, rec, state, session: state.session, what: 'cancelled' });
+  if (undo) { await undoCancel({ page, s, rec, state, told }); return; }
+  if (told) { await sentToClient({ s, rec, state, session: state.session, what: 'cancelled' }); return; }
+  await toldNobody({ s, rec, state, what: 'cancelled quietly' });
+}
+
+/** Nothing reached the client since this part started: no email (of any kind) and no Google cancellation. */
+async function toldNobody({ s, rec, state, what }) {
+  const email = String(s.facts.person.email).toLowerCase();
+  if (!state.itemId) { rec.blocked('no-calendar-item', `${what}: the session had no calendar item to ask about`); return null; }
+  const told = await tellNow({ api: state.api, coachId: state.coach.id, itemId: state.itemId, email, since: state.partStarted || 0 });
+  rec.note('toldNobody', { what, notices: told.notices.map((n) => `${n.what}${n.tell ? '' : ' (quietly)'}${n.done_at ? '' : ' (waiting)'}`), emails: told.emails.map((m) => m.doc?.subject) });
+  if (told.emails.length) rec.wrong('client-told-when-not-asked', `${what}: ${told.emails.length} email(s) reached ${email}: ${told.emails.map((m) => m.doc?.subject).join(' / ')}`);
+  return told;
+}
+
+/**
+ * B443: Undo in the toast straight after the cancel (inside its 15 seconds), as Google Calendar's "Event deleted · Undo".
+ * The session and the call come back exactly (the call at the session's time, pointing at it), nothing waits to be told
+ * (194 takes the cancellation back), nobody is emailed, and, where the client had been told of the call, their Google
+ * invitation is still there at its time (no cancellation reached them).
+ */
+async function undoCancel({ page, s, rec, state, told }) {
+  const undoBtn = page.locator('.ds-toast-undo', { hasText: 'Undo' }).first();
+  if (!(await undoBtn.waitFor({ timeout: 10000 }).then(() => true, () => false))) { rec.wrong('no-undo-after-cancel', 'no Undo was offered after Cancel the session'); return; }
+  await undoBtn.click(); rec.step('Undo');
+  const sid = state.session.id;
+  let session = null;
+  let item = null;
+  await until(async () => {
+    [session] = await state.rest.get(`coach_sessions?id=eq.${sid}&select=*`);
+    [item] = await state.rest.get(`coach_cal_items?session_id=eq.${sid}&select=id,starts_at,session_id`);
+    return session && !session.outcome && session.status !== 'cancelled' && item;
+  }, 10000);
+  const said = (await page.locator('.ds-toast-text').allInnerTexts().catch(() => [])).join(' | ');
+  rec.note('undoToast', said.slice(0, 200));
+  if (/couldn’t be undone|couldn't be undone/.test(said)) rec.wrong('undo-refused', said.slice(0, 160));
+  if (!session || session.outcome || session.status === 'cancelled') { rec.wrong('undo-did-not-bring-back-the-session', `the session after Undo: ${session ? `outcome ${session.outcome}, status ${session.status}` : 'gone'}`); return; }
+  if (!item) { rec.wrong('undo-did-not-bring-back-the-call', 'the session is back but its calendar item (the call) is not'); return; }
+  if (Math.abs(new Date(item.starts_at) - new Date(session.starts_at)) > 60000) rec.wrong('undo-call-at-another-time', `the session is at ${session.starts_at}, its call at ${item.starts_at}`);
+  if (Math.abs(new Date(session.starts_at) - new Date(state.session.starts_at)) > 60000) rec.wrong('undo-session-at-another-time', `was ${state.session.starts_at}, back at ${session.starts_at}`);
+  state.itemId = item.id;
+  // The notices round, as the server would run it 15 seconds later: nobody is emailed (told or not).
+  const round = await toldNobody({ s, rec, state, what: told ? 'cancelled then undone' : 'cancelled quietly then undone' });
+  if (!round) return;
+  const waiting = round.notices.filter((n) => !n.done_at && n.created_at && new Date(n.created_at).getTime() >= (state.partStarted || 0) - 1000);
+  if (waiting.length) rec.wrong('undo-left-a-notice-waiting', waiting.map((n) => n.what).join(', '));
+  // The client's invitation (from the book and move) is still on their calendar at the session's time.
+  const email = String(s.facts.person.email).toLowerCase();
+  const invite = round.invites.find((e) => Math.abs(eventStart(e) - new Date(session.starts_at)) < 60000);
+  if (!invite) rec.wrong('undo-left-the-client-without-the-invite', `no Google event at ${session.starts_at} has ${email} as a guest after Undo (${round.invites.map((e) => e.start?.dateTime).join(', ') || 'none'})`);
+  state.session = session;
 }
