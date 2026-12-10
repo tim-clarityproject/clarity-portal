@@ -1,4 +1,4 @@
-import { clockWords, isZone, offsetMinutes, zonePlace } from '../time/index.js';
+import { coachClockWords, isZone, offsetMinutes, zonePlace } from '../time/index.js';
 import { offsetWords } from '../time/placeSearch.js';
 import { CURRENCY, CURRENCY_LIST } from './currency.js';
 
@@ -71,7 +71,7 @@ export { offsetWords };
 /** "GMT−5, 09:32 there now" (M28's tzInfo), through src/lib/time. '' for a zone that isn't one. */
 export function placeLine(zone, now = new Date()) {
   if (!isZone(zone)) return '';
-  return `${offsetWords(offsetMinutes(now, zone))}, ${clockWords(now, zone)} there now`;
+  return `${offsetWords(offsetMinutes(now, zone))}, ${coachClockWords(now, zone)} there now`;
 }
 
 /** The label a saved zone reads as when no place was typed for it ("London, UK" for Europe/London). */

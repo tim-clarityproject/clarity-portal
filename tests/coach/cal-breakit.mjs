@@ -1356,7 +1356,7 @@ PARTS['b-midnight'] = async (role) => {
   for (let i = 0; i < 2; i += 1) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150); }
   await keysRest(page); // the two presses are asked as one move once the keys rest (14:22 §2)
   row = await t.one('coach_cal_items', CAL.jordanTue);
-  pass(`${tag}: two arrow keys on, 06:00 UK time is midnight on Tuesday in Chicago, and the tile drops the day`, same(row.starts_at, at(D.tue, '06:00')) && /12:00 am Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()) && !/Mon 16 Nov/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()), await tile(page, D.tue, 'Jordan Reyes').textContent());
+  pass(`${tag}: two arrow keys on, 06:00 UK time is midnight on Tuesday in Chicago, and the tile drops the day`, same(row.starts_at, at(D.tue, '06:00')) && /00:00 Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()) && !/Mon 16 Nov/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()), await tile(page, D.tue, 'Jordan Reyes').textContent());
 
   // ---- the clock-change nights (the UK's: 29 Mar 2026, when 01:00 to 02:00 isn't there; 25 Oct 2026, when it comes twice)
   for (const [day, id, name, what, wantWall] of [['2026-03-29', SPRING, 'Spring item', 'the hour that isn’t there', '02:15'], ['2026-10-25', AUTUMN, 'Autumn item', 'the hour that comes twice', '01:15']]) {

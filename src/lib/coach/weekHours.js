@@ -7,7 +7,7 @@
 // the database's free times read them). A day off is saved as null, so a week with every day off is still a week the
 // coach set (an empty object means "not set": the working day's 09:00 to 17:00, or for clients' hours the working day).
 import { datedSpans, daySpans } from './day.js';
-import { clockWords, instantAt, zoneLabel } from '../time/index.js';
+import { coachClockWords, instantAt, zoneLabel } from '../time/index.js';
 
 export const WEEK = Object.freeze([['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']]);
 const WEEKDAYS = ['tue', 'wed', 'thu', 'fri'];
@@ -118,14 +118,14 @@ const SHORT_DAYS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri',
  * A saved week in one line, as Calendly shows availability on the event itself (NEXT.md 7 Dec, 20:35, item 7): days
  * with the same times run together, "Mon to Thu, 09:00 to 17:00, UK time"; different times are joined by "; ", a split
  * day's spans by "and" ("Mon, 09:00 to 12:00 and 13:00 to 17:00; Fri, 09:00 to 13:00, UK time"). Every time is written
- * by src/lib/time (clockWords on the zone's own clock: "9:00 am" for a US or Canadian zone), the zone named once.
+ * by src/lib/time on the zone's own clock, 24-hour on this coach screen (B500, time-zones.md rule 12), the zone named once.
  * null when no day is on.
  * @param {object} hours the saved week ({ mon: { from, to, more? } | null, … })
  * @param {string} zone the coach's zone
  * @param {string} dayKey a day to read the clock times on (today)
  */
 export function weekHoursLine(hours, zone, dayKey) {
-  const clock = (t) => clockWords(instantAt(dayKey, t, zone), zone);
+  const clock = (t) => coachClockWords(instantAt(dayKey, t, zone), zone);
   const spansOf = (key) => daySpans(hours?.[key]);
   const groups = [];
   for (const [key] of WEEK) {

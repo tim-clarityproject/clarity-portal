@@ -26,6 +26,16 @@ export function clockWords(instant, zone, reader = zone) {
   return `${hour}:${pad(w.minute)} ${w.hour < 12 ? 'am' : 'pm'}`;
 }
 
+/**
+ * B500 (NEXT.md 10 Dec 18:22 and 19:22): a time on a coach screen is always 24-hour, the coach's own and every second
+ * time beside it ("04:00 Toronto", never "4:00 am"; time-zones.md rule 12: the coach portal's clock times stay 24-hour,
+ * B447). A client's or visitor's own screens and the emails keep `clockWords`.
+ */
+export function coachClockWords(instant, zone) {
+  const w = wallClock(instant, zone);
+  return `${pad(w.hour)}:${pad(w.minute)}`;
+}
+
 /** "7:30 am New York time", "15:00 UK time". */
 export const timeWords = (instant, zone) => `${clockWords(instant, zone)} ${zoneLabel(zone)}`;
 

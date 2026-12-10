@@ -214,7 +214,7 @@ async function run() {
     await pick(dialog(page), page, 'Who is it with', 'Mia Torres');
     await bookOwnTime(dialog(page), page, 19, '12:30'); await settle(page, 400);
     const both = await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '');
-    pass(`${tag}: the chosen time shows both clocks: "12:30 UK time · 7:30 am New York time"`, both === 'Mon 19 Oct, 12:30 UK time · 7:30 am New York time', both);
+    pass(`${tag}: the chosen time shows both clocks: "12:30 UK time · 07:30 New York time"`, both === 'Mon 19 Oct, 12:30 UK time · 07:30 New York time', both);
     await pick(dialog(page), page, 'How often', 'Every week');
     for (let i = 0; i < 3; i += 1) await press(dialog(page), page, 'Fewer calls');
     pass(`${tag}: the button counts the series' calls`, (await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').textContent()) === 'Book 3 calls');
@@ -243,13 +243,13 @@ async function run() {
     // ---- the calendar, week by week
     for (const [day, time, minutes] of [['2026-10-19', '12:30', 750], ['2026-10-26', '11:30', 690], ['2026-11-02', '12:30', 750]]) {
       await t.go(`/coach/calendar?view=week&day=${day}`);
-      const mia = tile(page, day, '7:30 am New York');
+      const mia = tile(page, day, '07:30 New York');
       const words = (await mia.textContent().catch(() => '')) || '';
-      pass(`${tag}: Mon ${day.slice(8)}: the tile says ${time} UK and "7:30 am New York" inside its block (B466: both places named)`, words.includes('Mia Torres') && words.includes(`${time} UK · 7:30 am New York`), words);
+      pass(`${tag}: Mon ${day.slice(8)}: the tile says ${time} UK and "07:30 New York" inside its block (B466: both places named)`, words.includes('Mia Torres') && words.includes(`${time} UK · 07:30 New York`), words);
       const box = await mia.boundingBox().catch(() => null);
       const y = (await point(page, day, minutes)).y;
       pass(`${tag}: Mon ${day.slice(8)}: and is drawn at ${time} on the UK column`, Boolean(box) && Math.abs(box.y - y) <= 2, box ? `${Math.round(box.y)} for ${Math.round(y)}` : 'no tile');
-      pass(`${tag}: Mon ${day.slice(8)}: a screen reader hears both`, new RegExp(`${time} to .*7:30 am New York`).test((await mia.getAttribute('aria-label').catch(() => '')) || ''), (await mia.getAttribute('aria-label').catch(() => '')) || '');
+      pass(`${tag}: Mon ${day.slice(8)}: a screen reader hears both`, new RegExp(`${time} to .*07:30 New York`).test((await mia.getAttribute('aria-label').catch(() => '')) || ''), (await mia.getAttribute('aria-label').catch(() => '')) || '');
     }
 
     // ---- both time columns on the change days. (The second column starts on the next client call's zone each time
@@ -273,13 +273,13 @@ async function run() {
     pass(`${tag}: and that Mia's Monday call moves from 12:30 to 11:30 UK time from Mon 26 Oct`, /Your calls with clients in other time zones stay at their usual time for them; for you, .*Mia’s Monday call moves from 12:30 to 11:30 UK time from Mon 26 Oct/.test(said), (said.match(/UK clocks go back[^\n]*/) || [''])[0]);
     pass(`${tag}: the line never uses letters for a zone`, !/\b(EST|EDT|GMT|BST|ET|PT|CST)\b/.test((said.match(/clocks go [^\n]*/) || [''])[0]));
     let row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
-    pass(`${tag}: Today's call row gives her own time 12-hour: "7:30 am New York"`, /12:30/.test(await row.textContent().catch(() => '')) && /7:30 am New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
+    pass(`${tag}: Today's call row gives her own time 24-hour (B500): "07:30 New York"`, /12:30/.test(await row.textContent().catch(() => '')) && /07:30 New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
     await t.setClock(new Date(2026, 9, 26, 9, 0), '/coach');
     said = await t.text();
     pass(`${tag}: Mon 26 Oct, Today: one quiet line says the US's clocks go back on Sunday 1 Nov`, (said.match(/US clocks go back on Sunday 1 Nov\./g) || []).length === 1 && !/UK clocks go back/.test(said));
     pass(`${tag}: and that Mia's Monday call moves from 11:30 to 12:30 UK time from Mon 2 Nov`, /Your calls with US clients stay at their usual time for them; for you, .*Mia’s Monday call moves from 11:30 to 12:30 UK time from Mon 2 Nov/.test(said), (said.match(/US clocks go back[^\n]*/) || [''])[0]);
     row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
-    pass(`${tag}: that Monday her call is at 11:30 for Tim and still 7:30 am for her`, /11:30/.test(await row.textContent().catch(() => '')) && /7:30 am New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
+    pass(`${tag}: that Monday her call is at 11:30 for Tim and still 07:30 for her`, /11:30/.test(await row.textContent().catch(() => '')) && /07:30 New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
     await t.setClock(new Date(2026, 10, 2, 9, 0), '/coach');
     said = await t.text();
     row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
@@ -802,15 +802,15 @@ async function run() {
     pass(`${tag}: the panel was a full-screen one and nothing scrolls sideways`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     for (const [day, time] of [['2026-10-19', '12:30'], ['2026-10-26', '11:30'], ['2026-11-02', '12:30']]) {
       await t.go(`/coach/calendar?view=week&day=${day}`);
-      const row = page.locator('.cc-sched-row', { hasText: '7:30 am New York' }).first();
+      const row = page.locator('.cc-sched-row', { hasText: '07:30 New York' }).first();
       const words = (await row.innerText().catch(() => '')).replace(/\n/g, ' | ');
-      pass(`${tag}: the week's list for ${day}: Mia at ${time}, "7:30 am New York", with a peach square before the time`, words.includes('Mia Torres') && words.includes(time) && (await row.locator('.cc-sched-square').count()) === 1 && (await page.locator('.cc-cal').count()) === 0, words);
+      pass(`${tag}: the week's list for ${day}: Mia at ${time}, "07:30 New York", with a peach square before the time`, words.includes('Mia Torres') && words.includes(time) && (await row.locator('.cc-sched-square').count()) === 1 && (await page.locator('.cc-cal').count()) === 0, words);
     }
     await t.setClock(new Date(2026, 9, 26, 9, 0), '/coach');
     const said = await t.text();
     pass(`${tag}: Today on Mon 26 Oct: the US clock-change line, with the day the call moves`, /US clocks go back on Sunday 1 Nov\./.test(said) && /Mia’s Monday call moves from 11:30 to 12:30 UK time from Mon 2 Nov/.test(said), (said.match(/US clocks go back[^\n]*/) || [''])[0]);
     const row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
-    pass(`${tag}: and her call's row: 11:30, "7:30 am New York"`, /11:30/.test(await row.textContent().catch(() => '')) && /7:30 am New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
+    pass(`${tag}: and her call's row: 11:30, "07:30 New York"`, /11:30/.test(await row.textContent().catch(() => '')) && /07:30 New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
     pass(`${tag}: Today fits the phone`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     // The bar, from her own call.
     await t.setClock(new Date(2026, 9, 26, 11, 22), '/coach');

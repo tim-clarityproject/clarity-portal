@@ -210,7 +210,7 @@ test('a sync end to end: what is made here reaches Google with a Zoom link in th
   assert.equal(out.pushed, 0, 'what came from Google is not pushed back');
   const [shown] = cal.calendarEntries({ items: d.items, sessions: d.sessions }, { fromDay: '2026-11-17', toDay: '2026-11-17', coachZone: LON });
   assert.equal(shown.movedInGoogle, true);
-  assert.equal(shown.clientWords, '11:00 am Chicago');
+  assert.equal(shown.clientWords, '11:00 Chicago');
 
   // Tim moves Writing here: it reaches Google on the next round, and the Zoom meeting of a moved call follows it.
   const moved = cal.moveEntry(cal.calendarEntries({ items: d.items }, { fromDay: '2026-11-18', toDay: '2026-11-18', coachZone: LON })[0], { day: '2026-11-18', startMin: 10 * 60 }, { coachZone: LON, data: d, newId });

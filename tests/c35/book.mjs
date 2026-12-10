@@ -229,7 +229,8 @@ try {
       update public.coach_session_notices set done_at = now() where item_id = '${iid}' and done_at is null;`);
     const mine = `10:00 ${coachZone === 'Europe/London' ? 'UK' : 'Chicago'}`;
     const theirs = wallClock(starts, jordanZone);
-    const theirsWords = jordanZone === 'America/Chicago' ? `${Number(theirs.time.slice(0, 2)) % 12 || 12}:${theirs.time.slice(3)} ${Number(theirs.time.slice(0, 2)) < 12 ? 'am' : 'pm'} Chicago` : `${theirs.time} UK`;
+    // B500 (cycle 37): every second time on a coach screen is 24-hour ("04:00 Chicago"), never "4:00 am".
+    const theirsWords = jordanZone === 'America/Chicago' ? `${theirs.time} Chicago` : `${theirs.time} UK`;
     const { ctx, page } = await pageAs(OWNER, { coachSide: true });
     // The month's day list.
     await go(page, `/coach/calendar?view=month&day=${day}`, 1800);
