@@ -72,7 +72,13 @@ const eng = (await rest('GET', `engagements?select=id&profile_id=eq.${elena.id}&
 // Cycle 4, B12 (105): switching invoicing on starts it today; the coach has moved Invoiced from back to the start of
 // the year (its date picker; tests/coach/b12-invoiced-from.mjs does it in the browser), so every month held is drafted as
 // before, and answered the one-time offer.
-await rest('PATCH', `engagements?id=eq.${eng.id}`, { organisation_id: harbour.id, invoicing: 'organisation', price_minor: 45000, currency: 'GBP', invoiced_from: '2026-01-01', earlier_invoiced: [] });
+// C27-ELENA (cycle 29, BUILD-LIST C27-ELENA; NEXT.md 9 Dec 18:22 option b; 176): while Harbour Rowing's team agreement
+// (CLARITY-AG-0022) names Elena, its fee settles her sessions and her engagement never bills them too. Edit engagement
+// records the day she leaves it when her billing changes (c29-money walks that); here she left it on 1 November, so her
+// sessions held since are the organisation's per session, drafted as before.
+const AG22 = (await rest('GET', 'agreements?select=id&id=eq.5eed0600-0009-4000-8000-000000000016'))[0]?.id || null;
+await rest('PATCH', `engagements?id=eq.${eng.id}`, { organisation_id: harbour.id, invoicing: 'organisation', price_minor: 45000, currency: 'GBP', invoiced_from: '2026-01-01', earlier_invoiced: [],
+  ...(AG22 ? { left_agreement_id: AG22, left_agreement_on: '2026-11-01' } : {}) });
 const engRow = (await rest('GET', `engagements?select=id,starts_on,kind,sessions_total&id=eq.${eng.id}`))[0];
 console.log(`set up: Elena's engagement (${engRow.kind}) billed to Harbour Rowing`);
 
@@ -129,9 +135,15 @@ try {
     console.log('B13: a draft billed to Harbour Rowing is Harbour Rowing\'s');
     await page.goto(`${APP}/coach/needs-you`);
     await settle(page);
-    check(`${tag}: Needs you says "Invoice ready for Harbour Rowing"`, await waitText(page, /Invoice ready for Harbour Rowing/), (await textOf(page)).slice(0, 400));
+    // The first item is chosen when the page opens, and where its detail stacks above the list its row isn't repeated
+    // (CLAUDE.md, Polish 1 Stage E UI tester's fixes: "the chosen row not repeated where the detail stacks above it"):
+    // Harbour Rowing's draft, drafted first, is then shown as its detail, titled by the organisation.
+    const harbourShown = await waitText(page, /Invoice ready for Harbour Rowing|Harbour Rowing’s invoice/i);
+    const chosenHarbour = await page.locator('.cc-money-chosen').filter({ hasText: 'Invoice ready for Harbour Rowing' }).count() > 0
+      || /Harbour Rowing’s invoice/i.test(await page.locator('.cc-money-needs-detail').innerText().catch(() => ''));
+    check(`${tag}: Needs you holds "Invoice ready for Harbour Rowing"`, harbourShown && (chosenHarbour || await page.locator('text=Invoice ready for Harbour Rowing >> visible=true').count() > 0), (await textOf(page)).slice(0, 400));
     check(`${tag}: and never "Invoice ready for Elena Vasquez"`, !/Invoice ready for Elena Vasquez/.test(await textOf(page)));
-    await page.locator('text=Invoice ready for Harbour Rowing >> visible=true').first().click();
+    if (!chosenHarbour) await page.locator('text=Invoice ready for Harbour Rowing >> visible=true').first().click();
     await settle(page, 700);
     const review = await until(async () => { const t = await textOf(page); return /Harbour Rowing’s invoice/i.test(t) ? t : null; });
     check(`${tag}: the review is titled by Harbour Rowing`, Boolean(review), (await textOf(page)).slice(0, 400));

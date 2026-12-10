@@ -1094,7 +1094,10 @@ if (CHEVRONS) {
         await page2.locator('button.hc-prow').first().waitFor({ timeout: 10000 });
         await sleep(500);
         await page2.locator('button.hc-prow').first().click();
-        for (let i = 0; i < 4; i += 1) { await sleep(500); await page2.locator('.ds-answer[aria-checked=true]').click(); }
+        // Each Success Factor's chosen answer is pressed to move on, until the dates. A one-tap step moves 150ms after the
+        // press (ONE_TAP_MS) and the next step's answers take no press for 400ms after it moves (B223), so a press every
+        // 500ms lost some and stopped short (cycle 31's full suite: Success Factor 3 of 4). Pressed as a person would.
+        for (let i = 0; i < 8 && !(await page2.locator('.hc-dates .ds-dd').count()); i += 1) { await sleep(750); await page2.locator('.ds-answer[aria-checked=true]').click().catch(() => {}); }
         await page2.locator('.hc-dates .ds-dd').first().waitFor({ timeout: 10000 });
         await page2.mouse.move(2, 2);
         await sleep(700);

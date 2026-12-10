@@ -137,6 +137,8 @@ export async function appPage(browser, width, mode, opts = {}) {
     // Health Check rule 25 (3 Dec): kind 'who' only asks whether the link is a partner's; it sends nothing, so it is
     // counted on its own and never as an email.
     if (kind === 'who') session.whoAsked = (session.whoAsked || 0) + 1;
+    // B314 (cycle 28): 'hc-email' only reads the link's email to show it masked on the start page; it sends nothing.
+    else if (kind === 'hc-email') session.emailAsked = (session.emailAsked || 0) + 1;
     else session.emails.push(kind);
     const reply = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     // 045: the new code goes to the guest's own address; the reply never holds it
@@ -175,7 +177,12 @@ export async function signIn(page, session) {
   if (await begin.isVisible().catch(() => false)) await begin.click();
   await page.getByLabel('Email').fill(session.email);
   await page.getByLabel('Access code').fill(session.code);
-  await page.locator('form button[type=submit]').click();
+  // B314 (cycle 28, BUILD-LIST B314: "opens once the code is whole"): a whole code with an email opens it at once, so
+  // the start button is pressed only while the form is still there (a wrong code keeps it, with its line).
+  const opened = page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .hc-out--results .hc-out-t1').first();
+  const submit = page.locator('form button[type=submit]');
+  await Promise.race([opened.waitFor({ timeout: 3000 }).catch(() => {}), page.locator('.hc-out-problem').waitFor({ timeout: 3000 }).catch(() => {})]);
+  if (!(await opened.isVisible().catch(() => false)) && await submit.isVisible().catch(() => false)) await submit.click();
   // A guided step, or (52.2) the results, a page of their own.
   await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .hc-out--results .hc-out-t1').first().waitFor();
   // The guided tool ignores a press in its first 400ms (the second half of a double tap).

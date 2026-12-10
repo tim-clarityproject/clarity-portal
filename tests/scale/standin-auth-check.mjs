@@ -38,13 +38,18 @@ r = await post('/auth/v1/invite', { email: invited }, { Authorization: `Bearer $
 const mailsTo = async (email) => (await (await fetch(`${API}/__auth_mail`)).json()).filter((m) => m.to === email && m.kind === 'invite').length;
 check('A1 a second invite before it is opened is sent again (200, a second email)', r.status === 200 && (await mailsTo(invited)) === 2, r.status);
 
-// A2 The link's token signs them in once; a second use is refused.
+// A2 The link's token signs them in once; a second use is refused. The second invite above replaced the first one's
+// token, as Supabase's does (B224, cycle 25; tests/scale/stack.mjs), so the link to open is the newest email's.
+const latestInvite = await mailFor(invited, 'invite');
+check('A2 the second invite replaced the first link', latestInvite && tokenOf(latestInvite.link) !== tokenOf(inviteMail.link));
 r = await post('/auth/v1/verify', { token_hash: tokenOf(inviteMail.link), type: 'invite' });
+check('A2 the first, replaced link is refused', r.status === 403, r.status);
+r = await post('/auth/v1/verify', { token_hash: tokenOf(latestInvite.link), type: 'invite' });
 const session = await r.json();
 const again = await post('/auth/v1/invite', { email: invited }, { Authorization: `Bearer ${SERVICE}` });
 check('A2 once opened, another invite to the same email is refused (422), as Supabase refuses it', again.status === 422, again.status);
 check('A2 the invite link gives a session', r.status === 200 && session.access_token && session.user?.email === invited, r.status);
-r = await post('/auth/v1/verify', { token_hash: tokenOf(inviteMail.link), type: 'invite' });
+r = await post('/auth/v1/verify', { token_hash: tokenOf(latestInvite.link), type: 'invite' });
 check('A2 the same link a second time is refused', r.status === 403, r.status);
 
 // A3 Set my password keeps the password and the terms record; the password signs in, a wrong one doesn't.

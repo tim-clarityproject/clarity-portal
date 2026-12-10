@@ -93,8 +93,9 @@ export const SCREENS = [
   ['clients-table-menu', '/coach/clients', async (page, size) => { if (size < 1100) return 'skip'; await page.getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 400); await page.getByRole('button', { name: 'Sector', exact: true }).click(); await settle(page, 500); return null; }],
   ['clients-filter', '/coach/clients', click('Filter')],
   ['clients-picked', '/coach/clients', async (page, size) => { if (size === 400) return 'skip'; await page.getByRole('button', { name: 'List', exact: true }).click(); await settle(page, 400); await page.getByRole('checkbox', { name: 'Select Sam Okafor' }).click({ force: true }); await page.getByRole('checkbox', { name: 'Select Leo Grant' }).click({ force: true }); await settle(page, 400); return null; }],
-  ['clients-add', '/coach/clients', click('Add client')],
-  ['clients-team', '/coach/clients', async (page) => { await click('Add team')(page); await page.locator('#cc-team-paste').fill('Name,Email,Role\nDana Whitfield,dana@example.invalid,Chief of staff\nSam Again,sam@example.invalid,\nGrace Liu,grace.liu@example.invalid,Partner\nGrace Twice,grace.liu@example.invalid,'); await settle(page, 400); }],
+  // Stage C walk (27 Nov): the list's add is the card head's square, named by what it adds ("Add a client").
+  ['clients-add', '/coach/clients', click('Add a client')],
+  ['clients-team', '/coach/clients', async (page) => { await click('Add a team from a spreadsheet')(page); await page.locator('#cc-team-paste').fill('Name,Email,Role\nDana Whitfield,dana@example.invalid,Chief of staff\nSam Again,sam@example.invalid,\nGrace Liu,grace.liu@example.invalid,Partner\nGrace Twice,grace.liu@example.invalid,'); await settle(page, 400); }],
   ['clients-export', '/coach/clients', async (page, size) => { if (size === 400) return 'skip'; await click('Export')(page); return null; }],
   ['clients-groups', '/coach/clients?tab=groups', null, { expects: ['tabs'] }],
   ['clients-workshops', '/coach/clients?tab=workshops', null, { expects: ['tabs'] }],

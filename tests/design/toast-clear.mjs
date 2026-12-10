@@ -110,6 +110,12 @@ async function walkTool(page, { stop = null, words = 'The board pack for Thursda
         await dd.click(); await page.waitForTimeout(250); await page.getByRole('option').first().click().catch(() => {}); await page.waitForTimeout(250);
       }
     }
+    // Each group of answers with nothing chosen gets its first (the commit-day control's "Which day?" sits on one screen
+    // with "Where should it go?", already chosen: a pick per screen left the day unpicked, cycle 31's wash toast).
+    for (const g of await scope.locator('[role=radiogroup]:visible, [role=group]:visible').all()) {
+      const opts = g.locator('[role=radio]:visible:not([disabled]), button[aria-pressed]:visible:not([disabled])');
+      if (await opts.count() && !(await g.locator('[aria-checked=true], [aria-pressed=true]').count())) { await opts.first().click().catch(() => {}); await page.waitForTimeout(150); }
+    }
     const picks = scope.locator('[role=radio]:visible, button[aria-pressed]:visible');
     if (await picks.count() && !(await scope.locator('[aria-checked=true], [aria-pressed=true]').count())) await picks.first().click().catch(() => {});
     await page.waitForTimeout(250);
@@ -285,6 +291,7 @@ async function runActions(part, def) {
       const page = await ctx.newPage();
       page.setDefaultTimeout(12000);
       for (const c of def.cases) {
+        if (process.env.CASES && !process.env.CASES.split(',').includes(c.name)) continue;
         const tag = `${c.name} ${width} ${mode}`;
         try {
           await page.goto(`${APP}${typeof c.path === 'function' ? c.path(extra) : c.path}`, { waitUntil: 'networkidle' }).catch(() => {});

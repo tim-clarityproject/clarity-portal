@@ -114,6 +114,10 @@ const box = (page) => page.locator('#plan-objective-new');
 
 /** The first step's "Which day?" (cycle 5, B68): today, picked from the calendar. */
 async function pickToday(page) {
+  // A step's answers take no press for 400ms after the step moves (B223, GuidedTool's guardAnswer), and a calendar day is
+  // a pressed-or-not answer: a person can't open the calendar and pick a day that fast, the driver could (cycle 31's full
+  // suite crashed under the open calendar). Wait as a person would, as next() does.
+  await page.waitForTimeout(450);
   await page.locator('.ds-guide-tool button.ds-date').first().click();
   const cal = page.locator('[role="dialog"]').filter({ has: page.locator('.ds-cal-grid') }).last();
   await cal.waitFor();

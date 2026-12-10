@@ -14,6 +14,7 @@
 //
 //   node tests/phase8/team-check.mjs [folder for screenshots]
 //   SIZES=1440   to run one width
+import { getAppDay } from '../../src/lib/time/appDay.js';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,7 +41,9 @@ const pass = (name, ok, detail = '') => {
 execFileSync('node', ['--import', './tests/scores/register.mjs', 'scripts/seed-test-plan.mjs'], { stdio: 'pipe', env: process.env });
 const env = readEnv();
 const { db, me } = await clientDb(env);
-const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+// The app's day, not the calendar's (time-zones.md rule 13: 04:00 to 03:59 London): a to-do made at 02:00 is created
+// on the day before, so a calendar key missed every to-do the suite made between midnight and 04:00 (cycle 31).
+const todayKey = getAppDay(new Date(), 'Europe/London');
 const { data: todosBefore } = await db.from('todos').select('id').eq('user_id', me);
 const keepTodos = new Set((todosBefore || []).map((t) => t.id));
 const myTodos = async () => ((await db.from('todos').select('id, text, sprint_id, planned_week, planned_on, source, source_id, deleted_at').eq('user_id', me).gte('created_on', todayKey)).data || []).filter((t) => !keepTodos.has(t.id));
@@ -183,12 +186,17 @@ async function run(browser, width) {
   await page.goto(`${APP}${TEAM_PATH}`);
   await onQuestion(page, 'Who reports to you?');
   pass(`${tag}: the tool carries on with the same five people`, await until(async () => (await rowWords()).length === 5, 8000));
+  const listLine = Number(await page.locator('.ds-guide-pct').getAttribute('aria-valuenow'));
   await pressNext(page);
   await onQuestion(page, 'How much does Priya Shah trust you as their leader?');
   pass(`${tag}: “Person 1 of 5” above the question`, (await page.locator('.ds-guide-label').textContent()).trim() === 'Person 1 of 5');
   // Stage D, Draft 11: four screens a person and the commit (1 of 21 is 5%), shown at the 8% floor.
   // NEXT.md 8 Dec 17:22 §3.9: the line moves from the first screen with no floor (1 of 21 is 5%).
-  pass(`${tag}: the % bar reads 5`, (await page.locator('.ds-guide-pct').getAttribute('aria-valuenow')) === '5', await page.locator('.ds-guide-pct').getAttribute('aria-valuenow'));
+  // B386 (cycle 31, BUILD-LIST B386: "the team check's line now moves on every screen") gave the team check GuidedTool's
+  // own forward share in place of its fixed (j + 1) / 21, so the first question's line is no longer exactly 5: it moves
+  // on from the list's, and stays well short of full.
+  const firstLine = Number(await page.locator('.ds-guide-pct').getAttribute('aria-valuenow'));
+  pass(`${tag}: the % bar moves on from the list's and is short of full`, firstLine > listLine && firstLine < 25, `${listLine} then ${firstLine}`);
   pass(`${tag}: trust is five levels, lowest first, each with its line`, JSON.stringify((await page.locator('.ds-guide-body .ds-answer').allInnerTexts()).map((t) => t.split('\n')[0].trim())) === JSON.stringify(['Silent resistance', 'Open resistance', 'Uncommitted', 'Token cheerleader', 'Committed']) && (await page.locator('.ds-answer-hint').count()) === 5);
   pass(`${tag}: a one-answer question has no Next and no eye (focus mode: Back and Finish later in the foot)`, (await page.locator('.ds-guide-next').count()) === 0 && (await page.locator('.ds-guide-question .ds-who').count()) === 0);
   await checkScreen(page, `${tag}, trust`, { coral: 0 });

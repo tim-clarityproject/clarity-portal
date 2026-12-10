@@ -47,6 +47,12 @@ const RUN_LIMIT_MS = 10 * 60 * 1000;
 // that plants a dev-server module). `runs`: each one command on its own fresh stand-in, with its own env (PARTS, SIZES,
 // ONLY), named after the colon in --runs. `sent`: the stand-in and the suite share a STANDIN_SENT file (what the
 // server's own code would have emailed). `sql`: files run on the snapshot after the seed, for this suite only.
+// coach-screens' groups (tests/coach/screens.mjs GROUPS), in runs that each stay well under 10 minutes.
+const COACH_SCREEN_GROUPS = [
+  ['run1', 'run1'], ['days', 'tue,eve,fri,cap'], ['money', 'fin,finances'], ['todos', 'todos,sessions,left'],
+  ['calendar', 'cal,book,sync,bar5,barnow,barin,clock'], ['leads', 'leads,own-questions,leads-many,leads-associate,crm,keep,crm-associate'],
+  ['network', 'network,network-many,network-associate,help,client'],
+];
 const SUITES = [
   { name: 'fu18-todos', file: 'tests/coach/fu18-todos.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'fu16', file: 'tests/coach/fu16.mjs' },
@@ -351,10 +357,12 @@ const SUITES = [
     { tag: 'google', env: { PARTS: 'b-google' } },
   ] },
   // Every coach screen by name (tests/coach/screens.mjs), walked by the coach UI tester (ui.mjs).
+  // C31-SUITES (cycle 32): the three coach runs hit the 10-minute stop in cycle 31's full suite (one role, size and mode
+  // walks every group: about 13 minutes for the owner at 1440 alone). Each is split by tests/coach/screens.mjs' GROUPS,
+  // measured on the stand-in at 2 to 6.5 minutes each (run1 2, fin 4.6, leads 5.2, calendar 6.3).
   { name: 'coach-screens', file: 'tests/coach/ui.mjs', runs: [
-    { tag: 'owner-1440-light', env: { ROLES: 'owner', SIZES: '1440', MODES: 'light' } },
-    { tag: 'owner-400-dark', env: { ROLES: 'owner', SIZES: '400', MODES: 'dark' } },
-    { tag: 'associate-1440-dark', env: { ROLES: 'associate', SIZES: '1440', MODES: 'dark' } },
+    ...[['owner', '1440', 'light'], ['owner', '400', 'dark'], ['associate', '1440', 'dark']].flatMap(([role, size, mode]) => COACH_SCREEN_GROUPS.map(([part, groups]) => (
+      { tag: `${role}-${size}-${mode}-${part}`, env: { ROLES: role, SIZES: size, MODES: mode, GROUPS: groups } }))),
     { tag: 'client+signed-out-400', env: { ROLES: 'client,signed-out', SIZES: '400', MODES: 'light' } },
   ] },
   // The client's journeys end to end (Phase 2 step 8; Phase 3 step 5), on the stand-in's test client.

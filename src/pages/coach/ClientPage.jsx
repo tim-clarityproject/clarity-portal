@@ -778,7 +778,7 @@ export default function ClientPage() {
                   })}
                   <Detail label="Tags" edit><button type="button" className={`cc-cell${tagNames.length ? '' : ' cc-cell--empty'}`} aria-label={`Tags, ${tagNames.join(', ') || 'none'}. Edit`} onClick={() => setPanel('tags')}>{tagNames.join(', ') || 'Add'}</button></Detail>
                   {/* B158: named by what it adds, so it never reads as a second, unlabelled add under Tags' own "Add". */}
-                  <div className="cc-fold-add"><AddLink square={false} label="Add a field" onClick={() => setField({ id: newId(), name: '', kind: 'text', optionsText: '' })}>Add a field</AddLink></div>
+                  <div className="cc-fold-add"><AddLink square={false} label="Add field" onClick={() => setField({ id: newId(), name: '', kind: 'text', optionsText: '' })}>Add field</AddLink></div>
                   <div className="cc-field"><SwitchRow label="Frequent traveller" note={`Session emails say the calendar invite moves with ${first}.`} checked={profile.frequent_traveller === true} onChange={(on) => save({ frequent_traveller: on })} /></div>
                   {profile.status !== 'past' && <div className="cc-field"><SwitchRow label="Paused" note="A paused client stays in your list, in the board’s Paused column." checked={profile.status === 'paused'} onChange={(on) => save({ status: on ? 'paused' : 'active' })} /></div>}
                 </Fold>

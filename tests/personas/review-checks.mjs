@@ -21,6 +21,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { getAppDay } from '../../src/lib/time/appDay.js';
 import { loadPeople, standIn } from './lib/standin.mjs';
 import { seedPlan } from './lib/seedPlan.mjs';
 import { ANON_KEY } from '../scale/local-keys.mjs';
@@ -216,7 +217,10 @@ try {
       const { ctx: c6, page: pg, email } = await grace(w, `t3-${w}`);
       await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'networkidle' });
       await pg.waitForTimeout(1500);
-      const dow = await pg.evaluate(() => new Date().getDay());
+      // The app's day on Grace's own clock (time-zones.md rule 13: 04:00 to 03:59), never the calendar's: just after
+      // midnight on a Thursday it is still Wednesday's debrief week (cycle 31's full suite ran at 00:30).
+      const zoneNow = await pg.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+      const dow = new Date(`${getAppDay(new Date(), zoneNow)}T12:00:00Z`).getUTCDay();
       const late = dow >= 1 && dow <= 3;
       let reached = false; let fillLine = null; let heading = ''; let sawWeek = false;
       for (let i = 0; i < 30; i += 1) {
