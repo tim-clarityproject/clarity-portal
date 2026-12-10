@@ -241,6 +241,10 @@ with checks (number, name, what, query) as (values
    null)
   ,(188, '188_client_zone_fallback', '_link_row falls back to _cal_hours_zone',
    'select coalesce(pg_get_functiondef(to_regprocedure(''public._link_row(text)'')) like ''%_cal_hours_zone%'', false)::int as n')
+  ,(189, '189_client_currency', 'column client_profiles.currency',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''currency''))::int as n')
+  ,(191, '191_claim_files_health_check_step', 'nothing extra to check (it makes earlier things again)',
+   null)
   -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
