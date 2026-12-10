@@ -1,8 +1,7 @@
-// The device is in another zone than the saved one: ask once, as Google Calendar does (the coach in one line at the top
-// of the page, ZoneLine, B440; the client still in the sheet) (NEXT.md 9 Dec 17:22, item 12;
-// travelZone.js holds the rules and the words). "You're on Chicago time. Use Chicago time while you're there?" with
-// "Use Chicago time" (the main button) and "Keep UK time". Nothing moves until it's answered; closing it with × asks
-// again on the next visit, never twice in one.
+// The device is in another zone than the saved one: ask once, as Google Calendar does, in one calm line at the top of the
+// page for coach and client alike (ZoneLine; B440, B463, B464; NEXT.md 9 Dec 17:22, item 12; travelZone.js holds the
+// rules and the words): "You're on Chicago time. Use it · Keep UK time". Nothing moves until it's answered, and the
+// page works under it meanwhile (closedThisVisit: the browser suites about other jobs close it for every zone).
 //
 // The client: the travel zone and the answers are page settings (person_settings.page_preferences: travel_zone,
 // zone_answers, sent through the offline queue), the day reads the travel zone at once (setAppDayZone), and the coach's
@@ -10,61 +9,58 @@
 // The coach (NEXT.md 9 Dec 20:22, answer 5): "Use Chicago time" changes what's shown and the coach's own day (to-dos,
 // Today, reminders: calendars.travel_zone, read first by coachZoneOf and 185's _cal_coach_zone), never their booking
 // hours, which stay on Settings' own zone (time_zone), as Calendly keeps an availability schedule in its own zone. One
-// tick, unticked unless they tick it, "Move my booking hours to Chicago time too", moves Settings' zone as well, the
+// tick, asked only after "Use it" (B464, HoursLine), "Move my booking hours to Chicago time too", moves Settings' zone as well, the
 // home zone and its place waiting in calendars.home_zone and home_place; coming home puts the hours back. The answers
 // are in calendars.zone_answers; a "keep" holds for that trip only (answersOnReturn).
 import { useEffect, useRef, useState } from 'react';
 import { deviceZone } from '../lib/time/index.js';
 import { answersOnReturn, coachZoneChange, coachZoneState, zoneQuestion, zoneQuestionWords } from '../lib/time/travelZone.js';
-import { Button, Checkbox, IconButton, Sheet, useToast } from './design';
+import { Checkbox, IconButton, useToast } from './design';
 
 const CLOSED = 'clarity-zone-ask-closed';
 export function closedThisVisit(zone) {
   // "*": closed for every zone this visit (the browser suites about other jobs set it; tests/mute-audio.mjs).
   try { const v = window.sessionStorage.getItem(CLOSED); return v === zone || v === '*'; } catch { return false; }
 }
-export function closeThisVisit(zone) {
-  try { window.sessionStorage.setItem(CLOSED, zone); } catch { /* private mode: asked again next page */ }
-}
 
-/** The one question, drawn the same for client and coach; `moveHours` (the coach's) adds the one tick. */
-export function ZoneQuestion({ question, onAnswer, onClose, moveHours = false }) {
-  const words = question ? zoneQuestionWords(question) : null;
-  const [move, setMove] = useState(false);
-  useEffect(() => { setMove(false); }, [question?.zone]);
-  const tick = moveHours && words?.moveHours;
+/**
+ * B440, B464, B463 (NEXT.md 10 Dec 09:22 and 12:22; Google Calendar's banner): the question is one calm line at the top
+ * of the page, never a sheet or a step in front of it, so the page works while it is unanswered, the coach's and the
+ * client's alike. On a phone it is one line: "You're on New York time. Use it · Keep UK time", the two answers quiet
+ * links and nothing else (B464's words have no ×: an unanswered line simply stays, the page working under it, as
+ * Google Calendar's banner does). The zones are named by place (zoneLabel).
+ */
+export function ZoneLine({ question, onAnswer }) {
+  if (!question) return null;
+  const words = zoneQuestionWords(question);
   return (
-    <Sheet open={Boolean(question)} onClose={onClose} title={words?.title || ''}>
-      {tick && <div className="cc-field" data-zone-hours><Checkbox checked={move} onChange={setMove}>{words.moveHours}</Checkbox></div>}
-      <div className="ds-signout-choice" data-zone-ask={question?.zone || ''}>
-        <Button variant="primary" onClick={() => onAnswer(true, tick ? move : false)}>{words?.use}</Button>
-        <Button variant="outline" onClick={() => onAnswer(false, false)}>{words?.keep}</Button>
-      </div>
-    </Sheet>
+    <section className="ds-zone-line" aria-label="Time zone" data-zone-ask={question.zone} data-zone-line="">
+      <p className="ds-zone-line-q">
+        <span className="ds-zone-line-words">{words.line}</span>
+        <span className="ds-zone-line-acts">
+          <button type="button" className="ds-link ds-zone-line-use" onClick={() => onAnswer(true)}>{words.use}</button>
+          <span className="ds-zone-line-dot" aria-hidden="true">·</span>
+          <button type="button" className="ds-link ds-zone-line-keep" onClick={() => onAnswer(false)}>{words.keep}</button>
+        </span>
+      </p>
+    </section>
   );
 }
 
 /**
- * B440 (NEXT.md 10 Dec 09:22; Google Calendar's banner): the coach is asked once, in one calm line at the top of the page,
- * never a step in front of it, so the page works while it is unanswered. "You're on Chicago time. Use Chicago time while
- * you're there?", the one tick, then "Use Chicago time" and "Keep UK time" as quiet links, and the thin × ("Not now"),
- * which asks again on the next visit.
+ * B464 (NEXT.md 10 Dec 12:22): the coach's one extra tick, asked only after "Use it", as Google Calendar asks about
+ * the rest once the zone is chosen. Ticked, it moves Settings' zone (the booking hours) too and the line goes; the ×
+ * leaves the hours where they are.
  */
-export function ZoneLine({ question, onAnswer, onClose, moveHours = false }) {
-  const words = question ? zoneQuestionWords(question) : null;
-  const [move, setMove] = useState(false);
-  useEffect(() => { setMove(false); }, [question?.zone]);
-  if (!question) return null;
-  const tick = moveHours && words.moveHours;
+export function HoursLine({ zone, onMove, onClose }) {
+  if (!zone) return null;
+  const words = zoneQuestionWords({ zone, inUse: zone });
   return (
-    <section className="cc-zone-line" aria-label="Time zone" data-zone-ask={question.zone} data-zone-line="">
-      <p className="cc-zone-line-q">{words.title}</p>
-      {tick && <div className="cc-zone-line-tick" data-zone-hours><Checkbox checked={move} onChange={setMove}>{words.moveHours}</Checkbox></div>}
-      <div className="cc-zone-line-acts">
-        <button type="button" className="ds-link cc-zone-line-use" onClick={() => onAnswer(true, tick ? move : false)}>{words.use}</button>
-        <button type="button" className="ds-link cc-zone-line-keep" onClick={() => onAnswer(false, false)}>{words.keep}</button>
+    <section className="ds-zone-line ds-zone-line--hours" aria-label="Booking hours" data-zone-hours-line={zone}>
+      <div className="ds-zone-line-tick" data-zone-hours>
+        <Checkbox checked={false} onChange={(on) => { if (on) onMove(); }}>{words.moveHours}</Checkbox>
       </div>
-      <IconButton label="Not now" className="cc-zone-line-x" onClick={onClose} />
+      <IconButton label="Not now" className="ds-zone-line-x" onClick={onClose} />
     </section>
   );
 }
@@ -73,6 +69,9 @@ export function ZoneLine({ question, onAnswer, onClose, moveHours = false }) {
 export function CoachZoneAsk({ settings, save }) {
   const toast = useToast();
   const [question, setQuestion] = useState(null);
+  // B464: after "Use it", the hours tick: { zone, before } (the settings as they were when asked, so the move is worked
+  // out from the same start as the answer).
+  const [hours, setHours] = useState(null);
   const { home, inUse, answers } = coachZoneState(settings);
   const answersKey = JSON.stringify(answers);
   const tidied = useRef(false);
@@ -92,17 +91,36 @@ export function CoachZoneAsk({ settings, save }) {
     // Only when the zones or the answers change (settings and save are new on every render).
   }, [home, inUse, answersKey]);
 
-  const answer = async (use, moveHours) => {
-    const q = question;
-    setQuestion(null);
-    const change = coachZoneChange({ settings, zone: q.zone, use, moveHours });
+  const said = (status) => toast.saved({ message: status === 'queued' ? 'Will sync' : 'Saved' });
+  const saveChange = async (change, quiet = false) => {
     try {
       const status = await save(change);
-      toast.saved({ message: status === 'queued' ? 'Will sync' : 'Saved' });
+      if (!quiet) said(status);
+      return { ok: true, status };
     } catch {
       toast.error('That didn’t save. Check your connection and try again.');
+      return { ok: false };
     }
   };
-  const close = () => { if (question) closeThisVisit(question.zone); setQuestion(null); };
-  return <ZoneLine question={question} onAnswer={answer} onClose={close} moveHours />;
+  const answer = async (use) => {
+    const q = question;
+    const before = settings;
+    // The tick only on the way out (never on the way home, which puts the hours back by itself), in the line's own place
+    // in the same moment, so nothing on the page jumps. Its "Saved" waits for the tick's answer: a toast now would
+    // scroll the page under it (toastPlace) and take the tick out of view.
+    const tick = use && Boolean(zoneQuestionWords(q).moveHours);
+    setQuestion(null);
+    if (tick) setHours({ zone: q.zone, before, status: null });
+    const done = await saveChange(coachZoneChange({ settings: before, zone: q.zone, use, moveHours: false }), tick);
+    if (tick) setHours((h) => (h && h.zone === q.zone ? (done.ok ? { ...h, status: done.status } : null) : h));
+  };
+  const moveHours = async () => {
+    const h = hours;
+    setHours(null);
+    await saveChange(coachZoneChange({ settings: h.before, zone: h.zone, use: true, moveHours: true }));
+  };
+  // × leaves the booking hours where they are: the zone itself was saved on Use it, said now.
+  const leaveHours = () => { const h = hours; setHours(null); said(h?.status); };
+  if (hours) return <HoursLine zone={hours.zone} onMove={moveHours} onClose={leaveHours} />;
+  return <ZoneLine question={question} onAnswer={answer} />;
 }

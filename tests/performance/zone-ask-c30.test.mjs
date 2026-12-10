@@ -69,7 +69,7 @@ test('ticked: Settings moves to Chicago with the home zone kept, and coming home
   assert.equal(hoursStayHome(away), false);
   const q = zoneQuestion({ ...coachZoneState(away), device: LONDON });
   assert.equal(q.back, true);
-  assert.equal(zoneQuestionWords(q).title, "You're back on UK time. Use UK time again?");
+  assert.equal(zoneQuestionWords(q).line, "You're back on UK time."); // B464: "… Use it · Keep Chicago time"
   assert.equal(zoneQuestionWords(q).moveHours, null, 'no tick on the way home');
   const home = apply(away, coachZoneChange({ settings: away, zone: LONDON, use: true }));
   assert.equal(home.time_zone, LONDON);
@@ -109,8 +109,8 @@ test('the client keeps the same trip rule, and both questions forget a keep quie
   assert.match(ask, /answersOnReturn\(\{ home, device: deviceZone\(\), answers \}\)/);
   const coach = read('src/components/ZoneQuestion.jsx');
   assert.match(coach, /answersOnReturn\(\{ home, device, answers \}\)/);
-  assert.match(coach, /<Checkbox checked=\{move\} onChange=\{setMove\}>\{words\.moveHours\}<\/Checkbox>/);
-  assert.match(coach, /useState\(false\)/, 'the tick starts unticked');
+  // B464 (cycle 35): the tick is asked only after "Use it" (HoursLine), unticked; ticking it moves the hours.
+  assert.match(coach, /<Checkbox checked=\{false\} onChange=\{\(on\) => \{ if \(on\) onMove\(\); \}\}>\{words\.moveHours\}<\/Checkbox>/);
   // B401 (NEXT.md 10 Dec 00:22 point 3): the away line is drawn under "Your working day" by WeekHours, Settings passing it.
   assert.match(read('src/pages/coach/Settings.jsx'), /HOURS_NAMES\.workingLine, away\)/);
   assert.match(read('src/pages/coach/WeekHours.jsx'), /data-hours-away/);

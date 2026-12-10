@@ -9,7 +9,7 @@
 //             them." Keep as a client / End today); Keep as a client changes nothing; End today ends it.
 // PART zone   B440: the device on another clock than Settings' zone: one calm line at the top of the page (no dialog),
 //             the page under it working (its title not covered, a button on it pressed); "Use … time" saves the travel
-//             zone and the line goes, and doesn't come back on reload.
+//             zone and the line goes, and doesn't come back on reload (B464, cycle 35: "Use it · Keep UK time").
 // PART cur    B441: New invoice for a client in Toronto reads "Currency: Canadian dollars (CAD), as … is in Toronto ·
 //             Edit"; picked by hand, "Currency: US dollars (USD) · Edit".
 // PART agree  c27-agree (09:22 answer 4a): Hannah's per-session agreement with no price: the check's fee row says "Add the
@@ -190,7 +190,8 @@ try {
       await settle(page, 300);
       await shot(page, width, 'zone-line');
       const said = await words(page, '[data-zone-line]');
-      check(`B440 ${t}: one calm line at the top, "You're on ${CAST.awayWords}. Use ${CAST.awayWords} while you're there?"`, Boolean(shown) && said.includes(`You're on ${CAST.awayWords}. Use ${CAST.awayWords} while you're there?`), said);
+      // B464 (cycle 35): one line, "You're on Chicago time. Use it · Keep UK time".
+      check(`B440 ${t}: one calm line at the top, "You're on ${CAST.awayWords}. Use it · Keep UK time"`, Boolean(shown) && said.includes(`You're on ${CAST.awayWords}. Use it · Keep UK time`), said);
       check(`B440 ${t}: no dialog in front of the page`, (await page.locator('[role="dialog"]:visible').count()) === 0);
       const geo = await page.evaluate(() => {
         const l = document.querySelector('[data-zone-line]').getBoundingClientRect();
@@ -208,9 +209,9 @@ try {
       check(`B440 ${t}: the page works under it (Add a client opens)`, Boolean(await until(() => panel.isVisible(), 5000)));
       await page.keyboard.press('Escape');
       await settle(page, 400);
-      await line.getByRole('button', { name: `Use ${CAST.awayWords}` }).click();
+      await line.getByRole('button', { name: 'Use it' }).click();
       const saved = await until(async () => { const r = (await sql(`select calendars ->> 'travel_zone' as z from public.coach_settings where coach_id = '${C}'`))?.[0]; return r?.z === CAST.away && r; }, 10000);
-      check(`B440 ${t}: "Use ${CAST.awayWords}" saves the travel zone, and the line goes`, Boolean(saved) && !(await line.isVisible().catch(() => false)), JSON.stringify(saved));
+      check(`B440 ${t}: "Use it" saves the travel zone, and the line goes`, Boolean(saved) && !(await line.isVisible().catch(() => false)), JSON.stringify(saved));
       await go(page, '/coach/clients', 1500);
       check(`B440 ${t}: answered, it isn't asked again`, (await page.locator('[data-zone-line]').count()) === 0);
       await shot(page, width, 'zone-answered');

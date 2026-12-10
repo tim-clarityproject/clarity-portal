@@ -592,3 +592,51 @@
     padding-left: var(--page-x-phone);
   }
 }
+
+/* ---------- The zone line (B440, B463, B464; NEXT.md 10 Dec 09:22 and 12:22; Google Calendar's banner) ----------
+   The device on another clock than the saved one is asked in one calm line at the top of the page, coach and client
+   alike, the page working under it: "You're on New York time. Use it · Keep UK time". The soft surface, no edge, the
+   answers quiet links with 44px tap areas. On a laptop it is a rounded line sized to its words; under 1024px a strip
+   the width of the screen under the header, its words on the page's own left edge, so the line fits one row at 390.
+   Focus mode shows only the tool, so it steps aside there. The client's sits in the place DesignHeader keeps for it
+   (zoneSlot.js). The hours tick (B464) comes after Use it, in the same place, with its thin × ("Not now"). */
+.ui-root .ds-zone-slot { display: contents; }
+.ui-root .ds-zone-line {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-body);
+}
+.ui-root .ds-zone-line-q {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+.ui-root .ds-zone-line-acts { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+/* "Use it" is narrower than a tap: its 44px reaches past its words, invisibly (fix list 2's tap44). */
+.ui-root .ds-zone-line-use { position: relative; }
+.ui-root .ds-zone-line-use::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: var(--tap-min); transform: translateX(-50%); }
+.ui-root .ds-zone-line-dot { color: var(--text-2); }
+.ui-root .ds-zone-line-x { flex: none; margin-right: calc(-1 * var(--space-3)); }
+.ui-root .ds-zone-line--hours { padding-right: var(--space-4); }
+.ui-root .ds-zone-line-tick { min-width: 0; padding-block: var(--space-2); }
+.ui-root .ds-frame-root--focus .ds-zone-line { display: none; }
+@media (max-width: 1023px) {
+  .ui-root .ds-zone-line {
+    width: 100%;
+    margin: 0;
+    padding: 0 var(--space-px20);
+    border-radius: 0;
+  }
+}
