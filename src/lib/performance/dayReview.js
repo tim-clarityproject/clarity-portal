@@ -319,7 +319,8 @@ export function dayReviewView(d, { date, planLocal = {}, local = {} }) {
   const plan = dayPlanView(d, { date, local: planLocal });
   const sprint = sprintPageView(d, { today: date });
   const running = plan.running;
-  const todoRows = new Map([...(d.todos || []), ...(d.looseTodos || []), ...(d.plan ? [] : d.backlogTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
+  // The Backlog's rows too (B300): a to-do filed on its day with no week is on this week's list while a sprint runs.
+  const todoRows = new Map([...(d.backlogTodos || []), ...(d.todos || []), ...(d.looseTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
   const habitRows = new Map((running ? sprint.habits : []).map((h) => [h.id, h]));
   const measureOf = (id) => {
     const setting = running ? settingForWeek(d.sprintSettings || [], id, sprint.current) : null;
