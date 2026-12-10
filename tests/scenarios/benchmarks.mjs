@@ -31,8 +31,13 @@ export const BEST = {
   // From the calendar (cycle 6, h6): Google Calendar's quick create holds events and tasks, so a task at a time is
   // click the slot, Task, the title, Save: 4 (Todoist has no events, so its 3 never makes that choice).
   todo: { tool: 'Todoist, Quick Add with natural language (from the calendar: Google Calendar, a task at a time)', base: 3, calendar: 4 },
-  // Google Calendar's time zone search: type the place, choose it.
-  zone: { tool: 'Google Calendar, time zone search', base: 2 },
+  // Google Calendar's time zone search: type the place, choose it. B439 (cycle 33; NEXT.md 10 Dec 07:22 point 3): a
+  // session's time on a chosen day (the time zone set's booking surface across the clocks changing) is Google
+  // Calendar's own event: Create (1), the date by its picker (open 1, the day 1) with Google's own month presses from
+  // the month it opens on (one a month, as `book` counts them, NEXT.md 9 Dec 18:22), and the start time by its picker
+  // (open 1, choose 1): 5 and the presses. Google then still shows only the coach's own time: seeing the guest's needs
+  // the event's Time zone and its search too (3 more), which the count leaves out, so the portal is held to less.
+  zone: { tool: 'Google Calendar, time zone search', base: 2, ownTime: 5, month: 1 },
 };
 
 const v = (s, k) => s.values[k];
@@ -44,6 +49,9 @@ export function googleMonthPresses(todayKey, dayKey) {
   if (!/^\d{4}-\d{2}/.test(a) || !/^\d{4}-\d{2}/.test(b)) return 0;
   return Math.max(0, (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)));
 }
+
+/** B439: Google Calendar's steps to a session's time on `dayKey`, from a calendar that opens on `todayKey`'s month. */
+export const zoneOwnTimeBest = (todayKey, dayKey) => BEST.zone.ownTime + BEST.zone.month * googleMonthPresses(todayKey, dayKey);
 
 /** The best tool's steps for a part of a scenario. */
 export function bestSteps(part, s) {

@@ -625,6 +625,11 @@ const SUITES = [
   { name: 'c32-items', file: 'tests/coach/c32-items.mjs', sent: true, runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }] },
+  // Cycle 33, scen helper (NEXT.md 10 Dec 07:22 points 2 and 3): B438 a workshop in instalments, from Add client to its
+  // agreement's check and its first instalment drafted; B439 Book a call on a day across the clocks changing in 5 steps.
+  // c01 Rowan (London) and c04 Joaquín (working from Chicago, keeping UK time), each at 1280 and 390.
+  { name: 'c33-scen', file: 'tests/coach/c33-scen.mjs', sql: ['tests/scenarios/seed-scenarios.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
+    { tag: 'c01', env: { SIZES: '1280,390', WALKER: 'c01' } }, { tag: 'c04', env: { SIZES: '1280,390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

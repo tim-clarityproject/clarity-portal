@@ -23,5 +23,14 @@ the page where the job starts isn't counted for either (the client list, the cal
 | Add a to-do (`todo`) | Todoist, Quick Add; from the calendar, Google Calendar's task at a time | 3, whatever it holds; 4 from the calendar | Quick Add (q) (1), the words with the date, time, repeat ("every monday", "every! 2 weeks"), priority (p1 to p4) and #project or @label typed in (1), Enter (1). From the calendar (cycle 6): click the slot (1), Task (1), the title (1), Save (1), since a calendar holds events and tasks and Todoist has no events to choose between | todoist.com/help/articles/use-task-quick-add-in-todoist; todoist.com/help/articles/introduction-to-dates-and-time; support.google.com/calendar/answer/106237 ("Create and manage tasks in Google Calendar") ⚑ |
 | Choose a time zone (`zone`) | Google Calendar's time zone search | 2 where it's chosen; 1 to read it where it's only shown | Type the place (1), choose it (1) | support.google.com/calendar/answer/37064 ⚑ |
 
-The time zone set's booking surface counts 1 to read the suggestions, and 4 with "Choose my own time" (the link, the
-date by its picker, the time); the session panel counts 1 (open it).
+The time zone set's booking surface counts 1 to read the suggestions; the session panel counts 1 (open it). A
+session's time on a chosen day (the days across the clocks changing) is Google Calendar's own event, **5 and one for
+each of Google's month presses** (`zoneOwnTimeBest`): Create (1), the date by its picker (open 1, the day 1, Next month
+once a month from the month it opens on, as Book a session counts them since NEXT.md 9 Dec 18:22), the start time by its
+picker (open 1, choose 1). **B439 (cycle 33; NEXT.md 10 Dec 07:22 point 3) corrected this from 4.** The 4 was counted
+for main's "Choose my own time" (the link, the date by its picker, the time) and left out opening Book a call, which
+the suggestions' own count of 1 includes, and Google's month presses, which `book` counts; so every one of the 48 days
+across a clock change failed by that one step whatever the portal did (it had 8 to 16 steps before cycle 6's month list,
+5 since: Book a coaching session, the months, the month, the day, the time). On Tue 2 Nov 2027, seen from December 2026,
+Google takes 5 + 11 = 16 and the portal 5. Google also never shows the guest's own time without the event's Time zone and
+its search (3 more), which the count leaves out, so the portal is held to less than Google really takes.

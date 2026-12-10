@@ -148,6 +148,15 @@ who books, to-dos from the calendar, an agreement's own invoices).
   `dayFull`, never a finding; a drag first scrolls the grid so the session and where it goes are both in the window, and
   the move's question is noted (`moveQuestion`; B404).
 
+- **Cycle 33 (NEXT.md 10 Dec 07:22 and 09:22):** a workshop can be invoiced in instalments (B438), so Add client's
+  workshops in instalments pick "A package in instalments" and 3, and review the first instalment drafted from the
+  engagement. Each Add client scenario has an organisation and a sponsor of its own too, named with its number (B433):
+  shared by name, whether one was already made by another scenario on the same stand-in (its billing email, its currency)
+  moved a scenario's setup by a step or two between runs of the same code. Sign and send waits up to 25 seconds for Sent
+  under load, never pressing it twice. The time zone set's days across the clocks changing are held to Google Calendar's
+  own count, 5 and its month presses (B439, benchmarks.md), and a day the shared coach has already filled is passed for
+  the next open one in the same gap, noted as `dayFull` (B440); the session panel's planted session is taken away again.
+
 Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
 time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.
 

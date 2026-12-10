@@ -12,6 +12,10 @@ const files = args.filter((a, i) => !a.startsWith('--') && !['--md', '--title'].
 
 // The follow-up meant to fix each cause (~/Downloads/clarity-phase-6a/follow-up-14.md to 18.md). null: none of them.
 const FIX = [
+  // Cycle 33 (NEXT.md 10 Dec 07:22: every cause maps to a build-list row): the build list's own numbers come first.
+  [/package-needs-a-set-of-sessions/, 'B438 (a workshop in instalments; cycle 33)'],
+  [/zone:more-steps-than-best-tool/, 'B439 (time zones against Google Calendar’s own count; cycle 33)'],
+  [/zone:driver-stopped|no-open-day-in-the-gap/, 'B440 (a day the shared coach filled; cycle 33)'],
   [/zone-found-only-by-another-place|zone-missing|client-time-not-shown|zone-not-found-by|place-not-found|place-found-only-by-region|place-found-in-another-zone/, 'Follow-up 16, part 1 (search any place in the world)'],
   [/fields-that-dont-fit-the-kind|no-retainer-kind|monthly-only-as-every-4-weeks|one-usual-length-only|pro-bono-replaces-the-kind|workshop-is-not-an-engagement|kind-not-offered/, 'Follow-up 16, part 2 (only the fields that fit the kind)'],
   [/funded-by-is-free-text|split-funding-typed-as-words|sponsor-is-not-the-employer|organisation-invoices-have-no-address|agreement-not-linked-to-the-engagement|no-split-funding|invoice-to-the-client-not-the-organisation|sponsor-is-not-a-payer/, 'Follow-up 16, part 3 (organisation agreements that fund clients)'],
