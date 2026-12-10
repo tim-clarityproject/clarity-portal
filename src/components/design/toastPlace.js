@@ -121,7 +121,12 @@ function backgroundOf(el) {
 // places it again once the scrolling stops, unless the page is keeping room for it (the strip hides what scrolls under).
 // Places the toast (`toast`, inside its fixed `region`, inside `layer`, the toast's own portal). Gives back a function
 // that puts everything back.
-export function placeToast({ region, toast, layer }) {
+// B498 (S35-3; NEXT.md 10 Dec 17:22 answer 7): `still` is a toast that arrives on its own, not from anything the person
+// just did (the 10-minutes-before call reminder, a booking or payment alert, a to-do reminder). It never moves the page:
+// the page keeps its room at the foot as a docked snackbar does (the strip, and room to scroll to what is under it), but
+// nothing scrolls, so a page just opened stays at its top with its date and title in view. Before, the room scrolled
+// Today 80px (1280) or more (390) as the call reminder arrived, and the scroll stayed after the toast had gone.
+export function placeToast({ region, toast, layer, still = false }) {
   if (!region || !toast || typeof document.elementsFromPoint !== 'function') return Object.assign(() => {}, { mode: 'none' });
   const undo = [];
   const W = window.innerWidth;
@@ -247,12 +252,12 @@ export function placeToast({ region, toast, layer }) {
       const before = layer.style.height;
       layer.style.height = `${band}px`;
       undo.push(() => { layer.style.height = before; });
-      window.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' });
+      if (!still) window.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' });
     } else {
       const before = sc.style.paddingBottom;
       sc.style.paddingBottom = `calc(${getComputedStyle(sc).paddingBottom} + ${band}px)`;
       undo.push(() => { sc.style.paddingBottom = before; });
-      sc.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' });
+      if (!still) sc.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' });
     }
   }
   return done('room');

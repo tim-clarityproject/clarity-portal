@@ -753,6 +753,14 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago' } },
     { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } },
   ] },
+  // Cycle 36, helper "leads" (NEXT.md 10 Dec 17:22 answers 1, 2 and 7): B485 a single-use link made from a lead's Book a
+  // call carries the lead and a booking fills an empty lead email (198's part, run here with its test); B486 time away
+  // names the Discovery calls inside it as well as sessions; B498 coach Today opens at the top with the next-call bar,
+  // with and without the reminder toast. Rowan (London) and Joaquín (Chicago), at 390 and 1280, twice.
+  { name: 'c36-leads', file: 'tests/c36/leads.mjs', setWeek: false, sql: ['supabase/198_part_leads.sql', 'supabase/198_part_leads_test.sql'], runs: [
+    { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '1280,390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c01', env: { SIZES: '390,1280', PERSONA: 'c01', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

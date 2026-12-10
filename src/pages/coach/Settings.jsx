@@ -11,7 +11,7 @@ import ZoneSearch from '../../components/design/ZoneSearch';
 import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
-import { newId, removeRow, rowsOf, saveRow, saveRows, keyOf } from '../../lib/coach/store';
+import { ensureCalRange, newId, removeRow, rowsOf, saveRow, saveRows, keyOf } from '../../lib/coach/store';
 import { addCoach, resendCoachInvite, clientsSeeEmail, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, countsSessions, coverState, dayWords, firstName, invitePending, inviteStateWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
@@ -23,7 +23,7 @@ import { settingsSectionsFor } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
 import { SIGN_IN_LINES } from '../../content/pageLines/signin';
 import { awayInsideLine, SETTINGS_LINE, settingsSectionLine } from '../../content/pageLines/coach';
-import { sessionsInPause } from '../../lib/agreements/endDate';
+import { bookedInsideAway, insideCounts } from '../../lib/coach/awayInside';
 import { coverFrom } from '../../lib/coach/model';
 import { Back, InlineLink, Line, MenuItem, PopMenu, SettingRow, TextLink, useCoachPortal } from './parts';
 import { supabase } from '../../lib/supabase';
@@ -171,7 +171,7 @@ function YourDetails() {
 const awayDay = (k) => dayKeyWords(k, { year: true, today: todayIn(shownZone()) });
 
 function AwayAndCover() {
-  const { userId, coach, isOwner, state, coaches, clients, todayKey, sessions = [], settings } = useCoachPortal();
+  const { userId, coach, isOwner, state, coaches, clients, groups = [], todayKey, sessions = [], calItems = [], calGuests = [], bookings = [], settings } = useCoachPortal();
   const navigate = useNavigate();
   const coachZone = coachZoneOf(settings, deviceZone());
   // B242 (cycle 25): Add cover's dates start from the time away just added (else the next one with no cover yet).
@@ -197,13 +197,18 @@ function AwayAndCover() {
   };
   const removeAway = (row) => saved(() => removeRow(userId, 'coach_away', row.id).then(() => 'saved'), { message: 'Deleted', onUndo: () => saveRow(userId, 'coach_away', row) }).catch(() => {});
   const STATE = { waiting: 'Waiting for the client to agree', before: 'Agreed', on: 'Covering now' };
+  // B486: the calendar's items are read a few weeks at a time, so the weeks of each time away are read here too.
+  const awaySpan = away.length ? `${away[0].starts_on}|${away.reduce((m, a) => (a.ends_on > m ? a.ends_on : m), away[0].ends_on)}` : '';
+  useEffect(() => { if (awaySpan) { const [f, t] = awaySpan.split('|'); ensureCalRange(userId, f, t); } }, [userId, awaySpan]);
   return (
     <>
       {away.length === 0 && <p className="cc-quiet">You have no time away planned.</p>}
       {away.map((a) => {
-        // B232 (cycle 25; Google Calendar's out of office): the coaching sessions already booked inside it, each opening its
-        // own panel on the calendar to move it or cancel it (as a pause's list does). Nothing moves by itself.
-        const inside = sessionsInPause(sessions, { from: a.starts_on, to: a.ends_on, people: clients.map((c) => c.id), zone: coachZone, now: Date.now() });
+        // B232 (cycle 25; Google Calendar's out of office): what is already booked inside it, each opening its own panel
+        // on the calendar to move it or cancel it (as a pause's list does). Nothing moves by itself. B486 (S35-2): every
+        // item with a person in it, sessions and calls alike (a Discovery call, a lead's or a guest's call), one line.
+        const inside = bookedInsideAway({ items: calItems, sessions, invited: calGuests, clients, groups, bookings }, { from: a.starts_on, to: a.ends_on, coachZone, now: Date.now() });
+        const counts = insideCounts(inside);
         return (
           <div key={a.id}>
             <div className="cc-setrow">
@@ -213,16 +218,18 @@ function AwayAndCover() {
             </div>
             {inside.length > 0 && (
               <div className="cc-away-inside" data-away-inside={a.id}>
-                <p className="cc-note">{awayInsideLine(inside.length)}</p>
+                <p className="cc-note">{awayInsideLine(counts.sessions, counts.calls)}</p>
                 {inside.map((x) => {
-                  const who = clients.find((c) => c.id === x.profile_id)?.name || 'A client';
-                  const when = `${dayKeyWords(dayOfInstant(x.starts_at), { year: true, today: todayKey })}, ${clockOfInstant(x.starts_at)}`;
+                  const who = x.who || (x.kind === 'session' ? 'A client' : 'Someone');
+                  const when = `${dayKeyWords(dayOfInstant(x.startsAt.toISOString()), { year: true, today: todayKey })}, ${clockOfInstant(x.startsAt.toISOString())}`;
+                  const small = x.label ? `${x.label} · ${when}` : when;
+                  const to = x.sessionId ? `/coach/calendar?item=${encodeURIComponent(x.sessionId)}` : `/coach/calendar?day=${encodeURIComponent(x.day)}&item=${encodeURIComponent(x.itemId)}`;
                   return (
-                    <Line key={x.id} title={who} small={when}>
+                    <Line key={x.key} title={who} small={small}>
                       <span className="cc-line-actions">
-                        {/* One link: the session's own panel holds both, its time to move it and Cancel the session (one step,
-                            Tell ticked), so the same place is never offered twice on one row. */}
-                        <TextLink aria-label={`Move or cancel ${possessive(who.split(' ')[0])} session on ${when}`} onClick={() => navigate(`/coach/calendar?item=${encodeURIComponent(x.id)}`)}>Move or cancel</TextLink>
+                        {/* One link: the item's own panel holds both, its time to move it and Cancel (one step), so the
+                            same place is never offered twice on one row. */}
+                        <TextLink aria-label={`Move or cancel ${possessive(who.split(' ')[0])} ${x.kind === 'session' ? 'session' : 'call'} on ${when}`} onClick={() => navigate(to)}>Move or cancel</TextLink>
                       </span>
                     </Line>
                   );

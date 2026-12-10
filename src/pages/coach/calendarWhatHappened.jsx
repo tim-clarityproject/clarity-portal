@@ -104,12 +104,29 @@ export function WhatHappened({ cal, entry }) {
   );
 }
 
-/** /coach/calendar?item=<session id>: opens that session's pop-up once, then takes the address back to the calendar's. */
+/**
+ * /coach/calendar?item=<session id>: opens that session's pop-up once, then takes the address back to the calendar's.
+ * B486: /coach/calendar?day=<day>&item=<calendar item id> opens a call's own panel (a Discovery call booked inside a
+ * time away, to move or cancel it), once its weeks are on the device.
+ */
 export function CalendarDeepLink({ cal, open }) {
   const [params, setParams] = useSearchParams();
   const id = params.get('item');
   const done = useRef(null);
   const s = id ? (cal.sessions || []).find((x) => x.id === id) : null;
+  const callItem = id && !s ? (cal.data?.items || []).find((x) => x.id === id && !x.removed) || null : null;
+  useEffect(() => {
+    if (!id || s || !callItem || done.current === id) return;
+    const day = dayIn(cal.coachZone || 'Europe/London', new Date(callItem.starts_at));
+    let e = null;
+    try { e = cal.entriesFor(day, day, { showTodos: false }).find((x) => x.item?.id === id) || null; } catch { e = null; }
+    if (!e) return;
+    done.current = id;
+    open(e);
+    const next = new URLSearchParams(params);
+    next.delete('item');
+    setParams(next, { replace: true });
+  }, [id, s, callItem, cal, open, params, setParams]);
   useEffect(() => {
     if (!id || !s || done.current === id) return;
     done.current = id;

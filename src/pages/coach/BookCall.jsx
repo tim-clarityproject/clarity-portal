@@ -195,6 +195,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (ok) onClose(wallClock(starts[0], coachZone).date);
   };
 
+  // B485 (S35-1, B340 reopened): a link made here from a lead's Book a call carries the lead, as More › Booking link
+  // does, so the booking goes into that lead (184) and never makes a second one of the same name.
   // B44 (cycle 8): Who is it with? offers clients, never a record that only carries an open lead's quote.
   const who = bookWhoChoices({ clients: portal?.pickClients || data.clients, groups: data.groups });
   const name = client?.name || group?.name || d.name;
@@ -206,7 +208,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       title="Book a call"
       footer={(
         <div className="cc-panel-foot">
-          <TextLink onClick={() => onLink({ forName: other ? d.name : client?.name || '', forEmail: other ? start?.email || '' : client?.email || '', purpose: d.kind === 'chemistry' ? 'discovery' : undefined, profileId: client?.id || null, minutes })}>Make a single-use link instead</TextLink>
+          <TextLink onClick={() => onLink({ forName: other ? d.name : client?.name || '', forEmail: other ? start?.email || '' : client?.email || '', purpose: d.kind === 'chemistry' ? 'discovery' : undefined, profileId: client?.id || null, leadId: other ? start?.leadId || null : null, minutes })}>Make a single-use link instead</TextLink>
           <Button variant="primary" className="ds-panel-go" onClick={save}>{bookCallLabel(Math.max(1, starts.length))}</Button>
         </div>
       )}
