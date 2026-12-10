@@ -796,7 +796,8 @@ export function inviteStateWords(state, dayOf, todayKey) {
   if (state.set_up_at) return `Set up ${dayWords(dayOf(state.set_up_at), todayKey)}`;
   // B345 (184's agreed_at): a password set and the terms agreed, the authenticator still to turn on. The invite has
   // done its job (sending it again is refused: "has set up their account already"), so it isn't offered again.
-  if (state.agreed_at) return `Password set ${dayWords(dayOf(state.agreed_at), todayKey)}, authenticator not on yet`;
+  // NEXT.md 10 Dec 00:22, answer 11: two sentences, the authenticator named as Settings names it (Reset authenticator).
+  if (state.agreed_at) return `Password set ${dayWords(dayOf(state.agreed_at), todayKey)}. Authenticator not on yet.`;
   if (state.invited_at) return `Invited ${dayWords(dayOf(state.invited_at), todayKey)}, not set up yet`;
   return null;
 }

@@ -109,7 +109,8 @@ try {
   // NEXT.md 9 Dec 20:22, answer 8: "Sent today, not started yet." (replacing C5-10's "Link made today"), never the old words.
   const harbourRow = () => page.locator('main').locator('button, a, [role="button"]', { hasText: 'Harbour Rowing' }).first().innerText().catch(() => '');
   const rowWords = await harbourRow();
-  check('the browser: a new link reads "Sent today, not started yet." and never "Link made today"', rowWords.includes('Sent today, not started yet.') && !(await page.locator('main').innerText()).includes('Link made today'), rowWords);
+  // NEXT.md 10 Dec 00:22, answer 5: a link not emailed wasn't sent: "Link copied today, not started yet."
+  check('the browser: a new link reads "Link copied today, not started yet." and never "Link made today"', rowWords.includes('Link copied today, not started yet.') && !(await page.locator('main').innerText()).includes('Link made today'), rowWords);
   await exec(`update public.alignment_sessions set link_emailed_at = now() where token = '${token}'`);
   await page.reload({ waitUntil: 'networkidle' });
   const emailedWords = await harbourRow();

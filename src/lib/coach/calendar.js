@@ -3232,6 +3232,15 @@ const atNight = (at, zone) => { const c = wallClock(at, zone); const m = c.hour 
  * the times on their clock; never a refusal. null when no time is at night for anyone.
  * @returns {null | { words: string, count: number }}
  */
+/** "Thu 10 and Fri 11 Dec", "Thu 31 Dec and Fri 1 Jan 2027": the month once where the days share it (the year only outside this one). */
+export function nightDays(keys, today = null) {
+  const named = keys.map((k) => dayKeyWords(k, { year: true, today: today || new Intl.DateTimeFormat('en-CA').format(new Date()) }));
+  const month = (w) => w.split(' ').slice(2).join(' ');
+  const shared = named.every((w) => month(w) === month(named[0]));
+  const parts = shared ? named.map((w, i) => (i === named.length - 1 ? w : w.split(' ').slice(0, 2).join(' '))) : named;
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
 export function nightAsk(starts, { coachZone, people = [] }) {
   const lines = [];
   let count = 0;
@@ -3243,7 +3252,10 @@ export function nightAsk(starts, { coachZone, people = [] }) {
     if (!night.length) continue;
     count += night.length;
     const clocks = [...new Set(night.map((s) => clockWords(new Date(s), zone)))];
-    const list = clocks.length === 1 ? clocks[0] : `${clocks.slice(0, -1).join(', ')} and ${clocks[clocks.length - 1]}`;
+    // NEXT.md 10 Dec 00:22, answer 10: one time on several days names the days ("4:00 am on Thu 10 and Fri 11 Dec is
+    // night for Marcus in Chicago."); different times keep 22:22's form.
+    const days = [...new Set(night.map((s) => wallClock(new Date(s), zone).date))];
+    const list = clocks.length === 1 ? (days.length > 1 ? `${clocks[0]} on ${nightDays(days)}` : clocks[0]) : `${clocks.slice(0, -1).join(', ')} and ${clocks[clocks.length - 1]}`;
     lines.push(`${list} ${clocks.length === 1 ? 'is' : 'are'} night for ${name} in ${zonePlace(zone)}.`);
   }
   if (!lines.length) return null;
