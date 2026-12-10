@@ -57,7 +57,19 @@ export async function loadMySessions() {
   note(answer.there);
   return { there: answer.there, data: answer.data || [] };
 }
-export const loadMyTimes = async (from, to, minutes = null) => starts(await ask('my_booking_times', { p_from: iso(from), p_to: iso(to), p_minutes: minutes }));
+/**
+ * The client's free times. B512 (199): moving a session passes its id, so the session's own time (and its day's place
+ * in the calls a day) never counts as busy, as Google Calendar offers an event's own slot when it's moved. Before 199
+ * runs the database doesn't know `p_session`, and the times are asked the older way.
+ */
+export const loadMyTimes = async (from, to, minutes = null, sessionId = null) => {
+  const base = { p_from: iso(from), p_to: iso(to), p_minutes: minutes };
+  if (sessionId) {
+    const answer = await ask('my_booking_times', { ...base, p_session: sessionId });
+    if (answer.there) return starts(answer);
+  }
+  return starts(await ask('my_booking_times', base));
+};
 export const bookMySession = (start, minutes = null) => ask('my_session_book', { p_start: iso(start), p_minutes: minutes });
 /**
  * Whether booking is open for the client, asked before any times are shown (FM1, 103's my_booking_state):

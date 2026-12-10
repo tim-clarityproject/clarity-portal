@@ -43,7 +43,7 @@ function Times({ starts, zone, minutes, chosen, onChoose }) {
  * "Your sessions": shown to someone with a coach.
  * @param {{ coachName?: string, ready: boolean }} props `ready`: the coaching day's tables are there (051 needs them), so the database can be asked
  */
-export default function CoachingSessions({ coachName = null, ready = true }) {
+export default function CoachingSessions({ coachName = null, ready = true, mainTaken = false }) {
   const toast = useToast();
   const [zone] = useState(() => deviceZone());
   const [state, setState] = useState(ready ? undefined : { there: false, data: [] });
@@ -112,9 +112,13 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     // B124 (140): the price of a session, only for a client charged per booking.
     return { lengths, place: { kind: ['phone', 'in_person'].includes(data?.place_kind) ? data.place_kind : 'zoom', place: data?.place || null }, price: data?.price || null };
   };
-  const loadTimes = async (minutes) => {
+  // B505 (NEXT.md 10 Dec 19:22): Book (and Move) is the step's own confirm, so it's the black main button, as every other
+  // confirm step, unless the page's opening already has its one main button (Sign my agreement waiting).
+  const confirmVariant = mainTaken ? 'outline' : 'primary';
+  // B512 (199): a move leaves its own session out of what's busy, so its own day and time show free.
+  const loadTimes = async (minutes, sessionId = null) => {
     setStarts(null); setChosen(null);
-    try { const now = Date.now(); setStarts((await loadMyTimes(new Date(now), new Date(now + MY_BOOKING_DAYS * DAY_MS), minutes)).data); } catch { setStarts([]); setProblem(NO_ANSWER); }
+    try { const now = Date.now(); setStarts((await loadMyTimes(new Date(now), new Date(now + MY_BOOKING_DAYS * DAY_MS), minutes, sessionId)).data); } catch { setStarts([]); setProblem(NO_ANSWER); }
   };
   const openTimes = async (next, minutes = null) => {
     setMode(next); setChosen(null); setProblem(null); setStarts(null); setClosed(null); setPause(null);
@@ -138,7 +142,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
       setPause(p);
       if (p && !p.to) { setClosed('paused'); setStarts([]); return; }
     }
-    await loadTimes(ask);
+    await loadTimes(ask, next.kind === 'move' ? next.session?.session_id || null : null);
   };
   const pickLength = (v) => { setLength(Number(v)); setProblem(null); loadTimes(Number(v)); };
   const done = async (words) => { setMode(null); setChosen(null); toast.show(words); await load(); };
@@ -168,7 +172,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
       const p = pauseOf(answer.data);
       setPause(p); setChosen(null); setMode({ ...mode, late: false });
       if (p && !p.to) { setClosed('paused'); setStarts([]); return; }
-      await loadTimes(mode.session.minutes);
+      await loadTimes(mode.session.minutes, mode.session.session_id);
       setProblem(pausedBookingLine({ to: p?.to, coach: coachName, today: dayIn(zone) }));
       return;
     }
@@ -244,8 +248,8 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}
             <div ref={actsRef} className="coaching-acts" data-foot="booking">
               {priceLine && <p className="coaching-note coaching-price--foot" data-line="booking-price-foot">{priceLine}</p>}
-              {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
-              {mode.kind === 'move' && !closed && <Button variant="outline" onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
+              {mode.kind === 'book' && !closed && <Button variant={confirmVariant} onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
+              {mode.kind === 'move' && !closed && <Button variant={confirmVariant} onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
               <Button variant="text" onClick={() => setMode(null)}>{late ? late.stay : 'Not now'}</Button>
             </div>
           </div>

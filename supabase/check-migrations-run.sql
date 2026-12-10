@@ -259,6 +259,8 @@ with checks (number, name, what, query) as (values
    'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''todos'' and column_name = ''planned_week_of''))::int as n')
   ,(198, '198_no_client_move_into_a_pause', 'function link_pause',
    'select (exists (select 1 from pg_proc where proname = ''link_pause'' and pronamespace = ''public''::regnamespace))::int as n')
+  ,(199, '199_move_shows_own_time', 'my_booking_times takes the session moved (p_session)',
+   'select (to_regprocedure(''public.my_booking_times(timestamptz, timestamptz, integer, uuid)'') is not null)::int as n')
   -- END 093 onwards
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is

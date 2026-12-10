@@ -297,7 +297,7 @@ export default function Coaching() {
           </Card>
         )}
 
-        {showSessions && <CoachingSessions coachName={coachName} ready={data.day} />}
+        {showSessions && <CoachingSessions coachName={coachName} ready={data.day} mainTaken={Boolean(ready)} />}
 
         {data.recaps.length > 0 && (
           <Card label="Session summaries" className="coaching-section">
