@@ -140,18 +140,18 @@ try {
     await openInvoice(page, toSettle.id);
     let steps = 0;
     await page.locator('[data-action="mark-settled"]').click(); steps += 1;
-    const box = page.locator('[data-check="mark-settled"]');
+    // B410 (cycle 33; NEXT.md 10 Dec 10:22 answer 4): the check is a panel over the invoice, as Stripe's "Mark invoice as paid".
+    const box = page.getByRole('dialog').filter({ has: page.locator('[data-check="mark-settled"]') });
     await box.waitFor();
     const words = await box.innerText();
-    check('A the check names the invoice and its amount', words.includes(`Mark ${numberOf(toSettle)} as settled, for £300?`), words);
+    check('A the check names the invoice and its amount', new RegExp(`Mark ${numberOf(toSettle)} as settled`, 'i').test(words) && words.includes('This marks the £300 still owed as settled.'), words);
     check('A the day starts as Today, on the date picker', /When was it settled\?[\s\S]*Today/.test(words) && (await box.locator('input[type="date"], input[type="text"][name*="date"]').count()) === 0, words);
     check('A the four ways, Bank transfer chosen to start', ['Bank transfer', 'Cash', 'Cheque', 'Other'].every((w) => words.includes(w))
       && (await box.getByRole('radio', { name: 'Bank transfer' }).getAttribute('aria-checked')) === 'true');
-    // B410 (cycle 33; NEXT.md 10 Dec 07:22): the opener stays, outlined and aria-expanded, so the check comes into view on
-    // a phone; the check's own Mark as settled is the one main button.
+    // B410 (cycle 33; NEXT.md 10 Dec 10:22 answer 4): the panel is its own layer, with its one main button.
     const opener = page.locator('[data-action="mark-settled"]');
-    check('A the main button steps aside while the check is open (one action, once)', (await opener.count()) === 1 && (await opener.getAttribute('aria-expanded')) === 'true'
-      && !(await opener.getAttribute('class')).includes('ds-btn--primary') && (await page.locator('.cc-money-page .ds-btn--primary:visible').count()) === 1);
+    check('A the panel has one main button, its own Mark as settled (one action, once)', (await opener.getAttribute('aria-haspopup')) === 'dialog'
+      && (await box.locator('.ds-btn--primary').count()) === 1 && (await box.locator('[data-action="settle-yes"]').count()) === 1);
     await shot(page, 'A-check-1280');
     const earlier = daysAgo(4);
     await pickDay(page, 'When was it settled', earlier); steps += 1;
@@ -191,7 +191,7 @@ try {
     const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844 });
     await openInvoice(page, toSettlePhone.id);
     await page.locator('[data-action="mark-settled"]').click();
-    const box = page.locator('[data-check="mark-settled"]');
+    const box = page.getByRole('dialog').filter({ has: page.locator('[data-check="mark-settled"]') });
     await box.waitFor();
     await pickDay(page, 'When was it settled', daysAgo(2));
     await shot(page, 'B-check-390');

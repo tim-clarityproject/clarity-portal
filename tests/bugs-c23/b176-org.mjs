@@ -42,9 +42,9 @@ try {
   check('the coaching under AG-0022 isn\'t listed a second time', !/Squad leadership programme for Elena/.test(text) && /Coaching funded/i.test(text), text.slice(0, 600));
   check('City is among the details, never under Seats', /City London/.test(text), text.slice(0, 400));
   await shot(page, 'before');
-  await page.locator('[data-part=use-buyer]').getByRole('button', { name: 'Use Owen Pryce as the buyer', exact: true }).click();
+  await page.locator('[data-part=use-buyer]').getByRole('button', { name: 'Make Owen Pryce the billing contact', exact: true }).click();
   const r1 = await until(orgRow, (r) => r.billing_contact === 'Owen Pryce');
-  check('"Use Owen Pryce as the buyer" (08:22 item 6) makes him the billing contact, with his email', r1.billing_contact === 'Owen Pryce' && r1.billing_email === 'polish-contact-4@example.com', JSON.stringify(r1));
+  check('"Make Owen Pryce the billing contact" (08:22 item 6) makes him the billing contact, with his email', r1.billing_contact === 'Owen Pryce' && r1.billing_email === 'polish-contact-4@example.com', JSON.stringify(r1));
   await page.waitForTimeout(800);
   check('… and the offer goes once he is the billing contact', (await page.locator('[data-part=use-buyer]').count()) === 0);
   await page.locator('[data-part=zone-from-city]').getByRole('button', { name: 'Use London’s time zone' }).click();

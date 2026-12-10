@@ -108,9 +108,10 @@ try {
       const { ctx, page } = await pageAs(OWNER, width);
       await openInvoice(page, inv.id);
       await page.locator('[data-action="mark-settled"]').click();
-      const box = page.locator('[data-check="mark-settled"]');
+      // B410 (cycle 33): the check is a panel over the invoice, its own layer with its one black button.
+      const box = page.getByRole('dialog').filter({ has: page.locator('[data-check="mark-settled"]') });
       await box.waitFor();
-      check(`A ${tag}: the check's Mark as settled is the one black button`, (await blackButtons(page).count()) === 1 && (await box.locator('[data-action="settle-yes"]').getAttribute('class')).includes('ds-btn--primary'));
+      check(`A ${tag}: the check's Mark as settled is the one black button`, (await box.locator('.ds-btn--primary').count()) === 1 && (await box.locator('[data-action="settle-yes"]').getAttribute('class')).includes('ds-btn--primary'));
       await box.getByRole('radio', { name: 'Cheque' }).click();
       await box.locator('[data-action="settle-yes"]').click();
       const t = await until(async () => { const x = await toastText(page); return /Marked as settled/.test(x) ? x : null; }, 6000);
@@ -158,7 +159,7 @@ try {
       const { ctx, page } = await pageAs(OWNER, width);
       await openInvoice(page, inv.id);
       await page.locator('[data-action="mark-settled"]').click();
-      await page.locator('[data-check="mark-settled"] [data-action="settle-yes"]').click();
+      await page.getByRole('dialog').locator('[data-action="settle-yes"]').click();
       await until(async () => /Undo/.test(await toastText(page)), 5000);
       await page.locator('.ds-toast').getByRole('button', { name: /Undo/ }).click();
       await page.waitForTimeout(16000);

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { DONT_RECORD, sessionDontRecord } from '../../lib/agreements/signingChoices';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import {
   AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, Loading, PageOpening, SegmentedControl, TextBox, TextField, TimePick, useAutosave, useIsPhone, useToast,
@@ -326,6 +326,17 @@ function SessionBody({ session, who }) {
 
   const choices = useMemo(() => (sent || session.outcome ? OUTCOMES : outcomeChoices(session, now)), [sent, session, now]);
   const held = choice === 'held';
+  // B444 (cycle 33): opened from Needs you's "Write Dana's summary", the page lands on the summary box, ready to type.
+  const location = useLocation();
+  const summaryBox = useRef(null);
+  const wantsWrite = Boolean(location.state?.write);
+  useEffect(() => {
+    if (!wantsWrite || !held || sent) return;
+    const box = summaryBox.current;
+    if (!box) return;
+    box.scrollIntoView?.({ block: 'center' });
+    box.focus?.({ preventScroll: true });
+  }, [wantsWrite, held, sent]);
   const dirty = choice && !held && (choice !== session.outcome || (choice === 'moved' && !session.moved_to));
   const line = choice && !held ? sessionOutcomeLine({ ...session, outcome: choice, waived: choice === 'late_cancel' && session.outcome === 'late_cancel' && session.waived }, { name: who.name, group }) : '';
   const waived = choice === 'late_cancel' && session.outcome === 'late_cancel' && session.waived;
@@ -431,7 +442,7 @@ function SessionBody({ session, who }) {
               <>
                 <Part title="What you talked about">
                   <div className="cc-field">
-                    <TextBox label={`Summary for ${whom}`} value={recap} maxLength={12000} onChange={(v) => { setRecap(v); setRecapProblem(null); }} saveState={changedElsewhere ? 'idle' : recapState} aria-invalid={recapProblem ? true : undefined} />
+                    <TextBox ref={summaryBox} label={`Summary for ${whom}`} value={recap} maxLength={12000} onChange={(v) => { setRecap(v); setRecapProblem(null); }} saveState={changedElsewhere ? 'idle' : recapState} aria-invalid={recapProblem ? true : undefined} />
                     {recapProblem && <p className="cc-problem" role="alert">{recapProblem}</p>}
                   </div>
                 </Part>

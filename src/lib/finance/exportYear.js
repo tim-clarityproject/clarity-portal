@@ -1,5 +1,5 @@
 import { shownInvoiceNumber } from '../billing/money.js';
-import { dayOnTimsClock, incomeIn } from './income.js';
+import { dayOnTimsClock, incomeIn, payerRecord } from './income.js';
 import { costsBetween, occurrences } from './outgoings.js';
 import { isTaxDeadline } from './cashflow.js';
 import { yearStarting, DEFAULT_YEAR_START_MONTH } from './year.js';
@@ -48,9 +48,9 @@ export function yearExport({ yearLabel, startMonth = DEFAULT_YEAR_START_MONTH, t
   const year = yearStarting(yearLabel, startMonth);
   const to = today && today < year.end ? today : year.end;
   const inv = new Map((invoices || []).map((i) => [i.id, i]));
-  // Who: the organisation or client when the payment is linked to one, else the payer's own name as it was typed (a
-  // payment made straight to the bank).
-  const who = (l) => (l.organisation_id && organisations[l.organisation_id]) || (l.profile_id && people[l.profile_id]) || { name: l.payer_name || '', country: '' };
+  // Who: the one payer rule (B428, payerRecord): the organisation only for an invoice billed to it (settles_to), else the
+  // client, else the payer's own name as it was typed (a payment made straight to the bank).
+  const who = (l) => payerRecord(l, inv.get(l.invoice_id), { people, organisations });
   const rows = [];
   let payments = 0;
   let refunds = 0;

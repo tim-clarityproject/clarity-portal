@@ -32,6 +32,19 @@ export function payerOf(p = {}, i = {}) {
   return { profile_id: p.profile_id ?? i.profile_id ?? null, organisation_id: null };
 }
 
+/**
+ * B428 widened (cycle 33; NEXT.md 10 Dec 10:22 answer 2): the one payer rule as a record, for every screen and file that
+ * names who paid (the payments export's Who and Where they live). By `settles_to` first (payerOf: the organisation only
+ * for an invoice billed to it), then the payer's own record, then the name on the payment or invoice (`payer_name`).
+ * @returns {{ name: string, country: string }}
+ */
+export function payerRecord(line = {}, invoice = {}, { people = {}, organisations = {} } = {}) {
+  const payer = payerOf(line, invoice || {});
+  if (payer.organisation_id && organisations[payer.organisation_id]) return organisations[payer.organisation_id];
+  if (payer.profile_id && people[payer.profile_id]) return people[payer.profile_id];
+  return { name: String(line?.payer_name || invoice?.payer_name || '').trim(), country: '' };
+}
+
 /** The day an instant (a database timestamp, read through parseDbTimestamp) falls on, on Tim's clock. */
 export function dayOnTimsClock(at, zone) {
   const d = parseDbTimestamp(at);

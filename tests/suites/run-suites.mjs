@@ -132,6 +132,8 @@ const SUITES = [
   { name: 'c32-money', file: 'tests/coach/c32-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 33, helper moneyb: B420 (the credit note's email and the title after a refund), B431, B410, B435 and B436.
   { name: 'c33-moneyb', file: 'tests/coach/c33-moneyb.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 33, helper r2money (NEXT.md 10 Dec 10:22 answers 2, 4, 6, 7): B410 as a panel, B428's export, B444 and B445.
+  { name: 'c33-r2money', file: 'tests/coach/c33-r2money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 32 (scen; NEXT.md 10 Dec 02:22 answer 3): a self-paying client's currency on New invoice, on one line, saved on
   // the first send (189, run again with its test on the snapshot), a pick by hand winning; c01 and c04 at 1280 and 390.
   { name: 'c32-client-currency', file: 'tests/coach/c32-client-currency.mjs', sql: ['supabase/migrations/189_client_currency.sql', 'supabase/189_client_currency_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', RUN: '2' } }] },

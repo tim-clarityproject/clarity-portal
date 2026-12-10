@@ -40,10 +40,10 @@ test('the page has one agreements card and City among the details', () => {
 });
 
 // Cycle 25 (NEXT.md 9 Dec 08:22 item 6): standing alone on its row, the offer says what the name is for.
-test('the billing offer reads "Use Owen Pryce as the buyer"', async () => {
+test('the billing offer reads "Make Owen Pryce the billing contact"', async () => {
   const { buyerOfferWords } = await import('../../src/lib/coach/orgFacts.js');
-  assert.equal(buyerOfferWords('Owen Pryce'), 'Use Owen Pryce as the buyer');
-  assert.equal(buyerOfferWords('  Ngaire Tatham '), 'Use Ngaire Tatham as the buyer');
+  assert.equal(buyerOfferWords('Owen Pryce'), 'Make Owen Pryce the billing contact');
+  assert.equal(buyerOfferWords('  Ngaire Tatham '), 'Make Ngaire Tatham the billing contact');
 });
 
 // B336 (cycle 29): the offer's words were named like a hook (useBuyerWords) and called inside a condition, which the

@@ -127,7 +127,7 @@ export default function NeedsYou({ todayKey, partial, onCount, onItems }) {
   useEffect(() => { onItems?.(partial ? null : items); }, [onItems, partial, itemsSig]);
   const openItem = (i) => {
     if (i.kind === 'portal') { navigate(`/coach/invoices/${i.data.invoiceId}`); return; }
-    if (i.kind === 'summary' || i.kind === 'block_low') { navigate(i.data.to); return; }
+    if (i.kind === 'summary' || i.kind === 'block_low') { navigate(i.data.to, i.data.write ? { state: { write: true } } : undefined); return; }
     setOpen(i);
   };
   return (

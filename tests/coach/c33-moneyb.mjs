@@ -11,8 +11,8 @@
 //   words   B436: an invoice 4 days overdue: "Settled" reads "Not yet" and the Due row says "4 days overdue"; once
 //           settled, nothing on its page says overdue. B435: one voided from its page shows no due date at all.
 //   list    B431: Finances › Invoices keeps "Due …" and "4 days overdue" on each row's second line (checked at 390 too).
-//   settle  B410: on the invoice's page Mark as settled opens its check and the check comes into view (at 390 the check
-//           was below the fold); the button stays, outlined, aria-expanded="true", aria-controls naming the check.
+//   settle  B410: on the invoice's page Mark as settled opens its check as a panel over the invoice, its button in view
+//           (10 Dec 10:22 answer 4; tests/coach/c33-r2money.mjs checks every part).
 //
 //   node --import ./tests/scores/register.mjs tests/suites/run-suites.mjs --only c33-moneyb --api-port <API> --app-port <APP>
 // It writes to the stand-in: start it again from its snapshot to run it twice. Browsers are muted (register.mjs).
@@ -234,30 +234,22 @@ async function settleInView(width, person) {
     await page.waitForSelector('[data-action="mark-settled"]');
     await settle(page, 700);
     const btn = page.locator('[data-action="mark-settled"]').first();
-    check(`${t}: Mark as settled says it opens something`, (await btn.getAttribute('aria-expanded')) === 'false' && Boolean(await btn.getAttribute('aria-controls')));
+    // B410 as a panel (NEXT.md 10 Dec 10:22 answer 4, replacing 07:22's inline check): tests/coach/c33-r2money.mjs
+    // checks every part of it in view; here, that it opens over the invoice with its own button in view.
+    check(`${t}: Mark as settled says it opens a panel`, (await btn.getAttribute('aria-haspopup')) === 'dialog');
     await shot(page, `${person.who}-${width}-r${RUN}-settle-1-before`);
     await btn.click();
-    await page.waitForTimeout(700);
-    const box = page.locator('[data-check="mark-settled"]');
-    const inView = await box.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), h: window.innerHeight }; });
-    check(`${t}: B410 the check comes into view`, inView.top < inView.h - 120, JSON.stringify(inView));
-    check(`${t}: the button stays, aria-expanded="true", naming the check`, (await btn.getAttribute('aria-expanded')) === 'true' && (await btn.getAttribute('aria-controls')) === await box.getAttribute('id'));
-    const mains = await page.locator('.cc-money-page .ds-btn--primary:visible').count();
-    check(`${t}: one main button while the check is open`, mains === 1, `${mains} main buttons`);
+    const box = page.getByRole('dialog').filter({ has: page.locator('[data-check="mark-settled"]') });
+    await box.waitFor();
+    await page.waitForTimeout(500);
     const question = await words(box);
     check(`${t}: the check asks when, with Today`, /When was it settled\?/.test(question) && /Today/.test(question), question.slice(0, 200));
-    await shot(page, `${person.who}-${width}-r${RUN}-settle-2-open`);
-    // Pressed again, it moves to the check, so the check's own Mark as settled is in view too, never a press that does nothing.
-    await btn.click();
-    await page.waitForTimeout(500);
-    // In view and not under the phone's bottom bar: what is drawn at its middle is the button itself.
     const yes = await page.locator('[data-action="settle-yes"]').evaluate((el) => { const r = el.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { bottom: Math.round(r.bottom), h: window.innerHeight, hit: Boolean(at && el.contains(at)) }; });
-    check(`${t}: B410 pressed again, the check's own button is in view`, yes.bottom <= yes.h && yes.hit, JSON.stringify(yes));
-    check(`${t}: pressed again, the check stays open`, (await box.count()) === 1 && (await btn.getAttribute('aria-expanded')) === 'true');
-    await shot(page, `${person.who}-${width}-r${RUN}-settle-3-again`);
-    await box.getByRole('button', { name: 'Not now' }).click().catch(async () => { await box.getByText('Not now').click(); });
-    await page.waitForTimeout(300);
-    check(`${t}: Not now closes it; the button is main again`, (await btn.getAttribute('aria-expanded')) === 'false' && (await btn.getAttribute('class')).includes('ds-btn--primary'));
+    check(`${t}: B410 the check's own button is in view`, yes.bottom <= yes.h && yes.hit, JSON.stringify(yes));
+    await shot(page, `${person.who}-${width}-r${RUN}-settle-2-open`);
+    await box.getByRole('button', { name: 'Not now' }).click();
+    await page.waitForTimeout(500);
+    check(`${t}: Not now closes it`, (await page.getByRole('dialog').count()) === 0 && (await btn.count()) === 1);
   } finally { await ctx.close(); }
 }
 

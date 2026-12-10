@@ -677,13 +677,14 @@ export function NeedsYouDetail({ item, onDone }) {
       </Card>
     );
   }
-  // A waiting session summary (follow-up 10, item 1): it's written and sent on its session's page.
+  // A waiting session summary (follow-up 10, item 1): it's written and sent on its session's page. B444 (cycle 33): one
+  // not written yet is "Write Dana's summary" and opens the write-up, never a waiting draft's words.
   if (item.kind === 'summary') {
     return (
       <Card label="A session summary" className="ny-detail">
-        <p className="ny-say">{`${item.title}.`}</p>
-        <p className="ny-say">{item.line}</p>
-        <div className="ny-detail-acts"><Button variant="primary" onClick={() => navigate(item.data.to)}>Open the summary</Button></div>
+        <p className="ny-say">{item.written === false ? `${item.title}, from ${item.line.replace(/^From /, '')}.` : `${item.title}.`}</p>
+        {item.written !== false && <p className="ny-say">{item.line}</p>}
+        <div className="ny-detail-acts"><Button variant="primary" onClick={() => navigate(item.data.to, item.data.write ? { state: { write: true } } : undefined)}>{item.written === false ? 'Write the summary' : 'Open the summary'}</Button></div>
       </Card>
     );
   }
