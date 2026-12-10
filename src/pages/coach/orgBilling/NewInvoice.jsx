@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useRefusalInView } from '../refusalInView.js';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Checkbox, Loading, PageHeader, TextField, useToast } from '../../../components/design';
+import { Button, Checkbox, Chevron, Loading, PageHeader, TextField, useToast } from '../../../components/design';
 import { AddLink, Card, Empty, PageOpening, Row, Rows } from '../../../components/design/Blocks';
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
@@ -300,10 +300,10 @@ export default function NewInvoice() {
                   : <Row key="rate" name="Hourly rate" value={rateMinor ? `${moneyText(rateMinor, c)}/hour` : 'Add'} onClick={() => setEditing('rate')} label={rateMinor ? `Hourly rate, ${moneyText(rateMinor, c)} an hour. Edit` : 'Add an hourly rate'} />)}
                 <Row name="Payment terms" value={`${profile?.terms_days || 30} days`} />
                 <Row name="Timesheet page" value={profile?.timesheet ? 'Included' : 'Not included'} />
-                <Row name="Addressed to" sub={profile ? billTo(profile, org.name).join(', ') : 'No billing details yet'} onClick={() => navigate(`/coach/organisations/${org.id}/billing`)} label={profile ? 'Edit their billing details' : 'Add their billing details'} />
+                <Row name="Addressed to" sub={profile ? billTo(profile, org.name).join(', ') : 'No billing details yet'} value={<Chevron direction="right" />} onClick={() => navigate(`/coach/organisations/${org.id}/billing`)} label={profile ? 'Edit their billing details' : 'Add their billing details'} />
                 {/* B360: Sent to opens the picker of their contacts with an email, "Add an email" at its foot. */}
                 <Row name="Sent to" sub={profile?.invoices_email ? <span className="ds-address">{profile.invoices_email}</span> : 'Not set yet'}
-                  onClick={() => setSentToOpen(true)} aria-haspopup="dialog" data-row="sent-to"
+                  value={<Chevron direction="right" />} onClick={() => setSentToOpen(true)} aria-haspopup="dialog" data-row="sent-to"
                   label={profile?.invoices_email ? `Sent to ${profile.invoices_email}. Edit who this goes to` : 'Sent to, not set yet. Choose who this goes to'} />
                 {sentToProblem && !profile?.invoices_email && <Problem>{CHOOSE_SENT_TO}</Problem>}
                 <Row name="The PDF" value={`One file, ${pageWords(pages)}`} />
