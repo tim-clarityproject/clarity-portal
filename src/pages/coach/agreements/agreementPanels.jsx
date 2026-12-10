@@ -3,7 +3,7 @@ import { shownInvoiceNumber } from '../../../lib/billing/money';
 import { Checkbox, InlineChoice, MonthPicker, TextField, ToolFrame, useNeedsServer, useToast } from '../../../components/design';
 import { REFUND_REASONS, reasonWords } from '../../../lib/billing/refundTell';
 import { Card, Row, Rows } from '../../../components/design/Blocks';
-import { AGREEMENT_LINES, insideLine, insideSay, insideToast } from '../../../content/pageLines/coach';
+import { AGREEMENT_LINES, insideLine, insideSay, insideToast, pauseBookingSay } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
 import {
@@ -169,7 +169,9 @@ function usePause({ a, t, name, end, today, done }) {
       { key: 'from', question: 'Pause from when?', need: dayNeeded(from), body: (next) => <DayPick question="Pause from when?" options={froms} value={from} onChange={(x) => { setFrom(x); setProblem(null); }} onNext={next} allowed={pauseFromAllowed(today, end)} today={today} start={today} />, check: `Coaching pauses from ${words(from)}.` },
       { key: 'to', question: 'Until when?', need: dayNeeded(to), body: (next) => <DayPick key={from} question="Until when?" options={tos} value={to} onChange={(x) => { toPicked.current = !tos.some((o) => o.value === x); setTo(x); setProblem(null); }} onNext={next} allowed={pauseToAllowed(from)} today={today} start={from} />, check: `It starts again after ${words(to)}.` },
     ],
-    say: [moved.line, t?.kind === 'retainer' ? 'Its monthly invoices pause too.' : '', inside.length ? insideSay(first) : ''].filter(Boolean).join(' '),
+    // B490 (cycle 37; NEXT.md 10 Dec 18:22 4a): who can still book, as the database keeps it (195, 198): the client
+    // can't, the coach can. Only a client's own agreement holds their booking (195's _client_pause_on).
+    say: [moved.line, t?.kind === 'retainer' ? 'Its monthly invoices pause too.' : '', a.profile_id && first ? pauseBookingSay(first) : '', inside.length ? insideSay(first) : ''].filter(Boolean).join(' '),
     finish: 'Pause coaching',
     go: () => {
       // The server's own refusals, asked here first (F6).

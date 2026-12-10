@@ -5,7 +5,7 @@ import MistakeLine from '../../components/agreements/MistakeLine';
 import SigningChoices from '../../components/agreements/SigningChoices';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { clockWords, dayIn, dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
-import { pauseOf, pausedBookingLine } from '../../lib/coaching/pausedBooking';
+import { pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
 import { isNewClause } from '../../lib/billing/agreementText';
 import { mainPoints, resolveChoice } from '../../lib/agreements/clauses';
 import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/coolingOff';
@@ -458,6 +458,9 @@ function SessionLink({ token, link, reload }) {
         {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
         {problem && <MistakeLine>{problem}</MistakeLine>}
         {!(pause && !pause.to) && pause !== undefined && <div className="oc-acts"><Main onClick={() => doMove(false)}>{LINK.move}</Main></div>}
+        {/* B490 (cycle 37; NEXT.md 10 Dec 18:22 4a): an open-ended pause has no times, so its one action is "Email Alex". */}
+        {pause && !pause.to && pausedMailto(link.coach_email, { coach: coachFirst, today: dayIn(zone) })
+          && <div className="oc-acts"><a className="ds-link oc-link" data-action="email-coach" href={pausedMailto(link.coach_email, { coach: coachFirst, today: dayIn(zone) })}>{pausedEmailWords(coachFirst)}</a></div>}
       </Frame>
     );
   }
@@ -554,7 +557,15 @@ function BookLink({ token, link }) {
     );
   }
   // B467 (195): while the agreement is paused, the pause is said with no times (Calendly hides a host's slots while away).
-  if (pauseOf(b)) return <Message title={LINK.bookTitle} lines={[pausedBookingLine({ to: pauseOf(b).to, coach: coachFirst, today: dayIn(zone) })]} link={link} />;
+  // B490 (cycle 37): its one action is "Email Alex", a message to the coach (NEXT.md 10 Dec 18:22 4a).
+  if (pauseOf(b)) {
+    const mail = pausedMailto(link.coach_email, { to: pauseOf(b).to, coach: coachFirst, today: dayIn(zone) });
+    return (
+      <Message title={LINK.bookTitle} lines={[pausedBookingLine({ to: pauseOf(b).to, coach: coachFirst, today: dayIn(zone) })]} link={link}>
+        {mail && <div className="oc-acts"><a className="ds-link oc-link" data-action="email-coach" href={mail}>{pausedEmailWords(coachFirst)}</a></div>}
+      </Message>
+    );
+  }
   if (b.none_left) return <Message title={LINK.bookTitle} lines={[LINK.noneLeft(coachFirst)]} link={link} />;
   // The next session is booked already: one waiting at a time (073's link_book).
   if (b.upcoming) return <Message title={LINK.bookedTitle} lines={[`Your next coaching session is on ${atWords(b.upcoming, zone)}.`]} link={link} />;

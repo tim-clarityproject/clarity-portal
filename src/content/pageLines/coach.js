@@ -282,6 +282,8 @@ export const insideLine = (days) => (days.length === 1
   ? `1 coaching session is booked inside the pause, on ${days[0]}.`
   : `${days.length} coaching sessions are booked inside the pause, on ${days.slice(0, -1).join(', ')} and ${days.at(-1)}.`);
 /** The pause's check: what happens to them. */
+/** B490 (cycle 37; NEXT.md 10 Dec 18:22 4a): the Pause check says who can still book: "Chloe can’t book sessions during the pause; you still can." */
+export const pauseBookingSay = (first) => `${first} can’t book sessions during the pause; you still can.`;
 export const insideSay = (first) => `Nothing moves or cancels by itself, so you move or cancel each one next, and ${first || 'they'} ${first ? 'hears' : 'hear'} only about those.`;
 /** The agreement's page, over the list. */
 export const insideNote = (first) => `Move or cancel each one, and ${first || 'they'} ${first ? 'hears' : 'hear'} only about the ones you change.`;
