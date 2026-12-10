@@ -71,7 +71,12 @@ function collect(only = null) {
   for (const chev of document.querySelectorAll(`[data-chev-n="${only}"]`)) {
     if (!vis(chev) || seen.has(chev)) continue;
     seen.add(chev);
-    chev.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    // B495 (cycle 36): brought into view only when it isn't wholly on the screen already. Centring a chevron that is
+    // already in view scrolled a panel holding an open list, which the list then answered by scrolling it back a frame
+    // later, so the box read here and the pixels read after it were 6 to 8px apart (book-settings-limit at 1440,
+    // net-import-empty at 400: a closed drop-down "above the middle by 6.50px", 1 run in 3).
+    const pre = chev.getBoundingClientRect();
+    if (pre.top < 0 || pre.left < 0 || pre.bottom > window.innerHeight || pre.right > window.innerWidth) chev.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     const control = chev.closest('button, a, summary, label, [role=button], [role=combobox]') || chev.parentElement;
     if (!control || !vis(control)) continue;
     const cb = chev.getBoundingClientRect();
@@ -335,6 +340,37 @@ export async function strokeMiddle(page, box, pad = 3, view = null) {
  * @returns {Promise<{ label: string, off: number, capitals: boolean, state: string }[]>}
  *   `off` is the chevron's centre less the words' middle, in CSS pixels (below is positive).
  */
+/**
+ * B495 (cycle 36): runs in the page. Waits until chevron `n` stands still on the screen (any transition on it or round it
+ * finished, then its box the same for 2 frames running, at most 60 each), and gives its box. A scroll the page answers a frame later (an open list keeping itself in view,
+ * a panel keeping its place) is over before the chevron is read; counted in frames, as the page's clock may be pinned.
+ */
+async function standStill(n) {
+  const el = document.querySelector(`[data-chev-n="${n}"]`);
+  if (!el) return null;
+  const frame = () => new Promise((r) => { requestAnimationFrame(() => r()); });
+  const look = () => { const b = el.getBoundingClientRect(); return `${b.top},${b.left},${b.width},${b.height}`; };
+  // A transition still running on it or round it (a fold opening, a list fading in) is let finish first: its box can
+  // stand still while its pixels are still fading (a fold's "Book a coaching session" read as nothing drawn).
+  const running = document.getAnimations().filter((a) => {
+    const t = a.effect?.target;
+    return t && (t === el || t.contains(el)) && a.playState === 'running' && Number.isFinite(a.effect.getComputedTiming().endTime);
+  });
+  if (running.length) {
+    let k = 0;
+    const capped = new Promise((r) => { const tick = () => { k += 1; if (k > 60) r(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await Promise.race([Promise.all(running.map((a) => a.finished.catch(() => null))), capped]);
+  }
+  let last = look();
+  for (let same = 0, k = 0; same < 2 && k < 60; k += 1) { await frame(); const now = look(); same = now === last ? same + 1 : 0; last = now; }
+  return last;
+}
+/** B495: chevron `n`'s box as it stands now (to see whether it moved while it was read). */
+function boxNow(n) {
+  const b = document.querySelector(`[data-chev-n="${n}"]`)?.getBoundingClientRect();
+  return b ? `${b.top},${b.left},${b.width},${b.height}` : null;
+}
+
 export async function measureChevrons(page) {
   const count = await page.evaluate(collect, null);
   const out = [];
@@ -346,21 +382,29 @@ export async function measureChevrons(page) {
   const view = page.viewportSize();
   for (const label of await page.evaluate(hiddenBeside)) skipped.push({ n: -1, label, why: 'hidden', fault: 'is hidden, beside words that can be seen' });
   for (let i = 0; i < count; i += 1) {
+    // Read once it stands still, and read again if it moved while its pixels were being read (B495).
+    let got = 'moved';
+    for (let tries = 0; tries < 3 && got === 'moved'; tries += 1) got = await measureOne(i, tries === 2);
+    if (got === 'moved') skipped.push({ n: i, label: `chevron ${i}`, why: 'never stood still', fault: 'moved every time it was read' });
+    else if (got?.skip) skipped.push(got.skip);
+    else if (got?.out) out.push(got.out);
+  }
+  async function measureOne(i, lastTry) {
+    await page.evaluate(collect, i);
+    const still = await page.evaluate(standStill, i);
     const [c] = await page.evaluate(collect, i);
-    if (!c) continue;
+    if (!c) return null;
     if (c.skip) {
       // Beside one line of its own words, but not on that line.
-      skipped.push({ n: i, label: c.label, why: c.skip, fault: c.skip === 'no mask' ? 'has lost its shape: it has no mask' : c.beside && c.skip === 'off its row' && c.lines === 1 ? 'is not on the row of its words' : '' });
-      continue;
+      return { skip: { n: i, label: c.label, why: c.skip, fault: c.skip === 'no mask' ? 'has lost its shape: it has no mask' : c.beside && c.skip === 'off its row' && c.lines === 1 ? 'is not on the row of its words' : '' } };
     }
     // Off the side of the screen (its square as it stands, not the wider box of a turned square).
     if (c.square.x < -1 || c.square.x + c.square.width > view.width + 1) {
-      skipped.push({ n: i, label: c.label, why: 'off the side', fault: c.beside ? 'is off the side of the screen' : '' });
-      continue;
+      return { skip: { n: i, label: c.label, why: 'off the side', fault: c.beside ? 'is off the side of the screen' : '' } };
     }
-    if (c.lines !== 1 && !c.block) { skipped.push({ n: i, label: c.label, why: `${c.lines} lines of words`, fault: '' }); continue; }
+    if (c.lines !== 1 && !c.block) { return { skip: { n: i, label: c.label, why: `${c.lines} lines of words`, fault: '' } }; }
     // Only what is on the screen can be read from its pixels.
-    if (c.square.y < 0 || c.square.y + c.square.height > view.height) { skipped.push({ n: i, label: c.label, why: 'above or below the screen', fault: '' }); continue; }
+    if (c.square.y < 0 || c.square.y + c.square.height > view.height) { return { skip: { n: i, label: c.label, why: 'above or below the screen', fault: '' } }; }
     // The chevron's own strokes only: the words around it are left undrawn
     // while it is read. (Its box, turned, is wider than its strokes and
     // reaches a first letter 6px away, whose taller strokes were then read
@@ -385,8 +429,9 @@ export async function measureChevrons(page) {
       // An open drop-down's list lies over whatever is under it, and a list that takes no taps isn't found by asking what is on top.
       // (Only a list that lies over this chevron: an open list elsewhere on the page let any chevron that wasn't drawn through as "covered": break-it, 12 Nov.)
       const listOpen = await page.evaluate((box) => [...document.querySelectorAll('[role=listbox]')].some((l) => { const r = l.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < box.x + box.width && r.right > box.x && r.top < box.y + box.height && r.bottom > box.y; }), c.box);
-      skipped.push({ n: i, label: c.label, why: listOpen ? 'covered' : 'nothing drawn', fault: c.beside && !listOpen ? 'cannot be seen: nothing is drawn where it stands' : '' });
-      continue;
+      // Nothing drawn beside its words may be a moment too soon (still fading in): looked at again before it's a fault (B495).
+      if (c.beside && !listOpen && !lastTry) return 'moved';
+      return { skip: { n: i, label: c.label, why: listOpen ? 'covered' : 'nothing drawn', fault: c.beside && !listOpen ? 'cannot be seen: nothing is drawn where it stands' : '' } };
     }
     // The words' middle as drawn (one letter's own pixels), or from the font's measures when no plain letter is there.
     // An underline is not part of the letters (Polish 1: links that open more are underlined, the reference's .lk, and
@@ -426,7 +471,9 @@ export async function measureChevrons(page) {
     }
     await page.evaluate(() => document.getElementById('chev-no-underline')?.remove());
     const wordsMiddle = drawn ?? c.wordsMiddle;
-    out.push({ n: i, label: c.label, off: middle - wordsMiddle, block: Boolean(c.block), lines: c.lines, read: c.block ? 'block' : drawn == null ? 'measures' : 'pixels', capitals: c.capitals, state: c.state, font: c.font, chevEm: c.chevEm, dir: c.dir, line: c.line });
+    // Moved while its pixels were read (a scroll the page made after it was measured): read again (B495).
+    if (await page.evaluate(boxNow, i) !== still) return 'moved';
+    return { out: { n: i, label: c.label, off: middle - wordsMiddle, block: Boolean(c.block), lines: c.lines, read: c.block ? 'block' : drawn == null ? 'measures' : 'pixels', capitals: c.capitals, state: c.state, font: c.font, chevEm: c.chevEm, dir: c.dir, line: c.line } };
   }
   await page.evaluate(() => { for (const el of document.querySelectorAll('[data-chev-n], [data-chev-words]')) { el.removeAttribute('data-chev-n'); el.removeAttribute('data-chev-words'); } document.getElementById('chev-quiet-style')?.remove(); });
   out.skipped = skipped;

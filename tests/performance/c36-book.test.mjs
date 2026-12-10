@@ -101,3 +101,19 @@ test('B491: a self-funded client is "self-funded", never "funded by" themselves;
   const org = { ...blankTerms('sessions'), funder: 'org', fundedBy: 'Lakeshore Rowing', orgName: 'Lakeshore Rowing' };
   assert.match(q.checkLines(org, { first: 'Marisol', coachFirst: 'Alex', today: TODAY }).find((l) => l.key === 'who').text, /^Coached by Alex, funded by Lakeshore Rowing/);
 });
+
+// ---------------------------------------------------------------- B495
+
+test('B495: the chevron measurer reads a chevron only once it stands still, and again if it moved while read', () => {
+  const m = read('tests/phase5/chevrons.mjs');
+  // Brought into view only when it isn't wholly on the screen (centring one already in view scrolled a panel holding an
+  // open list, which scrolled back a frame later).
+  assert.match(m, /if \(pre\.top < 0 \|\| pre\.left < 0 \|\| pre\.bottom > window\.innerHeight \|\| pre\.right > window\.innerWidth\) chev\.scrollIntoView/);
+  // Transitions round it finished, then its box the same for 2 frames, before it's read.
+  assert.match(m, /async function standStill\(n\)/);
+  assert.match(m, /document\.getAnimations\(\)\.filter/);
+  assert.match(m, /const still = await page\.evaluate\(standStill, i\);/);
+  // Its box looked at again after its pixels: moved means read again, up to 3 times.
+  assert.match(m, /if \(await page\.evaluate\(boxNow, i\) !== still\) return 'moved';/);
+  assert.match(m, /for \(let tries = 0; tries < 3 && got === 'moved'; tries \+= 1\) got = await measureOne\(i, tries === 2\);/);
+});
