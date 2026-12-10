@@ -30,7 +30,7 @@ export function eventsHeading(unread) {
 }
 
 export default function EventsCard({ todayKey, onBrief, onAll }) {
-  const { userId, notifications = [], sessions = [], bookings = [], partial, agreements = [], leads = [] } = useCoachPortal();
+  const { userId, notifications = [], sessions = [], bookings = [], callTypes = [], partial, agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const { rows, more, unread } = useMemo(() => todayEvents(notifications, { todayKey }), [notifications, todayKey]);
@@ -50,7 +50,7 @@ export default function EventsCard({ todayKey, onBrief, onAll }) {
       link={more > 0 ? { children: COACH_TODAY.eventsAll, 'aria-label': 'Show all notifications', onClick: onAll } : undefined}
     >
       <Rows label="What’s happened" className="cc-today-eventrows">
-        {rows.map((n) => ({ ...n, title: eventTitle(n, { bookings, sessions, when: (at) => inTitle(whenWords(at, todayKey)) }) })).map((n) => (
+        {rows.map((n) => ({ ...n, title: eventTitle(n, { bookings, sessions, callTypes, when: (at) => inTitle(whenWords(at, todayKey)) }) })).map((n) => (
           <Row
             key={n.id}
             name={n.title}

@@ -80,20 +80,56 @@ export function ownSettleNote({ number = '', who = '' } = {}) {
  * the call is, as Calendly's "New event: … for Fri 11 Dec, 09:30" does. The database writes "Saoirse booked Discovery
  * call" (051, 118, 125) and "Sam booked a session"; this reads the booking or the session for its time, on the coach's
  * own clock through `when` (the page passes `whenWords`), and leaves every other title as it is.
- * @param {{ title: string, kind?: string, item_kind?: string, item_id?: string }} n
- * @param {{ bookings?: object[], sessions?: object[], when?: (at: string) => string }} rows
+ *
+ * B370 (cycle 31; Tim, 9 Dec 23:22): a move says what moved and where to, "Saoirse moved their Discovery call to Fri 11
+ * Dec, 15:45" ("… moved their session to …"), where the database writes "… moved their call" (051) or "… moved a
+ * session" (099, 118). A title never names a time that wasn't booked: the booked alert shows the booking's time only
+ * while it has never moved (the time first booked isn't kept anywhere the device reads), and a moved alert shows the
+ * booking's time only while that move is still the booking's last (its `moved_at` is the alert's own moment, the same
+ * transaction), so a later move by the coach or the visitor leaves the older alert without a time.
+ * @param {{ title: string, kind?: string, item_kind?: string, item_id?: string, created_at?: string }} n
+ * @param {{ bookings?: object[], sessions?: object[], callTypes?: object[], when?: (at: string) => string }} rows
  */
-export function eventTitle(n, { bookings = [], sessions = [], when = null } = {}) {
+export function eventTitle(n, { bookings = [], sessions = [], callTypes = [], when = null } = {}) {
   const title = String(n?.title || '');
+  if (n?.kind !== 'booking') return title;
+  const booking = bookingOf(n, bookings);
+  const moved = title.match(/^(.+?) moved (their call|a session|their session)$/);
+  if (moved) {
+    const who = moved[1];
+    const isSession = n.item_kind === 'session' || / session$/.test(moved[2]);
+    const type = !isSession && booking?.call_type_id ? callTypes.find((t) => t.id === booking.call_type_id) : null;
+    const what = isSession ? 'session' : String(type?.name || '').trim() || 'call';
+    const stillLast = booking?.starts_at && booking?.moved_at && n.created_at && sameMoment(booking.moved_at, n.created_at);
+    const time = stillLast && when ? when(booking.starts_at) : '';
+    return time ? `${who} moved their ${what} to ${time}` : `${who} moved their ${what}`;
+  }
   const at = title.indexOf(' booked ');
-  if (n?.kind !== 'booking' || at < 1) return title;
+  if (at < 1) return title;
   const who = title.slice(0, at);
   let what = title.slice(at + ' booked '.length).trim();
   if (/ for .+$/.test(what)) return title; // already says when
   if (!/^(a|an|the)\s/i.test(what)) what = `${/^[aeiou]/i.test(what) ? 'an' : 'a'} ${what}`;
-  const row = n.item_kind === 'booking' ? bookings.find((b) => b.id === n.item_id) : n.item_kind === 'session' ? sessions.find((s) => s.id === n.item_id) : null;
-  const time = row?.starts_at && when ? when(row.starts_at) : '';
+  let start = '';
+  if (booking) start = booking.moved_at || booking.moved_from ? '' : booking.starts_at;
+  else if (n.item_kind === 'session') start = sessions.find((s) => s.id === n.item_id)?.starts_at || '';
+  const time = start && when ? when(start) : '';
   return time ? `${who} booked ${what} for ${time}` : `${who} booked ${what}`;
+}
+
+/** The booking an alert is about: a booking's own row, or a client's session's booking (118 writes one for each). */
+function bookingOf(n, bookings) {
+  if (!n?.item_id) return null;
+  if (n.item_kind === 'booking') return bookings.find((b) => b.id === n.item_id) || null;
+  if (n.item_kind === 'session') return bookings.find((b) => b.session_id === n.item_id) || null;
+  return null;
+}
+
+/** Two database instants written by one transaction's now(): equal, allowing a second for a stand-in's clock. */
+function sameMoment(a, b) {
+  const x = parseDbTimestamp(a)?.getTime?.();
+  const y = parseDbTimestamp(b)?.getTime?.();
+  return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= 1000;
 }
 
 /** "Fri 11 Dec, 09:30", "today, 09:30", "tomorrow, 09:30": `whenWords` lower-cased inside the title. */
