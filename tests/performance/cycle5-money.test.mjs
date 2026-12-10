@@ -148,7 +148,7 @@ test('B70: the Settled line follows the payment, never "by bank transfer" for ev
   // A client's invoice offers card and bank transfer, so its Due line names neither; an organisation's says bank transfer.
   assert.equal(d.sentRows({ invoice: inv, profile: null, today: '2026-12-08' }).find((r) => r.label === 'Due').value, 'Thu 10 Dec');
   assert.equal(d.sentRows({ invoice: { ...inv, settles_to: 'organisation', organisation_id: 'o1' }, profile: null, today: '2026-12-08' }).find((r) => r.label === 'Due').value, 'Thu 10 Dec, by bank transfer');
-  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /sentRows\(\{ invoice: shown, profile, orgName: org\?\.name \|\| '', today: p\.todayKey, payments: rowsOf\(p\.state, 'payments'\), method: way \}\)/);
+  assert.match(read('src/pages/coach/orgBilling/InvoiceSent.jsx'), /sentRows\(\{ invoice: shown, profile, orgName: org\?\.name \|\| '', clientName: client\?\.name \|\| '', today: p\.todayKey, payments: rowsOf\(p\.state, 'payments'\), method: way \}\)/);
 });
 
 test('B70: Stripe\'s payment keeps how it was actually paid: the charge\'s method, never the first allowed one', async () => {

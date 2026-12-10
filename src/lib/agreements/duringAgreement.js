@@ -1,4 +1,5 @@
 import { settleWayWords } from '../billing/settleByHand.js';
+import { invoicePayerName, reminderPauseFor } from '../billing/invoicePayer.js';
 import { addDays, dayIn, dayOfInstant, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
 import { hasInvoiceNumber, methodsWords, owedMinor, shownInvoiceNumber } from '../billing/money.js';
 import { moneyText } from './currency.js';
@@ -253,8 +254,7 @@ export function owedReminder(invoice, reminders = [], today, now = null) {
 export const reminderToOffer = (invoice, reminders = [], today, now = null) => waitingReminder(invoice, reminders) || owedReminder(invoice, reminders, today, now);
 
 /** Whether a reminder for this payer is paused (061's invoice_reminder_pauses). */
-export const remindersPaused = (invoice, pauses = []) => (pauses || []).some((p) => (invoice.organisation_id && invoice.settles_to === 'organisation'
-  ? p.organisation_id === invoice.organisation_id : p.profile_id === invoice.profile_id));
+export const remindersPaused = (invoice, pauses = []) => Boolean(reminderPauseFor(invoice, pauses)); // B377: invoicePayer.js
 const left = (inv) => owedMinor(inv);
 
 /**
@@ -656,9 +656,11 @@ export function dueByTransfer(invoice, orgName = '') {
   return invoice.settles_to === 'organisation' || (!invoice.profile_id && Boolean(invoice.organisation_id)) || (Boolean(orgName) && invoice.settles_to !== 'client');
 }
 
-export function sentRows({ invoice, profile, orgName = '', pages = null, today, payments = [], method = null }) {
+export function sentRows({ invoice, profile, orgName = '', clientName = '', pages = null, today, payments = [], method = null }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
-  const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice ${shownInvoiceNumber(invoice) || 'draft'}.pdf`;
+  // B377 (cycle 31): named by its payer, as the PDF names itself (api/_invoicePdf.js): a client-billed invoice for an
+  // organisation's client is the client's file, never the organisation's.
+  const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: invoicePayerName(invoice, { orgName, clientName }), day: invoice.issued_on }) : `Invoice ${shownInvoiceNumber(invoice) || 'draft'}.pdf`;
   const currency = invoice.currency || 'GBP';
   const voided = invoice.status === 'void' || Boolean(invoice.voided_at);
   const total = Number(invoice.total_minor) || 0;

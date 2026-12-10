@@ -1,4 +1,5 @@
 import { amountAfterCredits, currentReminders, moneyWords, owedMinor, payerToday, rateWords, invoiceNumber, shownInvoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
+import { invoicePayerName } from '../billing/invoicePayer.js';
 import { associateMonth, minutesFromFunction, payReminderDue } from '../finance/associates.js';
 import { monthName } from '../finance/year.js';
 import { addDays, clockOfInstant, daysBetween, dayKeyWords, dayOfInstant } from '../time/index.js';
@@ -223,7 +224,9 @@ export function clientRowFacts(c, invoices = []) {
 // Stripe's own number (074), else an older CLARITY- one; '' for a draft (src/lib/billing/money.js).
 export const invoiceNo = (inv) => shownInvoiceNumber(inv);
 /** Who an invoice is for, in words: the organisation, the client, or the payer's name. */
-export const invoiceWho = (inv, names = {}) => (inv?.organisation_id && names.org?.[inv.organisation_id]) || (inv?.profile_id && names.person?.[inv.profile_id]) || inv?.payer_name || '';
+// B377 (cycle 31): the payer, so a client-billed invoice for an organisation's client names the client, never the
+// organisation (invoicePayer.js).
+export const invoiceWho = (inv, names = {}) => (inv ? invoicePayerName(inv, { orgName: (inv.organisation_id && names.org?.[inv.organisation_id]) || '', clientName: (inv.profile_id && names.person?.[inv.profile_id]) || '' }) : '');
 // What's still owed, less any credit note that lowered it before it was settled (cycle 4, B25; 111).
 const left = (inv) => owedMinor(inv);
 // On receipt's 0 days stays 0 (termsDaysOf; the old `|| 14` showed it 14 days out: follow-up 14).

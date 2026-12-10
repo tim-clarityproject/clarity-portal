@@ -38,6 +38,7 @@ import { dayKeyWords } from '../../src/lib/time/index.js';
 import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { paymentFit, settleRefusal } from '../../src/lib/billing/bankMatch.js';
 import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
+import { reminderPauseFor } from '../../src/lib/billing/invoicePayer.js';
 import { cleanLines, linesTotal } from '../../src/lib/billing/invoiceLines.js';
 import { daysForChoice, dueDayEmailWords, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
 import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '../../src/lib/billing/stripe.js';
@@ -1741,7 +1742,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { data: pauses } = await server.from('invoice_reminder_pauses').select('*').eq('coach_id', coach.id);
       let drafted = 0;
       for (const inv of invs || []) {
-        const paused = (pauses || []).some((p) => (p.profile_id && p.profile_id === inv.profile_id) || (p.organisation_id && p.organisation_id === inv.organisation_id));
+        // B377 (cycle 31): only a pause keyed by this invoice's own payer holds it (invoicePayer.js): an organisation's
+        // pause never holds its client's own invoices, nor a client's pause the organisation's.
+        const paused = Boolean(reminderPauseFor(inv, pauses));
         const { data: done } = await server.from('invoice_reminders').select('stage').eq('invoice_id', inv.id);
         const stage = reminderDue({ dueKey: inv.due_on, now: now(), zone: inv.payer_zone, drafted: (done || []).map((d) => d.stage), paused });
         if (!stage) continue;
