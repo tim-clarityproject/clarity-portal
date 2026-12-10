@@ -59,7 +59,8 @@ export const allSprintsRead = (u) => from('sprints').select(SPRINT_COLS).eq('use
 export const recoveriesRead = (u) => from('recovery_periods').select(RECOVERY_COLS).eq('user_id', u).order('start_on');
 export const workingPatternsRead = (u) => from('working_patterns').select('starts_on, days').eq('user_id', u).order('starts_on');
 export const weekScoresRead = (u) => from('week_scores').select('sprint_id, sprint_week, week_end, score, eligible, final').eq('user_id', u).order('week_end');
-export const backlogRead = (u) => from('todos').select(TODO_COLS).eq('user_id', u).is('sprint_id', null).is('done_on', null).is('deleted_at', null).order('created_at');
+// select=* (B460, 197): a row with planned_week_of tells the portal 197 is there (weekOf.js), never a probe of its own.
+export const backlogRead = (u) => from('todos').select('*').eq('user_id', u).is('sprint_id', null).is('done_on', null).is('deleted_at', null).order('created_at');
 export const liveObjectivesRead = (u) => from('outcome_objectives').select(OBJECTIVE_COLS).eq('user_id', u).is('archived_at', null).order('sort_order');
 export const liveStrategiesRead = (u) => from('plan_strategies').select(STRATEGY_COLS).eq('user_id', u).is('archived_at', null).order('sort_order');
 export const strategyLinksRead = (u) => from('strategy_objectives').select('strategy_id, objective_id').eq('user_id', u);
@@ -71,7 +72,8 @@ export const winsFromRead = (u, day) => from('wins').select(WINS_WITH).eq('user_
 // the read that finds it.
 const running = (q, u) => q.eq('sprints.user_id', u).eq('sprints.status', 'running');
 export const runningHabitsRead = (u) => running(from('sprint_habits').select(`${HABITS_WITH}, sprints!inner()`).eq('user_id', u), u).order('sort_order');
-export const runningTodosRead = (u) => running(from('todos').select(`${TODO_COLS}, sprints!inner()`).eq('user_id', u), u).is('deleted_at', null);
+// select=* too (B460, 197): any to-do of the sprint tells the portal 197 is there (weekOf.js).
+export const runningTodosRead = (u) => running(from('todos').select('*, sprints!inner()').eq('user_id', u), u).is('deleted_at', null);
 
 // ---------------------------------------------------------------- Home
 

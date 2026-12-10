@@ -9,6 +9,7 @@ import { keepForLater, newId, saveOrQueue, useQueueState } from '../../lib/syncQ
 import { friendlyError } from '../../lib/friendlyError';
 import { NONE_OF_THESE, ownDayToast } from '../../lib/performance/commitQuestions';
 import { dayKeyWords } from '../../lib/time';
+import { ownTodoWhen, weekOfToast } from '../../lib/performance/weekOf';
 
 // Logging and to-dos, one way for every page that has them (the
 // Performance Sprint and Home, Phase 4 step 2): never a second way to save.
@@ -224,18 +225,21 @@ export function useSprintActions({ userId, data, setData, view, today }) {
 
   // A to-do with no Strategy (B378 (c)): no sprint and no week, on today or the chosen week's first day, or in the
   // Backlog with no day. "Added to today." or "Added to Mon 21 Dec." (ownDayToast), "Added to your backlog.".
+  // B460 (197): a later week keeps the week with no day ("Week of Mon 14 Dec"), never a day nobody picked; before 197
+  // runs on the database, the week's first day as before (weekOf.js).
   const addOwnTodo = async (id, form, backlog) => {
     const weekStart = !backlog && form.week !== view.current ? view.calendar?.weeks?.[form.week - 1]?.start || null : null;
-    const day = backlog ? null : weekStart && weekStart > today ? weekStart : today;
-    const row = newTodoRow({ id, text: form.text, strategyId: null, impact: form.impact, week: null, sprintId: null, today, source: form.source, sourceId: form.sourceId, plannedOn: day });
+    const { plannedOn, plannedWeekOf } = backlog ? { plannedOn: null, plannedWeekOf: null } : ownTodoWhen({ weekStart, today });
+    const day = plannedOn;
+    const row = newTodoRow({ id, text: form.text, strategyId: null, impact: form.impact, week: null, sprintId: null, today, source: form.source, sourceId: form.sourceId, plannedOn: day, plannedWeekOf });
     changeRows((d) => ({ backlogTodos: [...(d.backlogTodos || []), row] }));
-    const ok = await sent(() => saveTodo(userId, { id, strategyId: null, text: row.text, impact: row.impact, sprintId: null, week: null, createdOn: today, source: row.source, sourceId: row.source_id, plannedOn: day }));
+    const ok = await sent(() => saveTodo(userId, { id, strategyId: null, text: row.text, impact: row.impact, sprintId: null, week: null, createdOn: today, source: row.source, sourceId: row.source_id, plannedOn: day, plannedWeekOf }));
     if (!ok) {
       changeRows((d) => ({ backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) }));
       return false;
     }
     toast.saved({
-      message: day ? ownDayToast(day, today, (k) => dayKeyWords(k, { year: true, today })) : 'Added to your backlog.',
+      message: day ? ownDayToast(day, today, (k) => dayKeyWords(k, { year: true, today })) : plannedWeekOf ? weekOfToast(plannedWeekOf, today) : 'Added to your backlog.',
       onUndo: () => {
         changeRows((d) => ({ backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) }));
         sent(() => setTodoDeleted(userId, id, new Date().toISOString()));
