@@ -461,6 +461,12 @@ export function dayStrategyNames(dayStrategies = [], strategies = []) {
  * Log today's rows (M2): the daily habits on Home, the weekly ones folded
  * into one This week line. `d` is the sprint page's rows.
  */
+// B507 (NEXT.md 10 Dec 22:22 answer 2, as B499's showsBehind): Home draws its "Log today" card only while a sprint runs
+// and has a habit to log, never in Recovery. With no habits there is nothing to log, so no card (B488 already took
+// its button away).
+export const showsLogToday = (sprintView, person) => sprintView?.state === 'running' && person !== 'recovery'
+  && Array.isArray(sprintView?.habits) && sprintView.habits.length > 0;
+
 export function splitHabits(d, sprintView) {
   const daily = [];
   const weekly = [];

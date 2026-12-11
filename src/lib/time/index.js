@@ -10,7 +10,7 @@
 export { isZone, mustBeZone, zonePlace, zoneLabel, zoneCountry, usesTwelveHour, countryWords, countryAdjective, deviceZone, mainCityZone, currentZone, sameZone, NAMED_ZONES } from './zones.js';
 export { wallClock, offsetMinutes, instantAt, dayIn, addDays, daysBetween, weekdayOf, savedTime, savedTimeAt, readSavedTime } from './instants.js';
 export { clockWords, coachClockWords, timeWords, dayWords, dayKeyWords, whenWords, bothWords, relativeDayWords, sessionWhenWords } from './words.js';
-export { setShownZone, shownZone, dayOfInstant, clockOfInstant, minutesOfInstant, instantOnDay, todayIn } from './shownZone.js';
+export { setShownZone, shownZone, shownZoneIsSet, dayOfInstant, clockOfInstant, minutesOfInstant, instantOnDay, todayIn } from './shownZone.js';
 export { seriesRule, seriesCalls, nextCall } from './series.js';
 export {
   GAP_MINUTES, QUARTER_MINUTES, SOCIABLE_FROM, SOCIABLE_TO, EARLY_AND_LATE_LABEL,

@@ -1,5 +1,5 @@
 import { getLocalDateKey } from '../../lib/dateFormatter';
-import { todayIn } from '../../lib/time/index.js';
+import { getAppDay, shownZoneIsSet, todayIn } from '../../lib/time/index.js';
 
 // Dates for the calendar and date fields, as the device's own calendar
 // day (CLAUDE.md rule 19): keys are "YYYY-MM-DD" from getLocalDateKey,
@@ -17,8 +17,10 @@ export function fromKey(key) {
   return new Date(y, m - 1, d);
 }
 
-// Today on the reader's clock: the coach's own zone in the coach portal (time-zones.md rule 12), the device's elsewhere.
-export const todayKey = () => todayIn();
+// Today on the reader's clock: the coach's own zone in the coach portal (time-zones.md rule 12); everywhere else the
+// app's day on the person's saved zone (rule 13; B518, NEXT.md 10 Dec 22:22 answer 4, as B504): a London account on a
+// Hobart device, or in London at 01:30, still sees and hears Thu 10 as today until 04:00, as the rest of the day does.
+export const todayKey = () => (shownZoneIsSet() ? todayIn() : getAppDay());
 
 export function addDays(key, n) {
   const date = fromKey(key);
