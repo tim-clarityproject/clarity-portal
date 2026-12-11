@@ -719,6 +719,16 @@ function pausedView(d, { base, calendar, recovery, today }) {
  * only while the running sprint has a habit to log. With none, pressing it only scrolled to "This sprint has no habits
  * to log." (a dead end, working rule 13), so the daily plan leads instead.
  */
+/**
+ * B564 (cycle 41): the to-dos card's line names the day the sprint's own week ends. A sprint's weeks run seven days from
+ * its start (M0.4), so one started on a Friday runs Friday to Thursday and its open to-dos roll over after Thursday.
+ */
+export function rollLine(view) {
+  const end = view?.week?.end;
+  const day = end ? DAY_FULL[weekday(end)] : 'Sunday';
+  return `Anything not done by ${day} rolls into next week.`;
+}
+
 export function sprintHasHabits(view) {
   return view?.state === 'running' && Array.isArray(view?.habits) && view.habits.length > 0;
 }

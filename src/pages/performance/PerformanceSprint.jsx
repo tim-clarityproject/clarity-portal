@@ -39,7 +39,7 @@ import {
   saveWin,
   setWinDeleted,
 } from '../../lib/performance/api';
-import { BACKLOG_LINE, BACKLOG_VALUE, dayName, localToday, moveOptions, recoveryLead, settingForWeek, sprintHasHabits, sprintPageView, withTodoMoved } from '../../lib/performance';
+import { BACKLOG_LINE, BACKLOG_VALUE, dayName, localToday, moveOptions, recoveryLead, rollLine, settingForWeek, sprintHasHabits, sprintPageView, withTodoMoved } from '../../lib/performance';
 import { useRecoveryActions } from './recoveryActions';
 import { useSprintActions } from './sprintActions';
 import { DayRow, WeekRow } from './LogRows';
@@ -646,7 +646,7 @@ function SprintBody({
       <div ref={todoRef} className="sprint-anchor">
         <Section
           title="To-dos this week"
-          line="Anything not done by Sunday rolls into next week."
+          line={rollLine(view)}
           // A first-visit tip: shown once, then never again (Tim, 5 Nov).
           helpKey="sprint-todos-roll"
           className="ipp-section sprint-section"

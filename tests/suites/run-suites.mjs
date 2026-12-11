@@ -470,6 +470,15 @@ const SUITES = [
     { tag: 'band', env: { PARTS: 'band', SIZES: '390,1280' } },
     { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'band,pdf', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 41, helper client (NEXT.md 11 Dec 05:22; B582, B579, B558, B564): a toast never over a control on Needs you
+  // (c01 Rowan; run 2 c04 Joaquín, Chicago) or the sprint page; the need's could or would read lower case; a sprint with
+  // no habits leads with Start my daily plan; a Friday (Wednesday) sprint's to-dos line names its own last day.
+  { name: 'c41-client', file: 'tests/c41/client.mjs', setWeek: false, runs: [
+    { tag: 'toast', env: { PARTS: 'toast', SIZES: '390,1280' } },
+    { tag: 'words+sprint', env: { PARTS: 'words,sprint', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'toast,words,sprint', SIZES: '1280,390', RUN: '2' } }] },
+  // B569 (cycle 41): the guest tools, fixed to the plan's objective row as it is now (Number, the target, the date).
+  { name: 'guest-tools', file: 'tests/guest/guest-tools.mjs', setWeek: false },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },

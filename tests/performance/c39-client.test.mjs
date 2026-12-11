@@ -14,7 +14,8 @@ const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')
 test('B533: a need asked as a question ends with its "?", never "?."', () => {
   const f = { observation: 'The Thursday handover has run 20 minutes late three weeks running', impact: 'The night team leaves late', need: 'Can we agree the handover starts at 07:30 sharp from next week?' };
   const s = scriptText(f);
-  assert.ok(s.endsWith('So, what I need from you is Can we agree the handover starts at 07:30 sharp from next week?'), s);
+  // B579 (cycle 41; NEXT.md 11 Dec 05:22 answer 11): the modal now reads lower case mid-sentence ("is can we …").
+  assert.ok(s.endsWith('So, what I need from you is can we agree the handover starts at 07:30 sharp from next week?'), s);
   assert.doesNotMatch(s, /\?\./);
   assert.match(s, /^I’ve noticed the Thursday handover has run 20 minutes late three weeks running\. The impact of that is the night team leaves late\. /);
   assert.doesNotMatch(scriptCopyText(f), /\?\./);

@@ -122,7 +122,8 @@
 //                   Also (B75, cycle 5): the tool's name in the top row drawn cut (it takes its short name, or wraps).
 // Cycle 6 (NEXT.md 8 Dec 04:25, small things):
 //   toast-clear     a shown toast over words, a control or a row a person can see: what lies under it in the stack (a
-//                   panel's scrim, the page's room for the toast, src/components/design/toastPlace.js) is not seen
+//                   panel's scrim, the page's room for the toast, src/components/design/toastPlace.js) is not seen;
+//                   and (B582, cycle 41) the focused control under the toast or its strip, where it can't be seen
 //
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
@@ -1511,6 +1512,14 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
         if (skip.contains(el)) continue;
         const r = el.getBoundingClientRect();
         if (r.width > 0 && r.height > 0 && meets(box, r) && seenIn(el, r)) covered.push(`${el.tagName.toLowerCase()} ${name(el)}`);
+      }
+      // B582 (cycle 41; NEXT.md 11 Dec 05:22): the control a person has just reached (keyboard focus, or a tap brought it
+      // into view) is never under the toast or the room kept for it, where it can't be seen to press.
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && !skip.contains(ae) && ae.matches(THINGS)) {
+        const r = ae.getBoundingClientRect();
+        const strips = [...document.querySelectorAll('.ds-toast-strip')].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
+        if (r.width > 0 && r.height > 0 && (meets(box, r) || strips.some((x) => meets(x, r)))) covered.push(`the focused ${ae.tagName.toLowerCase()} ${name(ae)}`);
       }
       if (covered.length) say('toast-clear', `the toast ${toastWords} covers ${[...new Set(covered)].slice(0, 3).join(', ')}`);
     }
