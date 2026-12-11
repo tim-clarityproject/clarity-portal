@@ -11,7 +11,7 @@ import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coac
 import {
   busyMinutesOn, callLength, capacity, carriedWords, dayDone, dayLoad, timedDay, tomorrowGlance, dayClosedLine, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
-  whenWords, leadCalls, reviewAsksEnergy, onceEach, todaysPicks,
+  whenWords, leadCalls, reviewAsksEnergy, onceEach, todaysPicks, carriedToPlan,
 } from '../../lib/coach/day';
 import { OutgoingPanel, useFinance } from './financeParts';
 import { CashWarningLine, CloseGapPanel } from './closeGap';
@@ -477,8 +477,8 @@ export function PlanPanel({ open, onClose }) {
   const busy = useRef(false);
   useEffect(() => { if (open) { setStep(0); setKeep({}); setPicked({}); setTimes({}); setTiming(null); setAll(false); setAdding(false); } }, [open]);
 
-  const today = useMemo(() => todayTodos(todos, todayKey), [todos, todayKey]);
-  const carried = useMemo(() => [...today.work, ...today.afterWork].filter((t) => carriedWords(t, todayKey)), [today, todayKey]);
+  // B519: a to-do already kept for today at the last plan isn't carried over again (carriedToPlan).
+  const carried = useMemo(() => carriedToPlan(todos, todayKey, rows.day), [todos, todayKey, rows.day]);
   const upcoming = useMemo(() => upcomingGroups(todos, todayKey).flatMap((g) => g.items), [todos, todayKey]);
   // B154: planning again (the day started) lists today's own picks first, ticked; unticking moves one to tomorrow.
   // Read as the panel opens, so a to-do added for today inside it doesn't jump into this list mid-plan.

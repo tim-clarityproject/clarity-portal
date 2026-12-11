@@ -27,7 +27,8 @@
 //   fold-in-fold  a fold (a heading that opens a section) inside another fold (walk item 15)
 //   card-gap      cards one above another not 20px apart, or the first card not 32px under the page opening (item 22)
 //   empty-box     an outlined box with no words, no picture and no role (walk item 31)
-//   overlap       anything drawn over the header's crosshair (walk item 32); what lies under it in the stack is not
+//   overlap       anything drawn over the header's crosshair (walk item 32); what lies under it in the stack, or is
+//                 scrolled out of its own sheet (cut by a box that clips it), is not
 //   mission       (follow-up 7, part 5, 3 Dec; replaces walk item 33) My Mission in the phone header not hugging its
 //                 words, not 40px high, not left after the crosshair, nearer than 24px to the search glass, cut short
 //                 of its room or without "…", wrapping, or without the full Mission as its title
@@ -581,9 +582,27 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   if (cross) {
     const r = cross.getBoundingClientRect();
     const bits = cross.querySelector('svg, .ds-bold-cross, .ds-x')?.getBoundingClientRect() || r;
+    // What of a box is drawn: its box cut to every box round it that clips (a sheet that scrolls, overflow hidden), up to
+    // a fixed layer, which its ancestors above don't clip (B526, cycle 38: Book a call's "Show more times" scrolled out
+    // of view inside its phone sheet lay under the crosshair only as a box, and was never drawn there).
+    const drawnBox = (el) => {
+      let { left, top, right, bottom } = el.getBoundingClientRect();
+      for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+        if (getComputedStyle(el).position === 'fixed' && p === el.parentElement) break;
+        const st = getComputedStyle(p);
+        if (st.overflowX !== 'visible' || st.overflowY !== 'visible') {
+          const c = p.getBoundingClientRect();
+          if (st.overflowX !== 'visible') { left = Math.max(left, c.left); right = Math.min(right, c.right); }
+          if (st.overflowY !== 'visible') { top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
+        }
+        if (st.position === 'fixed') break;
+      }
+      return { left, top, right, bottom, width: right - left, height: bottom - top };
+    };
     for (const el of document.body.querySelectorAll('button, a, [role=button], svg, img')) {
       if (el === cross || cross.contains(el) || el.contains(cross) || !seen(el) || el.closest('.ds-pmenu')) continue;
-      const b = el.getBoundingClientRect();
+      const b = drawnBox(el);
+      if (b.width <= 0 || b.height <= 0) continue;
       if (b.left < bits.right - 1 && b.right > bits.left + 1 && b.top < bits.bottom - 1 && b.bottom > bits.top + 1) {
         const st = getComputedStyle(el);
         if (Number(st.opacity) < 0.05) continue;

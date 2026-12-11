@@ -839,6 +839,22 @@ const SUITES = [
   // Leadership Sprint by link and Ulric signs in the portal, and each engagement becomes what was signed, drafts made
   // before redrafted (200, run here with its test); B510 New invoice's Sent to and Addressed to chevrons; B415 Finances'
   // Search and Filter 44px; B511 a workshop's check says the town once. Rowan (London) and Joaquín (Chicago), 1280 and 390.
+  // Cycle 38, helper "today" (B526): coach Today and the calendar's walk, written in Phase 6a and never registered, so they
+  // never ran. Both pin their own page clock (17 Nov 2026), so they keep the real date's snapshot.
+  { name: 'coach-today', file: 'tests/coach/today.mjs', runs: [
+    { tag: 'tue', env: { STATES: 'tue' } }, { tag: 'eve-fri', env: { STATES: 'eve,fri' } },
+    { tag: 'cap-associate', env: { STATES: 'cap,associate' } }, { tag: 'flow', env: { STATES: 'flow' } }] },
+  { name: 'cal-flows', file: 'tests/coach/cal-flows.mjs', runs: [
+    { tag: 'owner-none', env: { ROLES: 'owner', DB: 'none' } }, { tag: 'owner-there', env: { ROLES: 'owner', DB: 'there' } },
+    { tag: 'associate-none', env: { ROLES: 'associate', DB: 'none' } }, { tag: 'associate-there', env: { ROLES: 'associate', DB: 'there' } }] },
+  // Cycle 38, helper "today": B519 a to-do kept for today isn't carried over when planning again; B384 a client's last
+  // session on the coach's shown zone (Joaquín with no zone saved, his laptop in Chicago); B388 a booking's toast with its
+  // time on a fresh open (checked, not reproduced). Rowan (London) and Joaquín (Chicago), at 390 and 1280, twice.
+  { name: 'c38-today', file: 'tests/c38/today.mjs', setWeek: false, runs: [
+    { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
+    { tag: 'run2-c01-390', env: { SIZES: '390', PERSONA: 'c01', RUN: '2' } }, { tag: 'run2-c01-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } },
+    { tag: 'run2-c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }] },
   { name: 'c37-money', file: 'tests/c37/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/200_engagement_follows_signed.sql', 'supabase/200_engagement_follows_signed_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },

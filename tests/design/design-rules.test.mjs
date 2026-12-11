@@ -278,6 +278,30 @@ test('overlap (Stage C): a row scrolled under the header, with a full-screen pan
   assert.match(r.problems.join('; '), /overlap: button.ds-li .* is drawn over the menu's crosshair/);
 });
 
+// B526 (cycle 38): Book a call's "Show more times", scrolled out of view inside its phone sheet, lay under the crosshair
+// only as a box: what its sheet clips isn't drawn, so it passes; the same button showing out of a sheet that doesn't clip
+// still fails.
+test('overlap (B526): a button scrolled out of view inside its own sheet is not drawn over the crosshair; one that shows still fails', async () => {
+  const lift = '.ui-root { padding: 0 !important; }';
+  const sheet = (overflow) => `<div class="sheet" style="position:fixed;left:0;right:0;top:120px;bottom:0;z-index:20;overflow:${overflow};background:var(--card)"><div style="height:2000px"><button class="ds-link cc-more-times" style="display:block;height:44px;margin-top:0">Show more times</button></div></div>`;
+  const scrim = '<div style="position:fixed;inset:0;z-index:19;background:rgba(0,0,0,0.3)"></div>';
+  const at = async (overflow, scroll) => {
+    await tab.setViewportSize({ width: 390, height: 844 });
+    await tab.setContent(`<!doctype html><html data-theme="light"><head><style>${FONTS} body{margin:0}</style></head><body><div class="ui-root" style="padding:20px">${PHEAD('Lead well')}${scrim}${sheet(overflow)}</div></body></html>`);
+    for (const path of STYLES) await tab.addStyleTag({ path });
+    await tab.addStyleTag({ content: `.ui-root * { transition: none !important; animation: none !important; } ${lift}` });
+    await tab.evaluate((y) => { const s = document.querySelector('.sheet'); if (y) s.scrollTop = y; else s.querySelector('button').style.marginTop = '-110px'; }, scroll);
+    return tab.evaluate(designProblems, { phone: true, scale: 1, route: null, toolNames: null });
+  };
+  // Scrolled 110px: the button's box is at the top of the screen, over the crosshair, but its sheet cuts it away.
+  let r = await at('auto', 110);
+  assert.ok(await tab.evaluate(() => document.querySelector('.cc-more-times').getBoundingClientRect().top < 20), 'the box is up at the crosshair');
+  assert.ok(!rules(r).includes('overlap'), `scrolled out of its sheet: ${r.problems.join('; ')}`);
+  // A sheet that doesn't clip: the same button pulled up out of it is drawn over the crosshair.
+  r = await at('visible', 0);
+  assert.match(r.problems.join('; '), /overlap: button.ds-link .* is drawn over the menu's crosshair/);
+});
+
 // ---- Follow-up 7, part 5 (Tim, 3 Dec, 15:00; replaces walk item 33's full row) ----
 // The phone header's My Mission hugs its words, left after the crosshair, at least 24px clear of the search glass; a
 // long Mission grows to that room and ends in "…" on one line; the full Mission is its title.
