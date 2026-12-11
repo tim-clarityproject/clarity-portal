@@ -13,7 +13,7 @@ import { keepPlaceOnReveal } from '../lib/keepPlace';
 keepPlaceOnReveal();
 
 // The outside Strategic Alignment Health Check as its own small page
-// (health-check.html; vercel.json sends /health-check/* here). It renders only
+// (health-check.html; vercel.json sends /health-check and /health-check/* here). It renders only
 // the Health Check (mock-up M7b version 51), built from the portal's shared
 // parts, so it loads the portal's styles and fonts (src/globalStyles.js) and
 // follows the device's light or dark (src/lib/colourMode/boot.js): no
@@ -53,7 +53,11 @@ createRoot(document.getElementById('root')).render(
       <PageError>
         <ToastProvider>
         <Routes>
-          <Route path="/health-check/:token" element={<Suspense fallback={blank}><HealthCheck /></Suspense>} />
+          {/* K60 (NEXT.md 10 Dec 22:50): the bare /health-check (and /health-check/) is the email and code screen, for
+              someone who has lost their link; vercel.json sends it here too. Keyed apart, so finding the link opens
+              its own address as a fresh page. */}
+          <Route path="/health-check" element={<Suspense fallback={blank}><HealthCheck key="no-link" /></Suspense>} />
+          <Route path="/health-check/:token" element={<Suspense fallback={blank}><HealthCheck key="link" /></Suspense>} />
           <Route path="*" element={<LeaveForPortal />} />
         </Routes>
         </ToastProvider>

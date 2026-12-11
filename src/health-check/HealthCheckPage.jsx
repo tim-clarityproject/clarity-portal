@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { openSession, createSaveQueue, readBackup, clearBackup, setSharing, linkSender, linkEnded, SAVE_REFUSED } from '../lib/alignmentApi';
+import { useNavigate, useParams } from 'react-router-dom';
+import { openSession, findHealthCheck, createSaveQueue, readBackup, clearBackup, setSharing, linkSender, linkEnded, SAVE_REFUSED } from '../lib/alignmentApi';
 import { forgetChoice, keepChoice, keptChoice, mayTellCoach, maySendChoice, openingChoice, saveChoice, sendKeptChoice } from '../lib/guest/sharing';
 import { loadWithReload } from '../lib/loadWithReload';
 import { linkFromPartner, requestAlignmentEmail } from '../lib/alignmentEmail';
@@ -114,12 +114,17 @@ const HOW_KEPT = {
 
 function Page() {
   const { token } = useParams();
+  // K60 (NEXT.md 10 Dec 22:50): a bare /health-check has no link. It opens straight on the email and code screen, with
+  // no welcome to go back to and nothing said about the link's coach, and the email and code find the person's own
+  // Health Check (201's alignment_find), which then opens at its own address as if the link had been followed.
+  const noLink = !token;
+  const navigate = useNavigate();
   const toast = useToast();
-  const firstAccess = useMemo(() => readAccess(token), [token]);
-  const backup = useMemo(() => readBackup(token), [token]);
-  const returning = useMemo(() => !!backup || !!store.get('localStorage', seenKey(token)) || !!firstAccess, [backup, token, firstAccess]);
+  const firstAccess = useMemo(() => (noLink ? null : readAccess(token)), [noLink, token]);
+  const backup = useMemo(() => (noLink ? null : readBackup(token)), [noLink, token]);
+  const returning = useMemo(() => !noLink && (!!backup || !!store.get('localStorage', seenKey(token)) || !!firstAccess), [noLink, backup, token, firstAccess]);
 
-  const [phase, setPhase] = useState(() => (firstAccess ? 'boot' : returning ? 'signin' : 'welcome'));
+  const [phase, setPhase] = useState(() => (firstAccess ? 'boot' : returning || noLink ? 'signin' : 'welcome'));
   const [ret, setRet] = useState(returning);
   const [email, setEmail] = useState(firstAccess?.email || '');
   const [code, setCode] = useState(firstAccess?.code || '');
@@ -513,6 +518,16 @@ function Page() {
     openingRef.current = true;
     setOpening(true);
     setOpenError('');
+    if (noLink) {
+      // K60: find the link by the email and code, then open it at its own address (the same tab, so the
+      // credentials kept for this tab open it straight away, as a reload does).
+      const found = await findHealthCheck(e.trim(), cleanCode(c));
+      openingRef.current = false;
+      if (!found.ok) { setOpening(false); setOpenError(found.message); return; }
+      store.set('sessionStorage', accessKey(found.token), JSON.stringify({ email: e.trim(), code: cleanCode(c) }));
+      navigate(`/health-check/${found.token}`, { replace: true });
+      return;
+    }
     const result = await openSession(token, e.trim(), cleanCode(c));
     openingRef.current = false;
     setOpening(false);
@@ -532,7 +547,7 @@ function Page() {
     setNewCode('');
     oldCodeRef.current = null;
     start(result.session, { email: e.trim(), code: cleanCode(c) });
-  }, [token, start, endLink]);
+  }, [token, noLink, navigate, start, endLink]);
 
   // B314 (C7-T12): a whole code, typed or pasted, moves on by itself once there is an email: nothing else to press.
   const takeCode = (value, pasted = false) => {
@@ -742,7 +757,7 @@ function Page() {
       <div className="ui-root">
         <OutsideFrame width="book" {...frame}>
           <form noValidate onSubmit={(e) => { e.preventDefault(); open(email, code); }}>
-            {!ret && <BackLink onClick={() => showPhase('welcome')} />}
+            {!ret && !noLink && <BackLink onClick={() => showPhase('welcome')} />}
             {ret
               ? <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1">Welcome back</h1>
               : <h1 ref={headingRef} tabIndex={-1} className="hc-out-q">What’s your email and access code?</h1>}
@@ -784,10 +799,10 @@ function Page() {
             />
             {openError && <div className="hc-out-problem"><ErrorMessage>{openError}</ErrorMessage></div>}
             {['sent', 'unsent', 'waiting'].includes(newCode) && <p className="hc-out-sent"><Button variant="text" onClick={resendCode}>{newCode === 'unsent' ? 'Send it again' : 'Didn’t get it? Send it again'}</Button></p>}
-            <p className="hc-out-sent">
+            {!noLink && <p className="hc-out-sent">
               <SentenceInfo explain={HOW_KEPT} helpKey="hc-how-kept" label="How your answers are kept">{shared === false ? 'Only you will see your answers.' : `Only you and ${coachName || 'your coach'} will see your answers.`}</SentenceInfo>
-            </p>
-            <Button variant="primary" type="submit" className="hc-out-big" aria-busy={opening || undefined}>{ret ? 'Pick up where you left off' : 'Start the Health Check'}</Button>
+            </p>}
+            <Button variant="primary" type="submit" className="hc-out-big" aria-busy={opening || undefined}>{noLink ? 'Open my Health Check' : ret ? 'Pick up where you left off' : 'Start the Health Check'}</Button>
           </form>
           <div className="hc-out-legal">
             {!ret && <Button variant="text" onClick={() => showPhase('example')}>See an example report</Button>}
