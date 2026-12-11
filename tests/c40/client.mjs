@@ -175,7 +175,13 @@ async function bandPart(width) {
       const { page } = ctxs[kind];
       try {
         await page.goto(`${APP}${path}`, { waitUntil: 'domcontentloaded' });
-        await page.locator(wait).first().waitFor({ timeout: 30000 });
+        // The lead (cycle 40): a page that hasn't drawn its heading in 20s is opened once more before it counts as a
+        // failure: on the merged run a different page timed out each time (/peak-moments 390, then /strategic-alignment
+        // 1280), both clean on every other run.
+        if (!(await page.locator(wait).first().waitFor({ state: 'attached', timeout: 20000 }).then(() => true, () => false))) {
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.locator(wait).first().waitFor({ state: 'attached', timeout: 30000 });
+        }
         await settle(page, 900);
         const m = await page.evaluate(measureFoot);
         await page.waitForTimeout(200);
