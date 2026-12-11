@@ -88,6 +88,7 @@ import {
   planSteps,
   quietLines,
   recoveryView,
+  showsLogToday,
   splitHabits,
   sprintPageView,
   backlogForToday,
@@ -482,7 +483,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     logRef.current?.querySelector('h3')?.focus({ preventScroll: true });
   };
   // The menu's Log today (/welcome#log-today) lands on Log today, once it shows.
-  const logShown = running;
+  const logShown = showsLogToday(view, person);
   useEffect(() => {
     if (location.hash !== '#log-today' || !logShown || !logRef.current) return undefined;
     const frame = requestAnimationFrame(() => {
@@ -496,7 +497,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // Log today with no sprint running: say so, rather than land nowhere.
   useEffect(() => {
     if (location.hash !== '#log-today' || logShown || !view) return;
-    toast.show('Log today opens once a Performance Sprint is running.');
+    toast.show(running ? 'This sprint has no habits to log.' : 'Log today opens once a Performance Sprint is running.');
     navigate(`${location.pathname}${location.search}`, { replace: true, state: location.state });
     // Once per arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -704,7 +705,9 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     </Card>
   ) : null;
 
-  const logCard = running && person !== 'recovery' ? (
+  // B507 (NEXT.md 10 Dec 22:22 answer 2, as B499): no "Log today" card until the sprint has a habit to log; the
+  // empty card's "This sprint has no habits to log." was a card with nothing to do (`showsLogToday`).
+  const logCard = showsLogToday(view, person) ? (
     <section ref={logRef} id="log-today" className="ds-card sprint-anchor home-log" aria-labelledby="home-log-title">
       <div className="ds-card-head">
         <h2 className="ds-label" id="home-log-title" tabIndex={-1}>{HOME.logLabel}</h2>
@@ -743,7 +746,6 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           </Collapsible>
         </div>
       )}
-      {!view.habits.length && <Empty>This sprint has no habits to log.</Empty>}
       {view.soFar && (
         // Never a bare 0% (rule 16; Tim's walk, item 9): before anything counts this week, the sentence.
         <Row name="Performance score this week" value={view.soFar.value ? `${view.soFar.value}%${view.usualLine.ready ? `, usually ${view.usualLine.figure}` : ''}` : 'Your score starts with your first log.'} onClick={() => go('/performance-sprint')} className="home-score" />

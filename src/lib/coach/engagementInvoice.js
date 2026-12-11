@@ -443,7 +443,8 @@ export function firstInstalmentDay(invoices, e, zone = 'Europe/London') {
 function partsBilled(invoices, e) {
   const out = new Map();
   for (const i of invoices || []) {
-    if (!i || i.engagement_id !== e.id || i.status === 'void') continue;
+    // A void let go (waived_at, cycle 5) stays invoiced, so its part is never drafted again; one voided to invoice again is.
+    if (!i || i.engagement_id !== e.id || (i.status === 'void' && !i.waived_at)) continue;
     // An older package invoice (101) has no part: it is the package.
     const part = i.engagement_part || (e.invoicing === 'up_front' ? 'package' : null);
     if (!part) continue;
@@ -492,6 +493,10 @@ export function splitDraft(d, pct, { orgName = '' } = {}) {
  * scheduledProfiles' map (with the engagements, for their exclusions), so no session an agreement settles is billed twice.
  */
 export function engagementDrafts(input) {
+  // Cycle 38 (REPORT cycle 37 For Claude 1b): once the client's own signed agreement runs, it bills their coaching; the
+  // sessions held before its start that no invoice has yet are still drafted, at the price they were held at.
+  const mine = input.engagement;
+  if (mine?.profile_id && agreementBills(input.agreements, mine.profile_id) && !sponsorBills(input.agreements || [], mine)) return heldBeforeDrafts(input);
   // C27-ELENA (cycle 29): a session an agreement settles (scheduledProfiles' `covered`: a team agreement naming the client,
   // up to the day they left it, or from the day they joined it) is never billed by the engagement too, so an organisation
   // pays for each session once, whichever side of a mid-month change it falls.
@@ -502,7 +507,54 @@ export function engagementDrafts(input) {
   // The extras are billed at their own price, so the package's own way never bills them as its sessions too.
   const extras = new Set(extraSessions(args).map((x) => x.id));
   const own = extras.size ? { ...args, sessions: (args.sessions || []).filter((x) => !extras.has(x.id)) } : args;
-  return [...packageDrafts(own), ...extraDrafts(args)];
+  return againKeys([...packageDrafts(own), ...extraDrafts(args)], input);
+}
+
+/**
+ * Cycle 38 (REPORT cycle 37 For Claude 1b; 202): the drafts for sessions held before the client's own signed agreement
+ * starts (the earliest day `covered` gives it), none yet on an invoice, drafted as the engagement drafted them then: at
+ * the price kept when it followed the agreement (202's held_before), else its own price while it doesn't follow one.
+ * Only sessions: a package, an instalment or a month is the agreement's. Sessions inside the agreement stay its own.
+ * An engagement that follows an agreement with no price kept (signed before 202) drafts nothing, as before.
+ */
+function heldBeforeDrafts(input) {
+  const e = input.engagement;
+  const ranges = input.covered?.get?.(e.profile_id);
+  const before = (Array.isArray(ranges) ? ranges : []).map((r) => r?.from).filter(Boolean).sort()[0];
+  if (!before) return [];
+  const kept = e.held_before && typeof e.held_before === 'object' && !Array.isArray(e.held_before) ? e.held_before : null;
+  const held = kept ? { ...e, ...kept } : e.follows_version_id ? null : e;
+  if (!held) return [];
+  const zone = input.zone || 'Europe/London';
+  const sessions = (input.sessions || []).filter((x) => x.profile_id === e.profile_id && x.starts_at && dayIn(zone, new Date(x.starts_at)) < before);
+  if (!sessions.length) return [];
+  return engagementDrafts({ ...input, engagement: { ...held, follows_version_id: null, held_before: null }, agreements: [], sessions })
+    .filter((d) => d.sessionIds?.length);
+}
+
+/**
+ * B516 (cycle 38; NEXT.md 10 Dec 22:22 answer 2): a void with "Invoice them again later" puts its sessions back in Needs
+ * you, as Stripe returns a voided invoice's items to pending. The first send marked the draft's key done
+ * (needs_you_done), so a redraft of the same sessions, or of the same part (a package, an instalment, a month), is keyed
+ * by what it was released from: the newest released source's invoice (or the newest voided invoice of that part, never
+ * one let go, whose waived_at keeps it invoiced). A draft never voided keeps its key.
+ */
+export function againKeys(drafts, { sources = [], invoices = [] } = {}) {
+  const stamp = (r) => String(r?.released_at || r?.voided_at || r?.updated_at || '');
+  const newest = (rows) => rows.slice().sort((a, b) => stamp(b).localeCompare(stamp(a)) || String(b.invoice_id || b.id).localeCompare(String(a.invoice_id || a.id)))[0] || null;
+  return (drafts || []).map((d) => {
+    let from = null;
+    if (d.sessionIds?.length) {
+      const ids = new Set(d.sessionIds);
+      const freed = (sources || []).filter((x) => x.session_id && x.released_at && ids.has(x.session_id) && (!x.share || !d.share || x.share === d.share));
+      from = newest(freed)?.invoice_id || null;
+    } else if (d.part) {
+      const voided = (invoices || []).filter((i) => i && i.engagement_id === d.engagementId && i.status === 'void' && !i.waived_at && i.engagement_part === d.part
+        && (!d.share || (i.settles_to || (i.organisation_id && !i.profile_id ? 'organisation' : 'client')) === d.share));
+      from = newest(voided)?.id || null;
+    }
+    return from ? { ...d, key: `${d.key}:again:${from}` } : d;
+  });
 }
 
 /**

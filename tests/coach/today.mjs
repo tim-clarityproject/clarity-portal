@@ -37,8 +37,10 @@ const button = (page, name) => page.getByRole('button', { name, exact: true }).f
 const press = async (page, name) => { await button(page, name).click(); await settle(page, 450); };
 // The offer for now (Tim's walk, item 23): the page's main button when no session is today, otherwise a quiet link beside
 // the session's button; "Not now" beside either.
+// The quiet links beside it also hold Plan my day again (B154) and Tools (NEXT.md 9 Dec 17:55: every guest tool's link a
+// search and a press away), which aren't the offer (B526, cycle 38: the test pressed Tools and lost the evening's panel).
 const take = async (page) => {
-  const link = page.locator('.cc-today-offerlink');
+  const link = page.locator('.cc-today-act .cc-today-offerlink:not(.cc-today-replan)').filter({ hasNotText: /^Tools$/ });
   if (await link.count()) await link.first().click(); else await page.locator('.cc-today-act .ds-btn--primary').first().click();
   await settle(page, 450);
 };
@@ -287,7 +289,8 @@ async function flows() {
   for (let i = 0; i < 3; i += 1) await press(page, 'Next');
   report.pass('flow: what was typed in the review is kept for the visit', (await page.locator('.ds-dialog textarea').inputValue()) === 'Leave Thursday afternoon clear.');
   await press(page, 'Finish the review');
-  report.pass('flow: Finish the review says so, with Undo', (await toast(page)) === 'Review saved', await toast(page));
+  // B200 (cycle 24; NEXT.md 9 Dec 07:22 answer 3): the review's change becomes a to-do for Monday, and the message says so.
+  report.pass('flow: Finish the review says so, with Undo', (await toast(page)) === 'Review saved. It’s on Monday’s to-dos.', await toast(page));
   report.pass('flow: a reviewed week isn’t offered its review again', !/Weekly review|Rate my energy/.test(await words(page)));
   await t.done('flow, Friday');
 

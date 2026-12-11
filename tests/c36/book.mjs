@@ -366,8 +366,10 @@ try {
       await go(page, `/l/${token}`, 1500);
       await page.getByRole('button', { name: 'Move my session' }).first().click();
       await settle(page, 1200);
-      const said = await text(page.locator('[data-line="paused"]').first());
-      check(`B490 ${SIZE}: open-ended, the link's Move says "${OPEN_ENDED}"`, said === OPEN_ENDED, said);
+      // Cycle 38 (NEXT.md 10 Dec 22:22 answer 4): the page is titled "Coaching is paused" with the one line under it.
+      const title = await page.locator('.ds-open-title').first().evaluate((e) => e.textContent.trim()).catch(() => '');
+      const said = `${title}. ${await text(page.locator('.ds-open-line').first())}`;
+      check(`B490 ${SIZE}: open-ended, the link's Move says "${OPEN_ENDED}" (its title and line)`, said === OPEN_ENDED, said);
       check(`B490 ${SIZE}: ... with no times and no Move button`, (await page.locator('.cc-book-time').count()) === 0 && (await page.locator('.oc-acts').getByRole('button', { name: 'Move my session' }).count()) === 0);
       await shot(page, 'b490-link-open-ended');
       await ctx.close();

@@ -1,3 +1,4 @@
+import { getAppDay } from '../../time/appDay';
 import { formatDocDate } from '../../dateFormatter';
 import {
   ALIGNMENT, AUTONOMY, AREA_NAME, DECIDE_COLOURS, DECIDE_TITLE, TOOL_NAME, TRUST,
@@ -26,7 +27,8 @@ const KEY = [
  */
 export function teamCheckPdf({ check, person = '', createdAt = null }) {
   const who = oneLine(person) || null;
-  const date = createdAt || new Date();
+  // B521 (as B504; time-zones rule 13): with no saved day, the app's day on the person's own clock, never the calendar day.
+  const date = createdAt || getAppDay();
   // Each part shows who answered its questions, and says how many skipped (Stage E, decision 7), as on screen.
   const people = chartPeople(check);
   const trusted = trustPeople(check);

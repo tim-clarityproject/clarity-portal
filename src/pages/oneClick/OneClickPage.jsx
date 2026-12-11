@@ -5,7 +5,7 @@ import MistakeLine from '../../components/agreements/MistakeLine';
 import SigningChoices from '../../components/agreements/SigningChoices';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { clockWords, dayIn, dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
-import { pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
+import { pauseAheadLine, pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
 import { isNewClause } from '../../lib/billing/agreementText';
 import { mainPoints, resolveChoice } from '../../lib/agreements/clauses';
 import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/coolingOff';
@@ -447,20 +447,36 @@ function SessionLink({ token, link, reload }) {
     );
   }
   if (view === 'move' || view === 'late_move') {
+    // B527 (cycle 38): a pause still to come (its first day after today) is said above the times, which link_times
+    // already keeps out of it; only a pause today is inside closes or narrows Move (B490).
+    const today = dayIn(zone);
+    const ahead = pause && pause.from && pause.from > today ? pause : null;
+    const now = pause && !ahead ? pause : null;
+    const mail = now && !now.to ? pausedMailto(link.coach_email, { coach: coachFirst, today }) : null;
+    if (now && !now.to) {
+      // B490 (NEXT.md 10 Dec 22:22 answer 4): an open-ended pause has no times to offer, so the page is "Coaching is
+      // paused", one line, and its main action is "Email Alex" (a message in the client's own words), never a picker's title.
+      return (
+        <Frame>
+          {back}
+          <PageOpening label={`Moving ${atWords(s.starts_at, zone).replace(' at ', ', ')}`} title={LINK.pausedTitle} line={LINK.pausedLine(coachFirst)} />
+          {problem && problem !== pausedBookingLine({ to: null, coach: coachFirst, today }) && <MistakeLine>{problem}</MistakeLine>}
+          {mail && <div className="oc-acts"><a className="ds-btn ds-btn--primary cc-book-go" data-action="email-coach" href={mail}>{pausedEmailWords(coachFirst)}</a></div>}
+        </Frame>
+      );
+    }
     return (
       <Frame>
         {back}
-        <PageOpening label={`Moving ${atWords(s.starts_at, zone).replace(' at ', ', ')}`} title={LINK.moveTitle} line={pause && !pause.to ? null : LINK.dayThenTime} />
-        {pause && !problem && <p className="cc-book-read" role="status" data-line="paused">{pausedBookingLine({ to: pause.to, coach: coachFirst, today: dayIn(zone) })}</p>}
-        {pause === undefined ? <div role="status" aria-label="Loading" /> : pause && !pause.to ? null : (
+        <PageOpening label={`Moving ${atWords(s.starts_at, zone).replace(' at ', ', ')}`} title={LINK.moveTitle} line={LINK.dayThenTime} />
+        {now && !problem && <p className="cc-book-read" role="status" data-line="paused">{pausedBookingLine({ to: now.to, coach: coachFirst, today })}</p>}
+        {ahead && <p className="cc-book-read" role="status" data-line="pause-ahead">{pauseAheadLine(ahead, today)}</p>}
+        {pause === undefined ? <div role="status" aria-label="Loading" /> : (
           <Picker token={token} on zone={zone} setZone={setZone} minutes={s.minutes} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} />
         )}
         {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
         {problem && <MistakeLine>{problem}</MistakeLine>}
-        {!(pause && !pause.to) && pause !== undefined && <div className="oc-acts"><Main onClick={() => doMove(false)}>{LINK.move}</Main></div>}
-        {/* B490 (cycle 37; NEXT.md 10 Dec 18:22 4a): an open-ended pause has no times, so its one action is "Email Alex". */}
-        {pause && !pause.to && pausedMailto(link.coach_email, { coach: coachFirst, today: dayIn(zone) })
-          && <div className="oc-acts"><a className="ds-link oc-link" data-action="email-coach" href={pausedMailto(link.coach_email, { coach: coachFirst, today: dayIn(zone) })}>{pausedEmailWords(coachFirst)}</a></div>}
+        {pause !== undefined && <div className="oc-acts"><Main onClick={() => doMove(false)}>{LINK.move}</Main></div>}
       </Frame>
     );
   }

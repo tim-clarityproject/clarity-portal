@@ -54,3 +54,30 @@ export function pausedMailto(email, { to = null, coach = null, today = null } = 
     : `Hi ${who || 'there'}, I’d like a session while my coaching is paused. Could we find a time?`;
   return `mailto:${email}?subject=${encodeURIComponent('My coaching')}&body=${encodeURIComponent(body)}`;
 }
+
+/**
+ * B527 (cycle 38; NEXT.md 10 Dec 22:22 answer 5): a pause still to come, said above Move's times on My coaching and the
+ * session link: "Coaching pauses from Mon 14 Dec until Fri 18 Dec." or, open-ended, "Coaching pauses from Mon 14 Dec."
+ * (B467's date form, the year only outside the reader's year). Null when there's no pause, or it has already started.
+ */
+export function pauseAheadLine(pause, today = null) {
+  if (!pause || !DAY.test(String(pause.from || ''))) return null;
+  if (today && pause.from <= today) return null;
+  const words = (d) => dayKeyWords(d, { year: true, today });
+  return DAY.test(String(pause.to || '')) ? `Coaching pauses from ${words(pause.from)} until ${words(pause.to)}.` : `Coaching pauses from ${words(pause.from)}.`;
+}
+
+/**
+ * The client's next pause still to come, from their own agreements (my_agreements(), tidied by agreementRows: each
+ * signed version carries its agreement's pause in `now`, paused_from and paused_to): { from, to } (to null when
+ * open-ended), the earliest, or null. Raw rows (paused_from at the top) are read too.
+ */
+export function pauseAheadOf(versions = [], today) {
+  const day = (v) => (DAY.test(String(v || '').slice(0, 10)) ? String(v).slice(0, 10) : null);
+  const ahead = (versions || [])
+    .filter((v) => v && v.status === 'signed' && !['ended', 'cancelled'].includes(v.agreementStatus ?? v.agreement_status))
+    .map((v) => ({ from: day(v.now?.paused_from ?? v.paused_from), to: day(v.now?.paused_to ?? v.paused_to) }))
+    .filter((p) => p.from && (!today || p.from > today))
+    .sort((a, b) => a.from.localeCompare(b.from));
+  return ahead[0] || null;
+}

@@ -60,6 +60,9 @@ const dayIn = (zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).for
 
 // One zone for each whole hour from UTC−11 to UTC+14: the first where it is 13:00 to 14:59 now (12:00 to 15:59 at worst),
 // so "after 12:00" (B488) is true and a step "Today at 17:30" is still ahead.
+// Cycle 38 lead: from 12:00 on a debrief day the debrief leads Home until it's done (home.js; Tim, 18 Nov), and the
+// afternoon zone can be a day ahead of London's (Noumea at 02:40 London), so "Start my debrief" may lead instead.
+const leads = (b, want) => b === want || b === 'Start my debrief';
 const AFTERNOON_ZONES = ['Pacific/Pago_Pago', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'America/Halifax', 'America/Sao_Paulo', 'America/Noronha', 'Atlantic/Cape_Verde', 'Europe/London', 'Europe/Paris', 'Europe/Athens', 'Europe/Moscow', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Shanghai', 'Asia/Tokyo', 'Australia/Brisbane', 'Pacific/Noumea', 'Pacific/Auckland', 'Pacific/Kiritimati'];
 const ZONE = AFTERNOON_ZONES.find((z) => [13, 14].includes(hourIn(z))) || AFTERNOON_ZONES.find((z) => [12, 15].includes(hourIn(z)));
 const TIME = '17:30';
@@ -322,7 +325,7 @@ async function homePart(width) {
     await settle(page, 800);
     const b1 = await mainButton();
     const logButtons = await page.getByRole('button', { name: 'Log today', exact: true }).count();
-    check(`${t}: the day not planned: the main button is "Start my daily plan", never "Log today"`, b1 === 'Start my daily plan' && logButtons === 0, `${b1} / Log today buttons ${logButtons}`);
+    check(`${t}: the day not planned: the main button is "Start my daily plan", never "Log today"`, leads(b1, 'Start my daily plan') && logButtons === 0, `${b1} / Log today buttons ${logButtons}`);
     await shot(page, `${t}-not-planned`);
     await s.exec(`insert into public.day_plans (user_id, local_date, status, finished_at) values (${uidOf(email)}, '${today}', 'finished', now())`);
     await page.reload();
@@ -346,7 +349,7 @@ async function homePart(width) {
     await o.page.locator('.home-today').first().waitFor({ timeout: 20000 });
     await settle(o.page, 800);
     const b = await words(o.page.locator('.home-act button').first());
-    check(`${t}: with a habit to log, the main button is still "Log today"`, b === 'Log today', b);
+    check(`${t}: with a habit to log, the main button is still "Log today"`, leads(b, 'Log today'), b);
   } catch (e) { check(`${t}: with a habit ran`, false, e.message); }
   await o.ctx.close();
 }

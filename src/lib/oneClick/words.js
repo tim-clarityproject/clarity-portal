@@ -59,6 +59,9 @@ export const LINK = Object.freeze({
   move: 'Move my session',
   cancel: 'Cancel my session',
   moveTitle: 'Choose a new time',
+  // B490 (NEXT.md 10 Dec 22:22 answer 4): a session link's Move while coaching is paused with no end.
+  pausedTitle: 'Coaching is paused',
+  pausedLine: (coachFirst) => `Ask ${coachName(coachFirst)} if you’d like a session.`,
   movedTitle: 'Session moved',
   cancelTitle: 'Cancel it?',
   keepIt: 'Keep it',

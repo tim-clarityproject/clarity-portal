@@ -62,6 +62,9 @@ const dayIn = (zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).for
 const uidOf = (email) => `md5(${q(email)})::uuid`;
 
 // An afternoon zone (as c36-tools): "after 12:00" for B488 and a step "Today at 17:30" still ahead.
+// Cycle 38 lead: from 12:00 on a debrief day the debrief leads Home until it's done (home.js; Tim, 18 Nov), and the
+// afternoon zone can be a day ahead of London's (Noumea at 02:40 London), so "Start my debrief" may lead instead.
+const leads = (b, want) => b === want || b === 'Start my debrief';
 const AFTERNOON_ZONES = ['Pacific/Pago_Pago', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'America/Halifax', 'America/Sao_Paulo', 'America/Noronha', 'Atlantic/Cape_Verde', 'Europe/London', 'Europe/Paris', 'Europe/Athens', 'Europe/Moscow', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Shanghai', 'Asia/Tokyo', 'Australia/Brisbane', 'Pacific/Noumea', 'Pacific/Auckland', 'Pacific/Kiritimati'];
 const ZONE = AFTERNOON_ZONES.find((z) => [13, 14].includes(hourIn(z))) || AFTERNOON_ZONES.find((z) => [12, 15].includes(hourIn(z)));
 
@@ -409,7 +412,7 @@ async function home2Part(width) {
     await settle(page, 800);
     const b1 = await mainButton();
     const log1 = await page.getByRole('button', { name: 'Log today', exact: true }).count();
-    check(`${t}: the day not planned: "Start my daily plan" leads, no "Log today"`, b1 === 'Start my daily plan' && log1 === 0, `${b1} / ${log1}`);
+    check(`${t}: the day not planned: "Start my daily plan" leads, no "Log today"`, leads(b1, 'Start my daily plan') && log1 === 0, `${b1} / ${log1}`);
     await shot(page, `${t}-not-planned`, true);
     await s.exec(`insert into public.day_plans (user_id, local_date, status, finished_at) values (${uidOf(email)}, '${today}', 'finished', now())`);
     await page.reload();

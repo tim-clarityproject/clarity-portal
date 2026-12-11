@@ -42,8 +42,10 @@ test('today stays pickable while it has later times, before 04:00 and after (Cal
   }
 });
 
-test('a day is greyed once it holds the day\'s call limit (5), as the scenarios\' shared coach did; four leave it open', () => {
+// booking-0187 (cycle 38; NEXT.md 11 Dec 00:22): the calls a day binds clients and visitors, never the coach, so the
+// coach's month keeps a day with 5 calls pickable (coachLimitLines says it in grey).
+test('a day at the day\'s call limit (5) stays pickable for the coach; four leave it open too', () => {
   const calls = [10, 11, 13, 14, 15].map((h, i) => cal.newItem({ id: `c${i}`, coachId: ME, title: `Client ${i}`, starts_at: at('2026-12-10', `${h}:00`), ends_at: at('2026-12-10', `${h}:30`), time_zone: LON, kind: 'client_call', place_kind: 'zoom' }));
-  assert.ok(!free('2026-12-10T02:40:00Z', calls).has('2026-12-10'), 'five calls: full');
+  assert.ok(free('2026-12-10T02:40:00Z', calls).has('2026-12-10'), 'five calls: still the coach\'s to pick');
   assert.ok(free('2026-12-10T02:40:00Z', calls.slice(0, 4)).has('2026-12-10'), 'four calls: still open');
 });

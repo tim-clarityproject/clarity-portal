@@ -440,6 +440,17 @@ const SUITES = [
     { tag: 'guest', env: { PARTS: 'guest', SIZES: '390,1280' } },
     { tag: 'home', env: { PARTS: 'order,home2,dash2', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'weekof,nodb,strat,guest,audit,order,home2,dash2', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 38, helper client (NEXT.md 10 Dec 22:22 answers 2 to 4): B507 (no "Log today" card on Home until the sprint has
+  // a habit; the wash's Add a Strategy "(optional)"), B518 (the month picker's today is the app's day on the saved zone:
+  // 02:30 London, a Hobart device on a London account, a Chicago account), B517 (no bare 0% in the debrief's Finish toast
+  // or Sprint details), B522 (the Dashboard's span switch never wraps a word) and B521 (a guest's feedback PDF dated by
+  // the app's day in Tokyo), at 390 and 1280. The real date (each part sets its own clock where it needs one).
+  { name: 'c38-client', file: 'tests/c38/client.mjs', setWeek: false, runs: [
+    { tag: 'home', env: { PARTS: 'home,wash', SIZES: '390,1280' } },
+    { tag: 'pick', env: { PARTS: 'pick', SIZES: '390,1280' } },
+    { tag: 'zero', env: { PARTS: 'zero,dash', SIZES: '390,1280' } },
+    { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'home,wash,pick,zero,dash,pdf', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
@@ -779,6 +790,15 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 38, helper book: booking-0187 (the coach's Book a call never greys a day for the calls a day or the notice; grey
+  // lines say what's over, nothing refused; the client keeps the limits), B513 (a Discovery call's panel says "Cancel the
+  // call" with B484's two buttons), B527 (a pause still to come said above Move's times) and B490's open-ended pause on
+  // the session link ("Coaching is paused", Email Alex the main button), c01 and c04 at 1280 and 390, twice. 198 run on
+  // the snapshot, as c37-pause does.
+  { name: 'c38-book', file: 'tests/c38/book.mjs', setWeek: false, sql: ['supabase/migrations/198_no_client_move_into_a_pause.sql', 'supabase/migrations/201_link_coach_email_and_health_check_find.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.
@@ -819,7 +839,35 @@ const SUITES = [
   // Leadership Sprint by link and Ulric signs in the portal, and each engagement becomes what was signed, drafts made
   // before redrafted (200, run here with its test); B510 New invoice's Sent to and Addressed to chevrons; B415 Finances'
   // Search and Filter 44px; B511 a workshop's check says the town once. Rowan (London) and Joaquín (Chicago), 1280 and 390.
+  // Cycle 38, helper "today" (B526): coach Today and the calendar's walk, written in Phase 6a and never registered, so they
+  // never ran. Both pin their own page clock (17 Nov 2026), so they keep the real date's snapshot.
+  { name: 'coach-today', file: 'tests/coach/today.mjs', runs: [
+    { tag: 'tue', env: { STATES: 'tue' } }, { tag: 'eve-fri', env: { STATES: 'eve,fri' } },
+    { tag: 'cap-associate', env: { STATES: 'cap,associate' } }, { tag: 'flow', env: { STATES: 'flow' } }] },
+  { name: 'cal-flows', file: 'tests/coach/cal-flows.mjs', runs: [
+    { tag: 'owner-none', env: { ROLES: 'owner', DB: 'none' } }, { tag: 'owner-there', env: { ROLES: 'owner', DB: 'there' } },
+    { tag: 'associate-none', env: { ROLES: 'associate', DB: 'none' } }, { tag: 'associate-there', env: { ROLES: 'associate', DB: 'there' } }] },
+  // Cycle 38, helper "today": B519 a to-do kept for today isn't carried over when planning again; B384 a client's last
+  // session on the coach's shown zone (Joaquín with no zone saved, his laptop in Chicago); B388 a booking's toast with its
+  // time on a fresh open (checked, not reproduced). Rowan (London) and Joaquín (Chicago), at 390 and 1280, twice.
+  { name: 'c38-today', file: 'tests/c38/today.mjs', setWeek: false, runs: [
+    { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },
+    { tag: 'run2-c01-390', env: { SIZES: '390', PERSONA: 'c01', RUN: '2' } }, { tag: 'run2-c01-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } },
+    { tag: 'run2-c04-390', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-c04-1280', env: { SIZES: '1280', PERSONA: 'c04', RUN: '2' } }] },
   { name: 'c37-money', file: 'tests/c37/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/200_engagement_follows_signed.sql', 'supabase/200_engagement_follows_signed_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 38, helper "links" (NEXT.md 10 Dec 22:50 and 22:22): K60 a bare /health-check (and /health-check/) opens the
+  // outside Health Check's email and code screen, signed out and signed in as a client, a wrong code refused, the right
+  // one opening her own Health Check (201's alignment_find); B523 a coach with no "Email clients see" keeps "Email Alex"
+  // on Chloe's paused links (201's _link_row); B515 "You get this because you booked a Discovery call." 1280 and 390, twice.
+  { name: 'c38-links', file: 'tests/c38/links.mjs', setWeek: false, sql: ['supabase/migrations/201_link_coach_email_and_health_check_find.sql', 'supabase/201_link_coach_email_and_health_check_find_test.sql'], runs: [
+    { tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
+    { tag: 'run2-390', env: { SIZES: '390', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', RUN: '2' } }] },
+  // Cycle 38, money: B516 (a void with "Invoice them again later" back in Needs you), 1b (a session held before signing
+  // drafted at its own price; 202), B520, B524 and B525.
+  { name: 'c38-money', file: 'tests/c38/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/202_engagement_held_price.sql', 'supabase/202_engagement_held_price_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];

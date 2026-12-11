@@ -7,10 +7,10 @@
 import { dayIn } from '../src/lib/time/index.js';
 import { parseDbTimestamp } from '../src/lib/dateFormatter.js';
 import { engagementFor } from '../src/lib/agreements/fromEngagement.js';
-import { draftsToRedraft, engagementFromSigned } from '../src/lib/agreements/signedEngagement.js';
+import { draftsToRedraft, engagementFromSigned, heldBeforeOf } from '../src/lib/agreements/signedEngagement.js';
 
 /** A missing column (a database before 200): PostgREST's PGRST204 or Postgres's 42703. */
-const missingColumn = (error) => ['PGRST204', '42703'].includes(String(error?.code || '')) || /follows_/.test(String(error?.message || ''));
+const missingColumn = (error) => ['PGRST204', '42703'].includes(String(error?.code || '')) || /follows_|held_before/.test(String(error?.message || ''));
 
 /**
  * Follows the signed version `versionId`: { followed: true, engagementId, redrafted: [ids] } or { followed: false, why }.
@@ -41,8 +41,11 @@ export async function followSigned(server, versionId, { stripe = null } = {}) {
 
   const stamp = { follows_version_id: v.id, follows_signed_at: signedAt.toISOString() };
   const at = new Date().toISOString();
-  let up = await server.from('engagements').update({ ...made.row, ...stamp, updated_at: at }).eq('id', e.id).select('id');
-  // Before 200 the engagement still follows; it just can't say so yet.
+  // Cycle 38 (202): the price its sessions were held at, so those held before the agreement's start are still drafted at it.
+  const held = heldBeforeOf(e);
+  let up = await server.from('engagements').update({ ...made.row, ...stamp, ...(held ? { held_before: held } : {}), updated_at: at }).eq('id', e.id).select('id');
+  // Before 202 it follows without the price held at; before 200 the engagement still follows, it just can't say so yet.
+  if (up.error && missingColumn(up.error) && held) up = await server.from('engagements').update({ ...made.row, ...stamp, updated_at: at }).eq('id', e.id).select('id');
   if (up.error && missingColumn(up.error)) up = await server.from('engagements').update({ ...made.row, updated_at: at }).eq('id', e.id).select('id');
   if (up.error) return { followed: false, why: 'db', engagementId: e.id };
   // Linked from now on, so the agreement and the engagement are one piece of coaching (104).

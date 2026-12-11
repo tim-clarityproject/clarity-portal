@@ -189,7 +189,8 @@ try {
       await page.getByRole('button', { name: 'Move my session' }).first().click();
       await settle(page, 1200);
       const main = page.locator('.ui-root').first();
-      check(`B490 ${SIZE}: the session link's Move, open-ended, says "${OPEN_ENDED}"`, (await text(page.locator('[data-line="paused"]').first())) === OPEN_ENDED, (await text(main)).slice(0, 300));
+      // Cycle 38 (NEXT.md 10 Dec 22:22 answer 4): titled "Coaching is paused", one line, Email Alex its main action.
+      check(`B490 ${SIZE}: the session link's Move, open-ended, is titled "Coaching is paused" with "Ask ${clientFirst} if you’d like a session."`, (await page.locator('.ds-open-title').first().evaluate((e) => e.textContent.trim()).catch(() => '')) === 'Coaching is paused' && (await text(main)).includes(`Ask ${clientFirst} if you’d like a session.`), (await text(main)).slice(0, 300));
       await emailAction(page, main, `B490 ${SIZE}: the session link's open-ended Move`);
       check(`B490 ${SIZE}: ... with no times and no Move button`, (await page.locator('.cc-book-time').count()) === 0 && (await page.locator('.oc-acts').getByRole('button', { name: 'Move my session' }).count()) === 0);
       await shot(page, 'b490-session-link-open-ended');

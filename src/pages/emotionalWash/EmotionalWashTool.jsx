@@ -429,7 +429,7 @@ export default function EmotionalWashTool({
               // No Strategy yet: the step goes on its day all the same (B487), and "Add a Strategy" in place stays an
               // optional link (B47, cycle 5), with no line saying a to-do needs one.
               !todo.loading && (todo.ready
-                ? <StrategyInPlace line={null} onAdd={todo.addStrategy} onAdded={(s) => onWash((w) => setThought(w, th.id, { strategyId: s.value }))} />
+                ? <StrategyInPlace label={COMMIT_STRATEGY_OPTIONAL} line={null} onAdd={todo.addStrategy} onAdded={(s) => onWash((w) => setThought(w, th.id, { strategyId: s.value }))} />
                 : <p className="ds-follow-note">{needsConnection('Adding a to-do')}</p>)
             )}
           </div>

@@ -80,7 +80,8 @@ test('B487: the Emotional wash files a no-plan step on its day ("It’s on your 
 
 test('B487: the wash no longer tells a no-plan person that every to-do needs a Strategy ("Add a Strategy" stays a link)', () => {
   const s = src('src/pages/emotionalWash/EmotionalWashTool.jsx');
-  assert.match(s, /<StrategyInPlace line=\{null\} onAdd=\{todo\.addStrategy\}/);
+  // B507 (cycle 38) adds the "(optional)" label before line={null}.
+  assert.match(s, /<StrategyInPlace (label=\{COMMIT_STRATEGY_OPTIONAL\} )?line=\{null\} onAdd=\{todo\.addStrategy\}/);
   assert.match(s, /stepPlace\(th, \{ ownOnly: todo\.ownOnly/);
 });
 

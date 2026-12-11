@@ -977,7 +977,20 @@ export function replanOffered({ day = null, offer = null } = {}) {
  * ticked, and unticking one moves it to tomorrow, as What carried over does (planChanges' `keep`).
  */
 export function todaysPicks(todos = [], todayKey) {
-  return todayTodos(todos, todayKey).work.filter((t) => !t.done_at && !carriedWords(t, todayKey));
+  // B519 (cycle 38): a carried-over to-do kept for today at the last plan is on today now (planChanges moved it), so it's
+  // one of today's picks, not carried over again.
+  return todayTodos(todos, todayKey).work.filter((t) => !t.done_at && (t.planned_on === todayKey || !carriedWords(t, todayKey)));
+}
+
+/**
+ * Plan my day's "What carried over" (B519, cycle 38; S37-2): the open to-dos from an earlier day. Once the day has
+ * been planned, one already kept for today (moved onto today, B199) isn't carried over again: planning again lists it
+ * under "Already on today" with today's picks, as Sunsama's re-plan keeps what you committed to.
+ */
+export function carriedToPlan(todos = [], todayKey, day = null) {
+  const today = todayTodos(todos, todayKey);
+  const planned = Boolean(day?.planned_at);
+  return [...today.work, ...today.afterWork].filter((t) => carriedWords(t, todayKey) && !(planned && t.planned_on === todayKey));
 }
 
 // ---------------------------------------------------------------- cover, as the cover coach sees it

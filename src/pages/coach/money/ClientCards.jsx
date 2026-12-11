@@ -4,7 +4,7 @@ import { Loading } from '../../../components/design';
 import { Card, Empty, Figure, Row, Rows } from '../../../components/design/Blocks';
 import { rowsOf } from '../../../lib/coach/store';
 import { agreementRows, amountsText, moneySummary, noAgreementLine } from '../../../lib/coach/money';
-import { dayIn, dayKeyWords } from '../../../lib/time/index.js';
+import { dayIn, dayKeyWords, shownZone } from '../../../lib/time/index.js';
 import { lengthPlace, whenWords } from '../../../lib/coach/day';
 import { useCoachPortal } from '../parts';
 import MistakeLine from '../../../components/agreements/MistakeLine';
@@ -28,10 +28,11 @@ const FIRST_SETTLED = 3;
 export default function ClientCards({ profile, first, next, last, sessions, engaged = false, loading, onBrief, onBook, onRun1, onDetails, whatsapp = null, imessage = null, pdfProblem = null }) {
   const navigate = useNavigate();
   const p = useCoachPortal();
-  const { state, agreements = [], agreementVersions = [], invoices = [], payments = [], creditNotes = [], todayKey, settings } = p;
+  const { state, agreements = [], agreementVersions = [], invoices = [], payments = [], creditNotes = [], todayKey } = p;
   const [allAgreements, setAllAgreements] = useState(false);
   const [allSettled, setAllSettled] = useState(false);
-  const zone = settings?.time_zone || 'Europe/London';
+  // B384 (cycle 38): days on the coach's own shown zone (time-zones rule 12: a travel zone, then Settings, then the device).
+  const zone = shownZone();
   const rows = useMemo(() => agreementRows({
     agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), opens: rowsOf(state, 'agreement_link_opens'), profileId: profile.id, today: todayKey,
   }), [agreements, agreementVersions, state, profile.id, todayKey]);

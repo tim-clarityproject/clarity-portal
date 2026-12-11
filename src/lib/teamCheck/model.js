@@ -371,7 +371,9 @@ export function lastMonth(last, now = new Date()) {
   const at = new Date(last.at);
   if (Number.isNaN(at.getTime())) return '';
   const month = MONTHS[at.getMonth()];
-  return at.getFullYear() === new Date(now).getFullYear() ? month : `${month} ${at.getFullYear()}`;
+  // A day key ("2026-12-10", the PDF's app day, B521) is its own year, never read as UTC midnight on the device.
+  const year = typeof now === 'string' && /^\d{4}-\d{2}-\d{2}/.test(now) ? Number(now.slice(0, 4)) : new Date(now).getFullYear();
+  return at.getFullYear() === year ? month : `${month} ${at.getFullYear()}`;
 }
 
 /** "At your last check, in October": never "this month", never "last month". */

@@ -6,7 +6,7 @@ import { TimePicker } from '../coach/TimePicker';
 import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
 import { dayIn, deviceZone, zoneLabel } from '../../lib/time/index.js';
-import { pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
+import { pauseAheadLine, pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffEmailWords, cutoffLine, cutoffMailto, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
 import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCoachEmail, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
@@ -43,7 +43,7 @@ function Times({ starts, zone, minutes, chosen, onChoose }) {
  * "Your sessions": shown to someone with a coach.
  * @param {{ coachName?: string, ready: boolean }} props `ready`: the coaching day's tables are there (051 needs them), so the database can be asked
  */
-export default function CoachingSessions({ coachName = null, ready = true, mainTaken = false }) {
+export default function CoachingSessions({ coachName = null, ready = true, mainTaken = false, pauseAhead = null }) {
   const toast = useToast();
   const [zone] = useState(() => deviceZone());
   const [state, setState] = useState(ready ? undefined : { there: false, data: [] });
@@ -238,6 +238,9 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
           <div ref={bookRef} className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
             {!closed && <p className="coaching-ask-line">{mode.kind === 'move' ? `Choose a new time for ${mySessionWords(mode.session, zone)}.` : `Choose a time with ${who}.`}</p>}
             {!closed && mode.kind === 'move' && pause?.to && !problem && <p className="coaching-note" role="status" data-line="paused">{pausedBookingLine({ to: pause.to, coach: coachName, today: dayIn(zone) })}</p>}
+            {/* B527 (cycle 38; NEXT.md 10 Dec 22:22 answer 5): a pause still to come, said above the times (the times
+                inside it are already left out, 195); nothing for a client with no pause. */}
+            {!closed && mode.kind === 'move' && !pause && pauseAheadLine(pauseAhead, dayIn(zone)) && <p className="coaching-note" role="status" data-line="pause-ahead">{pauseAheadLine(pauseAhead, dayIn(zone))}</p>}
             {!closed && <p className="coaching-note">The times are in {zoneLabel(zone)}.</p>}
             {!closed && mode.kind === 'book' && offer && offer.lengths.length > 1 && (
               <InlineChoice label="How long?" options={offer.lengths.map((m) => ({ value: String(m), label: `${m} minutes` }))} value={length == null ? null : String(length)} onChange={pickLength} />

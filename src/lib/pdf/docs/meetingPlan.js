@@ -50,10 +50,10 @@ export function meetingEndTime(time, flowItems) {
   if (!time || !flowItems?.length) return '';
   const totalMinutes = flowItems.reduce((sum, item) => sum + (parseInt(item.length, 10) || 0), 0);
   const [hours, minutes] = time.split(':').map(Number);
-  const start = new Date();
-  start.setHours(hours, minutes, 0, 0);
-  const end = new Date(start.getTime() + totalMinutes * 60000);
-  return `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
+  // B521: clock arithmetic on the time itself, never on the device's today (a clock change that day moved the end by
+  // an hour), so the end is the start plus the agenda's minutes, round the clock.
+  const end = (((hours * 60 + minutes + totalMinutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
 }
 
 /**

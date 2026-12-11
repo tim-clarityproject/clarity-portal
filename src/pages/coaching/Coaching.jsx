@@ -19,6 +19,7 @@ import {
 } from '../../lib/coaching/agreements';
 import { isOffline, needsConnection } from '../../lib/friendlyError';
 import CoachingSessions from './CoachingSessions';
+import { pauseAheadOf } from '../../lib/coaching/pausedBooking';
 import MySignature from './MySignature';
 import { agreementDocument, useAgreements } from './agreementData';
 import './coaching.css';
@@ -297,7 +298,7 @@ export default function Coaching() {
           </Card>
         )}
 
-        {showSessions && <CoachingSessions coachName={coachName} ready={data.day} mainTaken={Boolean(ready)} />}
+        {showSessions && <CoachingSessions coachName={coachName} ready={data.day} mainTaken={Boolean(ready)} pauseAhead={pauseAheadOf(deals.agreements, today)} />}
 
         {data.recaps.length > 0 && (
           <Card label="Session summaries" className="coaching-section">

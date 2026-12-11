@@ -1593,7 +1593,8 @@ export function deleteEntry(e, { data = {}, scope = 'one', newId, coachFirstName
       save: tellClient ? (i.tell_client === false ? [[T.items, { ...i, tell_client: true }]] : []) : [[T.items, { ...i, tell_client: false }]],
       // The guests go after their call (the database deletes them with it), so 095's notice still reads who to tell.
       remove: [...parts, [T.items, i.id], ...(data.guests || []).filter((g) => g.item_id === i.id).map((g) => [T.guests, g.id]), ...sessionRows],
-      words: cancelledWords({ name: e.title, tell: tellClient }),
+      // B513: a Discovery call's title is "Discovery call: Saoirse", so the toast names the person (entryPerson).
+      words: cancelledWords({ name: entryPerson(e), tell: tellClient }),
     });
     return tellClient ? made : quietUndo(made, i);
   }
@@ -2125,9 +2126,38 @@ export function callProblem({ start, minutes, clientZone, coachZone, settings = 
   if (clash) return `That overlaps ${clash.title}. Choose another time.`;
   const near = busy.find((o) => o.isCall && o.start < s + len + limits.gap * MIN && o.end > s - limits.gap * MIN);
   if (near) return `That’s within ${limits.gap} minutes of ${near.title}. Choose a time with a gap either side.`;
-  const day = wallClock(start, coachZone).date;
-  if (limits.perDay != null && busy.filter((o) => o.isCall && wallClock(o.start, coachZone).date === day).length >= limits.perDay) return `That day already has ${limits.perDay} calls. Choose another day.`;
+  // booking-0187 (cycle 38; NEXT.md 11 Dec 00:22): the calls a day binds people booking themselves, never the coach (as
+  // Calendly's limits bind invitees, never the host): coachLimitLines says it under the time, and nothing is refused.
   return null;
+}
+
+/**
+ * booking-0187 (cycle 38; NEXT.md 11 Dec 00:22): what a call the coach books by hand goes over, as quiet grey lines and
+ * never a refusal (as B503's pause line): the calls a day ("That’s 5 calls on Thu 10 Dec. Your limit is 4.") and, for a
+ * coaching session, Settings' notice ("That’s less than 24 hours’ notice."). Clients and visitors keep both limits
+ * (freeTimes, 193's _cal_free_times). The count is this call and the calls already on the coach's own day.
+ * @returns {string[]}
+ */
+export function coachLimitLines({ starts = [], coachZone, settings = null, items = [], sessions = [], now = null, session = false, skipItemId = null }) {
+  const out = [];
+  const limits = bookingLimits(settings);
+  const list = (starts || []).filter((s) => s && !Number.isNaN(ms(s)));
+  if (!list.length || !coachZone) return out;
+  if (limits.perDay != null) {
+    const lo = Math.min(...list.map(ms)) - 2 * DAY_MS;
+    const hi = Math.max(...list.map(ms)) + 2 * DAY_MS;
+    const calls = {};
+    for (const o of busySpans({ items, sessions, from: lo, to: hi, skipItemId, coachZone })) if (o.isCall) { const d = wallClock(o.start, coachZone).date; calls[d] = (calls[d] || 0) + 1; }
+    for (const s of list) { const d = wallClock(s, coachZone).date; calls[d] = (calls[d] || 0) + 1; }
+    for (const d of [...new Set(list.map((s) => wallClock(s, coachZone).date))].sort()) {
+      const today = now ? wallClock(now, coachZone).date : null;
+      if (calls[d] > limits.perDay) out.push(`That’s ${calls[d]} calls on ${dayKeyWords(d, { year: Boolean(today), today })}. Your limit is ${limits.perDay}.`);
+    }
+  }
+  if (session && now && limits.notice > 0 && list.some((s) => ms(s) - ms(now) < limits.notice * HOUR)) {
+    out.push(`That’s less than ${limits.notice === 1 ? '1 hour’s' : `${limits.notice} hours’`} notice.`);
+  }
+  return out;
 }
 
 /** Free starts grouped by the booker's own days: [{ day, label: "Wed 18", title: "Wed 18 Nov", starts: Date[] }]. */
@@ -3202,7 +3232,8 @@ export function outsideHoursSuggestions({ minutes, zone, coachZone, settings = n
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   const all = freeTimes({
     source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, hoursZone: coachZone, clientZone: zone, bookerZone: zone,
-    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7),
+    // booking-0187 (cycle 38): no calls a day here either; the coach can always pick the day (coachLimitLines says it).
+    settings: { ...(settings || {}), booking: { ...(settings?.booking || {}), per_day: NO_LIMIT }, booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7),
   });
   const best = {};
   for (const s of all) {
@@ -3239,7 +3270,8 @@ export function coachFreeStarts({ minutes, zone, coachZone, settings = null, dat
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   return freeTimes({
     source: 'hours', minutes, from: instantAt(fromDay, '00:00', coachZone), to: instantAt(addDays(toDay, 1), '00:00', coachZone), now, coachZone, hoursZone: coachZone, clientZone: zone, bookerZone: zone,
-    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], todos: data.todos || [],
+    // booking-0187 (cycle 38): no calls a day here either; the coach can always pick the day (coachLimitLines says it).
+    settings: { ...(settings || {}), booking: { ...(settings?.booking || {}), per_day: NO_LIMIT }, booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], todos: data.todos || [],
     noticeHours: 0, aheadWeeks: 520, earlyAndLate: true,
   });
 }

@@ -1,3 +1,4 @@
+import { getAppDay } from '../../time/appDay';
 import { formatDocDate } from '../../dateFormatter';
 import { TOOL_NAME, chosenQuestions, scriptText, tidyFeedback, whenLine } from '../../feedback/model';
 
@@ -17,7 +18,8 @@ const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 export function feedbackPdf({ feedback, person = '', today = null }) {
   const f = tidyFeedback(feedback);
   const who = oneLine(person) || null;
-  const date = today || new Date();
+  // B521 (as B504; time-zones rule 13): with no saved day, the app's day on the person's own clock, never the calendar day.
+  const date = today || getAppDay();
   const script = scriptText(f);
   const asks = chosenQuestions(f);
   // The picked day and time, then where (B100, cycle 5).

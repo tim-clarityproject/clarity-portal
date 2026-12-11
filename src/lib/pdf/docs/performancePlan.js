@@ -1,3 +1,4 @@
+import { getAppDay } from '../../time/appDay';
 import { formatDocDate } from '../../dateFormatter';
 import { objectiveSummary } from '../../performance/builder';
 
@@ -36,7 +37,8 @@ export function performancePlanPdf({ rows, firstStep = '', person = '', today = 
   const nameOf = new Map(objectives.map((o) => [o.id, oneLine(o.name)]));
   const first = oneLine(firstStep);
   const who = oneLine(person) || null;
-  const date = today || new Date();
+  // B521 (as B504; time-zones rule 13): with no saved day, the app's day on the person's own clock, never the calendar day.
+  const date = today || getAppDay();
   const glance = [
     { label: 'My Mission', value: mission },
     { label: 'Outcome Objectives', value: objectives.length ? count(objectives.length, 'objective', 'objectives') : '' },

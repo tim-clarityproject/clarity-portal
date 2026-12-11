@@ -1014,7 +1014,13 @@ export function inviteEmail({ link }) {
 // site, once for each time booked.
 /** "coaching session" for a coaching session, otherwise the call's own name, or "call". */
 const callWords = (callName) => { const c = oneLine(shownCallName(callName)); return !c ? 'call' : /^coaching session$/i.test(c) ? 'coaching session' : c; };
-const bookedFooter = (call) => [`You get this because you booked ${call === 'call' ? 'a call' : call}.`, EMAIL_SIGN_OFF];
+// B515 (S37-1): always the article, "…you booked a Discovery call.", "…a coaching session.", "…a call."; "an" before a
+// vowel sound ("an Introductory call"), "a" before a vowel that sounds like a "y" or "w" ("a one-to-one call").
+export const withArticle = (words) => {
+  const w = String(words || '').trim() || 'call';
+  return `${/^[aeiou]/i.test(w) && !/^(one\b|one-|uni|use|usu|eu)/i.test(w) ? 'an' : 'a'} ${w}`;
+};
+const bookedFooter = (call) => [`You get this because you booked ${withArticle(call)}.`, EMAIL_SIGN_OFF];
 
 /**
  * @param {{ name?: string, callName: string, coach?: string, at: Date|string, zone: string, minutes?: number, placeKind?: string, zoomLink?: string, mineLink: string, moved?: boolean, now?: Date }} booking
