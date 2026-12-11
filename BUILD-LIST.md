@@ -1348,3 +1348,14 @@ New rows from cycle 39's helpers and sweep slice 4 (`sweep-slice4-cycle39.md`):
 | B552 | (small) Edit the draft shows a 60-day draft as "keep", now `in_60` is a choice (`financeData.js:261`) | invoices | to do |
 | B553 | (b, time zones) `coachZoneChange` (`travelZone.js` ~160) saves `travel_zone` but never `travel_place`, so a travelling coach's place reads "Central Time", not the city picked | time zones | to do |
 
+
+## Cycle 40 (11 Dec, NEXT.md 04:22)
+
+04:22's decisions that were not rows yet (rule 3). 04:22 also folds S39-2 (B548) and S39-3 (B549) into S39-1 (B547), one paused path with one pass test; keeps K61 Clunky and held for the Daily plan redesign; makes Joaquín's "fri" at 21:38 Chicago one of B537's pass cases; and puts S39-4 (B550) and the sweep's other polish (C15's "2026" in a range, C10's scrolled landing, M38's separator, K44's tick, K66's empty "View all") in Later.
+
+| Id | What | Area | Status |
+|---|---|---|---|
+| B554 | (b, money; 04:22, M54) A bank payment saves a null `sector` though a sector is shown: a saved value that differs from what's shown is a bug. Pass test: the saved row's sector is the one shown | money | to do |
+| B555 | (b, J1/J3; 04:22, C15) Extend's email isn't proved ("No email went, so let Priya know."). If only the stand-in, prove the send with a lasting test; if Extend sends nothing by design, Extend gets "Email Priya the new end date", ticked by default, as Cancel the pause, End early, Refund and Void. The toast never tells the coach to do the portal's job | agreements | to do |
+| B556 | (b, check first; 04:22, Claude's find) At 390 the round Breathe button sits on an opaque band about 87px tall that lies across My coaching's "Your sessions" card. The page's last content must scroll fully clear of it on every client page at 390 (My coaching, Home, the tools); fixed once in the component, the lasting check widened to client pages | client frame | to do |
+| B557 | (b, J1; 04:22, B537's pass case) Joaquín's Quick add "fri" at 21:38 Thursday in Chicago, travelling, reads the shown (travel) zone: Fri 11 Dec's own Friday in Chicago, never Fri 18 Dec | to-dos, time zones | to do |
