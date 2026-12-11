@@ -40,6 +40,31 @@ export function dueStart(termsDays) {
   return { due: key || 'in_30', options: keys.map((value) => ({ value, label: DUE_WORDS[value] })) };
 }
 
+/**
+ * B551 (cycle 40; as B529): a draft from an engagement billed to an organisation starts from that organisation's own
+ * "They settle in" (its billing profile for this coach, 065's org_billing_profiles.terms_days) through dueStart, the one
+ * rule; a draft to the client themselves starts "In 14 days", as before.
+ * @returns {{ due: string, options: { value: string, label: string }[] }}
+ */
+export function engagementDueStart(draft, orgBillingProfiles = [], coachId = null) {
+  if (draft?.payer !== 'organisation') return { due: 'in_14', options: dueStart(null).options };
+  const terms = (orgBillingProfiles || []).find((r) => r.organisation_id === draft.organisationId && r.coach_id === coachId)?.terms_days ?? null;
+  return dueStart(terms);
+}
+
+/**
+ * B552 (cycle 40): a saved draft's terms as Edit the draft's choice: 0 on receipt, 14, 30 or 60 their own choice, any
+ * other number kept as it is ('keep', "In 45 days"), never moved. The options hold the picked one.
+ * @returns {{ due: string, options: { value: string, label: string }[] }}
+ */
+export function editDueStart(termsDays) {
+  const n = Number(termsDays);
+  if (n === 0) return { due: 'on_receipt', options: dueStart(null).options };
+  const own = dueStart(n);
+  if (DUE_CHOICES[own.due] === n) return own;
+  return { due: 'keep', options: [...own.options, { value: 'keep', label: n === 1 ? 'In 1 day' : `In ${n} days` }] };
+}
+
 /** A choice's days ('in_14' → 14), or null for anything else. */
 export const daysForChoice = (choice) => (Object.prototype.hasOwnProperty.call(DUE_CHOICES, choice) ? DUE_CHOICES[choice] : null);
 

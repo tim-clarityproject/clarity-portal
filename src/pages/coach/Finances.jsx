@@ -19,7 +19,7 @@ import { CashWarningLine, CloseGapPanel } from './closeGap';
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import {
-  amountProblem, associateSessionsForForecast, cashSettingsChange, clientRowFacts, dayWordsFrom, needsYouRows, percentFromTyped, pipelineLine, poundsFromTyped, TOO_MUCH, typedPounds, undoOf,
+  amountProblem, associateSessionsForForecast, bankSectorOf, cashSettingsChange, clientRowFacts, dayWordsFrom, needsYouRows, percentFromTyped, pipelineLine, poundsFromTyped, TOO_MUCH, typedPounds, undoOf,
 } from '../../lib/coach/financeData';
 import { renewals, renewalsLine } from '../../lib/coach/associatePay';
 import { coachBilling, uploadReceipt } from '../../lib/coach/financeActions';
@@ -553,7 +553,7 @@ function BankPaymentPanel({ open, onClose, sectors }) {
         ...(form.who.kind === 'org' ? { organisationId: form.who.id } : form.who.kind === 'person' ? { profileId: form.who.id } : { payerName: form.who.name }),
         ...(picked ? { invoiceId: picked.id } : {}),
         ...(fit === 'over' ? (form.rest === 'credit' ? { restCredit: true } : { restInvoiceId: form.rest }) : {}),
-        sector: form.sector || form.who.sector || undefined, whatFor: form.what.trim() || undefined, receiptPath });
+        sector: bankSectorOf(form, sectors) || undefined, whatFor: form.what.trim() || undefined, receiptPath });
       if (!answer.ok) { setProblem(answer.message); return; }
       loadCoach(userId, { again: true }).catch(() => {});
       const counts = monthKey(form.day) === monthKey(todayKey) ? 'It counts towards this month.' : `It counts towards ${monthName(form.day)}.`;
@@ -598,7 +598,7 @@ function BankPaymentPanel({ open, onClose, sectors }) {
           onChange={(v) => { setForm((f) => ({ ...f, rest: v })); setProblem(null); }}
           options={[...restHomes.map((inv) => ({ value: inv.id, label: invoiceChoiceWords(inv, todayKey) })), { value: 'credit', label: 'Keep it as credit' }]} />{at('rest')}</div>
       )}
-      <div className="cc-field"><Dropdown label="Which sector?" options={sectors.map((s) => ({ value: s, label: s }))} value={form.sector || form.who?.sector || sectors[0]} onChange={(v) => setForm({ ...form, sector: v })} /></div>
+      <div className="cc-field"><Dropdown label="Which sector?" options={sectors.map((s) => ({ value: s, label: s }))} value={bankSectorOf(form, sectors)} onChange={(v) => setForm({ ...form, sector: v })} /></div>
       {!picked && <div className="cc-field"><TextField label="What was it for?" value={form.what} maxLength={200} placeholder="Such as an invoice number" autoComplete="off" onChange={(e) => setForm({ ...form, what: e.target.value })} /></div>}
       <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />
       {typeof problem === 'string' && <p className="cc-problem" role="alert">{problem}</p>}

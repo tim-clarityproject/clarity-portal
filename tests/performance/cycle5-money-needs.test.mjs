@@ -290,7 +290,8 @@ test('DE: every draft can be edited; an agreement’s or engagement’s keeps it
   assert.equal(draftLockedBy(one), null);
   assert.equal(lockedWords('agreement'), 'Set by the agreement');
   const f = draftForm(ag);
-  assert.equal(f.due, 'keep', '60 days stay 60, never moved to 14 or 30');
+  // B552 (cycle 40): 60 days is its own choice now ('in_60'), still 60, never moved to 14 or 30.
+  assert.equal(f.due, 'in_60', '60 days stay 60, never moved to 14 or 30');
   assert.equal(f.keepDays, 60);
   assert.equal(f.lines[0].locked, true);
   assert.equal(f.lines[0].from, 0);

@@ -12,6 +12,7 @@ import { engagementToSave } from '../../lib/coach/day';
 import { dayKeyWords, deviceZone } from '../../lib/time';
 import { TextLink, useCoachPortal } from './parts';
 import { possessive } from '../../lib/possessive';
+import { engagementDueStart } from '../../lib/billing/dueDate';
 
 // Invoicing from the engagement (follow-up 17, item 3; the Stripe Invoicing pattern: draft, review, send). The portal
 // drafts each invoice from what the engagement already says (engagementInvoice.js); here the coach reviews it (who it
@@ -63,7 +64,11 @@ function payerWords(d, p) {
 export function useEngagementInvoiceReview({ draft, onDone, mark }) {
   const p = useCoachPortal();
   const toast = useToast();
-  const [due, setDue] = useState(draft?.payer === 'organisation' ? 'in_30' : 'in_14');
+  // B551: until it's picked by hand, the due choice follows the organisation's terms (its billing profile can arrive
+  // after the review opens, coach rule 49).
+  const start = engagementDueStart(draft, rowsOf(p.state, 'org_billing_profiles'), p.coach?.id);
+  const [picked, setDue] = useState(null);
+  const due = picked && start.options.some((o) => o.value === picked) ? picked : start.due;
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
   if (!draft) return { title: 'Invoice', body: <p className="cc-quiet">This invoice has been made already.</p>, footer: null };
@@ -104,7 +109,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
           ))}
           <Row name="Total" value={moneyText(draft.totalMinor, draft.currency)} />
         </Rows>
-        <div className="cc-field" data-field="due"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={due} onChange={setDue} semantics="radio" /></div>
+        <div className="cc-field" data-field="due"><InlineChoice label="When is it due?" options={start.options} value={due} onChange={setDue} semantics="radio" /></div>
         <p className="ny-hint">It goes from you by email, with Stripe’s page to settle it and the PDF attached.</p>
         {draft.payer === 'organisation' && !draft.share && <p className="ny-hint">{`${(draft.clientName || draft.name).split(' ')[0]} never sees the money.`}</p>}
         {draft.share && <p className="ny-hint" data-line="share">{draft.share === 'organisation' ? `${draft.name} pays ${draft.sharePercent}%, and ${(draft.clientName || '').split(' ')[0] || 'the client'} is invoiced the rest separately.` : `${(draft.clientName || draft.name).split(' ')[0]} pays ${draft.sharePercent}%, and the organisation is invoiced the rest separately.`}</p>}

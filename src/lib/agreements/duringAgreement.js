@@ -755,3 +755,11 @@ export function oneOffActions({ invoice, creditNotes = [], payments = [], source
     asksSessions: Boolean(invoice.engagement_id) || (sources || []).some((s) => s.invoice_id === invoice.id && !s.released_at),
   };
 }
+
+/**
+ * What the toast says about the client's email: only that it went when the server says it did (Q13). B555 (cycle 40;
+ * NEXT.md 11 Dec 04:22, C15): the server sends each of these emails on the live site (coach-agreements.js), so "let …
+ * know" only when it truly couldn't; a stand-in that keeps no email (off the live site, nothing is sent) says nothing
+ * about it, never telling the coach to do the portal's job.
+ */
+export const mailedWords = (ans, first) => (ans?.emailed ? `${first} has an email.` : ans?.standIn ? '' : `No email went, so let ${first} know.`);

@@ -899,6 +899,11 @@ const SUITES = [
   { name: 'c39-money', file: 'tests/c39/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/202_engagement_held_price.sql', 'supabase/202_engagement_held_price_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 40, money: B551 (an engagement draft to an organisation starts from its terms), B552 (Edit opens a 60-day draft
+  // on "In 60 days"), B554 (a bank payment saves the sector shown), B555 (Extend's email to the client, kept and said).
+  { name: 'c40-money', file: 'tests/c40/money.mjs', sent: true, setWeek: false, runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

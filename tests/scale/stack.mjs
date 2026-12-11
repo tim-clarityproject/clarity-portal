@@ -599,21 +599,25 @@ async function standIn(req, res, path) {
     // B391 (cycle 32): the server's end-early and Keep-as-a-client emails, made by the same functions through the one
     // template and written to STANDIN_SENT, never sent: End early tells the client (so the close page knows they were
     // told), and Keep as a client tells them the early end is cancelled only when "Let … know" stayed ticked.
-    if (process.env.STANDIN_SENT && (path === '/end-early' || (path === '/cancel-early-end' && body.keep === true && body.tell === true))) {
+    // B555 (cycle 40): Extend, and Cancel the early end (not from Keep as a client), send the server's extendedEmail
+    // ("Your coaching now runs to …") on the live site, so the stand-in keeps it too and says it went.
+    const extendMail = path === '/extend' ? body.endsOn : path === '/cancel-early-end' && body.keep !== true ? answer.endsOn : null;
+    if (process.env.STANDIN_SENT && (path === '/end-early' || extendMail || (path === '/cancel-early-end' && body.keep === true && body.tell === true))) {
       const [p] = (await rest('GET', `/client_profiles?id=eq.${a.profile_id}&select=name,email`, undefined, SERVICE)).json || [];
       const [me] = (await rest('GET', `/coaches?user_id=eq.${c.sub}&select=display_first_name`, undefined, SERVICE)).json || [];
       if (p?.email) {
-        const { endingEmail, earlyEndCancelledEmail } = await import('../../src/lib/email/agreementEmails.js');
+        const { endingEmail, earlyEndCancelledEmail, extendedEmail } = await import('../../src/lib/email/agreementEmails.js');
         const { renderEmail } = await import('../../src/lib/email/template.js');
         const { dayKeyWords } = await import('../../src/lib/time/index.js');
         const first = String(p.name || '').trim().split(/\s+/)[0] || '';
-        const doc = path === '/end-early'
+        const doc = extendMail ? extendedEmail({ firstName: first, coachFirst: me?.display_first_name || '', endWords: dayKeyWords(extendMail, { year: true }) })
+          : path === '/end-early'
           ? endingEmail({ firstName: first, coachFirst: me?.display_first_name || '', endWords: dayKeyWords(body.endsOn, { year: true }), by: body.by === 'coach' ? 'coach' : 'client' })
           : earlyEndCancelledEmail({ firstName: first, coachFirst: me?.display_first_name || '', endWords: dayKeyWords(a.ending_on, { year: true }) });
         const { subject, text } = renderEmail(doc);
         let sent = [];
         try { sent = JSON.parse(readFileSync(process.env.STANDIN_SENT, 'utf8')); } catch { /* a first email */ }
-        writeFileSync(process.env.STANDIN_SENT, JSON.stringify([...sent, { kind: path === '/end-early' ? 'early_end' : 'early_end_cancelled', to: p.email, subject,
+        writeFileSync(process.env.STANDIN_SENT, JSON.stringify([...sent, { kind: extendMail ? 'extended' : path === '/end-early' ? 'early_end' : 'early_end_cancelled', to: p.email, ...(extendMail ? { endsOn: extendMail } : {}), subject,
           words: doc.blocks.map((x) => x.text || '').filter(Boolean), text, at: new Date().toISOString() }], null, 1));
         answer = { ...answer, emailed: true };
       }

@@ -12,7 +12,7 @@ import {
 import { ownSessions, refund14, sessionRanges, windowEnds } from '../../../lib/agreements/coolingOff';
 import { usedCount } from '../../../lib/agreements/sessionOutcome';
 import {
-  earlyEnd, endEarlyOptions, endEarlySentence, hoursState, whoOf, paidOn, pauseFromOptions, pauseToOptions, penceFrom, perSessionMinor, settledInvoices, refundCheckLine,
+  earlyEnd, endEarlyOptions, endEarlySentence, hoursState, mailedWords, whoOf, paidOn, pauseFromOptions, pauseToOptions, penceFrom, perSessionMinor, settledInvoices, refundCheckLine,
 } from '../../../lib/agreements/duringAgreement';
 import { addDays, dayIn, dayKeyWords } from '../../../lib/time/index.js';
 import { futureSessionsPlan } from '../../../lib/coach/calendar';
@@ -41,8 +41,6 @@ import { possessive } from '../../../lib/possessive';
 //   a, v, t: the agreement, the version in force and its terms; name: the client's; end: the end date now; sessions: its own.
 
 const ONE_TAP_MS = 150;
-/** What the toast says about the client's email: only that it went when the server says it did (Q13). */
-const mailedWords = (ans, first) => (ans?.emailed ? `${first} has an email.` : `No email went, so let ${first} know.`);
 
 function useAsk(onDone) {
   const { userId } = useCoachPortal();
@@ -57,7 +55,7 @@ function useAsk(onDone) {
       const said = typeof message === 'function' ? await message(answer) : message;
       // Nothing changed after all (a stand-in that refused: P4): a mistake line in the flow, never a "done" toast.
       if (said && typeof said === 'object' && said.problem) { setProblem(said.problem); return; }
-      toast.saved({ message: said });
+      toast.saved({ message: typeof said === 'string' ? said.trim() : said });
       loadCoach(userId, { again: true }).catch(() => {});
       onDone();
     } finally { busy.current = false; }
