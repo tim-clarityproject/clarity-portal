@@ -50,7 +50,7 @@ import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
-import { splitPercentOf } from '../../src/lib/coach/engagementInvoice.js';
+import { splitPercentOf, stillInvoiced } from '../../src/lib/coach/engagementInvoice.js';
 import { ownSettleNote } from '../../src/lib/coach/events.js';
 import { invoicePaymentIntent, isBankTransfer, lowerReasonCode, lowerReasonForClient, lowerReasonWords, lowerState, reasonCode, reasonForClient, greetName, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeLowerReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
@@ -580,11 +580,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (!asked.share && splitPercentOf(e)) throw calm(409, 'This client is funded with an organisation, so each share is invoiced on its own. Open the client to see both.');
       if (!asked.sessionIds.length) {
         // A part (114) is invoiced once for each payer; an older ask with no part is the package, invoiced once.
-        let q = server.from('invoices').select('id, status, engagement_part, settles_to').eq('engagement_id', e.id).neq('status', 'void');
+        // B531 (cycle 39): a void let go ("Let them go", waived_at) is still invoiced, as the page says (B516's
+        // stillInvoiced), so a direct request never invoices it again; one voided to "Invoice them again later" isn't.
+        let q = server.from('invoices').select('id, status, waived_at, engagement_part, settles_to').eq('engagement_id', e.id);
         if (asked.part && asked.part !== 'package') q = q.eq('engagement_part', asked.part);
         else if (asked.part) q = q.or('engagement_part.is.null,engagement_part.eq.package');
-        const { data: before } = await q.limit(50);
-        const same = (before || []).filter((i) => !asked.share || !i.settles_to || i.settles_to === asked.share);
+        const { data: before } = await q.limit(200);
+        const same = (before || []).filter((i) => stillInvoiced(i) && (!asked.share || !i.settles_to || i.settles_to === asked.share));
         if (same.length) throw calm(409, asked.part && asked.part !== 'package' ? 'This invoice has been made already. Open the client to see it.' : 'This package has been invoiced already. Open the client to see it.');
         return { engagement: e, sessions: [] };
       }

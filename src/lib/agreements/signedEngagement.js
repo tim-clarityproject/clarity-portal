@@ -3,7 +3,8 @@ import { parseDbTimestamp } from '../dateFormatter.js';
 import { isCurrency } from './currency.js';
 import { isPerSession, kindOf } from './terms.js';
 import { minutes as planMinutes, sessions as planSessions } from './pricing.js';
-import { agreementTotal, deposit, equalCount } from './settling.js';
+import { agreementTotal, deposit, DEPOSIT_THEN, equalCount } from './settling.js';
+import { possessive } from '../possessive.js';
 import { upfrontActive } from './upfront.js';
 import { perSession } from './delivered.js';
 
@@ -76,6 +77,12 @@ export function engagementFromSigned({ terms, choice = null, signedDay = null, e
     sessions_a_month: null,
     extra_price_minor: Number(t.beyondRateMinor) > 0 ? Number(t.beyondRateMinor) : null,
   };
+  // B540 (cycle 39; NEXT.md 11 Dec 01:22 answer 1c): the agreement's lengths are the lengths the client books (118's
+  // session_lengths, the usual one first, as engagementLengths reads them): a 90-minute first session and 60s after are
+  // [60, 90]. One length alone leaves the engagement's own as they were (default_minutes says it). Only lengths 118's session_length_ok takes (15 to 240
+  // minutes, in 15s), so the update is never refused for one.
+  const lengths = [...new Set((t.blocks || []).filter((b) => Math.floor(Number(b?.n) || 0) > 0).map((b) => Number(b?.minutes)).filter((m) => Number.isInteger(m) && m >= 15 && m <= 240 && m % 15 === 0))];
+  if (lengths.length > 1 && lengths.includes(usual)) row.session_lengths = [usual, ...lengths.filter((m) => m !== usual)].slice(0, 6);
   if (upfrontActive(t, picked) || t.settle === 'full') row.invoicing = 'up_front';
   else if (t.settle === 'deposit') {
     row.invoicing = 'deposit';
@@ -100,6 +107,35 @@ export function followsLine(engagement, { zone = 'Europe/London', today = null }
   const when = parseDbTimestamp(at);
   if (!when || Number.isNaN(when.getTime())) return null;
   return `Updated from the agreement signed ${dayKeyWords(dayIn(zone, when), { year: true, today })}.`;
+}
+
+/**
+ * B542 (cycle 39; NEXT.md 11 Dec 01:22 answer 1d): how the signed agreement is settled, in words, when the engagement
+ * can only approximate it ("a deposit, then 5 instalments": the engagement holds "a deposit, then the rest"; an equal
+ * count outside 2 to 24 held as up front); null when the engagement holds it exactly. With no terms to read (the version
+ * not loaded), a followed engagement invoiced 'deposit' is the agreement's deposit, then its 5 instalments.
+ */
+export function approximatedShape(engagement, terms = null, choice = null) {
+  if (!engagement?.follows_version_id) return null;
+  if (!terms) return engagement.invoicing === 'deposit' ? `a deposit, then ${DEPOSIT_THEN} instalments` : null;
+  if (!followsPackage(terms)) return null;
+  const picked = choice === 'upfront' || choice === 'plan' ? choice : (terms.choice === 'upfront' || terms.choice === 'plan' ? terms.choice : 'plan');
+  if (upfrontActive(terms, picked) || terms.settle === 'full' || terms.settle === 'delivered') return null;
+  if (terms.settle === 'deposit') return `a deposit, then ${DEPOSIT_THEN} instalments`;
+  const count = equalCount(terms);
+  return INSTALMENTS_OK(count) || !(Number(count) > 1) ? null : `${count} instalments`;
+}
+
+/**
+ * B542: the engagement's line where it approximates what was signed: "Dana’s invoices follow the agreement signed Thu 10
+ * Dec: a deposit, then 5 instalments." (the possessive helper, the shared day words on the coach's clock); else null.
+ */
+export function approximatedLine(engagement, { terms = null, choice = null, name = '', zone = 'Europe/London', today = null } = {}) {
+  const shape = approximatedShape(engagement, terms, choice);
+  const at = engagement?.follows_signed_at ? parseDbTimestamp(engagement.follows_signed_at) : null;
+  if (!shape || !at || Number.isNaN(at.getTime())) return null;
+  const who = String(name || '').trim();
+  return `${who ? `${possessive(who)} invoices` : 'The invoices'} follow the agreement signed ${dayKeyWords(dayIn(zone, at), { year: true, today })}: ${shape}.`;
 }
 
 /** The columns a held-before draft reads (202's engagements.held_before): the price and how it was invoiced. */

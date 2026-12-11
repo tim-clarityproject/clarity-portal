@@ -11,7 +11,7 @@ import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { moneyText } from '../../lib/agreements/currency';
-import { followsLine } from '../../lib/agreements/signedEngagement';
+import { approximatedLine, approximatedShape, followsLine } from '../../lib/agreements/signedEngagement';
 import { draftFrom, EngagementPanel } from './engagementParts';
 import { INVOICING, PRICE_LABELS, unitOfRow } from '../../lib/coach/engagementInvoice';
 import { EngagementInvoicing } from './engagementInvoices';
@@ -495,6 +495,10 @@ export default function ClientPage() {
   };
   // Agreements, settled invoices and payments (Phase 6b run 1; 061). A first visit's first screen doesn't carry them
   // (060): until the rest is in, the Agreement fold shows the loading crosshair, never nothing (rule 49).
+  // B542 (cycle 39): the signed version the engagement follows, and the line where the engagement only approximates it.
+  const followed = engagement?.follows_version_id ? (agreementVersions || []).find((v) => v.id === engagement.follows_version_id) || null : null;
+  const engShape = approximatedShape(engagement, followed?.terms || null, followed?.settle_choice || null);
+  const engApprox = approximatedLine(engagement, { terms: followed?.terms || null, choice: followed?.settle_choice || null, name: first, zone: coachZone, today: todayKey });
   const fold = agreementFold({ agreements, versions: agreementVersions, profileId: profile.id, engagement, contacts: rowsOf(state, 'organisation_contacts'), organisation: org, credit, zone: coachZone, todayKey });
   const agreementLoading = Boolean(partial) && coach061ReadyNow() !== false;
   const agreementList = agreementRows({ agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), profileId: profile.id, today: todayKey });
@@ -719,8 +723,10 @@ export default function ClientPage() {
                 <Fold title="Engagement" open={Boolean(folds.eng)} onToggle={() => toggle('eng')} summary={engagementWords}>
                   {engagement ? (
                     <>
-                      {/* B492 (cycle 37): what's signed is what's billed; the engagement says it follows the agreement signed. */}
-                      {followsLine(engagement, { zone: coachZone, today: todayKey }) && <p className="cc-quiet cc-eng-follows" data-part="engagement-follows">{followsLine(engagement, { zone: coachZone, today: todayKey })}</p>}
+                      {/* B492 (cycle 37): what's signed is what's billed; the engagement says it follows the agreement signed.
+                          B542 (cycle 39): where it can only approximate what was signed, the invoicing lines say so instead
+                          (approximatedLine), once. */}
+                      {!(isOwner && engApprox) && followsLine(engagement, { zone: coachZone, today: todayKey }) && <p className="cc-quiet cc-eng-follows" data-part="engagement-follows">{followsLine(engagement, { zone: coachZone, today: todayKey })}</p>}
                       <Detail label="Kind" edit>{engCell('Kind', ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label)}</Detail>
                       {engagement.name && <Detail label="Name" edit>{engCell('Name', shownEngagementName(engagement.name))}</Detail>}
                       {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', sessionsLineWords({ total: sessions.total, minutes: engagement.default_minutes, everyWeeks: engagement.every_weeks }))}</Detail>}
@@ -739,8 +745,8 @@ export default function ClientPage() {
                       )}
                       {engagement.starts_on && <Detail label="Starts" edit>{engCell('Starts', dayWords(engagement.starts_on, todayKey))}</Detail>}
                       {engagement.ends_on && <Detail label="Ends" edit>{engCell('Ends', dayWords(engagement.ends_on, todayKey))}</Detail>}
-                      {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', INVOICING.find((o) => o.value === engagement.invoicing)?.label)}</Detail>}
-                      {isOwner && <EngagementInvoicing engagement={engagement} profile={profile} />}
+                      {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', engShape ? `${engShape[0].toUpperCase()}${engShape.slice(1)}` : INVOICING.find((o) => o.value === engagement.invoicing)?.label)}</Detail>}
+                      {isOwner && <EngagementInvoicing engagement={engagement} profile={profile} approx={engApprox} />}
                       <div className="cc-acts">
                         {/* B195 (cycle 24): the rows open the form, and a visible way in says so (HubSpot's pencil): the panel's own name. */}
                         <TextLink data-action="edit-engagement" onClick={() => setEngDraft(draftFrom(engagement))}>Edit engagement</TextLink>

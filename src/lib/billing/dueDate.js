@@ -14,8 +14,31 @@ import { addDays, dayIn, dayKeyWords, instantAt, isZone } from '../time/index.js
 /** The zone Stripe's account shows its dates in (The Clarity Project LTD's account, in the UK). */
 export const STRIPE_ZONE = 'Europe/London';
 
-/** New invoice's "When is it due?" choices, as days after it's sent. */
-export const DUE_CHOICES = Object.freeze({ on_receipt: 0, in_14: 14, in_30: 30 });
+/**
+ * New invoice's "When is it due?" choices, as days after it's sent. 'in_60' is offered only for an organisation that
+ * settles in 60 days (B529), as 065's org_billing_profiles.terms_days allows 14, 30 or 60.
+ */
+export const DUE_CHOICES = Object.freeze({ on_receipt: 0, in_14: 14, in_30: 30, in_60: 60 });
+
+/** Each choice's words. */
+export const DUE_WORDS = Object.freeze({ in_14: 'In 14 days', in_30: 'In 30 days', in_60: 'In 60 days', on_receipt: 'On receipt' });
+
+/** The choices every New invoice shows, in order. */
+const USUAL_DUE = ['in_14', 'in_30', 'on_receipt'];
+
+/**
+ * B529 (cycle 39; NEXT.md 11 Dec 01:22 sweep answer 2, as Xero fills a due date from the contact's terms): New invoice
+ * for an organisation starts from its own "They settle in" (14 → "In 14 days", 30 → "In 30 days"). Terms with no usual
+ * choice (60) get their own choice, shown first and picked. No terms known (a client, or an organisation with no billing
+ * profile): "In 30 days", as before.
+ * @returns {{ due: string, options: { value: string, label: string }[] }}
+ */
+export function dueStart(termsDays) {
+  const n = Number(termsDays);
+  const key = Number.isInteger(n) && n > 0 ? Object.keys(DUE_CHOICES).find((k) => k !== 'on_receipt' && DUE_CHOICES[k] === n) : null;
+  const keys = !key ? USUAL_DUE : USUAL_DUE.includes(key) ? USUAL_DUE : [key, ...USUAL_DUE];
+  return { due: key || 'in_30', options: keys.map((value) => ({ value, label: DUE_WORDS[value] })) };
+}
 
 /** A choice's days ('in_14' → 14), or null for anything else. */
 export const daysForChoice = (choice) => (Object.prototype.hasOwnProperty.call(DUE_CHOICES, choice) ? DUE_CHOICES[choice] : null);

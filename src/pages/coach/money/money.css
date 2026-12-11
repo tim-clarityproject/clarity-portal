@@ -32,6 +32,9 @@
   .ui-root .cc-money-needs > div:has(> .cc-money-needs-list > .ds-rows-list > .ds-li:only-child.cc-money-chosen) { display: none; }
 }
 
+/* B528 (cycle 39): a chosen item's detail, brought into view on a phone, lands below the sticky header, never under it. */
+.ui-root .cc-money-needs-detail { scroll-margin-top: calc(var(--cc-header-h) + var(--line-w) + env(safe-area-inset-top, 0px) + var(--space-3)); }
+
 /* New invoice (M28 "invoice"): each coaching session a tick row 56px high with no line between (M28 .tick), the tick
    box's square on the card's left edge (its 44px tap area reaching out to the left), its hours at the right; then the
    total under a full line, its words at 500 (M28 .li.tot). */

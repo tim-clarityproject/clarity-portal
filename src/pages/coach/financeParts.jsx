@@ -21,6 +21,7 @@ import { downloadKeptInvoice } from './orgBilling/invoicePdfDownload';
 import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/financeActions';
 import { moneyWords, owedMinor, sentWithinADay } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS, toMajor } from '../../lib/agreements/currency';
+import { dueStart } from '../../lib/billing/dueDate';
 import { currencyChoice, orgMadeWithCurrency } from '../../lib/billing/invoiceCurrency';
 import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, lastOneOffGroup, offeredGroups, PAID_BY_WORDS, paidByOf, retiredGroupLine } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
@@ -535,6 +536,8 @@ export function InvoicePanels({ panel, onClose }) {
   // B282: the last reminder's time when Send a reminder now asks "Send another?" first (within 24 hours of it).
   const [askAgain, setAskAgain] = useState(null);
   const lineKey = useRef(1);
+  // B529: the organisation's payment terms ("They settle in", 065's org_billing_profiles.terms_days); null for a client.
+  const orgTermsOf = (who) => (who?.kind === 'org' ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === who.id && r.coach_id === coach?.id)?.terms_days ?? null : null);
   useEffect(() => {
     // One line by default (follow-up 14): a description, a quantity and a unit price; "Add a line" adds another.
     // B305 (NEXT.md 9 Dec 17:22, slice 3 answer 3): opened from an organisation's page, it's for that organisation already
@@ -544,7 +547,9 @@ export function InvoicePanels({ panel, onClose }) {
       const who = panel.who || null;
       const known = { engagements: rowsOf(state, 'engagements'), agreements, agreementVersions, orgBillingProfiles: rowsOf(state, 'org_billing_profiles'), invoices, coachId: coach?.id };
       const c = who ? currencyChoice(who, { ...known, clients: portal.clients, organisations: portal.organisations }) : { currency: 'GBP', line: null, from: null };
-      setForm({ who, what: '', currency: c.currency, currencyWhy: c.why, currencyFrom: c.from, due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
+      // B529 (cycle 39): an organisation's own "They settle in" picks the due choice (Xero), "In 60 days" added when needed.
+      const d = dueStart(orgTermsOf(who));
+      setForm({ who, what: '', currency: c.currency, currencyWhy: c.why, currencyFrom: c.from, due: d.due, dueOptions: d.options, lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
     }
     // Edit on a draft (cycle 2, B5): the same form, filled from the draft; who it's for stays as it is.
     if (panel?.kind === 'edit') {
@@ -601,10 +606,13 @@ export function InvoicePanels({ panel, onClose }) {
   const pickWho = (who) => {
     const known = { engagements: rowsOf(state, 'engagements'), agreements, agreementVersions, orgBillingProfiles: rowsOf(state, 'org_billing_profiles'), invoices, coachId: coach?.id };
     setForm((f) => {
-      if (f.currencyPicked || !who) return { ...f, who, currencyWhy: null };
+      // B529: until a due choice is picked by hand it follows who it's for (an organisation's own terms).
+      const d = f.duePicked ? null : dueStart(orgTermsOf(who));
+      const due = d ? { due: d.due, dueOptions: d.options } : {};
+      if (f.currencyPicked || !who) return { ...f, who, currencyWhy: null, ...due };
       // The billing currency when it's set; else one from where they are (currencyChoice).
       const c = currencyChoice(who, { ...known, clients: portal.clients, organisations: portal.organisations });
-      return { ...f, who, currency: c.currency, currencyWhy: c.why, currencyFrom: c.from };
+      return { ...f, who, currency: c.currency, currencyWhy: c.why, currencyFrom: c.from, ...due };
     });
     setProblem(null);
   };
@@ -613,6 +621,13 @@ export function InvoicePanels({ panel, onClose }) {
   // currency is picked by hand it follows them as they come, never staying on pounds by default.
   const profilesNow = rowsOf(state, 'org_billing_profiles');
   const engagementsNow = rowsOf(state, 'engagements');
+  // B529: the same for the due choice, while it isn't picked by hand (the billing profile can arrive after the panel opens).
+  useEffect(() => {
+    if (panel?.kind !== 'new' || !form?.who || form.duePicked) return;
+    const d = dueStart(orgTermsOf(form.who));
+    if (d.due !== form.due || d.options.length !== (form.dueOptions || DUE_OPTIONS).length) setForm((f) => (f && !f.duePicked && f.who === form.who ? { ...f, due: d.due, dueOptions: d.options } : f));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel?.kind, form?.who, form?.duePicked, profilesNow]);
   useEffect(() => {
     if (panel?.kind !== 'new' || !form?.who || form.who.newName || form.currencyPicked) return;
     const known = { engagements: engagementsNow, agreements, agreementVersions, orgBillingProfiles: profilesNow, invoices, coachId: coach?.id };
@@ -690,7 +705,7 @@ export function InvoicePanels({ panel, onClose }) {
             <div className="cc-field" data-field="invoice-currency" data-from={form.currencyPicked ? 'picked' : form.currencyFrom || ''}>
               <CurrencyEdit oneLine why={form.currencyPicked ? null : form.currencyWhy} currency={form.currency} options={CURRENCY_OPTIONS} onCurrency={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true, currencyWhy: null })); setProblem(null); }} />
             </div>
-            <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v }))} semantics="radio" /></div>
+            <div className="cc-field" data-field="invoice-due"><InlineChoice label="When is it due?" options={form.dueOptions || DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v, duePicked: true }))} semantics="radio" /></div>
             {/* The lines last, their total just above Send (follow-up 14). */}
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onRemove={removeLine} />
             {general}
