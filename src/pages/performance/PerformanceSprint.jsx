@@ -39,7 +39,7 @@ import {
   saveWin,
   setWinDeleted,
 } from '../../lib/performance/api';
-import { BACKLOG_LINE, BACKLOG_VALUE, dayName, localToday, moveOptions, recoveryLead, settingForWeek, sprintPageView, withTodoMoved } from '../../lib/performance';
+import { BACKLOG_LINE, BACKLOG_VALUE, dayName, localToday, moveOptions, recoveryLead, settingForWeek, sprintHasHabits, sprintPageView, withTodoMoved } from '../../lib/performance';
 import { useRecoveryActions } from './recoveryActions';
 import { useSprintActions } from './sprintActions';
 import { DayRow, WeekRow } from './LogRows';
@@ -449,7 +449,10 @@ export default function PerformanceSprint() {
           label={welcome ? undefined : meta[0] && view?.state === 'running' ? meta[0] : undefined}
           title={welcome ? `Welcome back${data.firstName ? `, ${data.firstName}` : ''}` : view?.name || 'Performance Sprint'}
           line={welcome ? 'Let’s start with this week.' : view?.dates?.text ? `This sprint runs from ${view.dates.text}.` : view ? B1_LINES.sprintNone : B1_LINES.sprint}
-          action={running && !welcome ? <Button variant="primary" onClick={() => jump(logRef)}>Log today</Button> : null}
+          action={running && !welcome ? (sprintHasHabits(view)
+            ? <Button variant="primary" onClick={() => jump(logRef)}>Log today</Button>
+            // S40-1 (B558, as Home's B488): with no habits, Log today would only scroll to "no habits to log", so the next real step leads.
+            : <Button variant="primary" onClick={() => navigate('/daily-plan')}>Start my daily plan</Button>) : null}
         />
         {body}
       </div>
@@ -541,8 +544,12 @@ function SprintBody({
         </div>
       </div>
       <div className="ds-actions ipp-actions sprint-welcome-actions">
-        <Button variant="primary" onClick={() => onJump(logRef)}>Log today</Button>
-        <Button onClick={() => navigate('/daily-plan')}>Start my daily plan</Button>
+        {sprintHasHabits(view) ? (
+          <>
+            <Button variant="primary" onClick={() => onJump(logRef)}>Log today</Button>
+            <Button onClick={() => navigate('/daily-plan')}>Start my daily plan</Button>
+          </>
+        ) : <Button variant="primary" onClick={() => navigate('/daily-plan')}>Start my daily plan</Button>}
       </div>
     </>
   ) : null;

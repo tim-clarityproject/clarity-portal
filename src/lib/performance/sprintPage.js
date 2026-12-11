@@ -713,3 +713,12 @@ function pausedView(d, { base, calendar, recovery, today }) {
   };
 }
 
+
+/**
+ * S40-1 (B558; sweep slice 0, cycle 40; the rule of Home's B488): the sprint page offers "Log today" as its main button
+ * only while the running sprint has a habit to log. With none, pressing it only scrolled to "This sprint has no habits
+ * to log." (a dead end, working rule 13), so the daily plan leads instead.
+ */
+export function sprintHasHabits(view) {
+  return view?.state === 'running' && Array.isArray(view?.habits) && view.habits.length > 0;
+}

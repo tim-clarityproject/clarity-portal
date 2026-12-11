@@ -82,8 +82,11 @@ export const pageWords = (n) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 /** "Invoice CLARITY-1251, Cymru Active, 25 Nov 2026.pdf" (PDF rule: named in words). */
 export function fileName({ number, orgName, day }) {
   const words = dayKeyWords(day, { year: true }).replace(/^[A-Z][a-z]{2} /, '');
-  const shown = typeof number === 'string' && number.trim() ? number.trim() : `CLARITY-${number}`;
-  return `Invoice ${shown}, ${String(orgName || '').replace(/[\\/:*?"<>|]/g, '')}, ${words}.pdf`;
+  // Cycle 40 (the tests helper's find): a number not given yet (an invoice Stripe hasn't numbered) names no number,
+  // never a bare "CLARITY-".
+  const blank = number == null || (typeof number === 'string' && !number.trim()) || (typeof number === 'number' && !Number.isFinite(number));
+  const shown = blank ? '' : typeof number === 'string' ? number.trim() : `CLARITY-${number}`;
+  return `Invoice${shown ? ` ${shown}` : ''}, ${String(orgName || '').replace(/[\\/:*?"<>|]/g, '')}, ${words}.pdf`;
 }
 /** The line on the invoice: "Coaching for Elite Football League, 4 coaching sessions, 3 to 24 Nov 2026 (timesheet on page 2)". */
 export function descriptionLine({ orgName, count, firstDay, lastDay, timesheet }) {

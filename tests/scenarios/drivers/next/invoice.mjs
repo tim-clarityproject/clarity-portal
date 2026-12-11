@@ -412,7 +412,8 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     if (Number(noteL.amount_minor) !== amountL) r.wrong('credit-amount-wrong', `${money(amountL, inv.currency)} wanted, ${money(noteL.amount_minor, noteL.currency)} kept`);
     if (noteL.currency !== inv.currency) r.wrong('credit-in-another-currency', `${inv.currency} invoice, credit note in ${noteL.currency}`);
     const mailOfL = () => (sentFrom(api) || []).slice(beforeL).find((m) => creditMailIsFor(m, { noteNumber: noteL.number, invoiceNumber: number }));
-    await until(() => mailOfL(), 8000);
+    // Cycle 40: 20s, as Sign and send waits 25s under load; the full set's six late emails (9 workers) all arrived when rerun alone.
+    await until(() => mailOfL(), 20000);
     if (!mailOfL()) r.wrong('credit-note-email-not-sent', `nothing to ${String(inv.payer_email || '').toLowerCase()}`);
     return;
   }
@@ -465,7 +466,7 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     // This invoice's own email: the subject names its number since cycle 4 ("Your refund for invoice CLARITY-0153"), so
     // another worker's refund on the same stand-in is never taken for it.
     const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => creditMailIsFor(m, { noteNumber: note?.number, invoiceNumber: number }));
-    await until(() => mailOf(), 8000);
+    await until(() => mailOf(), 20000);
     const mail = mailOf();
     if (!mail) r.wrong('credit-note-email-not-sent', `nothing to ${tellTo}`);
     else {
