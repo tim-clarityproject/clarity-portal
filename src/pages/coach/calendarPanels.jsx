@@ -24,7 +24,7 @@ import { CalendarTodoAdd, TodoPanel, useTodoActions } from './todoParts';
 import { CalendarDeepLink, opensWhatHappened, WhatHappened, WhatHappenedPanel } from './calendarWhatHappened';
 import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, TellChoiceFoot, useCancelStep } from './cancelSession';
 import { possessive } from '../../lib/possessive';
-import { MOVE_QUIET, moveTellWords } from '../../lib/coach/sessionNotice';
+import { CANCEL_CALL, MOVE_QUIET, moveTellWords, noticeOwned } from '../../lib/coach/sessionNotice';
 
 // The calendar's panels (Phase 6a run 3; M11): the quick add beside a new
 // item, one item in its side panel with More options, My calendars, the
@@ -341,9 +341,13 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   };
   const act = async (plan) => { if (busy.current) return; busy.current = true; const ok = await cal.run(plan); busy.current = false; if (ok) onClose(); };
   const isSession = Boolean(e?.session) && e?.type === 'item' && !repeats;
+  // B513 (NEXT.md 10 Dec 22:22 answer 3): a Discovery call, a Connection call or a client call the server tells about
+  // (noticeOwned) is cancelled with the session's step and B484's two buttons, as Google Calendar's event with guests.
+  const isCall = !isSession && e?.type === 'item' && noticeOwned(i) && Boolean(entryPerson(e));
+  const cancels = isSession || isCall;
   const pausedClient = (cal.clients || []).find((c) => c.id === (i?.profile_id || e?.session?.profile_id)) || null;
   const pausedLine = pausedClient ? bookPausedLine({ name: pausedClient.name, pause: clientPauseOf({ agreements: portal.agreements, clientId: pausedClient.id, today: cal.todayKey }), today: cal.todayKey }) : null;
-  const confirming = isSession && step.open;
+  const confirming = cancels && step.open;
   const kinds = Object.entries(ITEM_KINDS).filter(([k]) => (k !== 'hold' && k !== 'client_call') || k === d.kind).map(([value, k]) => ({ value, label: k.label }));
   return (
     <SlidePanel draftKey={`cal-item:${e?.id || 'new'}`}
@@ -355,15 +359,15 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
       // A call's panel is named by the person (follow-up 15, item 8): the label says what it is, the name is the title.
       eyebrow={e && CALL_LABEL[e.kind] ? (e.session ? 'Coaching session' : CALL_LABEL[e.kind]) : null}
       title={e ? panelTitle(e) : 'Add to calendar'} // B417: the label says Discovery call, the title the person
-      footer={confirming ? <CancelSessionFoot name={e.title} onCancel={(tell) => act(cancelPlan(cal, e, tell))} /> : (
+      footer={confirming ? <CancelSessionFoot name={entryPerson(e)} onCancel={(tell) => act(cancelPlan(cal, e, tell))} /> : (
         <div className="cc-panel-foot">
-          {e ? <TextLink onClick={() => (isSession ? step.start() : act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' })))}>{isSession ? CANCEL_SESSION : removeLabel(e)}</TextLink> : <span />}
+          {e ? <TextLink onClick={() => (cancels ? step.start() : act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' })))}>{isSession ? CANCEL_SESSION : isCall ? CANCEL_CALL : removeLabel(e)}</TextLink> : <span />}
           {e && !todo && <TextLink onClick={() => act(duplicateEntry(e, { ...cal.ctx, days }))}>Duplicate</TextLink>}
           <Button variant="primary" className="ds-panel-go" onClick={save} disabled={stale}>Save</Button>
         </div>
       )}
     >
-      {confirming && <CancelSessionStep startsAt={e.startsAt} zone={cal.coachZone} name={e.title} />}
+      {confirming && <CancelSessionStep startsAt={e.startsAt} zone={cal.coachZone} name={entryPerson(e)} />}
       {!confirming && <>
       {stale && (
         <div ref={staleRef} className="cc-stale" role="alert">

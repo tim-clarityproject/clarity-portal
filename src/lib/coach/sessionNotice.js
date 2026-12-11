@@ -146,6 +146,9 @@ export function calendarLinks({ title, startsAt, endsAt, details = '', location 
 // ---------------------------------------------------------------- the coach's words
 
 export const CANCEL_SESSION = 'Cancel the session';
+/** B513 (NEXT.md 10 Dec 22:22 answer 3): a Discovery call's, or any other told call's, panel cancels the call, as Google
+ *  Calendar's event with guests, never Delete. */
+export const CANCEL_CALL = 'Cancel the call';
 /**
  * "Cancel Tuesday 8 December, 10:00 with Sam?" on the coach's own clock (the year only outside this year). B447
  * (cycle 34): the time is the coach portal's own 24-hour clock, as the session panel above it and the calendar draw it

@@ -40,7 +40,7 @@ test('B484: the cancel step, the drag\'s Move and the close\'s Keep have no tick
   const ask = panels.slice(panels.indexOf('function MoveAskPanel'), panels.indexOf('function cancelPlan'));
   assert.doesNotMatch(ask, /Checkbox|setTell/);
   assert.match(ask, /<TellChoiceFoot tellWords=\{moveTellWords\(a\?\.e\?\.title\)\} quietWords=\{MOVE_QUIET\} onChoose=\{go\} \/>/);
-  assert.match(panels, /<CancelSessionFoot name=\{e\.title\} onCancel=\{\(tell\) => act\(cancelPlan\(cal, e, tell\)\)\} \/>/);
+  assert.match(panels, /<CancelSessionFoot name=\{entryPerson\(e\)\} onCancel=\{\(tell\) => act\(cancelPlan\(cal, e, tell\)\)\} \/>/);
   assert.match(read('src/pages/coach/Brief.jsx'), /<CancelSessionFoot name=\{client\.name\} onCancel=/);
   const close = read('src/pages/coach/ClosePage.jsx');
   assert.doesNotMatch(close, /<Checkbox/);
@@ -190,7 +190,7 @@ test('B505: My coaching\'s Book (and Move) is the black main button, unless Sign
   assert.match(page, /const confirmVariant = mainTaken \? 'outline' : 'primary';/);
   assert.match(page, /mode\.kind === 'book' && !closed && <Button variant=\{confirmVariant\} onClick=\{book\}>/);
   assert.match(page, /mode\.kind === 'move' && !closed && <Button variant=\{confirmVariant\}/);
-  assert.match(read('src/pages/coaching/Coaching.jsx'), /<CoachingSessions coachName=\{coachName\} ready=\{data\.day\} mainTaken=\{Boolean\(ready\)\} \/>/);
+  assert.match(read('src/pages/coaching/Coaching.jsx'), /<CoachingSessions coachName=\{coachName\} ready=\{data\.day\} mainTaken=\{Boolean\(ready\)\} pauseAhead=\{pauseAheadOf\(deals\.agreements, today\)\} \/>/);
 });
 
 test('B484\'s move ask reads the coach portal\'s 24-hour clock in Chicago too (B447), never "10:00 am"', () => {
