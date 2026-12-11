@@ -37,7 +37,7 @@ export default function DailyJournals() {
 
   useEffect(() => {
     if (location.state?.toast) {
-      toast.show(location.state.toast);
+      toast.show(location.state.toast, { keepUndo: true });
       navigate(location.pathname, { replace: true, state: {} });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -84,7 +84,7 @@ export default function HubPage({ hub: hubKey }) {
   const location = useLocation();
   useEffect(() => {
     if (location.state?.toast) {
-      toast.show(location.state.toast);
+      toast.show(location.state.toast, { keepUndo: true });
       navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
     }
   }, [location.state?.toast]); // eslint-disable-line react-hooks/exhaustive-deps

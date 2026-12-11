@@ -396,7 +396,8 @@ function Guest({ token }) {
   const edited = async () => {
     try {
       await saveNow();
-      toast.show('Saved');
+      // B546: a summary's "Saved" leaves a toast with Undo showing.
+      toast.show('Saved', { keepUndo: true });
     } catch (error) {
       dirty.current = true;
       if (visitEnded(error)) ended(error);

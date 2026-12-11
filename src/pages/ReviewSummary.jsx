@@ -81,7 +81,7 @@ export default function ReviewSummary() {
 
   useEffect(() => {
     if (location.state?.toast) {
-      toast.show(location.state.toast);
+      toast.show(location.state.toast, { keepUndo: true });
       navigate(location.pathname, { replace: true, state: { entryId: review?.id || entryId } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

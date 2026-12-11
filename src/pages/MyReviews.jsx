@@ -51,7 +51,7 @@ export default function MyReviews() {
 
   useEffect(() => {
     if (location.state?.toast) {
-      toast.show(location.state.toast);
+      toast.show(location.state.toast, { keepUndo: true });
       navigate(`${location.pathname}${location.search}`, { replace: true, state: {} });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

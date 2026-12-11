@@ -319,7 +319,9 @@ function Flow({ userId, asked, start }) {
       const status = statusOf(mine());
       const result = await save(now.plan, status);
       setItem((s) => ({ ...s, status, saved: true }));
-      toast.show(result?.status === 'queued' ? 'Will sync' : 'Saved');
+      // B546: a summary's "Saved" leaves a to-do's toast with Undo showing (its edit's own "Added to …").
+      if (result?.status === 'queued') toast.show('Will sync');
+      else toast.show('Saved', { keepUndo: true });
     } catch (error) {
       toast.error(goneElsewhere(error) ? DELETED_ELSEWHERE : friendlyError(error, SAVE_ERROR));
     }

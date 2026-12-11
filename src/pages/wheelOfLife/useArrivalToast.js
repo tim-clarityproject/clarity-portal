@@ -9,7 +9,7 @@ export default function useArrivalToast(showToast) {
   const navigate = useNavigate();
   useEffect(() => {
     if (location.state?.toast) {
-      showToast(location.state.toast);
+      showToast(location.state.toast, { keepUndo: true });
       const { toast: _toast, ...rest } = location.state;
       navigate(`${location.pathname}${location.search}`, { replace: true, state: Object.keys(rest).length ? rest : null });
     }

@@ -284,10 +284,10 @@ function PeakEdit() {
 
   const change = (patch) => setM((x) => (typeof patch === 'function' ? patch(x) : { ...x, ...patch }));
 
-  const persist = async (next, words) => {
+  const persist = async (next, words, shown = {}) => {
     try {
       await saveMoment(userId, next);
-      if (words) toast.show(words);
+      if (words) toast.show(words, shown);
       return true;
     } catch (e) {
       toast.error(friendlyError(e, SAVE_ERROR));
@@ -555,7 +555,7 @@ function PeakEdit() {
         onClose={closeTool}
         onFinish={finish}
         // Saved there and then only when it can be kept as it stands (a stop day before the start never is).
-        onEdited={() => { if (editing && isComplete(m)) persist({ ...m, name: cleanMomentName(m.name) }, 'Saved'); }}
+        onEdited={() => { if (editing && isComplete(m)) persist({ ...m, name: cleanMomentName(m.name) }, 'Saved', { keepUndo: true }); }}
       />
     </div>
   );
