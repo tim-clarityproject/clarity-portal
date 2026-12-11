@@ -170,6 +170,8 @@
 
 /* ---------------------------------------------------------------- Invoices' search, 40px, beside Filter (M11) */
 .ui-root .fin-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; margin-top: var(--space-px18); }
+/* B525 (cycle 38; card-gap): the first card sits 20px under the search row, as every card under the one above it. */
+.ui-root .fin-search { margin-bottom: var(--card-gap); }
 /* buttons.css gives every field 56px with !important; M11's search here matches the Filter button beside it.
    B415 (cycle 37; NEXT.md 10 Dec 16:22 answer 3e): both are 44px at every width, a laptop too, so the box people type
    into is the 44px tap target itself (coach-screens' tap check), never 40px drawn. */

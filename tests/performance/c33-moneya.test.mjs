@@ -76,7 +76,8 @@ test('B427: the page says a missing price on its row with its box there, never r
   assert.match(page, /missingPriceWords\(r\)/);
   assert.match(page, />Add one<\/TextLink>/);
   assert.match(page, /<PriceInPlace label="Price of a session"/);
-  assert.match(page, /name="Hourly rate" value=\{rateMinor \? `\$\{moneyText\(rateMinor, c\)\}\/hour` : 'Add'\} onClick=\{\(\) => setEditing\('rate'\)\}/);
+  // B524 (cycle 38): the row's words now sit beside its chevron.
+  assert.match(page, /name="Hourly rate" value=\{<><span>\{rateMinor \? `\$\{moneyText\(rateMinor, c\)\}\/hour` : 'Add'\}<\/span><Chevron direction="right" \/><\/>\} onClick=\{\(\) => setEditing\('rate'\)\}/);
   assert.match(page, /totalWords\(priced, c\)/);
   assert.match(page, /sessionPriceMinor: sessionPriceMinor \|\| null/);
 });

@@ -335,7 +335,9 @@ export function paidDay(inv, zone) {
  * and number (B198). From Stripe, the number and then the payer go first when the line won't fit; the line wraps rather
  * than lose these.
  */
-export const invoiceRowKeeps = (row) => [row?.partPaid, row?.partPaid ? row?.number : null, row?.when].filter(Boolean);
+// B520 (cycle 38): a draft waiting to send has no number yet, so its payer is what says whose it is: kept, the line
+// wrapping rather than lose it ("Sam Carter", as Stripe's draft list always names the customer).
+export const invoiceRowKeeps = (row) => [row?.partPaid, row?.partPaid ? row?.number : null, row?.invoice?.status === 'draft' ? row?.who : null, row?.when].filter(Boolean);
 /** The order a phone leaves an invoice row's facts out ([number, who, when, From Stripe]; highest first): From Stripe, then the number, then the payer. */
 export const INVOICE_ROW_DROPS = [2, 1, 0, 3];
 
