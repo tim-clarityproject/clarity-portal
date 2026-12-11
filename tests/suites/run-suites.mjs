@@ -795,7 +795,7 @@ const SUITES = [
   // call" with B484's two buttons), B527 (a pause still to come said above Move's times) and B490's open-ended pause on
   // the session link ("Coaching is paused", Email Alex the main button), c01 and c04 at 1280 and 390, twice. 198 run on
   // the snapshot, as c37-pause does.
-  { name: 'c38-book', file: 'tests/c38/book.mjs', setWeek: false, sql: ['supabase/migrations/198_no_client_move_into_a_pause.sql'], runs: [
+  { name: 'c38-book', file: 'tests/c38/book.mjs', setWeek: false, sql: ['supabase/migrations/198_no_client_move_into_a_pause.sql', 'supabase/migrations/201_link_coach_email_and_health_check_find.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },

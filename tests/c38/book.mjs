@@ -11,7 +11,7 @@
 //           call goes and the toast says "Cancelled."; a second one, told, one press, says Saoirse is told.
 //   ahead   B527 (22:22 answer 5): Chloe's pause still to come is said above My coaching's Move times ("Coaching pauses
 //           from … until ….", and open-ended "Coaching pauses from …."); with no pause, nothing. The session link's Move
-//           says it too once link_pause answers a pause still to come (201); until then the suite notes it.
+//           says it too: 201's link_pause answers a pause still to come (the lead added it to 201 in cycle 38).
 //   open    B490 (22:22 answer 4): Chloe's open-ended pause, running: her session link's Move is titled "Coaching is
 //           paused", one line "Ask Alex if you’d like a session.", and "Email Alex" is its main (black) button; no times.
 //
@@ -299,7 +299,7 @@ try {
         await settle(lpage, 1500);
         const main = lpage.locator('.ui-root').first();
         if (c.want && linkKnows) check(`B527 ${SIZE} (${c.tag}): the session link's Move says "${c.want}"`, (await text(lpage.locator('[data-line="pause-ahead"]').first())) === c.want, (await text(main)).slice(0, 300));
-        else if (c.want) console.log(`note B527 ${SIZE} (${c.tag}): link_pause answers no pause still to come yet (it needs 201), so the session link can't say it`);
+        else if (c.want) check(`B527 ${SIZE} (${c.tag}): link_pause (201) answers the pause still to come`, false, JSON.stringify(lp));
         check(`B527 ${SIZE} (${c.tag}): the session link's Move keeps its title and times, no paused line`, (await titleOf(lpage)) === 'Choose a new time' && (await lpage.locator('[data-line="paused"]').count()) === 0, (await text(main)).slice(0, 300));
         await shot(lpage, `b527-link-${c.tag}`);
       } finally { await lctx.close(); }

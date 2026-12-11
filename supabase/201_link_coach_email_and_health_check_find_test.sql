@@ -117,6 +117,10 @@ begin
     f := f || pg_temp.f201_eq('g the misses table has RLS on', (select relrowsecurity::text from pg_class where oid = 'public.alignment_find_misses'::regclass), 'true');
     f := f || pg_temp.f201_eq('g 201 is recorded', (select count(*)::text from public.migration_log where number = 201), '1');
 
+    -- ---------------------------------------------------------------- h (B527, the lead)
+    f := f || pg_temp.f201_eq('h link_pause looks ahead to a pause still to come', (select (prosrc like '%paused_from > v_today%')::text from pg_proc where oid = 'public.link_pause(text)'::regprocedure), 'true');
+    f := f || pg_temp.f201_eq('h ... and no pause gives nothing', public.link_pause(tok)::text, null);
+
     if cardinality(f) > 0 then raise exception '201 FAILED: %', array_to_string(f, '; '); end if;
     raise exception 'undo';
   exception when others then

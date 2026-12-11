@@ -127,4 +127,37 @@ $$;
 revoke all on function public.alignment_find(text, text) from public;
 grant execute on function public.alignment_find(text, text) to anon, authenticated;
 
+-- B527 (cycle 38 lead; NEXT.md 10 Dec 22:22 answer 5): link_pause returns the pause today is inside (198, unchanged),
+-- else the next pause still to come of the client's signed coaching agreement ({from, to}, to null when open-ended),
+-- its days on the coach's clock, so the session link's Move says "Coaching pauses from …" above the times. Only the
+-- session link's Move reads it; a pause whose first day is after today never closes Move.
+create or replace function public.link_pause(p_token text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  l record;
+  m record;
+  v_today date;
+begin
+  select * into l from public._link_row(p_token);
+  if not found or public._link_state(l) <> 'open' or l.kind not in ('book', 'session') then return null; end if;
+  select * into m from public._link_coaching(l.profile_id);
+  if not found then return null; end if;
+  v_today := (now() at time zone public._cal_coach_zone(m.coach_id))::date;
+  return coalesce(public._client_pause_on(l.profile_id, v_today),
+                  (select jsonb_build_object('from', a.paused_from, 'to', a.paused_to)
+                     from public.agreements a
+                    where a.profile_id = l.profile_id and a.kind = 'coaching' and a.status = 'signed'
+                      and a.paused_from is not null and a.paused_from > v_today
+                    order by a.paused_from
+                    limit 1));
+end;
+$$;
+revoke all on function public.link_pause(text) from public;
+grant execute on function public.link_pause(text) to anon, authenticated;
+
 select public.record_migration(201, '201_link_coach_email_and_health_check_find');
