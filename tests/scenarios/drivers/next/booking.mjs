@@ -280,19 +280,20 @@ async function asService(api, table, row, { method = 'POST', query = '' } = {}) 
   if (!r.ok) throw new Error(`stand-in ${table}: ${r.status} ${(await r.text()).slice(0, 120)}`);
   return (await r.json())[0];
 }
-// The coach's "Family" Google calendar, switched on for busy times: found or made once per stand-in, and shared by its
-// workers (main's driver made it per worker, so a second worker's copy clashed with the first and the busy time it
+// The coach's "Family" Google calendar, switched on for busy times: found or made once per stand-in and coach (B530:
+// each worker has a coach of its own), and shared by the workers on that coach (main's driver made it per worker, so a second worker's copy clashed with the first and the busy time it
 // then wrote named no calendar, which 059's guard refuses: the baseline's 70 unverified bookings).
 const busyCalendars = new Map();
 function familyCalendar(api, coachId) {
-  if (!busyCalendars.has(api)) {
-    busyCalendars.set(api, (async () => {
+  const k = `${api}|${coachId}`;
+  if (!busyCalendars.has(k)) {
+    busyCalendars.set(k, (async () => {
       const q = `?coach_id=eq.${coachId}&google_id=eq.family.scenarios@group.calendar.example&select=*`;
       return (await asService(api, 'coach_google_calendars', null, { method: 'GET', query: q }))
         || asService(api, 'coach_google_calendars', { coach_id: coachId, google_id: 'family.scenarios@group.calendar.example', name: 'Family', busy_on: true });
-    })().catch((e) => { busyCalendars.delete(api); throw e; }));
+    })().catch((e) => { busyCalendars.delete(k); throw e; }));
   }
-  return busyCalendars.get(api);
+  return busyCalendars.get(k);
 }
 /** Puts something in the coach's way at the wanted time, as the scenario asks: their own session, or Google busy. */
 async function clashAt(s, state, want, api) {

@@ -52,15 +52,16 @@ function standFor(api) {
   return st;
 }
 
-/** Once per stand-in: the coach has an email (the .ics organiser and Reply-To) and a Google Calendar connected, as Tim's is. */
+/** Once per stand-in and coach (B530: each worker has a coach of its own): the coach has an email (the .ics organiser and Reply-To) and a Google Calendar connected, as Tim's is. */
 async function ready(st, coachId) {
-  if (!st.ready) {
-    st.ready = (async () => {
+  st.readyFor = st.readyFor || new Map();
+  if (!st.readyFor.has(coachId)) {
+    st.readyFor.set(coachId, (async () => {
       await st.server.from('coaches').update({ email: 'alex@example.invalid' }).eq('id', coachId);
       await st.server.from('coach_connections').upsert({ coach_id: coachId, service: 'google_calendar', status: 'on', secret: 'stand-in-refresh' }, { onConflict: 'coach_id,service' });
-    })();
+    })());
   }
-  return st.ready;
+  return st.readyFor.get(coachId);
 }
 
 /**

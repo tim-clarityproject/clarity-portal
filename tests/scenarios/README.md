@@ -169,8 +169,17 @@ who books, to-dos from the calendar, an agreement's own invoices).
   their time, nothing waits to be told (194), nobody is emailed and the client's invitation is still there. Google
   Calendar's count is 3 either way (its Send and Don't send are two buttons) and 4 with its Undo (benchmarks.md).
 
-Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
-time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.
+**Each worker has a coach of its own (B530, cycle 39; NEXT.md 11 Dec 01:22 and 03:22 answer 8).** Until cycle 39 every
+worker signed in as the stand-in's one coach, Alex Morgan, so workers raced: a 120-minute "next day" booking found Thu
+10 Dec filled by other workers' sessions (booking-0163, 0171 and 0184 unverified in cycle 38's full set, each passing
+alone), and a drag or a credit note's email could meet another worker's (addClient-0069, invoicing-0025). Now run.mjs
+makes worker w's room on its stand-in before it starts (`lib/coach-rooms.mjs`: `scen-coach-<w+1>@example.com`, an owner
+coach named Alex Morgan with a copy of his set-up, his settings, call types, time away, adopted signature, finance
+settings, lead stages, to-do lists and open leads, and none of his practice; safe to make twice) and signs in as it, so
+no two workers share a calendar, a day's call limit, Needs you or leads. What a driver keeps once per stand-in (the
+Family calendar, the notices' set-up, the to-do set's lead) is kept per stand-in and coach. `--one-coach` (run.mjs and
+stand-in.mjs) signs every worker in as Alex again, to replay a run from before. A suggested time still taken between
+the panel opening and Book is retried at the next suggestion or hour and noted, never counted as a finding.
 
 A driver records with `rec.workaround(cause, detail)`, `rec.wrong(cause, detail)` and `rec.blocked(cause, detail)`
 (couldn't be driven here: never a pass, reported as unverified). Causes are short fixed keys, so `report.mjs` groups

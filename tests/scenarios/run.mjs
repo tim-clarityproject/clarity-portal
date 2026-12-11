@@ -6,7 +6,9 @@
 //     --app http://127.0.0.1:5040 --api http://127.0.0.1:55040[,http://127.0.0.1:55041] --workers 4 --out <file.jsonl>
 //   [--only addClient-0001,addClient-0002] [--limit 20] [--shard 1/4] [--resume] [--drivers main] [--shots <dir>]
 //
-// Each worker is one browser context signed in as the stand-in's owner coach; workers share the stand-ins round robin.
+// Each worker is one browser context signed in as a coach of its own (B530, cycle 39: lib/coach-rooms.mjs, a copy of the
+// stand-in's owner coach's set-up made on its stand-in), so no two workers share a calendar or a day's call limit;
+// workers share the stand-ins round robin. `--one-coach` signs every worker in as the owner coach, as before cycle 39.
 // Every request to /api/ is caught: what the page asked the server to send is recorded and checked, and nothing goes
 // anywhere (the stand-in Stripe answers New invoice; everything else gets the bare 404 a local build gets).
 import { chromium } from 'playwright';
@@ -19,6 +21,7 @@ import { recorder } from './lib/recorder.mjs';
 import { restAs } from './lib/util.mjs';
 import { ANON_KEY } from '../scale/local-keys.mjs';
 import { steadyContext } from '../steady-goto.mjs';
+import { makeRoom } from './lib/coach-rooms.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
@@ -35,6 +38,7 @@ const SHARD = opt('shard') ? opt('shard').split('/').map(Number) : null;
 const DRIVERS = opt('drivers', 'main');
 const SHOTS = opt('shots');
 const COACH = opt('coach', 'local-coach-owner@example.com');
+const ONE_COACH = flag('one-coach') || Boolean(opt('coach'));
 for (const u of [APP, ...APIS]) refuseHosted(u);
 if (!OUT) { console.log('Give --out <file.jsonl>'); process.exit(2); }
 mkdirSync(dirname(OUT), { recursive: true });
@@ -69,7 +73,7 @@ for (const s of queue) {
   if (p) { p.email = p.email.replace('@', `.${TAG}@`); if (p.assistantEmail) p.assistantEmail = p.assistantEmail.replace('@', `.${TAG}@`); }
 }
 if (LIMIT) queue = queue.slice(0, LIMIT);
-console.log(`scenarios: ${queue.length} to run (${JOBS.join(', ')}, ${WHICH}${done.size ? `, ${done.size} already done` : ''}), ${WORKERS} workers on ${APIS.length} stand-in(s), drivers ${DRIVERS}`);
+console.log(`scenarios: ${queue.length} to run (${JOBS.join(', ')}, ${WHICH}${done.size ? `, ${done.size} already done` : ''}), ${WORKERS} workers on ${APIS.length} stand-in(s), drivers ${DRIVERS}, ${ONE_COACH ? 'one coach shared' : 'a coach each'}`);
 
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const shotKeys = new Map();
@@ -77,14 +81,16 @@ const started = Date.now();
 let finished = 0;
 const tally = { pass: 0, fail: 0, unverified: 0 };
 
-async function session(api) {
-  const s = await (await fetch(`${api}/__session?email=${encodeURIComponent(COACH)}`)).json();
+async function session(api, email = COACH) {
+  const s = await (await fetch(`${api}/__session?email=${encodeURIComponent(email)}`)).json();
   return { ...s, anon: ANON_KEY };
 }
 
 async function worker(w) {
   const api = APIS[w % APIS.length];
-  let ses = await session(api);
+  // B530: worker w is room w + 1 (rooms are numbered across the run, so a stand-in holds only its own workers' rooms).
+  const email = ONE_COACH ? COACH : await makeRoom(api, w + 1);
+  let ses = await session(api, email);
   const coachId = JSON.parse(Buffer.from(ses.access_token.split('.')[1], 'base64url')).sub;
   let captured = [];
   // A browser context as every driver needs it; a driver that needs another clock (the coach abroad) asks for its own.
@@ -131,7 +137,7 @@ async function worker(w) {
     const state = {};
     captured = [];
     errors.length = 0;
-    if (Date.now() - (ses.at || t0) > 20 * 60000) { ses = await session(api); ses.at = Date.now(); }
+    if (Date.now() - (ses.at || t0) > 20 * 60000) { ses = await session(api, email); ses.at = Date.now(); }
     const rest = restAs(api, ses);
     state.rest = rest;
     for (const part of PARTS[s.job]) {

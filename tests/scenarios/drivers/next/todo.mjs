@@ -10,13 +10,15 @@ import { until, wallIn, addDaysKey } from '../../lib/util.mjs';
 const nextMonday = (day) => { const d = new Date(`${day}T12:00:00Z`).getUTCDay(); return addDaysKey(day, ((8 - d) % 7) || 7); };
 
 const LEADS = new Map();
-async function aLead(rest, api) {
-  if (!LEADS.has(api)) {
+// Kept per stand-in and coach (B530: each worker has a coach of its own, with its own copy of the open leads).
+async function aLead(rest, api, coach = '') {
+  const k = `${api}|${coach}`;
+  if (!LEADS.has(k)) {
     // A lead still open (not won, lost or merged), whose name no client shares, so "#name" can only be the lead.
     const rows = await rest.get('coach_leads?select=id,name&won_at=is.null&merged_into=is.null&limit=20');
-    LEADS.set(api, rows.find((l) => /\s/.test(l.name)) || rows[0] || null);
+    LEADS.set(k, rows.find((l) => /\s/.test(l.name)) || rows[0] || null);
   }
-  return LEADS.get(api);
+  return LEADS.get(k);
 }
 const NO_PRIORITY = 4;
 
@@ -64,7 +66,7 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
   const priority = Number(String(v.priority || 'p4').slice(1));
   if (priority < NO_PRIORITY) words.push(`p${priority}`);
   let lead = null;
-  if (about === 'lead') { lead = await aLead(rest, api); if (!lead) rec.blocked('no-lead-on-the-stand-in', ''); }
+  if (about === 'lead') { lead = await aLead(rest, api, state.coach?.id); if (!lead) rec.blocked('no-lead-on-the-stand-in', ''); }
   if (about === 'client' && from !== 'client_page') words.push(`#${f.person.name}`);
   if (lead) words.push(`#${lead.name}`);
 

@@ -194,7 +194,11 @@ function facts(set, row, n) {
   // made (with addClient-0011's billing email and currency) depended on which scenario reached the same stand-in first,
   // so 0041, 0048, 0073, 0087, 0105 and 0115 took one setup step more or fewer from one run of the same code to the
   // next (typing the billing email, or picking the currency), and 0041 sent its invoices to 0011's address.
-  const own = set.job === 'invoicing' || set.job === 'addClient' ? ` (s${n})` : '';
+  // B530 (cycle 39): and apart across the two sets, "(i18)" in invoicing and "(s18)" in Add client. With a coach for each
+  // worker (lib/coach-rooms.mjs), invoicing-0018 found addClient-0018's sponsor of the same name, made by another
+  // worker's coach, and the server rightly refused it ("That organisation isn't yours."); with one coach shared the two
+  // scenarios had quietly shared it.
+  const own = set.job === 'invoicing' ? ` (i${n})` : set.job === 'addClient' ? ` (s${n})` : '';
   if (row.payer && row.payer !== 'themselves' && row.payer !== 'pro_bono') out.organisation = `${ORGS[n % ORGS.length]}${own}`;
   if (row.payer === 'sponsor') out.sponsor = `${SPONSORS[n % SPONSORS.length]}${own}`;
   const cur = row.currency || 'GBP';

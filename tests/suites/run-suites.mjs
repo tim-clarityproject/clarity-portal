@@ -850,6 +850,10 @@ const SUITES = [
   // Cycle 38, helper "today": B519 a to-do kept for today isn't carried over when planning again; B384 a client's last
   // session on the coach's shown zone (Joaquín with no zone saved, his laptop in Chicago); B388 a booking's toast with its
   // time on a fresh open (checked, not reproduced). Rowan (London) and Joaquín (Chicago), at 390 and 1280, twice.
+  // Cycle 39, helper tests: B530 (each scenario worker a coach of its own, tests/scenarios/lib/coach-rooms.mjs):
+  // booking-0163, 0171 and 0184 pass on three rooms with Alex's Thu 10 Dec full, and the one-coach control can't pick
+  // it. In the set week; the scenario runner's drivers are the laptop's, so 1280 only, twice.
+  { name: 'c39-scenario-rooms', file: 'tests/c39/scenario-rooms.mjs', setWeek: true, runs: [{ tag: '1280', env: { RUN: '1' } }, { tag: 'run2', env: { RUN: '2' } }] },
   { name: 'c38-today', file: 'tests/c38/today.mjs', setWeek: false, runs: [
     { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } }, { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } },
     { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } }, { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } },

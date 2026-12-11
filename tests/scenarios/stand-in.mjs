@@ -108,6 +108,7 @@ await start('node', [join(ROOT, 'tests/phase4/serve-build.mjs'), dist, String(AP
 const runArgs = ['--import', './tests/scores/register.mjs', 'tests/scenarios/run.mjs', '--set', SET, '--app', `http://127.0.0.1:${APP_PORT}`, '--api', apis.join(','), '--workers', String(N * PER), '--out', OUT];
 for (const k of ['job', 'only', 'limit', 'shard', 'drivers', 'shots', 'tag']) if (opt(k)) runArgs.push(`--${k}`, opt(k));
 if (flag('resume')) runArgs.push('--resume');
+if (flag('one-coach')) runArgs.push('--one-coach'); // B530: every worker on the one owner coach, as before cycle 39
 const started = Date.now();
 const r = spawnSync('node', runArgs, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...clockEnv, SCEN_SENT_DIR: WORK } });
 console.log(`scenarios took ${Math.round((Date.now() - started) / 60000)} minutes. Results: ${OUT}`);
