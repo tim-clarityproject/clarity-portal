@@ -33,7 +33,8 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(API) || !/^http:\/\/(127\.0\.
 const SIZE = Number((process.env.SIZES || '1280').split(',')[0]);
 const PHONE = SIZE < 600;
 const PERSONA = process.env.PERSONA || 'c01';
-const PARTS = (process.env.PARTS || 'today,kind,undo').split(',');
+// B562's part (kind) is held with B562 on c41-coach (cycle 41 lead), so it runs only when asked for.
+const PARTS = (process.env.PARTS || 'today,undo').split(',');
 const RUN = process.env.RUN || '1';
 const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/cycle41-shots/coach');
 mkdirSync(SHOTS, { recursive: true });

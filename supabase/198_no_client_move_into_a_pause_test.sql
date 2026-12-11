@@ -7,7 +7,7 @@
 --   a  a pause running today (yesterday to 10 days on): my_session_move() and link_move() refuse a new time inside it with
 --      'paused' and its last day, and the session stays where it was; link_pause() answers the pause
 --   b  an open-ended pause: refused with 'paused', paused_to null; link_pause() answers it with no last day
---   c  a pause still to come (7 to 14 days on): a move into it is refused with 'paused'; link_pause() answers null (today
+--   c  a pause still to come (7 to 14 days on): a move into it is refused with 'paused'; link_pause() answers it (201, B527; today
 --      isn't inside it); a move to a free time before it is made ('moved')
 --   d  the coach can still move the session into the pause (the calendar's own edit of coach_sessions and its call)
 --   e  link_pause() answers null for a token that isn't a link; anon may call it; the two move functions carry the pause
@@ -75,9 +75,9 @@ begin
   end if;
   if (select starts_at from public.coach_sessions where id = sess) is distinct from at0
      or (select starts_at from public.coach_cal_items where id = item) is distinct from at0 then
-    f := f || 'a the session and its call stay where they were';
+    f := f || text 'a the session and its call stay where they were';
   end if;
-  if exists (select 1 from public.coach_sessions where profile_id = cl.id and starts_at = inside) then f := f || 'a nothing is put inside the pause'; end if;
+  if exists (select 1 from public.coach_sessions where profile_id = cl.id and starts_at = inside) then f := f || text 'a nothing is put inside the pause'; end if;
   perform set_config('role', 'anon', true); got := public.link_pause(tok); perform set_config('role', 'none', true);
   if got ->> 'from' is distinct from (today - 1)::text or got ->> 'to' is distinct from (today + 10)::text then
     f := f || format('a link_pause answers the running pause, got %s', got);
@@ -100,13 +100,14 @@ begin
   perform set_config('role', 'anon', true); got := public.link_move(tok, inside, false); perform set_config('role', 'none', true);
   if got ->> 'status' is distinct from 'paused' then f := f || format('c link_move into the pause to come is refused, got %s', got); end if;
   perform set_config('role', 'anon', true); got := public.link_pause(tok); perform set_config('role', 'none', true);
-  if got is not null then f := f || format('c link_pause answers null while today is outside the pause, got %s', got); end if;
+  -- 201 (B527) made link_pause answer a pause still to come too (cycle 41, B594: this line expected null before 201).
+  if got is null or (got ->> 'from')::date is distinct from today + 7 then f := f || format('c link_pause answers the pause to come (201), got %s', got); end if;
   perform set_config('role', 'authenticated', true);
   select min(t.starts_at) into free_before from public.my_booking_times(now(), now() + interval '28 days', 60) t
    where (t.starts_at at time zone zone)::date between today + 2 and today + 6;
   perform set_config('role', 'none', true);
   if free_before is null then
-    f := f || 'c a free time before the pause is offered to check with';
+    f := f || text 'c a free time before the pause is offered to check with';
   else
     perform set_config('role', 'authenticated', true); got := public.my_session_move(sess, free_before, false); perform set_config('role', 'none', true);
     if got ->> 'status' is distinct from 'moved' then f := f || format('c a move to a free time before the pause is made, got %s', got); end if;
@@ -127,9 +128,9 @@ begin
   -- e
   perform set_config('role', 'anon', true); got := public.link_pause(repeat('0', 64)); perform set_config('role', 'none', true);
   if got is not null then f := f || format('e link_pause answers null for no link, got %s', got); end if;
-  if not exists (select 1 from pg_proc where proname = 'my_session_move' and prosrc like '%_client_pause_at%') then f := f || 'e my_session_move has the pause test'; end if;
-  if not exists (select 1 from pg_proc where proname = 'link_move' and prosrc like '%_client_pause_at%') then f := f || 'e link_move has the pause test'; end if;
-  if not exists (select 1 from public.migration_log where number = 198) then f := f || 'e 198 is recorded'; end if;
+  if not exists (select 1 from pg_proc where proname = 'my_session_move' and prosrc like '%_client_pause_at%') then f := f || text 'e my_session_move has the pause test'; end if;
+  if not exists (select 1 from pg_proc where proname = 'link_move' and prosrc like '%_client_pause_at%') then f := f || text 'e link_move has the pause test'; end if;
+  if not exists (select 1 from public.migration_log where number = 198) then f := f || text 'e 198 is recorded'; end if;
 
   -- f
   got := public._funded_oneoff('{"oneoff": {"on": "2027-02-04", "place": "inperson", "where": "Lakeshore Rowing Club, Chicago", "totalMinor": 480000, "settle": "before", "depositMinor": 100000}}'::jsonb);

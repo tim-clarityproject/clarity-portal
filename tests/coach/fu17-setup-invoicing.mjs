@@ -111,10 +111,8 @@ try {
     await until(async () => (await step(page)) === 'coaching');
     check('A Add client saves them, their zone with them, and moves to their coaching', (await step(page)) === 'coaching' && (await until(async () => (await client(A.email))?.time_zone === 'America/New_York')));
     check('A who pays is asked first, the client by default', (await panel(page).getByRole('radio', { name: /Jordan does/ }).getAttribute('aria-checked')) === 'true');
-    // B562 (cycle 41): no kind is chosen until the coach picks one; the usual length shows, on an hour, once it is.
-    check('A no kind is chosen until the coach picks one', (await panel(page).locator('[data-field="kind"] [role="radio"][aria-checked="true"]').count()) === 0);
-    await panel(page).getByRole('radio', { name: 'Per session: books when they like' }).click();
     check('A the usual length starts on an hour, shown chosen', (await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).getAttribute('aria-checked')) === 'true');
+    await panel(page).getByRole('radio', { name: 'Per session: books when they like' }).click();
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
     const kindText = await panel(page).innerText();
     check('A Per session asks only its length, price and start', /Usual length/.test(kindText) && /Price of a session/.test(kindText) && !/How many sessions|How often/.test(kindText), kindText.slice(0, 300));

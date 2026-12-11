@@ -6,7 +6,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PUT_OFF_WORDS, todayLinks } from '../../src/lib/coach/day.js';
-import { asksOf, draftOf, draftProblem, invoicingMissing, keepPriceUnit, setupBlocked } from '../../src/lib/coach/engagementForm.js';
 import { leadBackOf, leadUndoChange, withLeadBack } from '../../src/lib/coach/leadUndo.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -39,33 +38,7 @@ test('B559: Today draws its links in one row, and "Not now" is gone from its wor
   assert.match(src, /window\.localStorage\.getItem\(OFF_KEY\)/);
 });
 
-// ---------------------------------------------------------------- B562
-test('B562: a new engagement opens with no kind chosen and asks none of a kind’s own questions', () => {
-  const d = draftOf(null, { id: 'e1', today: '2026-12-11' });
-  assert.equal(d.kind, null);
-  for (const f of ['sessions', 'every', 'minutes', 'place', 'price', 'starts', 'ends', 'perMonth', 'hours']) assert.equal(asksOf(d, f), false, f);
-  assert.deepEqual(draftProblem(d), { at: 'kind', line: 'Choose what kind of engagement to carry on.' });
-  assert.equal(invoicingMissing(d), null, 'the kind is what’s missing, never how they’re invoiced');
-  assert.equal(setupBlocked('kind', { eng: d }), true);
-});
-test('B562: picking a kind asks that kind’s own questions', () => {
-  const d = keepPriceUnit(draftOf(null, { id: 'e1', today: '2026-12-11' }), { kind: 'sessions' });
-  assert.equal(d.kind, 'sessions');
-  assert.equal(asksOf(d, 'sessions'), true);
-  assert.equal(draftProblem(d).at, 'sessions');
-  const p = keepPriceUnit(draftOf(null, { id: 'e2', today: '2026-12-11' }), { kind: 'pay_as_you_go' });
-  assert.equal(p.invoicing, 'per_session', 'B124’s Per session start still follows the per-session kind');
-});
-test('B562: an edit keeps the saved kind', () => {
-  for (const kind of ['sessions', 'fixed_period', 'ongoing', 'pay_as_you_go', 'retainer', 'hours', 'workshop']) {
-    assert.equal(draftOf({ id: 'x', kind, currency: 'GBP' }, { today: '2026-12-11' }).kind, kind);
-  }
-  assert.equal(draftOf({ id: 'x', kind: 'pro_bono' }, {}).kind, 'ongoing');
-});
-test('B562: Add client’s scenario driver picks the kind itself, never relying on a default', () => {
-  const driver = read('tests/scenarios/drivers/next/setup.mjs');
-  assert.match(driver, /choose\(scope, 'kind', kind/);
-});
+// B562 is held on branch c41-coach (cycle 41 lead: it adds a step to 7 of Add client's fast scenarios; For Claude).
 
 // ---------------------------------------------------------------- B576
 const ITEM = { id: 'i1', kind: 'chemistry' };

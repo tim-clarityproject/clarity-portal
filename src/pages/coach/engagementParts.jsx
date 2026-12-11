@@ -183,7 +183,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
   const coachMobile = useCoachPortal().coach?.mobile || null;
   return (
     <>
-      {showKind && <div className="cc-field" data-field="kind"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind || null} onChange={(v) => set(keepPriceUnit(draft, { kind: v }))} />{at('kind')}</div>}
+      {showKind && <div className="cc-field" data-field="kind"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind} onChange={(v) => set(keepPriceUnit(draft, { kind: v }))} /></div>}
       {need('sessions') && (
         <div className="cc-field" data-field="sessions">
           <QuickCount label="How many sessions?" field="sessions" quick={QUICK_SESSIONS} all={[...SESSION_COUNTS]} words={(n) => countWords(n, 'session')}
@@ -355,8 +355,6 @@ export function InvoicingFields({ draft, set, problem, who = null }) {
   const funded = fundable(draft.kind) && draft.funder === 'org';
   const { todayKey, organisations } = useCoachPortal();
   const orgName = (organisations || []).find((o) => o.id === draft.orgId)?.name || '';
-  // B562 (cycle 41): how they're invoiced depends on the kind, so it waits until a kind is picked.
-  if (!draft.kind) return null;
   const ways = invoicingOptions(draft.kind, payerOfDraft(draft), { split: funded && Boolean(draft.split), keep: draft.keptInvoicing });
   // Pro bono (152) says so once, under Who pays?.
   if (!ways.length) return nobodyPays(draft) ? null : <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;

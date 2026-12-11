@@ -124,10 +124,8 @@ try {
     const labels = async () => panel.evaluate((d) => [...d.querySelectorAll('label, legend, .ds-label, [id$="-label"], .ds-field-label')].map((l) => l.textContent.trim()).filter(Boolean));
     let seen = (await labels()).join(' | ');
     check('2 a new engagement has no count or rhythm filled in', !(await panel.locator('input').evaluateAll((els) => els.some((e) => /^(1|2)$/.test(e.value)))), seen);
-    // B562 (cycle 41): no kind is chosen until the coach picks one, and a kind's own questions (Starts with them) wait.
-    check('2 no kind is chosen yet, and nothing of a kind is asked', (await panel.locator('[data-field="kind"] [role="radio"][aria-checked="true"]').count()) === 0 && (await panel.locator('[data-field="starts"]').count()) === 0);
-    await panel.getByRole('radio', { name: 'Per session: books when they like' }).click();
     check('2 Starts is today', (await panel.innerText()).match(/Starts\s*\n?\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ \w+/) != null, (await panel.innerText()).slice(0, 400));
+    await panel.getByRole('radio', { name: 'Per session: books when they like' }).click();
     seen = (await panel.innerText());
     check('2 Per session asks its length and price', /Usual length/.test(seen) && /Price of a session/.test(seen), seen.slice(0, 500));
     check('2 Per session asks no count, rhythm, time credit or end', !/How many sessions|How often|Time credit|Every how many weeks|Sessions in total|\bEnds\b/.test(seen), seen.slice(0, 500));

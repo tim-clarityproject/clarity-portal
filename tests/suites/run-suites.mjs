@@ -848,7 +848,7 @@ const SUITES = [
   // coaching, the session link, the coach's Edit the call), B580 (Book a call's next free time stays inside working hours,
   // "Outside your hours." only when none is free there) and B577 (an open-ended pause running: no old end date on My
   // Account › Coaching). Rowan with Chloe and Joaquín (Chicago) with Priya, at 1280 and 390, twice.
-  { name: 'c41-book', file: 'tests/c41/book.mjs', setWeek: false, sql: ['supabase/migrations/204_move_to_own_time_unchanged.sql', 'supabase/204_move_to_own_time_unchanged_test.sql'], runs: [
+  { name: 'c41-book', file: 'tests/c41/book.mjs', setWeek: false, sql: ['supabase/198_no_client_move_into_a_pause_test.sql', 'supabase/migrations/204_move_to_own_time_unchanged.sql', 'supabase/204_move_to_own_time_unchanged_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01', CLIENT: 'chloe' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01', CLIENT: 'chloe' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', CLIENT: 'priya' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', CLIENT: 'priya' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', CLIENT: 'chloe', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', CLIENT: 'priya', RUN: '2' } }] },
