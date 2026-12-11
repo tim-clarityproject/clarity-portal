@@ -1377,3 +1377,22 @@ New rows from cycle 40's sweep (slice 0, `sweep-slice0-cycle40.md`), the helpers
 | B568 | (testing; cycle 40 money) `tests/coach/cycle5-money.mjs:163` B70's "settled by bank transfer says so" fails on `next` too; the Settled words or the check drifted | testing | to do |
 | B569 | (testing; cycle 40 client) `tests/guest/guest-tools.mjs:153` clicks the objective's first chip (now "Number") and `:160` matches "In 6 months" by text that is only in the aria-label | testing | to do |
 | B570 | (words; cycle 40 money) An engagement draft billed to an organisation fills "What is it for?" with "your coaching session on Tue 8 Dec" (`engagementInvoice.js`), the client's words on an organisation's invoice | invoices | waiting (For Claude) |
+
+## Cycle 41 (11 Dec, NEXT.md 05:22)
+
+05:22's answers to cycle 39's For Claude (part A) and Claude's calls, which were not rows yet (rule 3). 05:22 also keeps [60, 90] usual length first (answer 2), accepts B542 as protection for older agreements (4), keeps "Call cancelled Mon 21 Dec" naming the call's own day (7), keeps B545's older-shows-first (12), accepts B530's coach rooms (13), makes Joaquín's "fri" B537's pass case (15, done as B557), keeps B547 (b) (16), and accepts Tessaline's four due choices wrapping 3 + 1 at 1280 under the four-or-more rule.
+
+| Id | What | Area | Status |
+|---|---|---|---|
+| B571 | (b, J1; 05:22 answer 1) A named package's own blocks (90 first) win over the engagement's minutes, as its price does (B539), in `withCarriedShape`; then B540's browser walk ends in two lengths | agreements | to do |
+| B572 | (b, J1; 05:22 answer 2) When the first session is booked it offers its own length (90), the usual length after, as Calendly offers each event type's length | booking | to do |
+| B573 | (b, words; 05:22 answer 3) B542: the Invoiced row reads "As the agreement says"; the new line keeps the shape | agreements | to do |
+| B574 | (b, money; 05:22 answer 5) The package's own price wins for ongoing and monthly engagements too (B539's rule); B143's test updated to the newer rule | agreements | to do |
+| B575 | (b, J1; 05:22 answer 6) `my_session_move` and `link_move` return `{status:'unchanged'}` for a move to the session's own time, recording nothing (migration 204, a test file for Tim like 203) | booking | to do |
+| B576 | (b, J1; 05:22 answer 8, with S37-3) Undo after Cancel the call puts the lead's stage back too, as Pipedrive's undo does | leads | to do |
+| B577 | (b; 05:22 answer 9) While a pause has no end, My Account › Coaching shows only "Coaching is paused from Wed 9 Dec." and no old end date; the end date returns when coaching resumes | client | to do |
+| B578 | (b, J1; 05:22 answer 10) Move marks the session's own time "Current time", as Calendly's reschedule does | booking | to do |
+| B579 | (b, words; 05:22 answer 11) can, could, would, may and might join `ORDINARY` in `feedback/model.js` ("Will" left) | client tools | to do |
+| B580 | (b, J1; 05:22 answer 14) The coach's next-free suggestion stays inside working hours when it can (Google Calendar's Find a time); only with no time inside hours one outside, with the grey line "Outside your hours."; any time can still be picked | booking | to do |
+| B581 | (b, words, small; 05:22 Claude's call) With no rhythm, "7 sessions (as we agree)" reads "7 sessions, at times you agree" | agreements | to do |
+| B582 | (b, check first; 05:22, shot `c04-r-tap-3-after-send-390-r2`) The "Invoice for £200 sent" toast sits over the foot of Priya's invoice card at 390, where Send is: a toast never covers a control (8 Dec); the page's foot makes room for it, and the lasting check covers it | toasts, invoices | to do |
