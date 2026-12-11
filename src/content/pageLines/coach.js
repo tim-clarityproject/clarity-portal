@@ -53,7 +53,7 @@ export const COACH_TODAY = Object.freeze({
   monthNone: 'Nothing settled yet this month.',
   // The offer for now as Today's main button (Tim's walk, item 23), in the coach's own voice, as client Home's.
   offerButtons: { plan: 'Plan my day', close: 'Close my day', review: 'Start my weekly review', energy: 'Rate my energy' },
-  offerNotNow: 'Not now',
+  // The offer's put-off link names what it puts off (B559): PUT_OFF_WORDS in src/lib/coach/day.js.
   // B154 (cycle 27): once the day has started, a quiet way back into Plan my day (Sunsama's re-plan).
   replan: 'Plan my day again',
   weekEdit: 'Edit',

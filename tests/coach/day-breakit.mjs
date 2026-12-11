@@ -44,8 +44,9 @@ const press = async (page, name) => { await button(page, name).click(); await se
 // Today's offer for now (Plan my day, Close my day, Rate my energy, the weekly review) is no longer an offer row: it is the
 // page opening's main button with "Not now" beside it, or, when a session is next, a quiet link beside that session's
 // button (Today.jsx, "The page's one main action", Tim's walk item 23). "Not now" shows only while there is an offer.
-const offerTake = (page) => page.locator('.cc-today-act:has(.cc-today-notnow)').locator('.cc-today-offerlink, .ds-btn--primary').last();
-const offerWords = async (page) => ((await page.locator('.cc-today-notnow').count()) ? (await offerTake(page).innerText({ timeout: 2500 }).catch(() => '')) : '');
+// B559 (cycle 41): the offer is known by data-offer (no put-off link beside a session's button); the offer link, never Tools.
+const offerTake = (page) => page.locator('.cc-today-act[data-offer]').locator('.cc-today-offerlink:not(.cc-tools-link):not(.cc-today-replan), .ds-btn--primary').first();
+const offerWords = async (page) => ((await page.locator('.cc-today-act[data-offer]').count()) ? (await offerTake(page).innerText({ timeout: 2500 }).catch(() => '')) : '');
 const take = async (page) => { await offerTake(page).click(); await settle(page, 500); };
 const dialog = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 const closePanel = async (page) => { await page.keyboard.press('Escape'); await settle(page, 450); };

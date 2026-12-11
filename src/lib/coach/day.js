@@ -1022,6 +1022,21 @@ export function coveringRows({ covers = [], coachId, profiles = [], coaches = []
     });
 }
 
+/**
+ * B559 (cycle 41; NEXT.md 11 Dec 03:22 answer 5): the quiet links under Today's main button, at most one row of them:
+ * one link, then Tools. Beside a session's button the offer is that link (never "Not now": the session is in the list
+ * just below); where the offer is the main button, its put-off link names what it puts off ("Not today", "Not this
+ * week" for the weekly review and the week's energy); Plan my day again once the day has started (B154), whatever the hour.
+ * @returns {{ offer: boolean, putOff: string|null, replan: boolean, tools: true }}
+ */
+export const PUT_OFF_WORDS = { plan: 'Not today', close: 'Not today', review: 'Not this week', energy: 'Not this week' };
+export function todayLinks({ session = false, offer = null, replan = false } = {}) {
+  const again = Boolean(replan) && offer !== 'plan';
+  if (offer && session) return { offer: true, putOff: null, replan: again, tools: true };
+  if (offer) return { offer: false, putOff: PUT_OFF_WORDS[offer] || 'Not today', replan: again, tools: true };
+  return { offer: false, putOff: null, replan: again, tools: true };
+}
+
 export const OFFERS = {
   plan: { title: 'Plan my day', time: '~3 minutes' },
   close: { title: 'Close the day', time: '~2 minutes' },

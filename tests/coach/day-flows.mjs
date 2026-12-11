@@ -71,7 +71,8 @@ const take = async (page) => {
 // evening's offer read "Tools".
 const offerLinks = (page) => page.locator('.cc-today-offerlink').filter({ hasNotText: /^\s*Tools\s*$/ });
 const offer = async (page) => {
-  if (!(await page.locator('.cc-today-notnow').count())) return '';
+  // B559 (cycle 41): beside a session's button there is no put-off link, so the offer is known by data-offer.
+  if (!(await page.locator('.cc-today-act[data-offer]').count())) return '';
   const link = offerLinks(page);
   return (await link.count()) ? link.first().innerText() : page.locator('.cc-today-act .ds-btn--primary').first().innerText();
 };

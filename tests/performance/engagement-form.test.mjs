@@ -47,7 +47,9 @@ test('Per session saves its length and price, and no count, rhythm, time credit 
 });
 
 test('pressed too early, the form says what’s missing for this kind', () => {
-  const d = draftOf(null, { id: 'e1', today: TODAY });
+  // B562 (cycle 41): a new engagement has no kind until the coach picks one, so that is what's missing first.
+  assert.equal(draftProblem(draftOf(null, { id: 'e1', today: TODAY })).line, 'Choose what kind of engagement to carry on.');
+  const d = { ...draftOf(null, { id: 'e1', today: TODAY }), kind: 'sessions' };
   assert.equal(draftProblem(d).line, 'Choose how many sessions to carry on.');
   assert.equal(draftProblem({ ...d, sessions: 6 }).line, 'Choose how often to carry on.');
   assert.equal(draftProblem({ ...d, sessions: 6, every: '2' }).line, 'Choose the usual length to carry on.');
@@ -120,7 +122,9 @@ test('organisations are found by search, and their own agreements offered, signe
 
 // B64 (cycle 5): Add client's set-up in the step frame: "Skip for now" only where Next would be blocked.
 test('B64: a set-up step blocks its Next only where its own check has something to say', () => {
-  const fresh = draftOf(null, { id: 'e1', today: TODAY });
+  // B562 (cycle 41): no kind until one is picked; a set number of sessions picked here.
+  assert.equal(setupBlocked('kind', { eng: draftOf(null, { id: 'e0', today: TODAY }) }), true, 'no kind chosen yet');
+  const fresh = { ...draftOf(null, { id: 'e1', today: TODAY }), kind: 'sessions' };
   assert.equal(setupBlocked('where', { eng: fresh }), false, 'Where they are never blocks');
   assert.equal(setupBlocked('pays', { eng: fresh }), false, 'they pay themselves: Next moves on');
   assert.equal(setupBlocked('pays', { eng: { ...fresh, funder: 'org' } }), true, 'an organisation chosen, none named');

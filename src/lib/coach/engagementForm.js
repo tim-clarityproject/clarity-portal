@@ -91,7 +91,8 @@ export function monthCountOf(d) {
   const n = sessionsAMonthFor(asksOf(d, 'every') ? d?.every : null);
   return d?.kind === 'sessions' && Number(d?.sessions) > 0 ? Math.min(n, Number(d.sessions)) : n;
 }
-export const asksOf = (d, field) => asks(d?.kind, field) && !(field === 'every' && d?.kind === 'sessions' && Number(d?.sessions) === 1);
+// B562 (cycle 41): a new engagement has no kind until the coach picks one, and asks nothing else of its own till then.
+export const asksOf = (d, field) => Boolean(d?.kind) && asks(d.kind, field) && !(field === 'every' && d?.kind === 'sessions' && Number(d?.sessions) === 1);
 /** Whether the form asks the price of a session: Per session always, any other kind once it's invoiced (follow-up 17). */
 export const asksPrice = (d) => asks(d.kind, 'price') || Boolean(d.invoicing);
 /** Whether a kind can be funded by an organisation (pro bono is nobody's to fund). */
@@ -146,13 +147,15 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
 
 /**
  * The form's draft from an engagement (or a new one): nothing that doesn't apply is filled in. A new engagement
- * starts today (`today`, the coach's day key), self-funded, with no count, rhythm, length or price chosen.
+ * starts today (`today`, the coach's day key), self-funded, with no count, rhythm, length or price chosen, and no kind:
+ * "What kind of engagement?" waits for the coach's pick (B562, cycle 41; FU16), as Stripe's and HubSpot's new-record
+ * forms leave a required type unchosen. An edit keeps the saved kind.
  */
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
     // B453 (cycle 34): `startsDefault` remembers the day the form chose (today), so a workshop, whose day is never today
     // by default, starts with it empty (keepPriceUnit) and another kind gets it back.
-    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', whoCalls: 'coach', price: null, currency, starts: today || '', startsDefault: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
+    return { id, kind: null, name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', whoCalls: 'coach', price: null, currency, starts: today || '', startsDefault: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
       split: null, instalments: null, depositPercent: null, depositMinor: null, restDue: null, sessionsAMonth: null, pricePer: 'session', lengthPrices: {}, perMonth: null, hours: null, extras: false, extraPrice: null };
   }
   // 152: an older engagement of the kind 'pro_bono' reads as ongoing coaching that nobody pays for (the same questions).
@@ -235,6 +238,7 @@ export function lengthPricesOf(d) {
 /** The first thing missing or wrong, as { at, line }, or null. Pressed too early, the form says what's missing. */
 export function draftProblem(d, { orgName = '' } = {}) {
   const need = (f) => asksOf(d, f);
+  if (!d?.kind) return { at: 'kind', line: 'Choose what kind of engagement to carry on.' };
   if (need('sessions') && !(Number.isInteger(d.sessions) && d.sessions >= 1 && d.sessions <= 1000)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
   if (need('perMonth') && !(Number.isInteger(d.perMonth) && d.perMonth >= 1 && d.perMonth <= 12)) return { at: 'perMonth', line: 'Choose how many sessions a month to carry on.' };
   if (need('hours') && !(Number(d.hours) > 0 && Number(d.hours) <= 10000)) return { at: 'hours', line: 'Choose how many hours to carry on.' };
@@ -271,14 +275,15 @@ export const STARTS_ON = Object.freeze({ [PER_SESSION_KIND]: 'per_session', reta
  * in one line beside the question (draftProblem's shape, at 'invoicing'); pro bono has nothing to choose.
  */
 export function invoicingMissing(d) {
-  if (!d || d.invoicing) return null;
+  // B562: with no kind yet, the kind is what's missing (draftProblem says so under it).
+  if (!d || !d.kind || d.invoicing) return null;
   const funded = fundable(d.kind) && d.funder === 'org';
   if (!invoicingOptions(d.kind, payerOfDraft(d), { split: funded && Boolean(d.split), keep: d.keptInvoicing }).length) return null;
   return { at: 'invoicing', line: 'Choose how they’re invoiced to carry on.' };
 }
 
 // The kind's own fields, where a problem keeps the set-up's kind step from moving on (draftProblem's `at`).
-const KIND_FIELDS = ['sessions', 'perMonth', 'hours', 'every', 'minutes', 'starts', 'ends'];
+const KIND_FIELDS = ['kind', 'sessions', 'perMonth', 'hours', 'every', 'minutes', 'starts', 'ends'];
 /**
  * Whether a step of Add client's set-up would block its Next (B64, cycle 5; stepFrame.js stepSkip's `blocked`): its own
  * check still has something to say, so "Skip for now" shows beside Next (and does the step's own skip). Who pays

@@ -8,7 +8,7 @@ import { COACH_TODAY, openSessionWords } from '../../content/pageLines/coach';
 import { birthdaysOn, firstName, possessive } from '../../lib/coach/model';
 import { loadCoach, rowsOf } from '../../lib/coach/store';
 import {
-  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, replanOffered, todayOffer, todayTodos,
+  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, replanOffered, todayLinks, todayOffer, todayTodos,
 } from '../../lib/coach/day';
 import { usePressure } from '../../lib/coach/dayData';
 import { clockChangeLines, coachZoneOf } from '../../lib/coach/calendar';
@@ -49,16 +49,16 @@ const LIVE = typeof __CLARITY_LIVE__ !== 'undefined' && __CLARITY_LIVE__;
 const BriefPanel = lazy(() => import('./Brief').then((m) => ({ default: m.BriefPanel || m.default })));
 const OFF_KEY = 'clarity-coach-offer-off';
 
-/** The offers put off with Not now: kept for the visit (this tab) and for today only. */
+/** The offers put off ("Not today", "Not this week"): kept on this device for today only (B559: the words must hold). */
 function usePutOff(todayKey) {
   const read = () => {
-    try { const kept = JSON.parse(window.sessionStorage.getItem(OFF_KEY) || 'null'); return kept && kept.day === todayKey && Array.isArray(kept.off) ? kept.off : []; } catch { return []; }
+    try { const kept = JSON.parse(window.localStorage.getItem(OFF_KEY) || 'null'); return kept && kept.day === todayKey && Array.isArray(kept.off) ? kept.off : []; } catch { return []; }
   };
   const [off, setOff] = useState(read);
   useEffect(() => { setOff(read()); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [todayKey]);
   const putOff = (key) => setOff((list) => {
     const next = [...new Set([...list, key])];
-    try { window.sessionStorage.setItem(OFF_KEY, JSON.stringify({ day: todayKey, off: next })); } catch { /* for this page only */ }
+    try { window.localStorage.setItem(OFF_KEY, JSON.stringify({ day: todayKey, off: next })); } catch { /* for this page only */ }
     return next;
   });
   return [off, putOff];
@@ -187,29 +187,30 @@ export default function Today() {
   // offer for now (Plan my day, Close my day, Rate my energy, the Weekly review) as the button, "Not now" a quiet link
   // beside it. With a session, the offer is a quiet link beside the button.
   const offerWords = offer ? COACH_TODAY.offerButtons[offer] || OFFERS[offer].title : null;
-  const notNow = offer ? <MoreLink bare className="cc-today-notnow" onClick={() => putOff(offer)}>{COACH_TODAY.offerNotNow}</MoreLink> : null;
+  // B559 (NEXT.md 11 Dec 03:22 answer 5): under the main button at most one row of quiet links. A prompt's put-off link
+  // names what it puts off ("Not this week" for the weekly review); none beside a session's button, whose session is in
+  // the list just below (the offer stays a quiet link there). todayLinks (day.js) chooses them.
+  const links = todayLinks({ session: Boolean(nextCall && nextWords), offer, replan: replanOffered({ day, offer }) });
+  const putOffLink = links.putOff ? <MoreLink bare className="cc-today-notnow" onClick={() => putOff(offer)}>{links.putOff}</MoreLink> : null;
+  const offerLink = links.offer ? <MoreLink className="cc-today-offerlink" onClick={() => setPanel(offer)}>{offerWords}</MoreLink> : null;
   // B154: once the day has started, a quiet "Plan my day again" opens Plan my day at its first step, today's picks kept.
-  const replan = replanOffered({ day, offer }) ? <MoreLink className="cc-today-offerlink cc-today-replan" onClick={() => setPanel('plan')}>{COACH_TODAY.replan}</MoreLink> : null;
+  const replan = links.replan ? <MoreLink className="cc-today-offerlink cc-today-replan" onClick={() => setPanel('plan')}>{COACH_TODAY.replan}</MoreLink> : null;
   // NEXT.md 9 Dec 17:55: every guest tool's link a search and a press away, during a call (Tools.jsx).
   const tools = <ToolsLink className="cc-today-offerlink" />;
+  const quiet = <span className="cc-today-links" data-today-links="">{offerLink}{putOffLink}{replan}{tools}</span>;
   const action = nextCall && nextWords ? (
-    <span className="cc-today-act">
+    <span className="cc-today-act" data-offer={offer || undefined}>
       <Button variant="primary" onClick={() => openCall(nextCall, nextWords)}>
         {openSessionWords({ first: firstName(nextWords.name), group: nextWords.group ? nextWords.name : null })}
       </Button>
-      {offer && <MoreLink className="cc-today-offerlink" onClick={() => setPanel(offer)}>{offerWords}</MoreLink>}
-      {notNow}
-      {replan}
-      {tools}
+      {quiet}
     </span>
   ) : offer ? (
-    <span className="cc-today-act">
+    <span className="cc-today-act" data-offer={offer}>
       <Button variant="primary" onClick={() => setPanel(offer)}>{offerWords}</Button>
-      {notNow}
-      {replan}
-      {tools}
+      {quiet}
     </span>
-  ) : <span className="cc-today-act">{replan}{tools}</span>;
+  ) : <span className="cc-today-act">{quiet}</span>;
 
   const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} />;
   // Today's sessions first (follow-up 17, item 4; Tim, 7 Dec 2026), Google Calendar's day list: the time on the coach's

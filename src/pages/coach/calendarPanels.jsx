@@ -6,6 +6,7 @@ import {
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { loadCoach, newId, rowsOf } from '../../lib/coach/store';
+import { leadBackOf, withLeadBack } from '../../lib/coach/leadUndo';
 import { movedElsewhereWords, RELOAD } from '../../lib/coach/movedElsewhere.js';
 import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
@@ -273,7 +274,10 @@ function MoveAskPanel({ cal, asking, onClose }) {
  */
 function cancelPlan(cal, entry, tell) {
   const plan = deleteEntry(entry, { ...cal.ctx, scope: 'one', tellClient: tell });
-  return tell ? plan : { ...plan, tell: null };
+  // B576: a lead's call put back by Undo puts the lead's stage and next step back too (leadUndo.js).
+  const back = leadBackOf({ item: entry?.item || null, bookings: cal.data?.bookings, leads: rowsOf(cal.state, 'coach_leads') });
+  const told = withLeadBack(plan, back);
+  return tell ? told : { ...told, tell: null };
 }
 
 /**
