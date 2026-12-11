@@ -353,6 +353,10 @@ async function zeroPart(width) {
     done = String(done || '').replace(/\s*Undo$/, '');
     check(`${t}: Finish says "Week 1 debriefed.", never "…at 0%."`, /^Week 1 debriefed\./.test(done) && !/0%/.test(done), done);
     await shot(page, `${t}-finished`);
+    // Where Finish leads: the page under the toast draws (cycle 38's shot caught it still blank).
+    const landed = await until(async () => (await page.locator('main h1, .ds-page-title, #log-today').first().isVisible()) || null, 10000);
+    check(`${t}: after Finish the next page draws under the toast (${page.url().replace(APP, '')})`, Boolean(landed), page.url());
+    await shot(page, `${t}-finished-landed`);
   } catch (e) { check(`${t}: ran`, false, e.message); await shot(page, `${t}-stuck`); }
   await a.ctx.close();
   const b = await open(width, { email, zone: p.timeZone });
