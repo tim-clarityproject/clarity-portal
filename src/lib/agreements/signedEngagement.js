@@ -102,6 +102,25 @@ export function followsLine(engagement, { zone = 'Europe/London', today = null }
   return `Updated from the agreement signed ${dayKeyWords(dayIn(zone, when), { year: true, today })}.`;
 }
 
+/** The columns a held-before draft reads (202's engagements.held_before): the price and how it was invoiced. */
+export const HELD_FIELDS = Object.freeze(['price_minor', 'price_per', 'invoicing', 'kind', 'currency', 'default_minutes', 'length_prices', 'sessions_total',
+  'sessions_a_month', 'extra_price_minor', 'instalments', 'deposit_percent', 'deposit_minor', 'rest_due_on', 'starts_on', 'ends_on']);
+
+/**
+ * Cycle 38 (REPORT cycle 37 For Claude 1b; 202): the price the engagement's sessions were held at before it follows a
+ * signed agreement, kept so sessions held before the agreement's start are still drafted at it. Kept from the first
+ * signing only: an engagement already following one keeps what it held before that (its package was never a
+ * session's price). Null when there's nothing to keep.
+ */
+export function heldBeforeOf(engagement) {
+  const e = engagement;
+  if (!e) return null;
+  if (e.follows_version_id) return e.held_before && typeof e.held_before === 'object' && !Array.isArray(e.held_before) ? e.held_before : null;
+  const out = {};
+  for (const k of HELD_FIELDS) out[k] = e[k] ?? null;
+  return Number.isInteger(Number(out.price_minor)) && Number(out.price_minor) > 0 && out.invoicing ? out : null;
+}
+
 /** Whether an engagement follows a signed agreement, so the agreement bills its package (never the engagement too). */
 export const followsAgreement = (e) => Boolean(e?.follows_version_id);
 
