@@ -36,7 +36,7 @@ const FRI = new Date(2026, 10, 13, 13, 30);
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
 const press = async (page, name) => { await button(page, name).click(); await settle(page, 450); };
 // The offer for now (Tim's walk, item 23): the page's main button when no session is today, otherwise a quiet link beside
-// the session's button; "Not now" beside either.
+// the session's button; the main button's put-off link ("Not today", "Not this week") beside the offer only (B559).
 // The quiet links beside it also hold Plan my day again (B154) and Tools (NEXT.md 9 Dec 17:55: every guest tool's link a
 // search and a press away), which aren't the offer (B526, cycle 38: the test pressed Tools and lost the evening's panel).
 const take = async (page) => {
@@ -44,7 +44,7 @@ const take = async (page) => {
   if (await link.count()) await link.first().click(); else await page.locator('.cc-today-act .ds-btn--primary').first().click();
   await settle(page, 450);
 };
-const offered = (page) => page.locator('.cc-today-notnow').count();
+const offered = (page) => page.locator('.cc-today-act[data-offer]').count(); // B559: known by data-offer
 const closePanel = async (page) => { await page.keyboard.press('Escape'); await settle(page, 450); };
 
 /** Each state: when it is, who looks, the seed's options, and its screens in order (each a name and what to do first). */
@@ -246,10 +246,11 @@ async function flows() {
   await undo(page);
   text = await words(page);
   report.pass('flow: Undo puts every to-do and the day back', /Plan my day/.test(text) && !/Call Priya about the keynote/.test(text) && /Draft the Northfield workshop outline/.test(text));
-  await press(page, 'Not now');
-  report.pass('flow: Not now hides the offer', !/Plan my day/.test(await words(page)));
-  await page.reload(); await page.waitForSelector('.cc-app'); await settle(page, 1000);
-  report.pass('flow: and it stays hidden for the visit', !/Plan my day/.test(await words(page)));
+  // B559 (cycle 41; NEXT.md 11 Dec 03:22 answer 5): beside a session's button the offer is a quiet link with Tools, one
+  // row, and nothing puts it off there ("Not now" went: the session is in the list just below). Friday's prompts and
+  // their "Not this week" are tests/c41/coach.mjs's.
+  const quiet = (await page.locator('.cc-today-act .cc-today-links > *').allInnerTexts()).map((w) => w.trim());
+  report.pass('flow: beside the session’s button, one row of quiet links and no Not now (B559)', quiet.join('|') === 'Plan my day|Tools' && (await page.locator('.cc-today-notnow').count()) === 0, quiet.join('|'));
   // A call's row opens the brief; a group's row its page (follow-up 17: Today's sessions card, its own rows).
   await page.locator('.cc-today-seslist .cc-today-call--open').first().click(); await settle(page, 700);
   report.pass('flow: a client’s call opens the brief', await page.locator('.ds-dialog').count() === 1);

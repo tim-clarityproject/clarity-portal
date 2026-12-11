@@ -92,9 +92,11 @@ try {
       const row = await until(async () => { const r = await client(P.email); return r?.time_zone ? r : null; });
       check(`P ${width} kept America/Phoenix (GMT−7 all year), never Pacific/Kanton`, row?.time_zone === 'America/Phoenix' && /^Phoenix, Arizona/.test(row?.time_zone_place || ''), JSON.stringify([row?.time_zone, row?.time_zone_place]));
       const dlg = panel(page);
-      check(`P ${width} pays for herself by default, an hour already chosen`, (await dlg.getByRole('radio', { name: /Renata does/ }).getAttribute('aria-checked')) === 'true'
-        && (await dlg.locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).getAttribute('aria-checked')) === 'true');
+      // B562 (cycle 41): no kind is chosen until the coach picks one, so the usual length shows once the kind is picked.
+      check(`P ${width} pays for herself by default, no kind chosen yet`, (await dlg.getByRole('radio', { name: /Renata does/ }).getAttribute('aria-checked')) === 'true'
+        && (await dlg.locator('[data-field="kind"] [role="radio"][aria-checked="true"]').count()) === 0);
       await dlg.locator('[data-field="kind"]').getByRole('radio', { name: 'A fixed period' }).click();
+      check(`P ${width} an hour already chosen once the kind is picked`, (await dlg.locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).getAttribute('aria-checked')) === 'true');
       await dlg.locator('[data-field="runs"]').getByRole('radio', { name: '6 months' }).click();
       await dlg.locator('[data-field="place"]').getByRole('radio', { name: 'By phone' }).click();
       check(`P ${width} by phone, her mobile is there already`, (await dlg.locator('[data-field="place-detail"] input').inputValue()).replace(/\s/g, '') === P.mobile);

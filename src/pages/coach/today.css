@@ -200,14 +200,17 @@
 .ui-root .cc-today-col .ds-card > .ds-rows-list:last-child > .ds-li--go:last-child { min-height: var(--tap-min); }
 /* This month with nothing settled yet (B5; Tim's walk, item 9): a sentence in the row size, never a bare £0. */
 .ui-root .cc-today-month-none { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-text); line-height: 1.55; color: var(--text); }
-/* Today's one main action (Tim's walk, item 23): the button, then quiet links beside it ("Close my day", "Not now"); on a
-   phone the button spans the column and the links sit centred under it, words only (rule 11). */
+/* Today's one main action (Tim's walk, item 23): the button, then quiet links beside it ("Plan my day", "Tools"); on a
+   phone the button spans the column and the links sit centred under it in one row (B559), words only (rule 11). */
 .ui-root .cc-today-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.ui-root .cc-today-act > .ds-more { min-height: var(--tap-min); }
+/* B559 (cycle 41): the quiet links are one row, side by side ("Plan my day", "Tools"), on a phone too. */
+.ui-root .cc-today-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); }
+.ui-root .cc-today-links:empty { display: none; }
+.ui-root .cc-today-links > .ds-more { min-height: var(--tap-min); }
 @media (max-width: 600px) {
   .ui-root .cc-today-act { flex-direction: column; align-items: stretch; gap: 0; }
   .ui-root .cc-today-act > .ds-btn { width: 100%; }
-  .ui-root .cc-today-act > .ds-more { justify-content: center; }
+  .ui-root .cc-today-links { justify-content: center; }
 }
 /* The quiet lines belong to the opening: the first card sits 32px under them, as under the opening (Tim's walk, item 22). */
 .ui-root .cc-today-quiet { margin: calc(-1 * var(--space-3)) 0 var(--space-5); }

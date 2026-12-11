@@ -46,7 +46,7 @@ const NOT_PERSONAL = {
   'clarity-left-at': 'a time: when the portal was last left',
   'clarity-sign-in-started-in': 'which app (client or coach) a sign-in started in, counting 20 minutes (signIn/startedIn.js, APP2)',
   'clarity-coach-low-codes-told': 'that this sign-in was told its recovery codes are low',
-  'clarity-coach-offer-off': 'Today’s offer hidden for the day (sessionStorage)',
+  'clarity-coach-offer-off': 'Today’s offer put off for the day on this device (localStorage, B559: "Not today" and "Not this week" must hold; which offer, nothing personal)',
   'clarity-coach-test-calls': 'the coach portal’s test stand-in, never on the live site',
   'clarity-portal-auth': 'the sign-in library’s own session, removed by its own sign-out',
   'clarity-guest:': 'a guest’s visit to a link in this tab (sessionStorage), not an account',

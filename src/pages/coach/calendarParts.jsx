@@ -3,6 +3,8 @@ import { InfoPop, Loading, SlidePanel, useToast, ZoneSearch } from '../../compon
 import { deviceZone, addDays, dayKeyWords, todayIn, wallClock } from '../../lib/time/index.js';
 import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows, saveRowsIfUnmoved, withdrawCallNotices } from '../../lib/coach/store';
 import { movedElsewhereWords } from '../../lib/coach/movedElsewhere.js';
+import { putLeadBack } from '../../lib/coach/leadUndo';
+import { supabase } from '../../lib/supabase';
 import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
 import { activeBusy, holidayCountryOf, isHolidayCalendar, ownHolidayRows } from '../../lib/coach/googleBusy';
 import { publicHolidaysBetween } from '../../lib/time/holidays.js';
@@ -159,6 +161,13 @@ export function useCalendar() {
       if (quiet.length) {
         const again = back.filter(([t, row]) => t === T.items && quiet.some((q) => q.id === row.id)).map(([t, row]) => [t, { ...row, tell_client: quiet.find((q) => q.id === row.id).tell_client }]);
         if (again.length) await saveRows(userId, again).catch(() => {});
+      }
+      // B576: a lead's call put back puts the lead back too (its stage, its next step, no "Call cancelled" line).
+      const leadsBack = plan.undo.leadBack || [];
+      if (leadsBack.length) {
+        let any = false;
+        for (const b of leadsBack) any = (await putLeadBack(supabase, b)) || any;
+        if (any) loadCoach(userId, { again: true }).catch(() => {});
       }
       syncNow.current.sync.after();
       syncNow.current.sync.askNotices();
