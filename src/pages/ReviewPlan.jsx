@@ -11,6 +11,7 @@ import { DiscardLink } from '../components/ui/DiscardLink';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import { DisclosureArrow, Loading, PageOpening, TextBox, Button, useToast } from '../components/design';
 import { B2_LINES } from '../content/pageLines/client';
+import { scriptText } from '../lib/feedback/model';
 
 
 const RQ = [
@@ -121,7 +122,7 @@ function PanelBody({ planKind, plan }) {
       <div className="rp-panel-body">
         <div>
           <small>Your script</small>
-          <p>I've noticed {formData.observation}. The impact of that is {formData.impact}. So, what I need from you is {formData.need}.</p>
+          <p>{scriptText(formData)}</p>
         </div>
         <div>
           <small>Coaching questions chosen</small>

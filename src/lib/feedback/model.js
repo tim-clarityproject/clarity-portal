@@ -116,13 +116,27 @@ export const scriptParts = (f) => ({
   need: cleanPhrase(f?.need, ['so, what i need from you is', 'what i need is', 'what i need', 'i need you'], true),
 });
 
+/**
+ * A part's sentence ends with its own "?", "!" or "…" when it was typed with one, never with a stop after it (B533:
+ * "…from next week?." when the need was asked as a question).
+ */
+export function endSentence(part) {
+  const t = String(part || '');
+  return `${t}${stopAfter(t)}`;
+}
+
+/** The stop a part's sentence takes: "." unless the part already ends its sentence ("?", "!", "…"). */
+export function stopAfter(part) {
+  return /[?!…]["”’)]*$/.test(String(part || '')) ? '' : '.';
+}
+
 /** "I’ve noticed …. The impact of that is …. So, what I need from you is …." with only what was typed. */
 export function scriptText(f) {
   const p = scriptParts(f);
   return [
-    p.observation && `I’ve noticed ${p.observation}.`,
-    p.impact && `The impact of that is ${p.impact}.`,
-    p.need && `So, what I need from you is ${p.need}.`,
+    p.observation && `I’ve noticed ${endSentence(p.observation)}`,
+    p.impact && `The impact of that is ${endSentence(p.impact)}`,
+    p.need && `So, what I need from you is ${endSentence(p.need)}`,
   ].filter(Boolean).join(' ');
 }
 
