@@ -26,11 +26,14 @@ test('B154: "Plan my day again" once the day has started, until it is closed, ne
 test('B154: today\'s picks are kept for planning again, and unticking one moves it to tomorrow', () => {
   const todos = [
     { id: 'a', title: 'Book trains', planned_on: TODAY, first_planned_on: TODAY, planned_time: '11:45' },
-    { id: 'b', title: 'Chase the invoice', planned_on: TODAY, first_planned_on: '2026-12-08' }, // carried over: step 1's
+    // On today from an earlier day: once the day is planned (todaysPicks is read only then) it was kept for today, so it's
+    // one of today's picks and never carried over again (B519, cycle 38; S37-2). One still on its earlier day is step 1's.
+    { id: 'b', title: 'Chase the invoice', planned_on: TODAY, first_planned_on: '2026-12-08' },
+    { id: 'e', title: 'Call the venue', planned_on: '2026-12-08', first_planned_on: '2026-12-08' },
     { id: 'c', title: 'Order books', planned_on: '2026-12-11' }, // still ahead: step 2's own list
     { id: 'd', title: 'Done already', planned_on: TODAY, done_at: '2026-12-09T09:00:00Z' },
   ];
-  assert.deepEqual(todaysPicks(todos, TODAY).map((t) => t.id), ['a']);
+  assert.deepEqual(todaysPicks(todos, TODAY).map((t) => t.id).sort(), ['a', 'b']);
   const kept = planChanges({ todos, keep: {}, picked: {}, times: {}, todayKey: TODAY });
   assert.ok(kept.work.some((t) => t.id === 'a' && t.planned_time === '11:45'), 'kept as it was, its time too');
   const off = planChanges({ todos, keep: { a: false }, picked: {}, times: {}, todayKey: TODAY });
