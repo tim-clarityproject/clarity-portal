@@ -34,7 +34,7 @@ export async function serveScale({ root, port }) {
     if (path.startsWith('/api/')) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"ok":false}'); return; }
     let file = join(dir, normalize(path).replace(/^(\.\.[/\\])+/, ''));
     let served = path;
-    if (path.startsWith('/health-check/')) { file = join(dir, 'health-check.html'); served = '/health-check.html'; } else if (path.endsWith('/') || !(await isFile(file))) {
+    if (path === '/health-check' || path.startsWith('/health-check/')) { file = join(dir, 'health-check.html'); served = '/health-check.html'; } else if (path.endsWith('/') || !(await isFile(file))) {
       if (path.startsWith('/assets/')) { res.writeHead(404); res.end(); return; }
       file = join(dir, 'index.html'); served = '/index.html';
     }

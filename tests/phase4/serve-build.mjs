@@ -1,5 +1,5 @@
 // A small static server for a built portal (vite build), answering as
-// Vercel does with vercel.json: /health-check/* serves health-check.html,
+// Vercel does with vercel.json: /health-check, /health-check/ and /health-check/* serve health-check.html,
 // a real file is served as it is, /api/* is never served (no email can be
 // sent from a test), and every other path serves index.html. The same
 // Cache-Control headers as vercel.json, so the browser treats sw.js,
@@ -34,6 +34,9 @@ function cacheControl(path) {
   if (path === '/sw.js') return 'no-cache';
   return 'public, max-age=0, must-revalidate';
 }
+
+/** /health-check, /health-check/ and /health-check/<token>: the outside Health Check's own page, as vercel.json. */
+export const isHealthCheckPath = (path) => path === '/health-check' || path.startsWith('/health-check/');
 
 async function isFile(p) {
   try {
@@ -70,7 +73,8 @@ export async function serveBuild({ root, port }) {
     }
     let file = join(dir, normalize(path).replace(/^(\.\.[/\\])+/, ''));
     let served = path;
-    if (path.startsWith('/health-check/')) {
+    // K60: the bare address too (vercel.json's three Health Check rewrites), never the portal's index.html.
+    if (isHealthCheckPath(path)) {
       file = join(dir, 'health-check.html');
       served = '/health-check.html';
     } else if (path.endsWith('/') || !(await isFile(file))) {

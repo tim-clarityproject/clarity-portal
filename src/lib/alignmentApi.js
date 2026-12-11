@@ -168,6 +168,23 @@ export async function linkEnded(token) {
   }
 }
 
+/**
+ * K60 (201's alignment_find): the link of the Health Check that this email and access code open, for someone at the
+ * bare /health-check who has lost their link. The same one message whatever part was wrong, and the same lockout as the
+ * link's own (5 misses lock that email's Health Checks for 15 minutes).
+ * @returns {Promise<{ok: true, token: string} | {ok: false, error: 'invalid'|'locked'|'network', message: string}>}
+ */
+export async function findHealthCheck(email, code) {
+  try {
+    const { data, error } = await supabase.rpc('alignment_find', { p_email: email, p_code: code });
+    if (error || !data) return { ok: false, error: 'network', message: NETWORK_ERROR };
+    if (data.ok && typeof data.token === 'string' && data.token) return { ok: true, token: data.token };
+    return { ok: false, error: data.error === 'locked' ? 'locked' : 'invalid', message: data.message || GENERIC_ERROR };
+  } catch {
+    return { ok: false, error: 'network', message: NETWORK_ERROR };
+  }
+}
+
 export async function openSession(token, email, code) {
   try {
     const { data, error } = await supabase.rpc('alignment_open', {

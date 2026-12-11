@@ -831,6 +831,13 @@ const SUITES = [
   { name: 'c37-money', file: 'tests/c37/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/200_engagement_follows_signed.sql', 'supabase/200_engagement_follows_signed_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 38, helper "links" (NEXT.md 10 Dec 22:50 and 22:22): K60 a bare /health-check (and /health-check/) opens the
+  // outside Health Check's email and code screen, signed out and signed in as a client, a wrong code refused, the right
+  // one opening her own Health Check (201's alignment_find); B523 a coach with no "Email clients see" keeps "Email Alex"
+  // on Chloe's paused links (201's _link_row); B515 "You get this because you booked a Discovery call." 1280 and 390, twice.
+  { name: 'c38-links', file: 'tests/c38/links.mjs', setWeek: false, sql: ['supabase/migrations/201_link_coach_email_and_health_check_find.sql', 'supabase/201_link_coach_email_and_health_check_find_test.sql'], runs: [
+    { tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
+    { tag: 'run2-390', env: { SIZES: '390', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

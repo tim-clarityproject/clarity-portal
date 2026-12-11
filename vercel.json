@@ -114,6 +114,14 @@
       "destination": "/api/guest?__route=complaint"
     },
     {
+      "source": "/health-check",
+      "destination": "/health-check.html"
+    },
+    {
+      "source": "/health-check/",
+      "destination": "/health-check.html"
+    },
+    {
       "source": "/health-check/(.*)",
       "destination": "/health-check.html"
     },
