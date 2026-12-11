@@ -21,7 +21,7 @@ import {
 } from '../../../lib/agreements/duringAgreement';
 import { firstPaymentReminderEmail, signReminderEmail } from '../../../lib/email/agreementEmails';
 import { invoiceReminderEmail } from '../../../lib/email/billingEmails';
-import { dayIn, daysBetween, dayKeyWords, dayOfInstant, clockOfInstant } from '../../../lib/time/index.js';
+import { dayIn, daysBetween, dayKeyWords, dayOfInstant, clockOfInstant, shownZone } from '../../../lib/time/index.js';
 import { errorMeta, timesWords } from '../../../lib/appErrors/needsYou';
 import { keyOf, loadCoach, newId, removeRow, rowsOf, saveChange, saveRow } from '../../../lib/coach/store';
 import { doneRow } from '../../../lib/agreements/needsYou';
@@ -176,7 +176,8 @@ function DeliveredBody({ item, close }) {
         <div className="ny-ticks">
           {list.map((s) => (
             <Checkbox key={s.id} checked={ticked[s.id] !== false} onChange={(on) => { setTicked((was) => ({ ...was, [s.id]: on })); setProblem(null); }}>
-              {`${dayKeyWords(dayIn(p.settings?.time_zone || 'Europe/London', new Date(s.starts_at)), { year: true, today: p.todayKey })}, ${s.minutes || 60} minutes`}
+              {/* B384 (cycle 38): the day on the coach's shown zone (time-zones rule 12), never Settings' zone alone. */}
+              {`${dayKeyWords(dayIn(shownZone(), new Date(s.starts_at)), { year: true, today: p.todayKey })}, ${s.minutes || 60} minutes`}
             </Checkbox>
           ))}
         </div>
