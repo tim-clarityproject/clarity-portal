@@ -782,7 +782,8 @@ test('at most 5 calls a day, with 15 minutes between them', () => {
   // Placing one by hand says why not.
   assert.equal(cal.callProblem({ start: at(day, '13:00'), minutes: 60, clientZone: LON, coachZone: LON, items: [call('x', 'Hannah Wells', day, '12:00', '13:00')] }), 'That’s within 15 minutes of Hannah Wells. Choose a time with a gap either side.');
   assert.equal(cal.callProblem({ start: at(day, '12:30'), minutes: 60, clientZone: LON, coachZone: LON, items: [call('x', 'Hannah Wells', day, '12:00', '13:00')] }), 'That overlaps Hannah Wells. Choose another time.');
-  assert.equal(cal.callProblem({ start: at(day, '16:00'), minutes: 60, clientZone: LON, coachZone: LON, items: five }), 'That day already has 5 calls. Choose another day.');
+  // booking-0187 (cycle 38): the calls a day never refuses the coach; coachLimitLines says it in grey instead.
+  assert.equal(cal.callProblem({ start: at(day, '16:00'), minutes: 60, clientZone: LON, coachZone: LON, items: five }), null);
   assert.equal(cal.callProblem({ start: at(day, '16:00'), minutes: 60, clientZone: LON, coachZone: LON, items: five.slice(0, 3) }), null);
 });
 

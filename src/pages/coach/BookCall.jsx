@@ -13,7 +13,7 @@ import { firstName } from '../../lib/coach/model';
 import {
   anchorZone, bookClientOf, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, publicLink, SERIES_MAX,
-  seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
+  coachLimitLines, seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
 import { lengthOptions, useSessionOffer } from './sessionParts';
@@ -201,6 +201,9 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   // B44 (cycle 8): Who is it with? offers clients, never a record that only carries an open lead's quote.
   const who = bookWhoChoices({ clients: portal?.pickClients || data.clients, groups: data.groups });
   const name = client?.name || group?.name || d.name;
+  // booking-0187 (cycle 38; NEXT.md 11 Dec 00:22): the calls a day and the notice bind clients and visitors, never the
+  // coach: what this call goes over is said in grey under its time, and nothing is refused (as B503).
+  const limitLines = d.who && starts.length ? coachLimitLines({ starts, coachZone, settings, items: data.items, sessions: data.sessions, now: cal.now, session: Boolean(client) }) : [];
   const pausedLine = client ? bookPausedLine({ name: client.name, pause: clientPauseOf({ agreements: portal?.agreements, clientId: client.id, today: cal.todayKey }), today: cal.todayKey }) : null;
   const whenOptions = offered.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined, note: outside ? OUTSIDE_HOURS : undefined }; });
   return (
@@ -286,6 +289,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         </div>
       )}
       {first && <p className="cc-book-read cc-book-both-clocks" aria-live="polite">{bookWhenWords(starts[0] || first, coachZone, zone, { minutes, name: several ? '' : name })}</p>}
+      {first && limitLines.map((line) => <p key={line} className="cc-quiet" data-line="book-over-limit">{line}</p>)}
 
       {d.who && (
         <div className="cc-field">

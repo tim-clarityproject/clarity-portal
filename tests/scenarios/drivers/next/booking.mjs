@@ -134,21 +134,10 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   const kind = v.kind || 'coaching';
   // A clash the scenario asks for is in place before the page loads (the calendar reads busy times as it opens).
   const today0 = wallIn(new Date(), 'Europe/London').date;
-  // B404: a day the shared coach has already filled (its 5 calls, from other scenarios) is moved past before anything is
-  // set up, so the scenario's own clash sits on the day it books.
-  let planned = null;
-  if (s.job !== 'addClient') {
-    planned = wantedTime(s, today0);
-    const full = await callsOnDay(rest, null, planned.day);
-    if (full >= 5) {
-      const was = planned.day;
-      let next = addDaysKey(was, 1);
-      while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay()) || (await callsOnDay(rest, null, next)) >= 5) next = addDaysKey(next, 1);
-      const at = instantIn(next, planned.coachTime, 'Europe/London');
-      planned = { ...planned, day: next, at, clientTime: wallIn(at, f.place.zone).time };
-      rec.note('dayFull', `${was} already held ${full} calls from other scenarios on the shared coach, so ${next}`);
-    }
-  }
+  // booking-0187 (cycle 38; NEXT.md 11 Dec 00:22): the coach's own Book a call never greys a day for the calls a day (it
+  // binds clients and visitors, as Calendly's), so a day the shared coach has filled is booked as the scenario asks; B404's
+  // move to the next weekday is gone, and a day not pickable is a finding again.
+  const planned = s.job !== 'addClient' ? wantedTime(s, today0) : null;
   if (s.job !== 'addClient' && v.clash && v.clash !== 'none') await clashAt(s, state, planned, api);
   await page.goto(`${app}/coach/clients/${state.clientId}`);
   await page.getByText('Book a coaching session').first().click(); rec.step('Book a coaching session');
@@ -203,21 +192,8 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     // Cycle 6: the month sits under the suggestions (Calendly; no "Choose my own time" step), any month one tap from its
     // name, a day with no free time greyed.
     if (!(await pickFreeDay(page, dlg, want.day, rec))) {
-      // B404 (cycle 32): every scenario books with the one coach, so on today and tomorrow, which most booking scenarios
-      // ask for, the other workers' calls can fill the day's call limit (5, Settings › Booking limits) and the day is
-      // rightly greyed (Calendly's daily limit; the five "day not pickable" of 10 Dec, 0046 and others). That is the
-      // shared stand-in, never a finding: as with a time another worker took, the next weekday is taken and noted.
       const full = await callsOnDay(rest, state.coach?.id || coachId, want.day);
-      if (full < 5) { rec.blocked('day-not-pickable', `${want.day} (${full} calls on it)`); await page.keyboard.press('Escape'); return; }
-      // A clash the scenario set up sits on its own day, so a scenario with one is left unverified rather than moved.
-      if (v.clash && v.clash !== 'none') { rec.blocked('day-full-shared-coach', `${want.day} already held ${full} calls from other scenarios`); await page.keyboard.press('Escape'); return; }
-      let next = addDaysKey(want.day, 1);
-      while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay())) next = addDaysKey(next, 1);
-      rec.note('dayFull', `${want.day} already held ${full} calls from other scenarios on the shared coach, so ${next}`);
-      const at = instantIn(next, want.coachTime, 'Europe/London');
-      Object.assign(want, { day: next, at, clientTime: wallIn(at, f.place.zone).time });
-      chosen.words = `${want.day} ${want.coachTime}`;
-      if (!(await pickFreeDay(page, dlg, want.day, rec))) { rec.blocked('day-not-pickable', want.day); await page.keyboard.press('Escape'); return; }
+      rec.blocked('day-not-pickable', `${want.day} (${full} calls on it)`); await page.keyboard.press('Escape'); return;
     }
     // Only the day's free times are offered: a clash set up first (the coach's own session or a busy time from another
     // Google calendar) can't be picked, so the time typed is taken as the next free one.

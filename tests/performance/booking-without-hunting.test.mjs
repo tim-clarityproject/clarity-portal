@@ -56,10 +56,11 @@ test("the coach's own free times: a clash, the gap and the past are never offere
   assert.ok(thu.includes('09:00') && thu.includes('11:00'), thu.join());
   assert.ok(!thu.includes('10:00') && !thu.includes('09:30') && !thu.includes('10:45'), 'nothing that overlaps the busy hour');
   assert.ok(thu.every((t) => t >= '06:00' && t <= '21:00'), 'between 06:00 and 22:00 on the coach\'s clock');
-  // Five calls on a day: the day is greyed (the calls a day, as callProblem keeps them).
+  // Five calls on a day: still pickable for the coach (booking-0187, cycle 38: the calls a day binds clients and
+  // visitors, never the host, as Calendly), with the times between the calls free.
   const items = [8, 10, 12, 14, 16].map((h, i) => ({ id: `i${i}`, kind: 'client_call', calendar: 'work', title: 'Call', starts_at: `2026-12-15T${String(h).padStart(2, '0')}:00:00Z`, ends_at: `2026-12-15T${String(h).padStart(2, '0')}:30:00Z`, time_zone: LON, busy: true }));
   const full = freeTimesByDay(coachFreeStarts({ minutes: 60, zone: LON, coachZone: LON, data: { items }, now, fromDay: '2026-12-15', toDay: '2026-12-15' }), LON);
-  assert.ok(!full.has('2026-12-15'), 'a day with its 5 calls has no free time');
+  assert.ok(full.has('2026-12-15'), 'a day with its 5 calls is still the coach\'s to pick');
 });
 
 test('C5-8: a three-way or group session anchored to the booker still says the client\'s own holiday', async () => {

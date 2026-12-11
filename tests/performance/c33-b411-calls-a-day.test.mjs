@@ -70,12 +70,16 @@ test('B411: a booking page’s own limit and Settings’, the lower; No limit on
   assert.equal(cal.callsADay({ booking: { per_day: 8 } }, null), 8, 'no call type: Settings alone (never a fixed 5)');
 });
 
-test('B411: the coach placing a call by hand is told the day is full only at Settings’ number', () => {
+// booking-0187 (cycle 38; NEXT.md 11 Dec 00:22): the coach is never refused for the calls a day; a grey line says it,
+// only past Settings' number.
+test('B411: the coach placing a call by hand is told the day is over only past Settings’ number, never refused', () => {
   const settings = { working_hours: { mon: { from: '08:00', to: '18:00' } }, booking: { per_day: 7 } };
   const problem = (s) => cal.callProblem({ start: at('2026-11-16', '16:00'), minutes: 30, clientZone: LON, coachZone: LON, settings: s, items: seven });
-  assert.match(problem(settings), /already has 7 calls/);
-  assert.equal(problem({ ...settings, booking: { per_day: 8 } }), null);
-  assert.equal(problem({ ...settings, booking: { per_day: 'none' } }), null);
+  const lines = (s) => cal.coachLimitLines({ starts: [at('2026-11-16', '16:00')], coachZone: LON, settings: s, items: seven });
+  assert.equal(problem(settings), null);
+  assert.deepEqual(lines(settings), ['That’s 8 calls on Mon 16 Nov. Your limit is 7.']);
+  assert.deepEqual(lines({ ...settings, booking: { per_day: 8 } }), []);
+  assert.deepEqual(lines({ ...settings, booking: { per_day: 'none' } }), []);
 });
 
 test('B411: 193 is written to the migration rules', () => {
