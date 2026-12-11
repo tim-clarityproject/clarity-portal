@@ -52,7 +52,10 @@ const BUILD = [
   [/no-pro-bono-agreement|pro-bono-replaces-the-kind/, 'New (pro bono has no agreement and no kind beside it)'],
   [/todo:more-steps-than-best-tool/, 'New (the client page’s To-dos fold is one tap more than Todoist)'],
   [/session-panel-not-in-their-time|own-time-not-shown-in-their-zone/, 'New (the client’s own time on the session panel and Choose my own time)'],
-  [/calendar-to-do-driver-not-written|driver-stopped|calendar-stand-in-not-caught-up|no-free-time-found|day-not-pickable/, 'Not a finding: a part not driven, or the stand-in'],
+  [/calendar-to-do-driver-not-written|driver-stopped|calendar-stand-in-not-caught-up|no-free-time-found/, 'Not a finding: a part not driven, or the stand-in'],
+  // booking-0187 (NEXT.md 11 Dec 00:22, cycle 38): the coach's own month never greys a day out for the calls-a-day limit
+  // or the notice, so a day the coach can't pick is a finding again.
+  [/day-not-pickable/, 'booking-0187 (a, J1): the coach could not pick a day'],
 ];
 const buildFor = (key) => BUILD.find(([re]) => re.test(key))?.[1] || 'New: not on the build list';
 const withBuild = args.includes('--build');
