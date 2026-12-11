@@ -136,7 +136,9 @@ async function run() {
 
     if (has('cal-view')) {
       const heads = () => page.locator('.cc-cal-day').count();
-      pass(`${tag}: the week is Monday to Friday by default`, (await heads()) === 5 && (await text()).includes('16 to 20 Nov'));
+      // B526 (cycle 38): the seed's week has Marcus Bell's session on Saturday, and a week with something on its weekend
+      // shows its weekend with Show weekends off (NEXT.md 9 Dec 18:22 answer 4, `weekendHasSomething`), so it reads 7 days.
+      pass(`${tag}: Show weekends off, a week with something on Saturday shows its weekend (18:22 answer 4)`, (await heads()) === 7 && (await text()).includes('16 to 22 Nov') && /Marcus Bell/.test(await page.locator(`[data-cal-day="2026-11-21"]`).innerText()), `${await heads()} days`);
       // Every event, side by side with another (Wednesday's Writing and Nora Ellis) or alone, is a tap target at least
       // 44px wide; its height stays its time (Tim, 3 Dec, Part 4).
       const narrow = await page.$$eval('.cc-cal-col > .cc-cal-tile:not(.cc-cal-tile--new)', (els) => els.filter((el) => el.getBoundingClientRect().width < 44 - 0.5).map((el) => `${el.textContent.trim().slice(0, 30)} ${Math.round(el.getBoundingClientRect().width)}px`));
@@ -278,7 +280,8 @@ async function run() {
       pass(`${tag}: dragging the bottom edge changes the length`, same(row.starts_at, at(D.wed, '14:00')) && same(row.ends_at, at(D.wed, '16:30')), row.ends_at);
       await undo(page);
       await admin().focus();
-      await page.keyboard.press('ArrowDown'); await settle(page, 800);
+      // Arrow presses rest about a second before they're asked as one move (NEXT.md 8 Dec 14:22 §2, KEY_SETTLE_MS).
+      await page.keyboard.press('ArrowDown'); await settle(page, 1700);
       row = await t.one('coach_cal_items', CAL.admin);
       pass(`${tag}: an arrow key moves a focused item 15 minutes, without dragging`, same(row.starts_at, at(D.wed, '14:15')), row.starts_at);
       await undo(page);
@@ -305,7 +308,7 @@ async function run() {
       await tile(page, D.tue, 'Training').click(); await settle(page, 700);
       const d = dialog(page);
       pass(`${tag}: a repeat's panel asks which ones`, (await d.textContent()).includes('This and following') && (await d.textContent()).includes('All of them'));
-      await typeTime(d.getByLabel('Starts'), '10:00');
+      await typeTime(d.getByRole('combobox', { name: 'Starts', exact: true }), '10:00');
       await d.getByRole('radio', { name: 'This and following' }).click(); await settle(page, 300);
       await d.locator('.ds-btn--primary').click(); await settle(page, 1000);
       const all = await items();
@@ -317,7 +320,7 @@ async function run() {
       pass(`${tag}: Undo puts the series back whole`, !(await items()).some((i) => i.split_from === CAL.training) && !(await t.one('coach_cal_items', CAL.training)).repeat_rule.until);
       // This one: a row that stands in for that one time.
       await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-      await typeTime(dialog(page).getByLabel('Ends'), '11:30');
+      await typeTime(dialog(page).getByRole('combobox', { name: 'Ends', exact: true }), '11:30');
       await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
       const standsIn = (await items()).find((i) => i.series_id === CAL.training && i.occurrence_on === D.tue);
       pass(`${tag}: "this one" edits only that time`, Boolean(standsIn) && same(standsIn.ends_at, at(D.tue, '11:30')) && (await tile(page, D.mon, 'Training').textContent()).includes('12:00'));
@@ -350,13 +353,15 @@ async function run() {
       pass(`${tag}: dropped there it comes off the calendar: "Back on your to-do list."`, todo.planned_time == null && todo.planned_on === D.thu && (await toast(page)) === 'Back on your to-do list.', `${todo.planned_time} ${await toast(page)}`);
       await undo(page);
       pass(`${tag}: Undo puts it back on the calendar`, String((await t.one('coach_todos', id)).planned_time).startsWith('15:30'));
+      // With the to-dos panel open the week's seven columns are narrow, and Friday's 09:15 to-do folds into "+N more"
+      // (columnsThatFit, Tim 3 Dec part 4; the weekend shows, 9 Dec 18:22 answer 4): it's opened with the panel closed.
+      await press(page, 'Hide to-dos');
       await page.locator(`[data-cal-key="todo:${DAY.t12}"]`).click(); await settle(page, 700);
       const foot = await dialog(page).locator('.cc-panel-foot').textContent();
       pass(`${tag}: a placed to-do has Remove from calendar, never Delete`, foot.includes('Remove from calendar') && !foot.includes('Delete') && !foot.includes('Duplicate'), foot);
       await dialog(page).getByRole('button', { name: 'Remove from calendar' }).click(); await settle(page, 900);
       pass(`${tag}: Remove from calendar takes only its time`, (await t.one('coach_todos', DAY.t12)).planned_time == null && (await t.one('coach_todos', DAY.t12)).planned_on === D.fri);
       await undo(page);
-      await press(page, 'Hide to-dos');
     }
 
     if (has('cal-hours')) {
@@ -376,16 +381,19 @@ async function run() {
       const s = (await t.rowsNow('coach_settings'))[0];
       pass(`${tag}: Done saves them to Settings' working hours`, s.working_hours?.mon?.from === '09:30' && s.working_hours?.wed?.to === '18:00' && (await toast(page)) === 'Working hours saved.', JSON.stringify(s.working_hours));
       await go(page, '/coach/settings/hours');
-      pass(`${tag}: Settings, Working hours shows the same hours`, /09:30/.test(await text()));
+      // Working hours in Settings are WeekHours' 15-minute pickers (follow-up 15, 096): the hours are the boxes' values.
+      const shown = await page.locator('.cc-app input[role=combobox]').evaluateAll((els) => els.map((el) => el.value));
+      pass(`${tag}: Settings, Working hours shows the same hours`, shown.includes('09:30') && shown.includes('18:00'), shown.join(', '));
       await go(page, '/coach/calendar?view=week');
     }
 
     if (has('cal-item')) {
       await tile(page, D.thu, 'Leaders’ dinner').click(); await settle(page, 700);
       let d = dialog(page);
-      pass(`${tag}: an item's panel has Title, Day, Starts and Ends in 5-minute steps`, (await d.textContent()).includes('2 hours, in 5-minute steps.') && (await d.getByLabel('Starts').inputValue()) === '18:30');
-      await typeTime(d.getByLabel('Starts'), '18:35');
-      pass(`${tag}: a typed time moves in 5-minute steps`, (await d.textContent()).includes('1 hour 55 minutes, in 5-minute steps.'));
+      pass(`${tag}: an item's panel has Title, Day, Starts and Ends in 5-minute steps`, (await d.textContent()).includes('2 hours, in 5-minute steps.') && (await d.getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '18:30');
+      await typeTime(d.getByRole('combobox', { name: 'Starts', exact: true }), '18:35');
+      // SC3 (7 Dec, Google Calendar's way): a new start keeps the item's length, so Ends follows to 20:35.
+      pass(`${tag}: a typed time moves in 5-minute steps, the end following it (SC3)`, (await d.textContent()).includes('2 hours, in 5-minute steps.') && (await d.getByRole('combobox', { name: 'Ends', exact: true }).inputValue()) === '20:35', await d.getByRole('combobox', { name: 'Ends', exact: true }).inputValue());
       await press(page, 'More options');
       d = dialog(page);
       pass(`${tag}: More options shows replies on the item`, (await d.textContent()).includes('Dana Whitfield') && (await d.textContent()).includes('Maybe'));
@@ -423,7 +431,7 @@ async function run() {
       await tile(page, D.tue, 'Sam Okafor').click(); await settle(page, 1200);
       pass(`${tag}: a client call opens its brief, with Join on Zoom from the item's link`, (await dialog(page).textContent()).includes('Join on Zoom') && (await dialog(page).textContent()).includes('Sam'));
       await dialog(page).getByRole('button', { name: 'Edit the call' }).click(); await settle(page, 900);
-      pass(`${tag}: and its "Edit the call" opens the call's own panel: its time, its guests, Cancel the session (follow-up 15, item 7)`, (await dialog(page).getByLabel('Starts').inputValue()) === '12:30' && (await dialog(page).locator('.cc-panel-foot').textContent()).includes('Cancel the session'));
+      pass(`${tag}: and its "Edit the call" opens the call's own panel: its time, its guests, Cancel the session (follow-up 15, item 7)`, (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '12:30' && (await dialog(page).locator('.cc-panel-foot').textContent()).includes('Cancel the session'));
       await closePanel(page);
       await tile(page, D.mon, 'Mia and Paul').click(); await settle(page, 800);
       pass(`${tag}: a held time opens its poll`, new URL(page.url()).pathname === `/coach/calendar/polls/${CAL.poll}`);
