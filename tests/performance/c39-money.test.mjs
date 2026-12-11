@@ -109,8 +109,12 @@ test('B539: Ulric\'s set 7 sessions at £150, then the Leadership Sprint: the pa
   const made = engagementFromSigned({ terms: { ...SPRINT, carried: kept }, choice: 'plan', signedDay: '2026-12-10', engagement: { id: 'e-ulric', kind: 'sessions', price_minor: 15000, currency: 'GBP', invoicing: 'up_front', sessions_total: 7, default_minutes: 60 } });
   assert.equal(made.row.price_minor, 584000);
   assert.equal(made.row.price_per, 'package');
-  // A package, monthly or hourly price carried is kept as before (only a session's price times a count reprices).
-  for (const per of ['package', 'month', 'hour']) { const c = { sessions: 7, price: { minor: 99000, currency: 'GBP', per } }; assert.equal(carriedForPackage(c), c); }
+  // B574 (cycle 41; NEXT.md 11 Dec 05:22 answer 5, the newer decision): a package, monthly or hourly price carried is
+  // dropped too, so the package's own price wins whatever the engagement was priced by (it was kept before cycle 41).
+  for (const per of ['package', 'month', 'hour']) {
+    const c = { sessions: 7, price: { minor: 99000, currency: 'GBP', per } };
+    assert.deepEqual(carriedForPackage(c), { sessions: 7, packageShape: true });
+  }
 });
 
 // ---------------------------------------------------------------- B542

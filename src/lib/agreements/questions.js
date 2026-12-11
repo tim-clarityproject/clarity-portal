@@ -1,7 +1,7 @@
 import { addDays, dayKeyWords } from '../time/index.js';
 import { planName } from '../levels.js';
 import { MAX_MINOR, andList, lowerFirst, moneyText, rateText, unitMinor } from './currency.js';
-import { afterRhythm, lastSessionWeek, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm } from './endDate.js';
+import { afterRhythm, lastSessionWeek, momentumWeeks, noRhythm, oftenWords, rhythmOf, sessionCount, sessionsInTerm } from './endDate.js';
 import { termEnds } from './renewals.js';
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
@@ -550,10 +550,14 @@ export function soFar(t, key, keys, { first = 'your client', coachFirst = '', to
   return out.length ? `So far: ${out.join(' · ')}` : '';
 }
 
-/** The sessions line: "16 sessions (weekly for 6 weeks, then every 2 weeks), the first 90 minutes, then 60". */
+/**
+ * The sessions line: "16 sessions (weekly for 6 weeks, then every 2 weeks), the first 90 minutes, then 60"; with no
+ * rhythm "7 sessions, at times you agree, 60 minutes" (B581).
+ */
 const sessionsLine = (t) => {
   const n = sessionCount(t.blocks);
-  return `${n} ${n === 1 ? 'session' : 'sessions'} (${lowerFirst(t.rhythm || 'Every 2 weeks')}), ${lengthWords(t)}`;
+  const often = noRhythm(t.rhythm) ? `, ${oftenWords(t.rhythm)}` : ` (${oftenWords(t.rhythm)})`;
+  return `${n} ${n === 1 ? 'session' : 'sessions'}${often}, ${lengthWords(t)}`;
 };
 
 /**
@@ -618,7 +622,7 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
     const named = town && new RegExp(`(^|[^\\p{L}])${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(String(t.oneoff?.where || ''));
     out.push({ key: 'when', text: `${t.oneoff?.on ? `On ${endWords(t.oneoff.on, today)}` : 'On a day you agree'}, ${placeWords}${named ? '' : place}`, edit: at('When') });
   } else if (k === 'team') {
-    out.push({ key: 'when', text: `${t.team?.sessions || ''}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, from ${startWords(t.startsOn, today)}${t.endsOn ? ` to ${endWords(t.endsOn, today)}` : ''}${place}`, edit: at('When') });
+    out.push({ key: 'when', text: `${t.team?.sessions || ''}, ${oftenWords(t.rhythm)}, from ${startWords(t.startsOn, today)}${t.endsOn ? ` to ${endWords(t.endsOn, today)}` : ''}${place}`, edit: at('When') });
   }
   // A price the engagement holds is edited on the client's record (the check's Edit), never as a question here.
   // c27-agree (NEXT.md 10 Dec 09:22 answer 4a): a per-session agreement with no price says so on its own row, where the
@@ -730,7 +734,8 @@ export function feeLine(t, first = 'your client', { today = null } = {}) {
 export function termRows(t, today = null) {
   const n = sessionCount(t.blocks);
   const w = momentumWeeks(t.rhythm);
-  const often = (OFTEN_CHOICES.find((o) => o.value === afterRhythm(t.rhythm))?.label || 'Every 2 weeks').toLowerCase();
+  // B581: with no rhythm, "at times you agree" (oftenWords), as the sessions line says it.
+  const often = noRhythm(afterRhythm(t.rhythm)) ? oftenWords('As we agree') : (OFTEN_CHOICES.find((o) => o.value === afterRhythm(t.rhythm))?.label || 'Every 2 weeks').toLowerCase();
   return {
     count: `${n} ${n === 1 ? 'session' : 'sessions'}`,
     countNote: w ? `${Math.min(w, n)} weekly, then ${Math.max(0, n - w)} ${often}` : often,

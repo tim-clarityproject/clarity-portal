@@ -521,7 +521,9 @@ async function partD(width) {
   const inv = await words(page.locator('[data-part="engagement-invoicing"]'));
   check(`${t}: B542 … under its invoicing lines (Nothing waiting, or Ready to invoice)`, inv.includes(said), inv.slice(0, 400));
   const main = await words(page.locator('main'));
-  check(`${t}: B542 the engagement no longer claims "A deposit, then the rest"; Invoiced says the agreement's own shape`, !/Invoiced A deposit, then the rest/.test(main) && /A deposit, then 5 instalments/.test(main), main.slice(0, 900));
+  // B573 (cycle 41; NEXT.md 11 Dec 05:22 answer 3, the newer decision): the Invoiced row reads "As the agreement says";
+  // the line above keeps the shape (cycle 39 had the row repeat it, "A deposit, then 5 instalments").
+  check(`${t}: B542 the engagement no longer claims "A deposit, then the rest"; Invoiced says "As the agreement says" (B573)`, !/Invoiced A deposit, then the rest/.test(main) && /Invoiced As the agreement says/.test(main), main.slice(0, 900));
   check(`${t}: B542 the line is said once on the page`, main.split('invoices follow the agreement signed').length === 2, String(main.split('invoices follow the agreement signed').length - 1));
   await line.evaluate((el) => el.scrollIntoView({ block: 'center' })).catch(() => {});
   await page.waitForTimeout(300);

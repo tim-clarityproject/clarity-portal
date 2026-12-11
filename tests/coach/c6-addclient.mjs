@@ -447,7 +447,7 @@ async function c55Part(width) {
     check(`c55 ${width}: "When they book" never asks "How often will you meet?"`, !asked.some((w) => /how often/i.test(w)), asked.join(' | '));
     check(`c55 ${width}: it reaches the check`, /^Does this read right\?/.test(words), `${asked.join(' | ')} | ${words}`);
     const main = await page.locator('main').innerText().catch(() => '');
-    check(`c55 ${width}: the check says the sessions are as you agree`, /as we agree|as you agree/i.test(main), main.slice(0, 600));
+    check(`c55 ${width}: the check says the sessions are as you agree`, /at times you agree/i.test(main), main.slice(0, 600));
     await shot(page, `c55-${width}-check`);
     note(`c55 ${width} (Alex): set number, When they book › Make their agreement › ${asked.length ? `${asked.join(' › ')} › ` : ''}Does this read right?`);
   } catch (e) {

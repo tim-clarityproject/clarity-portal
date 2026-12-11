@@ -214,13 +214,15 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
     const dep = depositOfRow(engagement, Number(engagement.price_minor));
     if (dep != null) carried.deposit = { minor: dep, restOn: String(engagement.rest_due_on || engagement.starts_on || '').slice(0, 10) || null };
   }
-  if (engagement.kind === 'pay_as_you_go') {
+  if (engagement.kind === 'pay_as_you_go' && !kept.packageShape) {
     carried.perSession = true;
     carried.settle = 'delivered';
     next.offerUpfront = false;
     next.fullTerm = false;
   }
-  const shaped = withCarriedShape({ ...next, carried });
+  // B571 and B574 (cycle 41): once a named package is picked, a later carry (the check's Edit of the record) keeps the
+  // package's own price, blocks and way of settling, never the engagement's again.
+  const shaped = withCarriedShape({ ...next, carried: kept.packageShape ? carriedForPackage(carried) : carried });
   if (cur.known && cur.currency !== 'GBP') shaped.gbpMinor = gbpValue(mainOf(shaped), cur.currency, rate) ?? (carried.price ? 0 : shaped.gbpMinor ?? 0);
   return shaped;
 }
@@ -257,18 +259,19 @@ const AGREEMENT_PLACE = { zoom: 'zoom', in_person: 'inperson', phone: 'phone' };
  */
 export function carriedForPackage(c) {
   if (!c) return c;
-  // B539 (cycle 39; NEXT.md 11 Dec 01:22 answer 1a): on a set-sessions engagement too (Ulric, 7 at £150), the package's
-  // own price wins, never £150 × its sessions: a session's price carried from the engagement is dropped; how it's
-  // settled stays. Only a set number of sessions (carried.sessions) priced by the session; anything else carried is kept.
+  // B571 (cycle 41; NEXT.md 11 Dec 05:22 answer 1): a named package's own blocks (Leadership Sprint: the first 90
+  // minutes, then 60) win over the engagement's minutes, as its price does (B539), so withCarriedShape keeps them and
+  // signing carries both lengths into session_lengths (B540). Kept on the carried facts, so a later carry keeps it too.
+  // B574 (cycle 41; 05:22 answer 5): the package's own price wins for ongoing and monthly engagements too (B539's rule):
+  // any price carried from the engagement (a session's, a month's, a package's) is dropped; how it's settled stays.
   if (!(c.perSession || c.settle === 'delivered')) {
-    if (!c.price || c.price.per !== 'session' || !(Number(c.sessions) > 0)) return c;
     const { price: _p, ...kept } = c;
-    return kept;
+    return { ...kept, packageShape: true };
   }
   // B482 r (NEXT.md 10 Dec 12:22): the package's price wins (the coach picked the package, so that's what was agreed, as
   // Stripe uses the price you choose): the session price carried from the engagement no longer reprices it.
   const { perSession: _ps, settle: _s, price: _p, ...rest } = c;
-  return { ...rest, settleWas: 'delivered' };
+  return { ...rest, settleWas: 'delivered', packageShape: true };
 }
 
 /**
@@ -326,7 +329,8 @@ export function withCarriedShape(t) {
   }
   if (k !== 'sessions') return t;
   let next = t;
-  if (c.minutes && Array.isArray(t.blocks) && t.blocks.length) {
+  // B571: a package's own blocks stay as the package has them (the count is still the engagement's: recount).
+  if (c.minutes && !c.packageShape && Array.isArray(t.blocks) && t.blocks.length) {
     const n = t.blocks.reduce((s, b) => s + (Number(b?.n) || 0), 0) || 1;
     next = { ...next, blocks: [{ n, minutes: c.minutes }] };
   }
