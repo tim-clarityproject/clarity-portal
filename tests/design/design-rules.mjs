@@ -47,6 +47,8 @@
 //                 Breathe hides it, so it isn't drawn over that panel's foot (read from the stacking, as overlap);
 //                 the floating button not a 48px circle, with words or coral, on a laptop (1024px and wider: Breathe
 //                 is the menu's item) or on the Breathe page (NEXT-BREATHE.md, option D)
+//   breathe-room  scrolled to the very bottom, the page's last content still under the round Breathe button's band
+//                 (B556, NEXT.md 11 Dec 04:22; the 8 Dec rule: the button never covers content at any scroll position)
 //   year          a date this year shown with its year (item 4; writing rule 28)
 //   focus         a tool's address (TOOL_ROUTES) showing the menu, the phone header, My Mission or Breathe: a tool runs
 //                 in focus mode (item 1; rule 21). Give `route` (the runner passes the address it landed on).
@@ -873,6 +875,39 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       if (orbAt < 0 || (elAt >= 0 && elAt < orbAt)) continue;
       say('breathe', `Breathe is drawn over ${name(el)} in a fixed bar`);
     }
+  }
+
+  // breathe-room (B556, NEXT.md 11 Dec 04:22; the 8 Dec rule: the round button never covers content at any scroll
+  // position): scrolled to the very bottom, the page's last content (the lowest thing in the frame's own flow with words,
+  // a control, a picture or a drawn edge or fill, as far as no ancestor clips it) ends above the button's band, so
+  // nothing is left under the band for good. Read from the document's height, so it holds at any scroll position.
+  const bandEl = orb?.closest('.ds-orb')?.querySelector('.ds-orb-band');
+  const roomMain = document.querySelector('.ds-frame-main');
+  if (orb && bandEl && seen(bandEl) && roomMain) {
+    const sc = document.scrollingElement || document.documentElement;
+    const bandFromFoot = innerHeight - bandEl.getBoundingClientRect().top;
+    const floor = Math.max(sc.scrollHeight, innerHeight) - bandFromFoot;
+    const inLayer = (el) => { for (let k = el; k && k !== roomMain; k = k.parentElement) { const pos = getComputedStyle(k).position; if (pos === 'fixed' || pos === 'sticky') return true; } return false; };
+    let worst = null; let worstBottom = floor + 0.5;
+    for (const el of roomMain.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2 || r.bottom + scrollY <= worstBottom) continue;
+      if (el.closest('.ds-orb, [role="dialog"], .ds-toast-region, .ds-modal')) continue;
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) === 0) continue;
+      const own = [...el.childNodes].some((k) => k.nodeType === 3 && k.textContent.trim());
+      const drawn = parseFloat(st.borderBottomWidth) > 0 || !clear(st.backgroundColor);
+      if (!own && !drawn && !el.matches('button, a[href], input, textarea, select, [role="button"], img, svg, canvas')) continue;
+      if (inLayer(el)) continue;
+      let bottom = r.bottom; let top = r.top;
+      for (let a = el.parentElement; a && a !== roomMain; a = a.parentElement) {
+        const as = getComputedStyle(a);
+        if (/hidden|clip|auto|scroll/.test(`${as.overflowY}${as.overflow}`)) { const ar = a.getBoundingClientRect(); bottom = Math.min(bottom, ar.bottom); top = Math.max(top, ar.top); }
+      }
+      if (bottom - top <= 2 || bottom + scrollY <= worstBottom) continue;
+      worst = el; worstBottom = bottom + scrollY;
+    }
+    if (worst) say('breathe-room', `scrolled to the bottom, ${name(worst)} ends ${Math.round(worstBottom - floor)}px under the top of the Breathe button's band, so it never scrolls clear of it`);
   }
 
   // breathe, the button itself (Tim, 26 Nov, decisions part 12; NEXT-BREATHE.md, option D): a 48px round button with no

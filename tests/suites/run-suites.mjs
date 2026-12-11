@@ -462,6 +462,14 @@ const SUITES = [
     { tag: 'zero', env: { PARTS: 'zero', SIZES: '390,1280' } },
     { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'undo,audit,log,year,zero,pdf', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 40, helper client (NEXT.md 11 Dec 04:22; B556 and B521's second person): at 390 (touch), every client page's
+  // last content scrolled clear of the round Breathe button's band, nothing under the button at any scroll position, no
+  // button or band in a tool, and nothing floating at 1280; a second guest's plan PDF and a second person's wash, team
+  // check and meeting plan PDFs dated by the app's day at 02:30. The real date (the pdf part sets its own clock).
+  { name: 'c40-client', file: 'tests/c40/client.mjs', setWeek: false, runs: [
+    { tag: 'band', env: { PARTS: 'band', SIZES: '390,1280' } },
+    { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'band,pdf', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
