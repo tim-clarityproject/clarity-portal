@@ -799,6 +799,14 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 39, helper book: B544 (a move to a call's own time is no change: the coach's Edit the call and drag, the
+  // client's My coaching, the session link), S37-3 (203: a lead's only call cancelled goes back a stage, "Call cancelled
+  // …" on its record), B536 (an open-ended pause on My Account › Coaching), B537 and B538 (a travelling coach's shown
+  // zone and a new workshop's zone) and B541's safe half ("On Zoom or in person"), c01 and c04 at 1280 and 390, twice.
+  { name: 'c39-book', file: 'tests/c39/book.mjs', setWeek: false, sql: ['supabase/migrations/198_no_client_move_into_a_pause.sql', 'supabase/migrations/201_link_coach_email_and_health_check_find.sql', 'supabase/migrations/203_lead_back_after_cancelled_call.sql', 'supabase/203_lead_back_after_cancelled_call_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.

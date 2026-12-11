@@ -97,6 +97,8 @@ export function useCalendar() {
   const run = useCallback(async (plan, { quiet = false, onMoved = null } = {}) => {
     if (!plan || busy.current) return false;
     if (plan.problem) { toast.error(plan.problem); return false; }
+    // B544: a move to the call's own time is no change: done, with nothing saved, told or said (Google Calendar).
+    if (plan.unchanged) return true;
     if (!plan.save.length && !plan.remove.length) return false;
     busy.current = true;
     let status = 'saved';

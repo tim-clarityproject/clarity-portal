@@ -1,3 +1,4 @@
+import { isOwnTime } from '../../lib/coaching/ownTime';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { BoldCrosshair, Button, Checkbox, MoreLink, PageOpening, TextBox, TextField } from '../../components/design';
@@ -285,6 +286,8 @@ export function BookingMine() {
   const move = async () => {
     if (busy.current) return;
     if (!chosen) { setProblem(BOOKING_WORDS.pick); return; }
+    // B544: the call's own time is no change: Move closes quietly, nothing sent, nothing said (Google Calendar).
+    if (isOwnTime(chosen, b.starts_at)) { setMode(null); setChosen(null); setProblem(null); return; }
     busy.current = true;
     try {
       const answer = await moveBooking(key, chosen, earlyLate);

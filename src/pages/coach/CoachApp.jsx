@@ -23,6 +23,7 @@ import { barCalls, coachZoneOf } from '../../lib/coach/calendar';
 // store as it loads, so it is loaded with the frame, whichever page opens first.
 import '../../lib/coach/networkData';
 import { clockOfInstant, dayOfInstant, deviceZone, isZone, setShownZone, todayIn } from '../../lib/time/index.js';
+import { coachShownZone } from '../../lib/time/travelZone.js';
 import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines } from './parts';
 import { CalSync } from './calSync';
 import { CoachHiddenHelp } from './help';
@@ -630,10 +631,11 @@ function CoachPortal() {
   useCoachLoad(coach ? userId : null);
   // The whole coach portal reads the coach's own time zone (Settings, else the device's until one is set; the Friday
   // pack, part 1): today, every day and clock time on its pages and panels (src/lib/time/shownZone.js).
-  const savedZone = coach ? rowsOf(state, 'coach_settings').find((s) => s.coach_id === coach.id)?.time_zone : null;
-  // Settings' zone, else the device's; null when neither is a place name (an "Etc/GMT-14" laptop), so the helpers read
-  // the device's own clock, never UK time on a guess (the break-it tester).
-  const coachZone = [savedZone, deviceZone()].find((z) => isZone(z)) || null;
+  const savedRow = coach ? rowsOf(state, 'coach_settings').find((s) => s.coach_id === coach.id) || null : null;
+  // B537 (cycle 39; time-zones.md rule 14): a travelling coach's used zone first (calendars.travel_zone, as coachZoneOf
+  // and 185's _cal_coach_zone read it), then Settings' zone, else the device's; null when none is a place name (an
+  // "Etc/GMT-14" laptop), so the helpers read the device's own clock, never UK time on a guess (the break-it tester).
+  const coachZone = coachShownZone(savedRow, deviceZone());
   setShownZone(coachZone); // before the pages draw, so every helper reads it; the same zone each time is a no-op
   // B341, B342: cleared only when the portal closes. Cleared on every change of zone (the device's until Settings' row
   // arrives), it was null while the pages' own effects ran in that same commit (React runs every cleanup before every

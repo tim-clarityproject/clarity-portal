@@ -11,7 +11,7 @@ import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
   allDayItem, entryPerson, ownTimeWords, panelTitle, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, basedOf, moveAsks, moveEntry, moveQuestion, UNCHANGED, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
@@ -175,6 +175,12 @@ function draftOf(entry, fresh, coachZone) {
 }
 
 /** What the panel saves: the plan, or a calm line. */
+/** B544: whether the call's row would be saved exactly as it is (null and missing alike; lists and rules by value). */
+// The times are left to timesChanged, which reads them as instants.
+const TIMES_KEYS = new Set(['starts_at', 'ends_at', 'starts_on', 'ends_on']);
+const valueOf = (v) => JSON.stringify(Array.isArray(v) && !v.length ? null : v ?? null);
+const sameRow = (was, next) => Object.keys(next).every((k) => TIMES_KEYS.has(k) || valueOf(was[k]) === valueOf(next[k]));
+
 function planFromDraft(d, { entry, cal }) {
   const { ctx, coachZone, data, coach } = cal;
   const title = cut(clean(d.title), 200); // as the quick add: unseen characters are no title, and 200 is what the database keeps
@@ -223,6 +229,9 @@ function planFromDraft(d, { entry, cal }) {
   const rest = moved ? moved.save.filter(([t, r]) => !(t === T.items && r.id === i.id)) : [];
   // Edit the call always tells (a quiet drag before it, T4, left tell_client false: this move is told again).
   const item = { ...i, ...patch, ...when, repeat_rule: i.series_id ? null : repeat.rule, ...(i.tell_client === false ? { tell_client: true } : {}) };
+  // B544 (NEXT.md 11 Dec 01:22 answer 6): Edit the call saved at its own time with nothing else changed is no change, as
+  // Google Calendar: the panel closes quietly, with nothing saved, no toast and nobody told.
+  if (!timesChanged && !gone.length && !people.length && sameRow(i, item)) return { plan: UNCHANGED };
   // FM18 (cycle 31): every save from this panel carries the call's times as it opened, so a panel left open while another
   // tab moved the call is refused rather than putting the older time back (and telling the client twice).
   return { plan: { ...asPlan(data, { save: [[T.items, item], ...rest, ...guestsFor(i.id)], remove: gone, words: moved?.words || 'Saved', tell: moved?.tell || null }), based: d.based || basedOf(entry) } };

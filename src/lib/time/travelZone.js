@@ -159,3 +159,21 @@ export function coachZoneChange({ settings, zone, use, moveHours = false }) {
   }
   return { calendars: { ...cal, travel_zone: zone, zone_answers: next.answers } };
 }
+
+/**
+ * B537 (cycle 39; time-zones.md rule 14): the coach portal's shown zone. A travelling coach's used zone
+ * (calendars.travel_zone, "Use Chicago time") comes first, as coachZoneOf and 185's _cal_coach_zone read it, then
+ * Settings' own zone, then the device's; null when none is a place name (an "Etc/GMT-14" laptop), so the helpers read
+ * the device's own clock, never UK time on a guess (rule 12). Booking hours stay on hoursZoneOf.
+ */
+export const coachShownZone = (settings, device = null) => [calOf(settings).travel_zone, settings?.time_zone, device].find((z) => isZone(z)) || null;
+
+/**
+ * B538 (cycle 39): the zone and its place a new thing the coach makes starts from (a workshop): the shown zone, with the
+ * trip's place while travelling, else Settings' zone and place. { zone, place }; zone null when none is saved.
+ */
+export function coachShownPlace(settings) {
+  const cal = calOf(settings);
+  if (isZone(cal.travel_zone)) return { zone: cal.travel_zone, place: cal.travel_place ?? null };
+  return isZone(settings?.time_zone) ? { zone: settings.time_zone, place: settings?.time_zone_place ?? null } : { zone: null, place: null };
+}

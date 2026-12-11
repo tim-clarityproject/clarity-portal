@@ -6,7 +6,7 @@ import { loadCoach, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { dayWords, firstName, possessive } from '../../lib/coach/model';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import { askedWords, closeGoals, closeLine, closeRows, closeScores, engagementToSave, KEEPS, nextSession, pastWords, whenWords } from '../../lib/coach/day';
-import { agreementTodayLine, bookedAhead, closeButton, closeChoices, endTodayCheck, keepUndoes, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
+import { agreementTodayLine, bookedAhead, closeButton, closeChoices, endTodayCheck, keepGetsLine, keepUndoes, plannedLine, runningAgreement } from '../../lib/coach/closeEnd';
 import { keepWords } from '../../lib/email/agreementEmails';
 import { agreementTitle } from '../../lib/agreements/duringAgreement';
 import { ask } from '../../lib/agreements/askClient';
@@ -179,11 +179,13 @@ export default function ClosePage() {
             <p className="cc-quiet cc-close-planned">{plannedLine(first, planned, todayKey)}</p>
             {undoes?.told ? (
               <>
-                <p className="cc-note cc-close-tell" data-part="keep-tell">{keepWords(dayKeyWords(undoes.endingOn, { year: true, today: todayKey }))}</p>
                 <div className="cc-acts cc-close-keepbtn" data-part="keep">
                   <Button variant="primary" onClick={() => keepClient(true)}>{`Keep and tell ${first}`}</Button>
                   <Button variant="outline" onClick={() => keepClient(false)}>Keep without telling</Button>
                 </div>
+                {/* B543 (NEXT.md 11 Dec 01:22 answer 4): under the two buttons, what the client receives if told, in the
+                    email's own words, as Calendly shows the invitee's email. */}
+                <p className="cc-note cc-close-tell" data-part="keep-tell">{keepGetsLine(first, keepWords(dayKeyWords(undoes.endingOn, { year: true, today: todayKey })))}</p>
               </>
             ) : (
               <div className="cc-acts cc-close-keepbtn" data-part="keep">

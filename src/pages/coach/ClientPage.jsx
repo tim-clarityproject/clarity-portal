@@ -36,7 +36,7 @@ import { clientHistory, emptyHistoryHint, FIRST_RESULTS, historyByMeaning, histo
 import { landOnNote } from '../../lib/coach/landOnNote';
 import { noteTitle, notesPinnedFirst, PIN_REFUSED } from '../../lib/coach/pinnedNotes';
 import './leads.css';
-import { engagementLengths, engagementPlace, engagementToSave, heldWords, lengthPlace, placeLine, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
+import { agreedPlaceOf, engagementLengths, engagementPlace, engagementPlaceLine, engagementToSave, heldWords, lengthPlace, placeLine, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
 import { Back, Detail, EditCell, EditTitle, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
 import { AddSessionPanel, SessionRows } from './sessionParts';
 import { QuickAddPanel, TodoList, TodoPanel } from './todoParts';
@@ -104,9 +104,10 @@ function useDone() {
 export { draftFrom, EngagementPanel } from './engagementParts';
 
 /** "45 or 90 minutes, by phone, on +44 7700 900123": what a client books in their engagement (item 61, 118). */
-export function bookedAsWords(engagement) {
+export function bookedAsWords(engagement, versions = []) {
   const lengths = engagementLengths(engagement);
-  const place = placeLine(engagementPlace(engagement));
+  // B541: an agreement signed for "Zoom or in person" is said in its own words, never just "On Zoom".
+  const place = engagementPlaceLine(engagementPlace(engagement), agreedPlaceOf(engagement, versions));
   return `${lengths.length > 1 ? `${lengths.slice(0, -1).join(', ')} or ${lengths[lengths.length - 1]}` : lengths[0]} minutes, ${place.charAt(0).toLowerCase()}${place.slice(1)}`;
 }
 
@@ -731,7 +732,7 @@ export default function ClientPage() {
                       {engagement.name && <Detail label="Name" edit>{engCell('Name', shownEngagementName(engagement.name))}</Detail>}
                       {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', sessionsLineWords({ total: sessions.total, minutes: engagement.default_minutes, everyWeeks: engagement.every_weeks }))}</Detail>}
                       {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
-                      <Detail label="Booked as" edit>{engCell('Booked as', bookedAsWords(engagement))}</Detail>
+                      <Detail label="Booked as" edit>{engCell('Booked as', bookedAsWords(engagement, agreementVersions))}</Detail>
                       {credit && engagement.kind !== 'hours' && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
                       {/* A block of hours (cycle 25): "12 of 20 hours left", each held session off it. */}
                       {credit && engagement.kind === 'hours' && <Detail label="Hours left">{hoursLeftLine(credit)}</Detail>}

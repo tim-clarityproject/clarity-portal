@@ -136,3 +136,11 @@ export function keepUndoes({ running = null, close = {}, planned = null }) {
   if (a.ending_on !== day) return null;
   return { agreementId: a.id, endingOn: a.ending_on, told: close?.early_end_told === true };
 }
+
+/**
+ * B543 (NEXT.md 11 Dec 01:22 answer 4; Calendly shows the invitee's email): under Keep's two buttons, a grey note says
+ * what the client receives if told, in the email's own words (agreementEmails.js keepWords, which earlyEndCancelledEmail
+ * sends): "Dana gets: ‘Your coaching carries on as before. The early end on Fri 15 Jan is cancelled.’". Not told, nothing
+ * is said. `sentence` is keepWords(day) as the email writes it.
+ */
+export const keepGetsLine = (first, sentence) => (first && sentence ? `${first} gets: ‘${String(sentence).trim()}’` : null);
