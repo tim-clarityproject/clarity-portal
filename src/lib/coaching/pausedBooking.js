@@ -81,3 +81,22 @@ export function pauseAheadOf(versions = [], today) {
     .sort((a, b) => a.from.localeCompare(b.from));
   return ahead[0] || null;
 }
+
+/**
+ * B548 (cycle 40; NEXT.md 11 Dec 04:22 answer 1): the pause running today on a client's coaching agreements, as 195's
+ * _client_pause_at reads it (a signed coaching agreement, paused_from on or before today, paused_to empty or on or after
+ * it, both days included): { from, to } (to null when open-ended), or null. `today`: a day key on the reader's clock.
+ */
+export function pauseRunningOf(agreements = [], today) {
+  if (!DAY.test(String(today || ''))) return null;
+  const day = (v) => (DAY.test(String(v || '').slice(0, 10)) ? String(v).slice(0, 10) : null);
+  const running = (agreements || [])
+    .filter((a) => a && a.status === 'signed' && (a.kind == null || a.kind === 'coaching'))
+    .map((a) => ({ from: day(a.paused_from), to: day(a.paused_to) }))
+    .filter((p) => p.from && p.from <= today && (!p.to || p.to >= today))
+    .sort((a, b) => a.from.localeCompare(b.from));
+  return running[0] || null;
+}
+
+/** The coach's Links to send row for the booking page: "Coaching is paused" while a pause runs (B548), else null. */
+export const bookingLinkPausedWords = (agreements, today) => (pauseRunningOf(agreements, today) ? 'Coaching is paused' : null);

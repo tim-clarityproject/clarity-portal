@@ -196,8 +196,9 @@ try {
       if (from > coachToday) await exec(`update public.agreements set paused_from = ${qv(coachToday)} where id = '${CHLOE.agreement_id}' and paused_to > ${qv(coachToday)}`);
       const { ctx, page } = await pageAs(CHLOE.email, { zone: 'Europe/London' });
       await go(page, '/coaching', 2000);
-      await page.getByRole('button', { name: 'Book a session' }).first().click();
-      await settle(page, 1200);
+      // B547 (cycle 40): while paused, My coaching shows the paused line as it opens, with no Book a session to press.
+      const bookAt = page.getByRole('button', { name: 'Book a session' }).first();
+      if (await bookAt.count()) { await bookAt.click(); await settle(page, 1200); }
       const said = await text(page.locator('[data-line="paused"]').first());
       const want = `Coaching is paused until ${dayKeyWords(to, { year: true, today })}. Ask ${clientFirst} if you’d like a session before then.`;
       check(`C15 ${SIZE}: Chloe's Book a session says "${want}"`, said === want, said);

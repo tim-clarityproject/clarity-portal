@@ -3,7 +3,8 @@
 // London or c04 Joaquín in Chicago, PERSONA=c01|c04), Chloe Martin and Ava Lindqvist (clients the coach has paused),
 // Marcus Bell (a client with a sent invoice and an overdue one).
 //
-//   card     B490 (NEXT.md 10 Dec 18:22 answer 4a). Chloe, paused open-ended, opens My coaching › Book a session: the
+//   card     B490 (NEXT.md 10 Dec 18:22 answer 4a). Chloe, paused open-ended, opens My coaching (since B547, cycle 40, the
+//            paused card shows as it opens, with no Book a session to press first): the
 //            paused card's one action is "Email Alex" (a mailto to her coach's address), never "Not now"; with an end,
 //            the same, the message naming the day. Her one-click booking link and the session link's Move (open-ended)
 //            say the paused line with "Email Alex" too.
@@ -140,9 +141,10 @@ try {
     {
       const { ctx, page } = await pageAs(CHLOE.email, { zone: 'Europe/London' });
       await go(page, '/coaching', 2000);
-      await page.getByRole('button', { name: 'Book a session' }).first().click();
-      await settle(page, 1200);
-      const card = page.locator('.coaching-book').first();
+      // B547 (cycle 40; NEXT.md 11 Dec 04:22 answer 1): while paused, My coaching shows the paused card as it opens, in
+      // place of Book a session, so there's nothing to press first.
+      check(`B547 ${SIZE}: ... no Book a session while paused`, (await page.getByRole('button', { name: 'Book a session' }).count()) === 0);
+      const card = page.locator('[data-part="paused-now"]').first();
       check(`B490 ${SIZE}: My coaching's paused card says "${OPEN_ENDED}"`, (await text(card.locator('[data-line="paused"]').first())) === OPEN_ENDED, (await text(card)).slice(0, 300));
       const href = await emailAction(page, card, `B490 ${SIZE}: My coaching's paused card`);
       check(`B490 ${SIZE}: ... to ${known}`, typeof known === 'string' && href.startsWith(`mailto:${known}?`), href.slice(0, 80));
@@ -159,9 +161,10 @@ try {
     {
       const { ctx, page } = await pageAs(CHLOE.email, { zone: 'Europe/London' });
       await go(page, '/coaching', 2000);
-      await page.getByRole('button', { name: 'Book a session' }).first().click();
-      await settle(page, 1200);
-      const card = page.locator('.coaching-book').first();
+      // B547 (cycle 40; NEXT.md 11 Dec 04:22 answer 1): while paused, My coaching shows the paused card as it opens, in
+      // place of Book a session, so there's nothing to press first.
+      check(`B547 ${SIZE}: ... no Book a session while paused`, (await page.getByRole('button', { name: 'Book a session' }).count()) === 0);
+      const card = page.locator('[data-part="paused-now"]').first();
       const dated = `Coaching is paused until ${dayKeyWords(pauseTo, { year: true, today })}. Ask ${clientFirst} if you’d like a session before then.`;
       check(`B490 ${SIZE}: with an end, the card says "${dated}"`, (await text(card.locator('[data-line="paused"]').first())) === dated, (await text(card)).slice(0, 300));
       const href = await emailAction(page, card, `B490 ${SIZE}: the dated card`);

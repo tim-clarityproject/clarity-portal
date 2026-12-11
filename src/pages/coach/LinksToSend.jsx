@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, ControlRow, Sheet, useToast } from '../../components/design';
 import { supabase } from '../../lib/supabase';
-import { dayKeyWords, dayWords, clockWords } from '../../lib/time/index.js';
+import { dayKeyWords, dayWords, clockWords, todayIn } from '../../lib/time/index.js';
+import { bookingLinkPausedWords } from '../../lib/coaching/pausedBooking';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { possessive } from '../../lib/possessive';
 import { quoteNumber } from '../../lib/agreements/quote';
@@ -35,7 +36,7 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
     const [links, invoices, agreements, next, summary, me] = await Promise.all([
       supabase.from('one_click_links').select('id, kind, target_id, opened_at, last_opened_at, done, done_at, created_at, ended_at, expires_at').eq('profile_id', id).order('created_at', { ascending: false }).limit(60),
       supabase.from('invoices').select('*').eq('profile_id', id).in('status', ['sent', 'paid']).order('created_at', { ascending: false }).limit(12),
-      supabase.from('agreements').select('id, status, current_version, agreement_kind, kind').eq('profile_id', id).eq('kind', 'coaching').order('created_at', { ascending: false }).limit(5),
+      supabase.from('agreements').select('id, status, current_version, agreement_kind, kind, paused_from, paused_to').eq('profile_id', id).eq('kind', 'coaching').order('created_at', { ascending: false }).limit(5),
       supabase.from('coach_sessions').select('id, starts_at').eq('profile_id', id).is('outcome', null).gt('starts_at', new Date().toISOString()).order('starts_at').limit(1),
       supabase.from('coach_sessions').select('id, starts_at').eq('profile_id', id).not('recap_sent_at', 'is', null).order('starts_at', { ascending: false }).limit(1),
       supabase.from('client_profiles').select('summary_links_off').eq('id', id).maybeSingle(),
@@ -57,7 +58,7 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
     setData({
       // The one to send: the newest still to settle, else the newest settled (by number, never the day the rows were made).
       links: links.data || [], invoice: (invoices.data || []).find((i) => i.status === 'sent') || invoices.data?.[0] || null, agreement, hours: hoursAg, quote, quoteOpened: quoteOpen,
-      next: next.data?.[0] || null, summary: summary.data?.[0] || null, missing: Boolean(links.error),
+      next: next.data?.[0] || null, summary: summary.data?.[0] || null, missing: Boolean(links.error), agreements: ags,
     });
   }, [profile.id]);
   useEffect(() => { load().catch(() => setData({ links: [], missing: true })); }, [load]);
@@ -134,7 +135,8 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
   }
   if (profile.status !== 'past') {
     rows.push(
-      <Line key="book" title="Booking page" small={linkState(linkOf('book'), zone) || 'For their next session'}>
+      // B548 (cycle 40): while coaching is paused the booking page offers no times, so the row says so.
+      <Line key="book" title="Booking page" small={bookingLinkPausedWords(data.agreements, todayIn(zone)) || linkState(linkOf('book'), zone) || 'For their next session'}>
         <span className="cc-line-actions"><TextLink aria-label={`Copy the link to ${possessive(first)} booking page`} onClick={() => copy('book', null)}>Copy link</TextLink>{endFor('book', null, `${possessive(first)} booking page`)}</span>
       </Line>,
     );

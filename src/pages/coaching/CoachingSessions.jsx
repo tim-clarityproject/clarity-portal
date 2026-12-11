@@ -107,7 +107,20 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
   const [pause, setPause] = useState(null);
   // B490 (cycle 37): the paused card's one action is "Email Alex", so the coach's address is asked once it shows.
   const pausedCard = closed === 'paused';
-  useEffect(() => { if (pausedCard && coachEmail == null) loadMyCoachEmail().then((e) => setCoachEmail(e || '')); }, [pausedCard, coachEmail]);
+  // B547 (cycle 40; NEXT.md 11 Dec 04:22 answer 1): booking's state is asked on load too, so while a pause runs the card
+  // shows the paused line and "Email Alex" where Book a session was (Calendly's "unavailable", nothing to press), never a
+  // Book button that says so only once pressed. A pause still to come leaves booking open (195 says 'open'), so Book stays.
+  // undefined until asked, so Book a session never shows for a moment before the paused line replaces it.
+  const [pausedNow, setPausedNow] = useState(ready ? undefined : null); // { from, to } while a pause runs today, else null
+  useEffect(() => {
+    if (!ready) return undefined;
+    let live = true;
+    loadMyBookingInfo().then((info) => {
+      if (live) setPausedNow(info?.there && info.data?.status === 'paused' ? (pauseOf(info.data) || { from: null, to: null }) : null);
+    }, () => { if (live) setPausedNow(null); });
+    return () => { live = false; };
+  }, [ready]);
+  useEffect(() => { if ((pausedCard || pausedNow) && coachEmail == null) loadMyCoachEmail().then((e) => setCoachEmail(e || '')); }, [pausedCard, pausedNow, coachEmail]);
   // Item 61 (118): the lengths the engagement offers (the usual first) and where the sessions are, asked with the state.
   const [offer, setOffer] = useState(null); // { lengths: number[], place_kind, place }
   const [length, setLength] = useState(null);
@@ -208,7 +221,8 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
     const priceLine = mode && mode.kind === 'book' && !closed && chosen && offer ? bookingPriceLine(offer.price, length || 60) : null;
     body = (
       <>
-        {state.data.length === 0 && !mode && <Empty>No sessions are booked with {who} yet.</Empty>}
+        {/* B549 (S39-3): no "yet", which was untrue for a client with sessions held (Calendly's "No upcoming events"). */}
+        {state.data.length === 0 && !mode && <Empty>No sessions are booked with {who}.</Empty>}
         {state.data.length > 0 && (
           <ul className="coaching-sessions" aria-label="Sessions to come">
             {state.data.map((s) => (
@@ -235,7 +249,17 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
             ))}
           </ul>
         )}
-        {!mode && <div className="coaching-acts"><Button variant="outline" onClick={() => openTimes({ kind: 'book' })}>Book a session</Button></div>}
+        {!mode && pausedNow && (
+          <div className="coaching-paused" data-part="paused-now">
+            <p className="coaching-ask-line" role="status" data-line="paused">{pausedBookingLine({ to: pausedNow.to, coach: coachName, today: dayIn(zone) })}</p>
+            {pausedMailto(coachEmail, { to: pausedNow.to, coach: coachName, today: dayIn(zone) })
+              // On the line's own left edge, a quiet link under its sentence, so at 390 it's never under the round
+              // Breathe button at the right (8 Dec: the button never covers a control).
+              ? <div className="coaching-acts coaching-acts--links"><a className="ds-link" data-action="email-coach" href={pausedMailto(coachEmail, { to: pausedNow.to, coach: coachName, today: dayIn(zone) })}>{pausedEmailWords(coachName)}</a></div>
+              : null}
+          </div>
+        )}
+        {!mode && pausedNow === null && <div className="coaching-acts"><Button variant="outline" onClick={() => openTimes({ kind: 'book' })}>Book a session</Button></div>}
 
         {mode && mode.kind !== 'cancel' && (
           <div ref={bookRef} className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
