@@ -834,6 +834,15 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 41, helper book: B575 (204: a client's move to the session's own time answers unchanged on the server, nothing
+  // written; run here with its test on the snapshot), B578 (Move marks the session's own time "Current time": My
+  // coaching, the session link, the coach's Edit the call), B580 (Book a call's next free time stays inside working hours,
+  // "Outside your hours." only when none is free there) and B577 (an open-ended pause running: no old end date on My
+  // Account › Coaching). Rowan with Chloe and Joaquín (Chicago) with Priya, at 1280 and 390, twice.
+  { name: 'c41-book', file: 'tests/c41/book.mjs', setWeek: false, sql: ['supabase/migrations/204_move_to_own_time_unchanged.sql', 'supabase/204_move_to_own_time_unchanged_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01', CLIENT: 'chloe' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01', CLIENT: 'chloe' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04', CLIENT: 'priya' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04', CLIENT: 'priya' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', CLIENT: 'chloe', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', CLIENT: 'priya', RUN: '2' } }] },
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.

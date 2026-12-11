@@ -38,7 +38,7 @@ const NO_ANSWER = 'That didn’t go through. Check your connection and try again
 function Times({ starts, zone, minutes, chosen, onChoose, current = null }) {
   // NEXT.md 8 Dec 19:24 §4 (h4): every free time in the client's own zone, early and late ones too (Calendly).
   // B578: a Move marks the session's own time "Current time".
-  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} everyTime current={current} />;
+  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} current={current} everyTime />;
 }
 
 /**
