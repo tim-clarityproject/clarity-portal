@@ -55,9 +55,16 @@ test('B143: a monthly package picked after it is billed monthly, never "£1,500/
   assert.ok(!/invoiced after each session/.test(lines.find((l) => l.key === 'fee').text), lines.find((l) => l.key === 'fee').text);
 });
 
-test('B143: a start that was not per session keeps what it carried, and says nothing', () => {
+// Updated in cycle 41 to the newer decision (B574, NEXT.md 11 Dec 05:22 answer 5): an ongoing or monthly start keeps how
+// it's settled and everything else it carried, but its monthly price no longer reprices the package picked: the package's
+// own price wins, as it does after a per-session start (B482 r) and a set number of sessions (B539). Before, the whole
+// carried set was kept as it was, the £600 a month included.
+test('B143: a start that was not per session keeps how it is settled and says nothing; only its price gives way to the package (B574)', () => {
   const monthly = carryInto(START, { engagement: { ...ENGAGEMENT, kind: 'ongoing', invoicing: 'monthly', price_minor: 60000 }, profile: PROFILE, today: '2026-12-10' });
   const c = monthly.carried;
-  assert.equal(carriedForPackage(c), c);
+  const { price, ...rest } = c;
+  assert.equal(price.minor, 60000);
+  assert.deepEqual(carriedForPackage(c), { ...rest, packageShape: true });
   assert.equal(invoicingChangeLine(pick(monthly, SPRINT)), null);
+  assert.equal(pick(monthly, SOUNDING).retainer.feeMinor, 150000, 'the Sounding Board at its own £1,500 a month, never the engagement’s £600');
 });

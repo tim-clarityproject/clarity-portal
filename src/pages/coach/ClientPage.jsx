@@ -11,7 +11,7 @@ import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { moneyText } from '../../lib/agreements/currency';
-import { approximatedLine, approximatedShape, followsLine } from '../../lib/agreements/signedEngagement';
+import { approximatedLine, approximatedShape, followsLine, invoicedRowWords } from '../../lib/agreements/signedEngagement';
 import { draftFrom, EngagementPanel } from './engagementParts';
 import { INVOICING, PRICE_LABELS, unitOfRow } from '../../lib/coach/engagementInvoice';
 import { EngagementInvoicing } from './engagementInvoices';
@@ -746,7 +746,7 @@ export default function ClientPage() {
                       )}
                       {engagement.starts_on && <Detail label="Starts" edit>{engCell('Starts', dayWords(engagement.starts_on, todayKey))}</Detail>}
                       {engagement.ends_on && <Detail label="Ends" edit>{engCell('Ends', dayWords(engagement.ends_on, todayKey))}</Detail>}
-                      {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', engShape ? `${engShape[0].toUpperCase()}${engShape.slice(1)}` : INVOICING.find((o) => o.value === engagement.invoicing)?.label)}</Detail>}
+                      {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', invoicedRowWords(engShape, INVOICING.find((o) => o.value === engagement.invoicing)?.label))}</Detail>}
                       {isOwner && <EngagementInvoicing engagement={engagement} profile={profile} approx={engApprox} />}
                       <div className="cc-acts">
                         {/* B195 (cycle 24): the rows open the form, and a visible way in says so (HubSpot's pencil): the panel's own name. */}

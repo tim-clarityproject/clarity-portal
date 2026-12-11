@@ -45,6 +45,19 @@ export function afterRhythm(rhythm) {
   const words = m ? m[2] : String(rhythm || '');
   return AFTER_RHYTHMS.find((r) => r.toLowerCase() === words.trim().toLowerCase()) || 'Every 2 weeks';
 }
+/**
+ * How often, in the agreement's words (B581, cycle 41; NEXT.md 11 Dec 05:22, Claude's call): "every 2 weeks", "weekly
+ * for 6 weeks, then monthly"; with no rhythm ("As we agree", kept so on the terms) "at times you agree", never "(as we
+ * agree)", which read as if the number were open. One source for the check, the agreement, its Main points and the PDF.
+ */
+export const AGREED_TIMES = 'at times you agree';
+export function oftenWords(rhythm) {
+  const r = String(rhythm || 'Every 2 weeks');
+  const lower = r.charAt(0).toLowerCase() + r.slice(1);
+  return lower.replace(/(^|, then )as we agree$/i, `$1${AGREED_TIMES}`);
+}
+/** Whether the rhythm has no spacing at all ("As we agree"): its words follow the count, not in brackets. */
+export const noRhythm = (rhythm) => String(rhythm || '').trim().toLowerCase() === 'as we agree';
 /** A rhythm from its two answers: "Weekly for 6 weeks, then every 2 weeks", or the plain rhythm with no momentum phase. */
 export function rhythmOf(weeks, after) {
   const plain = AFTER_RHYTHMS.includes(after) ? after : 'Every 2 weeks';

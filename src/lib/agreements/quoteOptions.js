@@ -11,6 +11,7 @@
 //   quote.clientQuote { on, text, by }: one client's words (off by default)
 // Accepting an option other than the agreement's own makes the agreement from that option (withOption): its months,
 // coaching sessions and total, the rest as the coach set it. Checked by tests/performance/quote-options.test.mjs.
+import { noRhythm, oftenWords } from './endDate.js';
 import { addDays, dayKeyWords } from '../time/index.js';
 import { lowerFirst, moneyText, rateText } from './currency.js';
 import { mixedLengths, sessions as sessionTotal } from './pricing.js';
@@ -129,7 +130,7 @@ function sessionsWords(t) {
   const k = kindOf(t);
   const place = PLACES[t?.place] || PLACES.zoom;
   if (k === 'retainer') return t.retainer?.sessions ? `Coaching sessions: ${lowerFirst(t.retainer.sessions)}, ${place}` : `Coaching sessions ${place}`;
-  const rhythm = t?.rhythm && t.rhythm !== 'As we agree' ? ` ${lowerFirst(t.rhythm)}` : '';
+  const rhythm = t?.rhythm && !noRhythm(t.rhythm) ? ` ${oftenWords(t.rhythm)}` : '';
   // Mixed lengths say which comes first, never a count (each option has its own): "the first 90 minutes, then 60 minutes".
   const b = (t?.blocks || []).filter((x) => Number(x?.n) > 0);
   const length = mixedLengths(t) && b.length > 1

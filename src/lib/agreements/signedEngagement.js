@@ -138,6 +138,14 @@ export function approximatedLine(engagement, { terms = null, choice = null, name
   return `${who ? `${possessive(who)} invoices` : 'The invoices'} follow the agreement signed ${dayKeyWords(dayIn(zone, at), { year: true, today })}: ${shape}.`;
 }
 
+/**
+ * B573 (cycle 41; NEXT.md 11 Dec 05:22 answer 3): where the engagement approximates the agreement signed, its Invoiced
+ * row reads "As the agreement says", and the line above (approximatedLine) keeps the shape, so it is said once. Else the
+ * engagement's own way (`own`, INVOICING's label).
+ */
+export const INVOICED_AS_AGREED = 'As the agreement says';
+export const invoicedRowWords = (shape, own) => (shape ? INVOICED_AS_AGREED : own);
+
 /** The columns a held-before draft reads (202's engagements.held_before): the price and how it was invoiced. */
 export const HELD_FIELDS = Object.freeze(['price_minor', 'price_per', 'invoicing', 'kind', 'currency', 'default_minutes', 'length_prices', 'sessions_total',
   'sessions_a_month', 'extra_price_minor', 'instalments', 'deposit_percent', 'deposit_minor', 'rest_due_on', 'starts_on', 'ends_on']);

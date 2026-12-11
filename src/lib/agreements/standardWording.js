@@ -2,6 +2,7 @@ import { dayKeyWords } from '../time/index.js';
 import { planName } from '../levels.js';
 import { hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blocksText } from './pricing.js';
+import { oftenWords } from './endDate.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
 import { isOngoing, isPerSession, kindOf, minMonths, oneoffWhere, perSessionMinutes, PLACES, selfFunded } from './terms.js';
 import { blockMinutes } from './hours.js';
@@ -43,7 +44,8 @@ export function breakPoint(t) {
     : P('If coaching isn’t right for you after the first month, either of you can stop there.', 'It takes the risk out of starting.');
 }
 
-export const sessionsText = (t) => `${blocksText(t.blocks)}, ${where(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}`;
+// B581 (cycle 41): "…, on Zoom, at times you agree" with no rhythm (oftenWords), never "as we agree".
+export const sessionsText = (t) => `${blocksText(t.blocks)}, ${where(t)}, ${oftenWords(t.rhythm)}`;
 
 /**
  * A team programme's coaching sessions for each person: "12 coaching sessions of 60 minutes" from the builder's
@@ -104,7 +106,7 @@ export const STANDARD = {
       return {
         title: 'The coaching',
         paragraphs: [
-          P(`Each person has ${teamSessionsWords(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, ${where(t)}.`),
+          P(`Each person has ${teamSessionsWords(t)}, ${oftenWords(t.rhythm)}, ${where(t)}.`),
           ...(t.portal !== false ? [P(`The Clarity Portal is included for each person for the length of this agreement, at the ${planName(t.level || 'Executive')} level.`)] : []),
           ...(t.adhoc !== false ? [P('Between coaching sessions each person can reach their coach by WhatsApp or Chat in the portal, and the coach replies within 2 working days.')] : []),
           P('Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.'),

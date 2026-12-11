@@ -937,6 +937,12 @@ const SUITES = [
   { name: 'c40-money', file: 'tests/c40/money.mjs', sent: true, setWeek: false, runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 41, money: B571 with B540 (a package's own blocks win; Ulric books [60, 90]), B574 (the package's price wins
+  // over an ongoing month's), B573 (Invoiced "As the agreement says"), B581 ("at times you agree"), B560 (an extra held
+  // before signing is drafted at its own price).
+  { name: 'c41-money', file: 'tests/c41/money.mjs', sent: true, setWeek: false, runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

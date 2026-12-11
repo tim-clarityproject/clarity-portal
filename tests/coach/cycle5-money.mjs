@@ -160,11 +160,14 @@ async function walk(who, width, run) {
   await paidBy(whole, 45000, 'customer_balance');
   await page.goto(`${APP}/coach/invoices/${whole.id}`); await settle(page, 1500);
   const wholeText = await text(page);
-  check(`${tag} B70: settled by bank transfer says so`, /Settled\s*(Today|[A-Z][a-z]{2} \d+ [A-Z][a-z]{2}), by bank transfer/.test(wholeText), wholeText.slice(0, 400));
+  // B568 (cycle 41): the check drifted, not the page. B468 (cycle 35; NEXT.md 10 Dec 12:22 h, as Stripe shows the paid
+  // date) made the Settled row "Wed 9 Dec · Bank transfer" (the day as a date, then how it came); B70's rule, the real
+  // method, still holds. The old pattern looked for "Settled Today, by bank transfer".
+  check(`${tag} B70: settled by bank transfer says so`, /Settled\s*[A-Z][a-z]{2} \d+ [A-Z][a-z]{2}( \d{4})? · Bank transfer/.test(wholeText), wholeText.slice(0, 400));
   const card = await oneOff({ what: `Coaching for ${who}, settled by card (${width})`, minor: 30000, currency: 'GBP' });
   await paidBy(card, 30000, 'card');
   await page.goto(`${APP}/coach/invoices/${card.id}`); await settle(page, 1500);
-  check(`${tag} B70: settled by card never says bank transfer`, /by card/.test(await text(page)) && !/Settled[^\n]*bank transfer/.test(await text(page)));
+  check(`${tag} B70: settled by card never says bank transfer`, /Settled\s*[A-Z][a-z]{2} \d+ [A-Z][a-z]{2}( \d{4})? · Card/.test(await text(page)) && !/Settled[^\n]*[Bb]ank transfer/.test(await text(page)), (await text(page)).slice(0, 400));
   await screen(page, who, width, 'Invoice settled by card');
 
   // B74 and B72: Lower what's owed on an unsettled invoice: the box is chosen whole, typing replaces it; the facts stay clear of the toast.
