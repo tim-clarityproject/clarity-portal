@@ -838,6 +838,11 @@ const SUITES = [
   { name: 'c38-links', file: 'tests/c38/links.mjs', setWeek: false, sql: ['supabase/migrations/201_link_coach_email_and_health_check_find.sql', 'supabase/201_link_coach_email_and_health_check_find_test.sql'], runs: [
     { tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } },
     { tag: 'run2-390', env: { SIZES: '390', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', RUN: '2' } }] },
+  // Cycle 38, money: B516 (a void with "Invoice them again later" back in Needs you), 1b (a session held before signing
+  // drafted at its own price; 202), B520, B524 and B525.
+  { name: 'c38-money', file: 'tests/c38/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/202_engagement_held_price.sql', 'supabase/202_engagement_held_price_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

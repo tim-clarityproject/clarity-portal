@@ -241,7 +241,8 @@ export default function NewInvoice() {
   // A value that may run long (their reference, the address, the email) sits under its name, so the name never squashes.
   const long = (v) => String(v || '').length > 20;
   const editRow = (key, label, value, field) => (editing === key ? field : (
-    <Row key={key} name={label} value={long(value) ? undefined : value || 'None'} sub={long(value) ? value : undefined} onClick={() => setEditing(key)} label={`${label}, ${value || 'none'}. Edit`} />
+    // B524 (cycle 38; as B510): a row that opens an edit ends in the row's chevron, its words beside it (or under the name when long).
+    <Row key={key} name={label} value={long(value) ? <Chevron direction="right" /> : <><span>{value || 'None'}</span><Chevron direction="right" /></>} sub={long(value) ? value : undefined} onClick={() => setEditing(key)} label={`${label}, ${value || 'none'}. Edit`} data-row={key} />
   ));
 
   // Polish 1, Stage C (C2; M28 v6 "invoice"): the page opening with its one button (Preview and send), then the coaching
@@ -297,7 +298,7 @@ export default function NewInvoice() {
                 {/* B427: the hourly rate opens its box in place, on its own row ("Add" while there's none). */}
                 {needsRate && (editing === 'rate'
                   ? <PriceInPlace key="rate" label="Hourly rate for this invoice" field="hourly-rate" value={rateMinor || null} currency={c} onChange={setTypedRate} onDone={() => setEditing(null)} />
-                  : <Row key="rate" name="Hourly rate" value={rateMinor ? `${moneyText(rateMinor, c)}/hour` : 'Add'} onClick={() => setEditing('rate')} label={rateMinor ? `Hourly rate, ${moneyText(rateMinor, c)} an hour. Edit` : 'Add an hourly rate'} />)}
+                  : <Row key="rate" name="Hourly rate" value={<><span>{rateMinor ? `${moneyText(rateMinor, c)}/hour` : 'Add'}</span><Chevron direction="right" /></>} onClick={() => setEditing('rate')} label={rateMinor ? `Hourly rate, ${moneyText(rateMinor, c)} an hour. Edit` : 'Add an hourly rate'} />)}
                 <Row name="Payment terms" value={`${profile?.terms_days || 30} days`} />
                 <Row name="Timesheet page" value={profile?.timesheet ? 'Included' : 'Not included'} />
                 <Row name="Addressed to" sub={profile ? billTo(profile, org.name).join(', ') : 'No billing details yet'} value={<Chevron direction="right" />} onClick={() => navigate(`/coach/organisations/${org.id}/billing`)} label={profile ? 'Edit their billing details' : 'Add their billing details'} />
