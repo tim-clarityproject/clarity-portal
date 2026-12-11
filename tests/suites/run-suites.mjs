@@ -818,6 +818,14 @@ const SUITES = [
     { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
     { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
+  // Cycle 40, helper book: B547 with B548 and B549 (one paused path: Ava's My coaching shows the paused line and Email
+  // Alex, no Book a session, no "yet"; Priya's pause still to come keeps Book; Links to send says "Coaching is paused"),
+  // B536's second person (Ava), B553 and B538's second coach (Use it saves the place; a new workshop starts there) and
+  // B557 (Quick add's "fri" at Thu 21:38 in Chicago is Fri 11 Dec), c01 and c04 at 1280 and 390, twice.
+  { name: 'c40-book', file: 'tests/c40/book.mjs', setWeek: false, runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', PERSONA: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', PERSONA: 'c01' } },
+    { tag: 'c04-1280', env: { SIZES: '1280', PERSONA: 'c04' } }, { tag: 'c04-390', env: { SIZES: '390', PERSONA: 'c04' } },
+    { tag: 'run2', env: { SIZES: '390', PERSONA: 'c04', RUN: '2' } }, { tag: 'run2-1280', env: { SIZES: '1280', PERSONA: 'c01', RUN: '2' } }] },
   // Cycle 35, helper "inv" (NEXT.md 10 Dec 12:22 e, f, g, h, s): B461 (a workshop's instalments a month apart from the
   // first payment, the agreement naming the same days), B462 (a split charges the club its share, "(60% of £150)"),
   // B468 (a settled invoice has no Due row, "Wed 9 Dec · Bank transfer"; a void's line), B482 g and s. Run 2: Joaquín.

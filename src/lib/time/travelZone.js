@@ -133,7 +133,7 @@ export const hoursAwayLine = (shown, hours) => `You're using ${zoneLabel(shown)}
  * What a coach's answer saves on coach_settings: { time_zone?, time_zone_place?, calendars }.
  * @param {{ settings: object, zone: string, use: boolean, moveHours?: boolean }} a
  */
-export function coachZoneChange({ settings, zone, use, moveHours = false }) {
+export function coachZoneChange({ settings, zone, use, moveHours = false, place = null }) {
   const cal = calOf(settings);
   const { home, inUse, answers } = coachZoneState(settings);
   const next = answerZone({ home, inUse, answers, zone, use });
@@ -145,10 +145,14 @@ export function coachZoneChange({ settings, zone, use, moveHours = false }) {
     if (isZone(cal.home_zone)) Object.assign(back, { time_zone: cal.home_zone, time_zone_place: cal.home_place ?? null });
     return back;
   }
+  // B553 (cycle 40): the place picked is saved with the zone, so the shown place reads "Chicago", never the zone's
+  // generic name. The zone question picks a zone by the device's own city, so that city is its place unless a place
+  // was picked by name.
+  const there = (typeof place === 'string' && place.trim()) ? place.trim().slice(0, 120) : zoneCity(zone);
   if (moveHours) {
     return {
       time_zone: zone,
-      time_zone_place: null,
+      time_zone_place: there,
       calendars: {
         ...without(cal, ['travel_zone', 'travel_place']),
         home_zone: home,
@@ -157,7 +161,17 @@ export function coachZoneChange({ settings, zone, use, moveHours = false }) {
       },
     };
   }
-  return { calendars: { ...cal, travel_zone: zone, zone_answers: next.answers } };
+  return { calendars: { ...cal, travel_zone: zone, travel_place: there, zone_answers: next.answers } };
+}
+
+/**
+ * The city a place-name zone is named after ("America/Chicago" as "Chicago", "America/Argentina/Buenos_Aires" as
+ * "Buenos Aires"): the place a device's zone stands for. Null for a zone that isn't a place name.
+ */
+export function zoneCity(zone) {
+  if (!isZone(zone)) return null;
+  const city = String(zone).split('/').pop().replace(/_/g, ' ').trim();
+  return city || null;
 }
 
 /**
