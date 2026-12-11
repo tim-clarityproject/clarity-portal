@@ -96,10 +96,13 @@ last next half our my your their we you they everyone everybody someone somebody
 when whenever since after before during while until recently lately yesterday today often sometimes always never
 in on at for from with without by about over under across between again also too just only even still not
 clients client customers customer team colleagues staff deadlines meetings work reports report emails
-to be please
+to be please can could would may might
 tell let give send check keep stop start make take get ask show share agree own plan book call email reply finish
 deliver update write meet help bring put use try do set review raise flag speak talk listen respond follow focus
 prepare come move change copy include note confirm commit sort fix hand pass read sign file submit`.split(/\s+/));
+// B579 (cycle 41; NEXT.md 11 Dec 05:22 answer 11): a need asked as a question ("Could the figures reach me by …?")
+// starts with a modal, lower-cased too; "Will" is left out, as it is so often a name.
+const MODALS = new Set(['can', 'could', 'would', 'may', 'might']);
 // B322 (cycle 29): the need slot ("So, what I need from you is …") is usually asked as an action, "Tell me by
 // Tuesday", so the ordinary verbs a request starts with are lower-cased there too, as B208 decided for the first slot.
 
@@ -108,6 +111,8 @@ export function midSentence(text) {
   const out = String(text || '');
   const m = /^([A-Z][a-z]*)(?=$|[\s,;:.!?'’-])/.exec(out);
   if (!m || !ORDINARY.has(m[1].toLowerCase()) || m[1] === 'I') return out;
+  // B579: a modal followed by an apostrophe is a name or a month ("May’s figures"), never the verb.
+  if (MODALS.has(m[1].toLowerCase()) && /^['’]/.test(out.slice(m[1].length))) return out;
   return m[1].toLowerCase() + out.slice(m[1].length);
 }
 export const scriptParts = (f) => ({

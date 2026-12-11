@@ -302,6 +302,24 @@ export function placeToast({ region, toast, layer, still = false }) {
   layer.insertBefore(strip, layer.firstChild);
   undo.push(() => strip.remove());
 
+  // B582 (cycle 41; NEXT.md 11 Dec 05:22): while the strip shows, the screen's foot from the strip's top down is out of
+  // view, so anything brought into view meanwhile (a row tapped open below it, a control reached with Tab, a page's own
+  // scrollIntoView) stops above the strip, never under the toast: the page's scroll padding grows by the strip's room,
+  // as a docked snackbar shortens the view (Material). Put back as the toast goes.
+  const roomBelow = Math.max(0, H - top);
+  const padFor = (sc) => {
+    const before = sc.style.scrollPaddingBottom;
+    const had = parseFloat(getComputedStyle(sc).scrollPaddingBottom) || 0;
+    const page = sc === document.scrollingElement || sc === document.documentElement || sc === document.body;
+    const r = page ? { bottom: H } : sc.getBoundingClientRect();
+    const need = Math.max(0, Math.min(r.bottom, H) - top);
+    if (need > had) {
+      sc.style.scrollPaddingBottom = `${Math.ceil(need)}px`;
+      undo.push(() => { sc.style.scrollPaddingBottom = before; });
+    }
+  };
+  if (roomBelow > 0) padFor(document.documentElement);
+
   // Scroll what was under the strip up above it, giving each scroller room at its foot to do so.
   const band = bottom - top;
   const needs = new Map();
@@ -319,6 +337,7 @@ export function placeToast({ region, toast, layer, still = false }) {
       undo.push(() => { layer.style.height = before; });
       if (!still) { scrolledBack(PAGE(), need, smooth, undo); window.scrollBy({ top: Math.ceil(need), behavior: smooth ? 'smooth' : 'auto' }); }
     } else {
+      padFor(sc);
       const before = sc.style.paddingBottom;
       sc.style.paddingBottom = `calc(${getComputedStyle(sc).paddingBottom} + ${band}px)`;
       undo.push(() => { sc.style.paddingBottom = before; });

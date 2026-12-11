@@ -1113,6 +1113,41 @@ test('toast-clear: the room\'s scroll is given back as the toast goes; a person\
   }
 });
 
+// B582 (cycle 41; NEXT.md 11 Dec 05:22): a control reached while the toast's room shows (Tab, or a row tapped open below
+// it) is brought into view above the strip, never left under the toast; one left there fails, phone and laptop.
+test('toast-clear: a control focused while the toast shows lands above its room; one left under the strip fails', async () => {
+  for (const [phone, width] of [[true, 390], [false, 1280]]) {
+    await check(`<main>${LONG}</main>${TOAST()}`, { phone, width });
+    await tab.evaluate(() => window.scrollTo(0, 400));
+    const r = await place();
+    assert.deepEqual(r.problems.filter((p) => p.startsWith('toast-clear')), [], `${width}: ${r.problems.join('; ')}`);
+    // The first row's Edit whose box lies under the strip, as Send lay under "Invoice for £200 sent" on Needs you.
+    const at = await tab.evaluate(() => {
+      const strip = document.querySelector('.ds-toast-strip').getBoundingClientRect();
+      const b = [...document.querySelectorAll('main .ds-btn')].find((x) => { const q = x.getBoundingClientRect(); return q.top > strip.top + 2 && q.bottom < innerHeight; });
+      if (!b) return null;
+      b.focus();
+      const q = b.getBoundingClientRect();
+      return { top: q.top, bottom: q.bottom, strip: document.querySelector('.ds-toast-strip').getBoundingClientRect().top };
+    });
+    assert.ok(at, `${width}: a button lay under the strip`);
+    assert.ok(at.bottom <= at.strip + 0.5, `${width}: focused, it is brought above the strip: ${JSON.stringify(at)}`);
+    const after = await tab.evaluate(designProblems, { phone });
+    assert.deepEqual(after.problems.filter((p) => p.startsWith('toast-clear')), [], `${width}: ${after.problems.join('; ')}`);
+    // Without the room's scroll padding the focused button stays under the strip: the check says so.
+    await tab.evaluate(() => {
+      document.documentElement.style.scrollPaddingBottom = '0px';
+      const strip = document.querySelector('.ds-toast-strip').getBoundingClientRect();
+      const b = [...document.querySelectorAll('main .ds-btn')].find((x) => { const q = x.getBoundingClientRect(); return q.top > strip.top + 2 && q.bottom < innerHeight; });
+      b.focus({ preventScroll: true });
+    });
+    const left = await tab.evaluate(designProblems, { phone });
+    assert.ok(left.problems.some((p) => /^toast-clear: .* covers the focused button/.test(p)), `${width}: ${left.problems.join('; ')}`);
+    await tab.evaluate(() => window.__placed(true));
+    assert.equal(await tab.evaluate(() => document.documentElement.style.scrollPaddingBottom), '', 'the padding is put back');
+  }
+});
+
 // B476 (cycle 37; NEXT.md 10 Dec 16:22): in a phone sheet the toast takes the sheet's header line, clear of the ×, and
 // covers none of the body's fields; the sheet's title under it is given up on purpose (data-toast-place="sheet").
 const SHEET = `<div class="ui-root ds-modal--shown"><div class="ds-dialog ds-dialog--phone" style="position:fixed;left:0;right:0;top:20px;bottom:0;display:flex;flex-direction:column;background:var(--bg);z-index:5"><div class="ds-dialog-head" style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:68px;padding:0 16px"><h2 class="ds-dialog-title" style="margin:0">Setting up Ottilie</h2><button type="button" aria-label="Close" style="width:44px;height:44px">x</button></div><div class="ds-dialog-body" style="flex:1;overflow:auto;padding:0 16px">${LONG}</div></div></div>`;

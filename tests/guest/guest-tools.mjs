@@ -154,14 +154,19 @@ try {
     await page.locator('#plan-objective-new').fill('Grow repeat client revenue');
     await page.locator('#plan-objective-new').press('Enter');
     const row = page.locator('.ds-lrows-list .ds-lrow').first();
-    await row.locator('.ds-lrow-chip').first().click();
+    // B569 (cycle 41): the row's chips (PlanListParts.jsx) are how it's tracked ("Number", the default), the target,
+    // then the date; the target is the second.
+    const chips = await row.locator('.ds-lrow-chip').allInnerTexts();
+    check('plan: the objective row offers how it is tracked, its target and its date', chips.length === 3 && /^Number$/.test(chips[0].trim()), JSON.stringify(chips));
+    await row.locator('.ds-lrow-chip').nth(1).click();
     const sheet = page.getByRole('dialog', { name: 'Grow repeat client revenue' });
     await sheet.getByLabel('Where are you now?').fill('12');
     await sheet.getByLabel('What’s your target?').fill('20');
     await sheet.getByRole('button', { name: 'Done' }).click();
     await sheet.waitFor({ state: 'hidden' });
     await row.locator('.ds-lrow-chip').last().click();
-    await page.getByRole('dialog', { name: 'Grow repeat client revenue' }).getByText(/^In 6 months, /).click();
+    // B569: the date's choice reads "In 6 months" with its date in its accessible name ("In 6 months, Thu 10 Jun 2027").
+    await page.getByRole('dialog', { name: 'Grow repeat client revenue' }).getByRole('button', { name: /^In 6 months, / }).click();
     await page.waitForTimeout(1200);
     await next(page);
     check('plan: a Strategy for the objective', (await question(page)) === 'How will you achieve this?' && (await page.locator('.ds-guide-tool .ds-statement').innerText()).includes('Grow repeat client revenue'));
