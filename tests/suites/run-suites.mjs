@@ -870,6 +870,12 @@ const SUITES = [
   { name: 'c38-money', file: 'tests/c38/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/202_engagement_held_price.sql', 'supabase/202_engagement_held_price_test.sql'], runs: [
     { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
     { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
+  // Cycle 39, money: B528 (a tapped Needs you row lands below the header at 390), B531 (a let-go void never invoiced
+  // again), B529 (New invoice from an organisation starts from its terms), B520 (every invoice row names its payer at
+  // 390), B539 and B540 (Ulric's package price and lengths), B542 (the approximated shape said).
+  { name: 'c39-money', file: 'tests/c39/money.mjs', sent: true, setWeek: false, sql: ['supabase/migrations/202_engagement_held_price.sql', 'supabase/202_engagement_held_price_test.sql'], runs: [
+    { tag: 'c01-1280', env: { SIZES: '1280', WALKER: 'c01' } }, { tag: 'c01-390', env: { SIZES: '390', WALKER: 'c01' } },
+    { tag: 'c04-390', env: { SIZES: '390', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }, { tag: 'c04-1280', env: { SIZES: '1280', WALKER: 'c04', DEVICE_ZONE: 'America/Chicago', RUN: '2' } }] },
 ];
 
 if (flag('list')) {

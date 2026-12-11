@@ -10,8 +10,8 @@
 //            drafted from it at £150; the agreement's own first invoice is the signed first payment, dated today; the
 //            draft for the session held before the agreement stays at £150 (it was held at that price).
 //   U  B492  Ulric Underhill was set up as a package of 7 at £150 up front, the £1,050 package kept as a draft in
-//            Finances before anything was signed. His agreement is made from it (all up front, £1,050, the engagement's
-//            own price) and he signs it in the portal: the engagement follows what was signed, and the £1,050 draft made
+//            Finances before anything was signed. His agreement is made from it (all up front at the package's own price
+//            since B539, cycle 39; £1,050 before) and he signs it in the portal: the engagement follows what was signed, and the £1,050 draft made
 //            before is redrafted (gone: the agreement's own first invoice bills it, so it's never billed twice).
 //   I  B510 + B415  Harbour Rowing's New invoice: Sent to and Addressed to draw the row chevron; with no invoices email
 //            on its billing details and Tobias Wren's billing email on its record, the server's Send goes to Tobias (never
@@ -117,7 +117,9 @@ async function buildAndSend(page, name, t, at, slug, { packageFee = true } = {})
   await settle(page, 800);
   const fee = await words(page.locator('.ab-check'));
   if (packageFee) check(`${t}: the check's fee row is the package, ${moneyText(PKG, 'GBP')}`, fee.includes(`Package of 7 sessions, ${moneyText(PKG, 'GBP')}`), fee.slice(0, 600));
-  else check(`${t}: the check's fee row keeps the engagement's own price, all up front, £1,050`, fee.includes('All up front, £1,050'), fee.slice(0, 600));
+  // B539 (cycle 39, NEXT.md 11 Dec 01:22 answer 1a): on a set-sessions engagement the package's own price wins, all up
+  // front with 5% off as the engagement was up front, never 7 × £150 (cycle 37 checked the old £1,050 here).
+  else check(`${t}: B539 the check's fee row is the package's own price, all up front, never £1,050`, fee.includes(`All up front, ${moneyText(Math.round(PKG * 0.95), 'GBP')} with 5% off`) && !fee.includes('£1,050'), fee.slice(0, 600));
   await shot(page, `${slug}-check`, at);
   await page.getByRole('button', { name: /^Sign and send/ }).first().click();
   await page.waitForURL(/\/(sign|sent)(\?|$)/, { timeout: 25000 }).catch(() => {});
