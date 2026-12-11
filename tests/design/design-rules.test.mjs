@@ -588,6 +588,18 @@ test('breathe (FX8): a side panel drawn over Breathe hides it, so its foot’s b
   assert.match(all(r), /breathe: Breathe is drawn over "Done" in a fixed bar/);
 });
 
+test('breathe-room (B556): the frame’s room keeps the last content clear of the round button’s band; with no room it fails', async () => {
+  const orb = '<div class="ds-orb ds-orb--fixed"><div class="ds-orb-band" aria-hidden="true"></div><button type="button" class="ds-breathe" aria-label="Breathe"></button></div>';
+  const page = `<div class="ds-frame"><main class="ds-frame-main"><section class="ds-card" style="height:1100px">Your sessions</section><section class="ds-card"><div class="ds-li"><span class="ds-li-name">Billing</span></div></section></main></div>${orb}`;
+  let r = await check(page, { phone: true });
+  assert.ok(!has(r, 'breathe-room'), all(r));
+  r = await check(page, { phone: true, extra: '.ui-root .ds-frame-main { padding-bottom: 0 !important; } .ui-root { padding: 0 !important; }' });
+  assert.match(all(r), /breathe-room: scrolled to the bottom, "Billing" ends \d+px under the top of the Breathe button's band/);
+  // A closed fold’s rows, clipped by their fold, aren't drawn, so they don't count.
+  r = await check(`<div class="ds-frame"><main class="ds-frame-main"><section class="ds-card" style="height:1100px">Today</section><div style="height:0;overflow:hidden"><p style="margin-top:400px">Cases I fixed myself</p></div></main></div>${orb}`, { phone: true });
+  assert.ok(!has(r, 'breathe-room'), all(r));
+});
+
 test('breathe (NEXT-BREATHE.md, option D): the round 48px button passes on a phone; on a laptop, on the Breathe page, with words, square or coral it fails', async () => {
   const ring = '<svg class="ds-breathe-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="3"/></svg>';
   const button = (inside = ring, band = true) => `<div class="ds-orb ds-orb--fixed">${band ? '<div class="ds-orb-band" aria-hidden="true"></div>' : ''}<button type="button" class="ds-breathe" aria-label="Breathe">${inside}</button></div>`;
