@@ -83,8 +83,23 @@
 /* "Best" on its bar reads at 4.5 to 1 or more (the 25 Nov fault): the text colour, small. */
 .ui-root .dash-page .dash-hchart-tag { color: var(--text); }
 
-/* The time switch: four answer boxes (rule 7) in the tool column's width, so "Current sprint" never cuts off. */
-.ui-root .dash-page .dash-span { max-width: var(--tool-max); }
+/* The time switch: four answer boxes (rule 7), so "Current sprint" never cuts off. B522 (cycle 38): in the tool column's
+   560px only three fitted and "All time" dropped to a line of its own. Now they are one row of four equal boxes while
+   the card holds all four at the widest label's own width, and one per line once it can't (`LaptopSpan` measures it;
+   never three and one: words never wrap inside a control, and a switch whose equal parts won't fit becomes rows). */
+.ui-root .dash-page .dash-span { max-width: none; }
+.ui-root .dash-page .dash-span .ds-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
+.ui-root .dash-page .dash-span--rows .ds-choices { grid-template-columns: minmax(0, 1fr); }
+.ui-root .dash-page .dash-span { position: relative; }
+/* LaptopSpan's hidden copy of the longest label, in the boxes' own type, watched for a change of text size. */
+.ui-root .dash-page .dash-span-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  font: inherit;
+  font-size: var(--fs-body);
+}
 
 /* A folded row on a phone (B1, rule 14): the figure goes under the name in its own line, so the name
    never squeezes onto two lines beside a 24px figure ("Streaks and / habits"); the chevron stays on

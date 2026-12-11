@@ -1,4 +1,4 @@
-import { useContext, useId, useMemo, useState } from 'react';
+import { useContext, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
@@ -457,8 +457,47 @@ function SpanSwitch({ span, setSpan, phone }) {
       </div>
     );
   }
+  return <LaptopSpan span={span} setSpan={setSpan} />;
+}
+
+// B522 (cycle 38): the four answer boxes are one row of equal parts while the card holds four at the widest label's own
+// width (its words, padding and edge, measured at the real text size), and one per line once it can't: never three and
+// "All time" alone on a second line, and never a word wrapped inside a box (the joined-switch rule: equal parts, rows
+// when they won't fit). Measured again on any resize, font load or text-size change, as useInlineForm measures pills.
+const SPAN_LONGEST = SPANS.reduce((a, o) => (o.label.length > a.length ? o.label : a), '');
+function LaptopSpan({ span, setSpan }) {
+  const ref = useRef(null);
+  const [rows, setRows] = useState(false);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return undefined;
+    const check = () => {
+      const list = box.querySelector('.ds-choices');
+      const parts = list ? [...list.querySelectorAll('.ds-answer')] : [];
+      if (!parts.length) return;
+      const widest = Math.max(...parts.map((el) => {
+        const st = getComputedStyle(el);
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        return words.getBoundingClientRect().width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight)
+          + parseFloat(st.borderLeftWidth) + parseFloat(st.borderRightWidth);
+      }));
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      setRows(Math.ceil(widest) * parts.length + gap * (parts.length - 1) > list.clientWidth + 0.5);
+    };
+    check();
+    const watch = new ResizeObserver(check);
+    watch.observe(box);
+    // The words' own size changes with the device's text size while the boxes keep theirs: a hidden copy of the
+    // longest label is watched too, so a bigger text size is measured again.
+    if (box.querySelector('.dash-span-measure')) watch.observe(box.querySelector('.dash-span-measure'));
+    let gone = false;
+    document.fonts?.ready.then(() => { if (!gone) check(); });
+    return () => { gone = true; watch.disconnect(); };
+  }, []);
   return (
-    <div className="dash-span">
+    <div ref={ref} className={`dash-span${rows ? ' dash-span--rows' : ''}`}>
+      <span className="dash-span-measure" aria-hidden="true">{SPAN_LONGEST}</span>
       <SegmentedControl label="Show" options={SPANS} value={span} onChange={setSpan} />
     </div>
   );

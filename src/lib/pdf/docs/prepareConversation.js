@@ -1,3 +1,4 @@
+import { getAppDay } from '../../time/appDay';
 import { formatDocDate, getLocalDateKey } from '../../dateFormatter';
 import { dayKeyWords } from '../../time/index.js';
 import { QUESTIONS, TOOL_NAME, tidyPrep } from '../../prepareConversation/model';
@@ -19,7 +20,8 @@ const text = (title, value) => ({ title, blocks: oneLine(value) ? [{ type: 'text
 export function prepareConversationPdf({ plan, person = '', today = null }) {
   const p = tidyPrep(plan);
   const who = oneLine(person) || null;
-  const date = today || new Date();
+  // B521 (as B504; time-zones rule 13): with no saved day, the app's day on the person's own clock, never the calendar day.
+  const date = today || getAppDay();
   const todayKey = typeof date === 'string' ? date.slice(0, 10) : getLocalDateKey(date);
   const day = p.whenOn ? dayKeyWords(p.whenOn, { year: true, today: todayKey }) : '';
   const when = [day, day ? clockText(p.whenTime) : '', oneLine(p.whenWhere)].filter(Boolean).join(', ');

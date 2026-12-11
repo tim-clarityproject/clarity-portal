@@ -442,9 +442,10 @@ export function debriefHeading(view) {
   return `Here’s your week${name}.`;
 }
 
-/** "Week 3 debriefed at 82%." (+ " Shared with Tim.") after Finish my debrief (M1). */
+/** "Week 3 debriefed at 82%." (+ " Shared with Tim.") after Finish my debrief (M1). With nothing logged (a 0 score) it
+ * is "Week 2 debriefed.", never "…at 0%." (B517, NEXT.md 10 Dec 22:22 answer 3: the summary's own FIRST_LOG_LINE rule). */
 export function finishToast(view, shared) {
-  const head = view.score ? `Week ${view.week} debriefed at ${view.score.value}%.` : `Week ${view.week} debriefed.`;
+  const head = view.score && view.score.value ? `Week ${view.week} debriefed at ${view.score.value}%.` : `Week ${view.week} debriefed.`;
   return shared && view.coach ? `${head} Shared with ${view.coach}.` : head;
 }
 

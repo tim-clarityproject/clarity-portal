@@ -17,6 +17,9 @@ export function setShownZone(zone) {
   return shownZone();
 }
 
+/** Whether a portal has set its own shown zone (the coach portal does; the client's side never does). */
+export const shownZoneIsSet = () => Boolean(shown);
+
 /** The zone the screens read: the one set, else the device's, else UK time. */
 export const shownZone = () => shown || deviceZone() || HOME_ZONE;
 

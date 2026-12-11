@@ -440,6 +440,17 @@ const SUITES = [
     { tag: 'guest', env: { PARTS: 'guest', SIZES: '390,1280' } },
     { tag: 'home', env: { PARTS: 'order,home2,dash2', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'weekof,nodb,strat,guest,audit,order,home2,dash2', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 38, helper client (NEXT.md 10 Dec 22:22 answers 2 to 4): B507 (no "Log today" card on Home until the sprint has
+  // a habit; the wash's Add a Strategy "(optional)"), B518 (the month picker's today is the app's day on the saved zone:
+  // 02:30 London, a Hobart device on a London account, a Chicago account), B517 (no bare 0% in the debrief's Finish toast
+  // or Sprint details), B522 (the Dashboard's span switch never wraps a word) and B521 (a guest's feedback PDF dated by
+  // the app's day in Tokyo), at 390 and 1280. The real date (each part sets its own clock where it needs one).
+  { name: 'c38-client', file: 'tests/c38/client.mjs', setWeek: false, runs: [
+    { tag: 'home', env: { PARTS: 'home,wash', SIZES: '390,1280' } },
+    { tag: 'pick', env: { PARTS: 'pick', SIZES: '390,1280' } },
+    { tag: 'zero', env: { PARTS: 'zero,dash', SIZES: '390,1280' } },
+    { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'home,wash,pick,zero,dash,pdf', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },

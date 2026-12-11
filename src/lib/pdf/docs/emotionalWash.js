@@ -1,3 +1,4 @@
+import { getAppDay } from '../../time/appDay';
 import { formatDocDate } from '../../dateFormatter';
 import { TOOL_NAME, tidyWash, washContent } from '../../emotionalWash/model';
 
@@ -23,7 +24,8 @@ const inWords = (words) => list(words.map((w, i) => (i ? w.toLowerCase() : w)));
  */
 export function emotionalWashPdf({ wash, person = '', createdAt = null }) {
   const who = oneLine(person) || null;
-  const date = createdAt || new Date();
+  // B521 (as B504; time-zones rule 13): with no saved day, the app's day on the person's own clock, never the calendar day.
+  const date = createdAt || getAppDay();
   // Whatever shape it came in (the one on screen, or a device's copy from before 27 Nov), it reads as the summary does.
   const c = washContent(tidyWash(wash, (() => { let n = 0; return () => `pdf-${(n += 1)}`; })()));
 

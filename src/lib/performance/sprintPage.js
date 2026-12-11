@@ -30,7 +30,7 @@ import {
 } from '../scores/index.js';
 import { shownUnit, toShown } from '../units.js';
 import { backToday, openRecovery, recoveryEndOn, settingForWeek, sprintPause, sprintWeekResult, toMeasure, toRecoveries, toTodo } from './rows';
-import { habitMeasureLine, habitRatingWord, plainNumber } from './words';
+import { FIRST_LOG_LINE, habitMeasureLine, habitRatingWord, plainNumber } from './words';
 import { inWeekNoDay, weekOfWords } from './weekOf.js';
 
 const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -535,12 +535,13 @@ export function sprintPageView(d, { today }) {
     let score = null;
     let raw = null;
     let eligible = false;
+    let loggedDays = 0;
     if (finished || isNow) {
       const r = sprintWeekResult(d, calendar, wk.number, isNow ? today : null);
       raw = r.result.score;
       score = raw == null ? null : m0Round(raw);
       if (finished) {
-        const loggedDays = new Set((d.logs || []).filter((l) => wk.days.includes(l.local_date) && !l.to_confirm).map((l) => l.local_date)).size;
+        loggedDays = new Set((d.logs || []).filter((l) => wk.days.includes(l.local_date) && !l.to_confirm).map((l) => l.local_date)).size;
         eligible = raw != null && m0WeekIsEligible({
           finished: true,
           recoveryDaysInside: wk.recoveryDaysInside,
@@ -557,7 +558,7 @@ export function sprintPageView(d, { today }) {
     else if (state === 'next') tip = { value: 'To come', when };
     else if (state === 'none') tip = { value: 'Nothing planned this week', when };
     else tip = { value: `Performance score ${score}%`, when, extra: [state === 'good' ? 'At or above your standard' : 'Below your standard'] };
-    return { number: wk.number, start: wk.start, end: wk.end, days: wk.days, finished, raw, score, state, eligible, tip };
+    return { number: wk.number, start: wk.start, end: wk.end, days: wk.days, finished, raw, score, state, eligible, loggedDays, tip };
   });
 
   // The weeks still to freeze for the coach (R3): finished, no final week_scores row.
@@ -576,8 +577,13 @@ export function sprintPageView(d, { today }) {
 
   const figures = m6SprintFigures(weeks.map((w) => ({ number: w.number, score: w.raw, finished: w.finished })), standard);
   const finishedNumbers = weeks.filter((w) => w.finished && w.raw != null).map((w) => w.number);
+  // B517 (NEXT.md 10 Dec 22:22 answer 3, as the Dashboard's B449): a 0 average from finished weeks with nothing logged
+  // is no score yet, so Sprint details says Home's and the debrief's own words, never "Average Performance score 0%".
+  const nothingLogged = figures.average != null && m0Round(figures.average) === 0 && weeks.filter((w) => w.finished).every((w) => !w.loggedDays);
   const average = figures.average == null
     ? { value: null, note: 'Your average appears after your first week.' }
+    : nothingLogged
+    ? { value: null, note: FIRST_LOG_LINE }
     : {
       value: `${m0Round(figures.average)}%`,
       note: finishedNumbers.length === 1 ? `Week ${finishedNumbers[0]}.` : `Weeks ${finishedNumbers[0]} to ${finishedNumbers[finishedNumbers.length - 1]}.`,
