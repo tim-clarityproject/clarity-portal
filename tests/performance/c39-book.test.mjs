@@ -138,3 +138,16 @@ test('B538: a new workshop starts on the shown zone and its place', () => {
   assert.match(panel, /coachShownPlace\(settings\)/);
   assert.doesNotMatch(panel, /zone: settings\.time_zone \|\|/);
 });
+
+// ---------------------------------------------------------------- B541 (the safe half)
+test('B541: an engagement following an agreement signed for "Zoom or in person" says so, never just "On Zoom"', async () => {
+  const { agreedPlaceOf, engagementPlaceLine, engagementPlace } = await import('../../src/lib/coach/day.js');
+  const versions = [{ id: 'v1', terms: { place: 'either' } }, { id: 'v2', terms: { place: 'zoom' } }];
+  const eng = { id: 'e1', follows_version_id: 'v1', place_kind: 'zoom' };
+  assert.equal(agreedPlaceOf(eng, versions), 'either');
+  assert.equal(engagementPlaceLine(engagementPlace(eng), agreedPlaceOf(eng, versions)), 'On Zoom or in person');
+  assert.equal(engagementPlaceLine(engagementPlace({ ...eng, follows_version_id: 'v2' }), agreedPlaceOf({ ...eng, follows_version_id: 'v2' }, versions)), 'On Zoom');
+  assert.equal(engagementPlaceLine(engagementPlace({ ...eng, place_kind: 'in_person', place: 'Saltash Rowing Club' }), 'either'), 'In person, at Saltash Rowing Club', 'a place the coach set stays');
+  assert.equal(agreedPlaceOf({ place_kind: 'zoom' }, versions), null, 'no agreement followed');
+  assert.match(read('src/pages/coach/ClientPage.jsx'), /bookedAsWords\(engagement, agreementVersions\)/);
+});

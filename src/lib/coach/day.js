@@ -1062,6 +1062,22 @@ export function placeLine({ kind = 'zoom', place = null } = {}) {
   return 'On Zoom';
 }
 /**
+ * B541 (cycle 39, the safe half; NEXT.md 11 Dec 01:22 answer 1c): an engagement that follows an agreement signed for
+ * "Zoom or in person" (terms.place 'either', 200's follows_version_id) says the agreement's own words, never just
+ * "On Zoom", until the client can pick the place when booking (Calendly's event type with more than one location). A
+ * place the coach set on purpose (by phone, in person) stays as set. `versions`: the coach's agreement versions.
+ */
+export function agreedPlaceOf(engagement, versions = []) {
+  const id = engagement?.follows_version_id;
+  if (!id) return null;
+  const v = (versions || []).find((x) => x?.id === id);
+  return typeof v?.terms?.place === 'string' ? v.terms.place : null;
+}
+export function engagementPlaceLine(place, agreed = null) {
+  if (agreed === 'either' && (place?.kind || 'zoom') === 'zoom') return 'On Zoom or in person';
+  return placeLine(place);
+}
+/**
  * Who calls on a phone session (130; cycle 6, Calendly's phone call): the coach rings the client ("You call them", the
  * starting choice and every phone engagement before 130) or the client rings the coach's own mobile ("They call you").
  */
