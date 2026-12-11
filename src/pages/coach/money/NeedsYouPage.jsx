@@ -27,13 +27,33 @@ export default function NeedsYouPage() {
   const chosen = items.find((i) => i.key === asked) || items[0] || null;
   const detailRef = useRef(null);
   const [moved, setMoved] = useState(0);
-  // On a phone the detail sits above the list: choosing a row shows it (M28's scrollIntoView).
+  // On a phone the detail sits above the list: choosing a row shows it (M28's scrollIntoView). B528 (cycle 39; NEXT.md
+  // 11 Dec 01:22 sweep answer 1): it lands in full view below the sticky header, before and after a send. The detail's
+  // scroll-margin-top keeps it clear of the header (money.css), and the one scroll waits until the layout has settled
+  // (the chosen row leaving the list, the new detail drawn), so it is never made against a page still moving.
   useEffect(() => {
-    if (!moved || !isPhone) return;
-    detailRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (!moved || !isPhone) return undefined;
+    const el = detailRef.current;
+    if (!el) return undefined;
+    let raf = 0; let last = null; let still = 0; let frames = 0;
+    const tick = () => {
+      const r = el.getBoundingClientRect();
+      const now = `${Math.round(r.top + window.scrollY)}:${Math.round(r.height)}:${document.documentElement.scrollHeight}`;
+      still = now === last ? still + 1 : 0;
+      last = now;
+      frames += 1;
+      if (still >= 3 || frames > 60) {
+        el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [moved, isPhone]);
   const choose = (i) => { setParams({ item: i.key }, { replace: true }); setMoved((n) => n + 1); };
-  const gone = () => setParams({}, { replace: true });
+  // After a send (or Done, or Not now) the next item's detail shows in the same place, brought into view the same way.
+  const gone = () => { setParams({}, { replace: true }); setMoved((n) => n + 1); };
 
   return (
     <div className="cc-page">

@@ -146,10 +146,11 @@ test('B431: every Finances › Invoices row keeps when it’s due on a phone; th
   assert.match(read('src/pages/coach/FinancesMore.jsx'), /keep=\{invoiceRowKeeps\(r\)\} drops=\{r\.partPaid \? null : INVOICE_ROW_DROPS\}/);
 });
 
-test('B431: on a phone the number goes first, then the payer; the due date never does (B377’s payer kept while it fits)', () => {
-  // [number, who, when] as the row draws them, each part's data-drop from INVOICE_ROW_DROPS and when kept.
+test('B431, B520 (cycle 39): on a phone the number goes first; the payer and the due date never do', () => {
+  // [number, who, when] as the row draws them, each part's data-drop from INVOICE_ROW_DROPS and, since B520's second
+  // half (NEXT.md 11 Dec 01:22), the payer kept with when it's due (invoiceRowKeeps).
   const line = (room) => {
-    const parts = [['CLARITY-83901', INVOICE_ROW_DROPS[0]], ['Nina Price', INVOICE_ROW_DROPS[1]], ['10 days overdue', INVOICE_ROW_DROPS[2], true]];
+    const parts = [['CLARITY-83901', INVOICE_ROW_DROPS[0]], ['Nina Price', INVOICE_ROW_DROPS[1], true], ['10 days overdue', INVOICE_ROW_DROPS[2], true]];
     const spans = parts.map(([text, drop, keep]) => ({ tagName: 'SPAN', text, style: {}, dataset: { drop: String(drop), ...(keep ? { keep: '' } : {}) } }));
     const el = { children: spans, spans, get offsetHeight() { return spans.filter((p) => !p.dataset.trimmed).reduce((n, p) => n + p.text.length + 3, 0) > room ? 40 : 20; } };
     trimGreyLine(el, true, { styleOf: () => ({ lineHeight: '20px', fontSize: '13px' }) });
@@ -157,7 +158,7 @@ test('B431: on a phone the number goes first, then the payer; the due date never
   };
   assert.deepEqual(line(60), ['CLARITY-83901', 'Nina Price', '10 days overdue'], 'room for all three');
   assert.deepEqual(line(32), ['Nina Price', '10 days overdue'], 'the number goes first');
-  assert.deepEqual(line(10), ['10 days overdue'], 'the due date is never left out');
+  assert.deepEqual(line(10), ['Nina Price', '10 days overdue'], 'the payer and the due date are never left out: the line wraps');
 });
 
 // ---------------------------------------------------------------- B410: the check is a panel (10 Dec 10:22 answer 4)

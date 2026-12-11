@@ -439,12 +439,19 @@ export function firstInstalmentDay(invoices, e, zone = 'Europe/London') {
   return days[0] || null;
 }
 
+/**
+ * Whether an invoice still counts as invoiced (B516, B531): every one that isn't void, and a void let go ("Let them go",
+ * waived_at, cycle 5), which stays invoiced so its part is never drafted again. One voided with "Invoice them again later"
+ * doesn't. The page (partsBilled) and the server (coach-billing's _engagementSources) both ask this one rule.
+ */
+export const stillInvoiced = (i) => Boolean(i) && (i.status !== 'void' || Boolean(i.waived_at));
+
 /** The parts of an engagement invoiced already (114): part → the set of payers ('organisation', 'client') billed for it. */
 function partsBilled(invoices, e) {
   const out = new Map();
   for (const i of invoices || []) {
     // A void let go (waived_at, cycle 5) stays invoiced, so its part is never drafted again; one voided to invoice again is.
-    if (!i || i.engagement_id !== e.id || (i.status === 'void' && !i.waived_at)) continue;
+    if (!i || i.engagement_id !== e.id || !stillInvoiced(i)) continue;
     // An older package invoice (101) has no part: it is the package.
     const part = i.engagement_part || (e.invoicing === 'up_front' ? 'package' : null);
     if (!part) continue;

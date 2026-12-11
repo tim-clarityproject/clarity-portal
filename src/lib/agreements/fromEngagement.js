@@ -256,7 +256,15 @@ const AGREEMENT_PLACE = { zoom: 'zoom', in_person: 'inperson', phone: 'phone' };
  * "Invoicing changes to: …" on one line. Anything else carried stays.
  */
 export function carriedForPackage(c) {
-  if (!c || !(c.perSession || c.settle === 'delivered')) return c;
+  if (!c) return c;
+  // B539 (cycle 39; NEXT.md 11 Dec 01:22 answer 1a): on a set-sessions engagement too (Ulric, 7 at £150), the package's
+  // own price wins, never £150 × its sessions: a session's price carried from the engagement is dropped; how it's
+  // settled stays. Only a set number of sessions (carried.sessions) priced by the session; anything else carried is kept.
+  if (!(c.perSession || c.settle === 'delivered')) {
+    if (!c.price || c.price.per !== 'session' || !(Number(c.sessions) > 0)) return c;
+    const { price: _p, ...kept } = c;
+    return kept;
+  }
   // B482 r (NEXT.md 10 Dec 12:22): the package's price wins (the coach picked the package, so that's what was agreed, as
   // Stripe uses the price you choose): the session price carried from the engagement no longer reprices it.
   const { perSession: _ps, settle: _s, price: _p, ...rest } = c;

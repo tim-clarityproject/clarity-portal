@@ -121,7 +121,8 @@ test('B520: a draft waiting to send keeps its payer on a phone (it has no number
   assert.equal(g.waiting[0].who, 'Sam Carter');
   assert.ok(invoiceRowKeeps(g.waiting[0]).includes('Sam Carter'), 'the draft keeps Sam Carter');
   assert.ok(invoiceRowKeeps(g.waiting[0]).some((x) => /^Due /.test(x)), 'and when it is due');
-  assert.deepEqual(invoiceRowKeeps(g.sent[0]), ['Due Sun 20 Dec'], 'a sent one still lets the payer go after the number');
+  // B520's second half (cycle 39, NEXT.md 11 Dec 01:22 and 03:22): every row keeps its payer now; the number still goes first.
+  assert.deepEqual(invoiceRowKeeps(g.sent[0]), ['Sam Carter', 'Due Sun 20 Dec'], 'a sent one keeps the payer too');
 });
 
 test('B524: New invoice\'s Supplier number, Their reference and Hourly rate end in the row chevron, as Sent to does', () => {

@@ -337,8 +337,10 @@ export function paidDay(inv, zone) {
  */
 // B520 (cycle 38): a draft waiting to send has no number yet, so its payer is what says whose it is: kept, the line
 // wrapping rather than lose it ("Sam Carter", as Stripe's draft list always names the customer).
-export const invoiceRowKeeps = (row) => [row?.partPaid, row?.partPaid ? row?.number : null, row?.invoice?.status === 'draft' ? row?.who : null, row?.when].filter(Boolean);
-/** The order a phone leaves an invoice row's facts out ([number, who, when, From Stripe]; highest first): From Stripe, then the number, then the payer. */
+// B520's second half (cycle 39; NEXT.md 11 Dec 01:22 sweep answer 3 and 03:22): every invoice row keeps its payer at
+// 390, not only a draft's, so each row says whose invoice it is, as Stripe's app does; the number goes first.
+export const invoiceRowKeeps = (row) => [row?.partPaid, row?.partPaid ? row?.number : null, row?.who, row?.when].filter(Boolean);
+/** The order a phone leaves an invoice row's facts out ([number, who, when, From Stripe]; highest first): From Stripe, then the number; the payer and when it's due are kept (invoiceRowKeeps). */
 export const INVOICE_ROW_DROPS = [2, 1, 0, 3];
 
 /**

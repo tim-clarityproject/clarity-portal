@@ -115,7 +115,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
 }
 
 /** The client page's invoicing lines: how they're invoiced and each invoice ready to review (the month running too). */
-export function EngagementInvoicing({ engagement, profile }) {
+export function EngagementInvoicing({ engagement, profile, approx = null }) {
   const p = useCoachPortal();
   const drafts = useEngagementDrafts(profile.id).filter((d) => d.engagementId === engagement.id);
   const [open, setOpen] = useState(null);
@@ -126,6 +126,8 @@ export function EngagementInvoicing({ engagement, profile }) {
       <InvoicedFrom engagement={engagement} />
       <EarlierOffer engagement={engagement} profile={profile} />
       {drafts.length === 0 && <p className="cc-quiet">Nothing is waiting to be invoiced.</p>}
+      {/* B542 (cycle 39): where the engagement approximates the agreement signed, the agreement's own shape, as its second line. */}
+      {approx && <p className="cc-quiet" data-part="engagement-approx">{approx}</p>}
       {drafts.length > 0 && (
         <>
           <p className="cc-small-label">Ready to invoice</p>
