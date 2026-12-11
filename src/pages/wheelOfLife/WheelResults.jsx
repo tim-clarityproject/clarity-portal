@@ -137,6 +137,8 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
     recentDeletes.current = { items, until: now + TOAST_UNDO_MS };
     toast.saved({
       message: items.length > 1 ? `${items.length} deleted` : 'Deleted',
+      // Its Undo brings back every one, so it takes the last toast's place (B545's `replaces`).
+      replaces: items.length > 1,
       onUndo: async () => {
         recentDeletes.current = { items: [], until: 0 };
         const backs = [];

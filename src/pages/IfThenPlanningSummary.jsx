@@ -55,7 +55,7 @@ export default function IfThenPlanningSummary() {
 
   useEffect(() => {
     if (location.state?.toast) {
-      toast.show(location.state.toast);
+      toast.show(location.state.toast, { keepUndo: true });
       navigate(location.pathname, { replace: true, state: { decisionId } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

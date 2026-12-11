@@ -122,7 +122,7 @@ test('B283: pinned notes head the list with their day; a fourth pin is a calm li
   assert.match(page, /toast\.say\(PIN_REFUSED\)/);
   assert.match(page, /notesPinnedFirst\(notes\)\.map/);
   const toast = read('src/components/design/Toast.jsx');
-  assert.match(toast, /say: \(message\) => open\(\{ kind: 'note', message \}/);
+  assert.match(toast, /say: \(message\) => (open|submit)\(\{ kind: 'note', message \}/); // submit since B545 (toastQueue.js)
   assert.match(toast, /toast\.kind !== 'error' && toast\.kind !== 'note' && <Tick \/>/);
 });
 

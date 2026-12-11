@@ -3,7 +3,7 @@ import CommitDay from '../toolFocus/CommitDay';
 import '../toolFocus/draft6.css';
 import { FormField } from '../toolFocus/FormTool';
 import {
-  COACHING_QUESTIONS, QUESTIONS, TEXT_MAX, TOOL_NAME, WHEN_LABELS, feedbackRows, scriptParts, whenMissing,
+  COACHING_QUESTIONS, QUESTIONS, TEXT_MAX, TOOL_NAME, WHEN_LABELS, feedbackRows, scriptParts, stopAfter, whenMissing,
 } from '../../lib/feedback/model';
 
 // Give difficult feedback for a guest (the Friday pack, part 3): the built tool's own questions, in its order (Stage D,
@@ -63,8 +63,8 @@ export default function GuestFeedbackTool({ plan, onPlan, coachName, onShare, dr
           <div className="tc-script">
             <p className="tc-script-sent">
               I’ve noticed <span className={parts.observation ? 'tc-filled' : 'tc-blank'}>{parts.observation || blank}</span>
-              . The impact of that is <span className={parts.impact ? 'tc-filled' : 'tc-blank'}>{parts.impact || blank}</span>
-              . So, what I need from you is <span className={parts.need ? 'tc-filled' : 'tc-blank'}>{parts.need || blank}</span>.
+              {stopAfter(parts.observation)} The impact of that is <span className={parts.impact ? 'tc-filled' : 'tc-blank'}>{parts.impact || blank}</span>
+              {stopAfter(parts.impact)} So, what I need from you is <span className={parts.need ? 'tc-filled' : 'tc-blank'}>{parts.need || blank}</span>{stopAfter(parts.need)}
             </p>
           </div>
         </div>

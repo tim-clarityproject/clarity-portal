@@ -451,6 +451,17 @@ const SUITES = [
     { tag: 'zero', env: { PARTS: 'zero,dash', SIZES: '390,1280' } },
     { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
     { tag: 'run2', env: { PARTS: 'home,wash,pick,zero,dash,pdf', SIZES: '1280,390', RUN: '2' } }] },
+  // Cycle 39, helper client (NEXT.md 11 Dec 01:22 answers 8 and 9): B545 (a toast with Undo is never lost to a newer one:
+  // two ticks at once, Undo on the first, then the second's own Undo), B546 (the Time audit's summary keeps its to-do's
+  // toast with Undo), B532 (the sprint's Log by switch stays the equal joined switch at 1280), B534 (dayLabel's year from
+  // the app's day at 02:00 on 1 Jan), and second people for B517 (Grace) and B521 (a guest in Auckland at 02:30, with
+  // B533's "?" need), at 390 and 1280. The real date (each part sets its own clock where it needs one).
+  { name: 'c39-client', file: 'tests/c39/client.mjs', setWeek: false, runs: [
+    { tag: 'undo', env: { PARTS: 'undo,audit', SIZES: '390,1280' } },
+    { tag: 'log', env: { PARTS: 'log,year', SIZES: '390,1280' } },
+    { tag: 'zero', env: { PARTS: 'zero', SIZES: '390,1280' } },
+    { tag: 'pdf', env: { PARTS: 'pdf', SIZES: '390,1280' } },
+    { tag: 'run2', env: { PARTS: 'undo,audit,log,year,zero,pdf', SIZES: '1280,390', RUN: '2' } }] },
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },

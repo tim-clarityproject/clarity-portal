@@ -5421,6 +5421,21 @@
   .ui-root .ds-section-head:has(.ds-section-aside) { row-gap: var(--space-3); }
 }
 
+/* B532 (cycle 39): a joined switch in a section's aside (the sprint's Log by: Today / This week) is measured against the
+   room the head leaves it, not its own width. Sized to its own parts, a switch that once became rows (a font arriving,
+   a full-page capture, a narrower window) measured the rows' width and stayed rows at 1280. The aside now takes the
+   rest of the head's line, and the switch sits at its right; it becomes rows only when its equal parts won't fit there. */
+@media (min-width: 601px) {
+  .ui-root .ds-section-aside:has(> .ds-choice) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .ui-root .ds-section-aside > .ds-choice > .ds-inline {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
 /* A bar under the standard: grey, never coral (Tim, 22 Oct). */
 .ui-root .ds-bar.ds-bar--below > span {
   background: var(--below);

@@ -115,7 +115,7 @@ export default function PerformanceSprint() {
   // A toast handed over by the page before (Start a sprint).
   useEffect(() => {
     if (location.state?.toast) {
-      toast.show(location.state.toast);
+      toast.show(location.state.toast, { keepUndo: true });
       navigate(location.pathname, { replace: true, state: {} });
     }
     // Once, on arrival.

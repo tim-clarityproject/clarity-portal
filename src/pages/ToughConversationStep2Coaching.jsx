@@ -11,7 +11,7 @@ import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import { TextBox, Button, useToast, Checkbox } from '../components/design';
 import CommitDay from './toolFocus/CommitDay';
-import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText, scriptParts } from '../lib/feedback/model';
+import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText, scriptParts, stopAfter } from '../lib/feedback/model';
 import useCommitTodo from './toolFocus/useCommitTodo';
 import { newId } from '../lib/syncQueue';
 import './toolFocus/draft6.css';
@@ -307,7 +307,7 @@ export default function ToughConversationStep2Coaching() {
             >
               {displayObservation || '_______________'}
             </span>
-            . The impact of that is{' '}
+            {stopAfter(displayObservation)} The impact of that is{' '}
             <span
               className={`tc-editable${displayImpact ? '' : ' tc-blank'}`}
               role="button"
@@ -317,7 +317,7 @@ export default function ToughConversationStep2Coaching() {
             >
               {displayImpact || '_______________'}
             </span>
-            . So, what I need from you is{' '}
+            {stopAfter(displayImpact)} So, what I need from you is{' '}
             <span
               className={`tc-editable${displayNeed ? '' : ' tc-blank'}`}
               role="button"
@@ -327,7 +327,7 @@ export default function ToughConversationStep2Coaching() {
             >
               {displayNeed || '_______________'}
             </span>
-            .
+            {stopAfter(displayNeed)}
           </p>
         </div>
 

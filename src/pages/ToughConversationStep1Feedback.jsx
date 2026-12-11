@@ -8,7 +8,7 @@ import { useDraft } from '../lib/drafts';
 import FormTool, { FormField } from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import { TextBox, useToast } from '../components/design';
-import { feedbackTitle, scriptParts } from '../lib/feedback/model';
+import { feedbackTitle, scriptParts, stopAfter } from '../lib/feedback/model';
 
 export default function ToughConversationStep1Feedback() {
   const navigate = useNavigate();
@@ -198,11 +198,11 @@ export default function ToughConversationStep1Feedback() {
           <p className="tc-script-sent">
             I’ve noticed{' '}
             <span className={displayObservation ? 'tc-filled' : 'tc-blank'}>{displayObservation || '_______________'}</span>
-            . The impact of that is{' '}
+            {stopAfter(displayObservation)} The impact of that is{' '}
             <span className={displayImpact ? 'tc-filled' : 'tc-blank'}>{displayImpact || '_______________'}</span>
-            . So, what I need from you is{' '}
+            {stopAfter(displayImpact)} So, what I need from you is{' '}
             <span className={displayNeed ? 'tc-filled' : 'tc-blank'}>{displayNeed || '_______________'}</span>
-            .
+            {stopAfter(displayNeed)}
           </p>
         </div>
       </FormTool>

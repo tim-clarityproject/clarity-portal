@@ -4,6 +4,7 @@ import { ERROR_MESSAGE, ToastContext } from './toastContext';
 import { POPUP_MS, TOAST_LONG_UNDO_MS, TOAST_MS, TOAST_UNDO_MS, prefersReducedMotion } from './timing';
 import { useFocusModeOn } from './Frame';
 import { placeToast } from './toastPlace';
+import { arrive, nextUp } from './toastQueue';
 import './design.css';
 
 // Test hooks are in the build only when it is made for the local stand-in's suites (VITE_TEST_HOOKS=1): a constant, so
@@ -17,7 +18,9 @@ const TEST_TOAST_EVENT = TEST_HOOKS ? 'clarity-test-toast' : '';
 //   toast.saved({ onUndo })              "Saved · Undo", about 5 seconds
 //   toast.say('Up to 3 notes can be pinned. Unpin one first.')   about 3 seconds, no tick
 //   toast.error()                        "That didn't save. Check your connection and try again."
-// One at a time: a new toast replaces the one showing. The timer pauses
+// One at a time: a new toast replaces the one showing, except that a toast
+// with Undo is never lost (B545, toastQueue.js): a newer one waits behind it,
+// or an error shows first and the toast with Undo comes back after. The timer pauses
 // while the pointer or keyboard focus is on the toast, so Undo can always
 // be reached. Calm wording only: no red, no exclamation marks.
 //
@@ -50,28 +53,29 @@ export function ToastProvider({ children }) {
   // The toast on screen now, so a plain "Saved" can step aside for it.
   const current = useRef(null);
   const focusBefore = useRef(null);
+  // B545: toasts waiting behind a toast with Undo (toastQueue.js).
+  const waiting = useRef([]);
+  // The latest "this toast has gone" (finish below), for the timer, which is set before finish exists.
+  const finishRef = useRef(() => {});
 
   const clearTimer = () => {
     clearTimeout(timer.current);
     timer.current = null;
   };
 
-  const hide = useCallback(() => {
-    clearTimer();
-    setPhase('leaving');
-  }, []);
+  const hide = useCallback(() => finishRef.current(), []);
 
   const startTimer = useCallback((ms) => {
     clearTimer();
     remaining.current = ms;
     startedAt.current = Date.now();
-    timer.current = setTimeout(() => setPhase('leaving'), ms);
+    timer.current = setTimeout(() => finishRef.current(), ms);
   }, []);
 
   const open = useCallback((next, ms) => {
     cancelAnimationFrame(frame.current);
     const active = document.activeElement;
-    focusBefore.current = active && active !== document.body ? active : null;
+    focusBefore.current = next.before !== undefined ? next.before : (active && active !== document.body ? active : null);
     const shown = { ...next, id: nextId.current++ };
     current.current = shown;
     setToast(shown);
@@ -81,6 +85,27 @@ export function ToastProvider({ children }) {
     startTimer(ms);
   }, [startTimer]);
 
+  // The toast on screen has gone (its time ended, Undo, Escape): the next one waiting shows, or nothing does.
+  finishRef.current = () => {
+    clearTimer();
+    current.current = null;
+    const { next, queue } = nextUp(waiting.current);
+    waiting.current = queue;
+    if (next) open(next, next.resumeMs ?? next.ms);
+    else setPhase('leaving');
+  };
+
+  // Every toast arrives here (B545): shown at once, or waiting behind a toast with Undo, or (keepUndo) left out.
+  const submit = useCallback((next, ms) => {
+    const active = document.activeElement;
+    const entry = { ...next, ms, before: active && active !== document.body ? active : null };
+    const showing = current.current;
+    const left = timer.current ? remaining.current - (Date.now() - startedAt.current) : remaining.current;
+    const said = arrive({ showing, queue: waiting.current, left }, entry);
+    waiting.current = said.queue;
+    if (said.action === 'show') open(entry, ms);
+  }, [open]);
+
   const api = useMemo(() => ({
     // { keepUndo: true }: a page's own "Saved" that follows a toast with
     // Undo for the same action (a tool's "Added to your backlog" when its
@@ -88,18 +113,17 @@ export function ToastProvider({ children }) {
     // Undo must stay. Only toasts still showing are kept.
     // { still: true } (B498): a toast that arrives on its own, not from the person's own action (a call reminder, an
     // alert): it never scrolls the page to make its room (toastPlace.js), so a page just opened stays at its top.
-    show: (message, { keepUndo = false, still = false } = {}) => {
-      if (keepUndo && current.current?.kind === 'undo') return;
-      open({ kind: 'done', message, still }, TOAST_MS);
-    },
+    show: (message, { keepUndo = false, still = false } = {}) => submit({ kind: 'done', message, still, keepUndo }, TOAST_MS),
     // A calm line with no tick (B283, cycle 27): what a press couldn't do, said plainly ("Up to 3 notes can be
     // pinned. Unpin one first."); never a success's tick, never an error's coral.
-    say: (message) => open({ kind: 'note', message }, TOAST_MS),
+    say: (message) => submit({ kind: 'note', message }, TOAST_MS),
     // `action` (B230, cycle 25): one next step beside Undo, { label, onPress } ("Make her agreement" after Won).
-    saved: ({ message = 'Saved', onUndo, long = false, action = null } = {}) => open({ kind: 'undo', message, onUndo, action }, long ? TOAST_LONG_UNDO_MS : TOAST_UNDO_MS),
-    error: (message = ERROR_MESSAGE) => open({ kind: 'error', message }, TOAST_UNDO_MS),
+    // `replaces` (B545): this toast's own Undo covers the toast with Undo showing (the Life balance review's "2 deleted"),
+    // so it takes its place rather than waiting behind it.
+    saved: ({ message = 'Saved', onUndo, long = false, action = null, replaces = false } = {}) => submit({ kind: 'undo', message, onUndo, action, replaces }, long ? TOAST_LONG_UNDO_MS : TOAST_UNDO_MS),
+    error: (message = ERROR_MESSAGE) => submit({ kind: 'error', message }, TOAST_UNDO_MS),
     hide,
-  }), [open, hide]);
+  }), [submit, hide]);
 
   useEffect(() => { if (phase === 'leaving') current.current = null; }, [phase]);
 
@@ -268,8 +292,10 @@ export function ToastProvider({ children }) {
                 key={toast.id}
                 ref={toastRef}
                 className={`ds-toast${phase === 'shown' ? ' ds-toast--shown' : ''}`}
-                onMouseEnter={pause}
-                onMouseLeave={resume}
+                // A mouse pointer resting on the toast holds it; a finger's tap never does (B545: a phone's tapped Undo leaves a
+                // compatibility "hover" where the next waiting toast appears, which held it until the next tap elsewhere).
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') pause(); }}
+                onPointerLeave={(e) => { if (e.pointerType === 'mouse') resume(); }}
                 onFocus={pause}
                 onBlur={resume}
                 onKeyDown={(e) => {

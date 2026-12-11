@@ -37,11 +37,13 @@ export function nextMondayKey(from = todayKey()) {
   return toKey(date);
 }
 
-// "Mon 26 Oct", and "Mon 26 Oct 2027" when it isn't this year.
-export function dayLabel(key) {
+// "Mon 26 Oct", and "Mon 26 Oct 2027" when it isn't this year. This year is the app day's (B534; todayKey above),
+// never the device's: at 02:00 on 1 January it is still 31 December's year until 04:00, as the rest of the day says.
+export function dayLabel(key, today = todayKey()) {
   const date = fromKey(key);
   const base = `${DAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === new Date().getFullYear() ? base : `${base} ${date.getFullYear()}`;
+  const year = Number(String(today).slice(0, 4));
+  return date.getFullYear() === year ? base : `${base} ${date.getFullYear()}`;
 }
 
 // "26 October 2026", for screen readers.
