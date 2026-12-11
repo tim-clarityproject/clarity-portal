@@ -213,11 +213,12 @@ async function listKeepsDue(width, person) {
     const lateSeen = await seen(`Umpire workshop ${tag}`);
     check(`${t}: B431 a row due soon keeps "Due …"`, soonSeen.some((s) => /^Due \w{3} \d{1,2} \w{3}$/.test(s)), JSON.stringify(soonSeen));
     check(`${t}: B431 an overdue row keeps "4 days overdue"`, lateSeen.includes('4 days overdue'), JSON.stringify(lateSeen));
-    // At 390 a long payer's name ("Wrenfield Netball Club …") is left out before the due date (B431); a short one stays (c31-money).
-    if (width >= 600) check(`${t}: B377 the payer stays beside it`, soonSeen.some((s) => /Wrenfield Netball Club/.test(s)) && lateSeen.some((s) => /Wrenfield Netball Club/.test(s)), JSON.stringify([soonSeen, lateSeen]));
+    // B520 (NEXT.md 11 Dec 01:22, sweep answer 3) replaces B431's phone rule: at every width the payer stays, the number
+    // is dropped first, so every row says whose invoice it is (Stripe's app); a long payer may wrap the grey line to two.
+    check(`${t}: B377 the payer stays beside it`, soonSeen.some((s) => /Wrenfield Netball Club/.test(s)) && lateSeen.some((s) => /Wrenfield Netball Club/.test(s)), JSON.stringify([soonSeen, lateSeen]));
     if (width < 600) {
       const lines = await rowOf(`Coach education evening ${tag}`).locator('.fin-row-facts').evaluate((el) => Math.round(el.getBoundingClientRect().height / (parseFloat(getComputedStyle(el).lineHeight) || 19)));
-      check(`${t}: B431 on a phone the row is still two lines (its title, one grey line)`, lines <= 1, `${lines} grey lines`);
+      check(`${t}: B520 on a phone the grey line keeps the payer and the due date in at most two lines`, lines <= 2, `${lines} grey lines`);
     }
     await rowOf(`Coach education evening ${tag}`).scrollIntoViewIfNeeded();
     await shot(page, `${person.who}-${width}-r${RUN}-list-1-invoices`);
