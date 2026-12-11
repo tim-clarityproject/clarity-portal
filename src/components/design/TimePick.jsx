@@ -24,6 +24,9 @@ import './timePick.css';
 // pickOnly: picked from the list, never typed (B272's Time, cycle 26; NEXT.md 9 Dec 11:22: "a picker in 15-minute steps,
 // like Length, never typed"): the box can't be typed into, no keyboard rises on a phone, and it carries the drop-down's
 // chevron; Up, Down, Enter and Escape still move and take.
+// current (B578, NEXT.md 11 Dec 05:22 answer 10): on a Move, the call's own start ('HH:MM'); its row says "Current time"
+// after the time in small grey words, as Calendly's reschedule marks the time being moved.
+export const CURRENT_TIME = 'Current time';
 export const NO_TIME = 'No time';
 export const OTHER_TIMES = 'Other times';
 
@@ -64,14 +67,17 @@ export function showClear(listEl) {
 
 export default function TimePick({
   label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null, times = null, inHours = null,
-  pickOnly = false,
+  pickOnly = false, current = null,
 }) {
   const autoId = useId();
   const boxId = id || autoId;
   const listId = `${boxId}-list`;
   const chosen = cleanTime(value);
+  const currentClean = current ? cleanTime(current) : null;
   const only = Array.isArray(times) ? times.map(cleanTime).filter(Boolean) : null;
   const hoursSet = only && Array.isArray(inHours) ? new Set(inHours.map(cleanTime).filter(Boolean)) : null;
+  // B580: a typed time that isn't free is taken inside the working hours when one is free there (takeIn).
+  const hoursList = hoursSet ? [...hoursSet] : null;
   const grouped = hoursSet && only.some((t) => hoursSet.has(t)) && only.some((t) => !hoursSet.has(t));
   const listed = grouped ? [...only.filter((t) => hoursSet.has(t)), ...only.filter((t) => !hoursSet.has(t))] : (only || QUARTER_TIMES);
   const rows = optional ? ['', ...listed] : listed;
@@ -108,7 +114,11 @@ export default function TimePick({
   }, [open]);
 
   const nearest = (t) => (only ? nearestIn(only, t) : nearestIndex(t));
-  const rowOf = (t) => { const i = nearest(t); if (i < 0) return -1; return only ? rows.indexOf(only[i]) : i + offset; };
+  const rowOf = (t) => {
+    // B580: with working hours, the row lit is the one a typed time would be taken as (takeIn).
+    if (only && hoursList) { const x = takeIn(only, t, hoursList); return x ? rows.indexOf(x) : -1; }
+    const i = nearest(t); if (i < 0) return -1; return only ? rows.indexOf(only[i]) : i + offset;
+  };
   const openList = () => {
     setOpen(true);
     setActive(chosen ? rowOf(chosen) : only ? (only.length ? offset : -1) : startIndex('') + offset);
@@ -119,7 +129,7 @@ export default function TimePick({
   const refuse = () => { taken.current = false; setOpen(false); setBad(true); };
   const take = (t) => {
     taken.current = true;
-    const next = only && t ? takeIn(only, t) : cleanTime(t);
+    const next = only && t ? takeIn(only, t, hoursList) : cleanTime(t);
     if (next !== chosen) onChange?.(next);
     close();
   };
@@ -183,7 +193,7 @@ export default function TimePick({
           // Save is handed over now, before that press's click, so Save keeps "9" as 09:00 (as Google Calendar does)
           // rather than saving the time the box held before. Nothing moves on the page: the list stays open until then.
           if (open && pressing.current && !taken.current) {
-            const next = handOnPress(typed, chosen, { optional, only, pickOnly });
+            const next = handOnPress(typed, chosen, { optional, only, pickOnly, inHours: hoursList });
             if (next != null) { taken.current = true; onChange?.(next); }
             afterPress(() => { if (document.activeElement !== input.current) leave(); });
           } else leave();
@@ -243,6 +253,7 @@ export default function TimePick({
             onMouseMove={() => { if (i !== active) setActive(i); }}
           >
             {t ? clockText(t) : NO_TIME}
+            {t && currentClean && t === currentClean && <span className="ds-tp-current">{CURRENT_TIME}</span>}
           </div>,
         ])}
       </div>

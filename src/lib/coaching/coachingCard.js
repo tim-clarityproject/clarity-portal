@@ -63,7 +63,12 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
   // The end it has now (agreements rule 25): moved by Extend or Pause, or an early end, once signed (agreementNow).
   const now = version.signedAt ? agreementNow(version.now || {}, t) : { end: t.endsOn || null, paused: null, endingOn: null };
   const end = now.endingOn || now.end;
-  if (DAY.test(t.startsOn || '') && DAY.test(end || '')) {
+  // B577 (NEXT.md 11 Dec 05:22 answer 9, as Stripe shows a paused subscription): while a pause with no last day runs,
+  // the agreement has no end date it can keep, so the dates row is left out and the pause row alone is said; the dates
+  // come back once coaching resumes (the pause given an end, or ended).
+  const openFromNow = version.signedAt && !now.paused ? openPauseFrom(version.now) : null;
+  const pausedOpenNow = Boolean(openFromNow && (!today || openFromNow <= today));
+  if (!pausedOpenNow && DAY.test(t.startsOn || '') && DAY.test(end || '')) {
     const moved = end !== t.endsOn;
     rows.push({ key: 'dates', name: `${words(t.startsOn)} to ${words(end)}`, value: !moved && Number(t.months) > 0 ? plural(Number(t.months), 'month', 'months') : null });
   }
@@ -74,7 +79,7 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
   // B536 (cycle 39): an open-ended pause (paused_from with no paused_to; agreementNow keeps only a pause with both days)
   // is said too, in the decided pause words (B527's form): "Coaching is paused from Mon 14 Dec", or still to come,
   // "Coaching pauses from Mon 14 Dec".
-  const openFrom = version.signedAt && !now.paused ? openPauseFrom(version.now) : null;
+  const openFrom = openFromNow;
   if (openFrom) rows.push({ key: 'paused', name: pauseRowName({ from: openFrom, to: null }, today, words), value: null });
   const sessions = sessionsWords(t.blocks);
   if (sessions) rows.push({ key: 'sessions', name: sessions, value: text(t.rhythm) || null });

@@ -35,9 +35,10 @@ const NO_ANSWER = 'That didn’t go through. Check your connection and try again
  * days that have no free time greyed, any month one tap away, only free times offered; Calendly). It replaced a strip
  * of day pills whose last one was cut at 390 (C5-9).
  */
-function Times({ starts, zone, minutes, chosen, onChoose }) {
+function Times({ starts, zone, minutes, chosen, onChoose, current = null }) {
   // NEXT.md 8 Dec 19:24 §4 (h4): every free time in the client's own zone, early and late ones too (Calendly).
-  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} everyTime />;
+  // B578: a Move marks the session's own time "Current time".
+  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} everyTime current={current} />;
 }
 
 /**
@@ -184,6 +185,8 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
     const answer = await moveMySession(mode.session.session_id, chosen, lateOk);
     const status = answer.there ? answer.data?.status : 'not_ready';
     if (status === 'moved') { askNoticesNow(); await done('Moved'); return; }
+    // B575 (204): the server says its own time is no change too, so the Move closes as quietly as B544's.
+    if (status === 'unchanged') { setMode(null); setChosen(null); setProblem(null); return; }
     if (status === 'late') { setMode({ ...mode, late: true }); return; }
     if (status === 'too_late') { setCutoff(answer.data?.cutoff_hours ?? cutoff ?? 24); setMode(null); await load(); return; }
     // B490 (198): a new time inside a pause is refused; the line names the pause and the times are asked again.
@@ -275,7 +278,7 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
             {!closed && mode.kind === 'book' && offer && offer.place.kind !== 'zoom' && <p className="coaching-note">{clientPlaceLine({ ...offer.place, whoCalls: calls.offer }, coachName)}</p>}
             {late && <p className="coaching-late" role="status">{late.line}</p>}
             {closed ? <p className="coaching-ask-line" role="status" data-line={closed === 'paused' ? 'paused' : undefined}>{closed === 'paused' ? pausedBookingLine({ to: pause?.to, coach: coachName, today: dayIn(zone) }) : bookingWords(closed)}</p>
-              : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
+              : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} current={mode.kind === 'move' ? mode.session?.starts_at : null} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
             {/* B124: the confirm step says what the session costs, as Calendly's does when it takes payment. */}
             {/* B124 at 390 (NEXT.md 9 Dec 17:22, answer 5): on a phone the line sits in the foot with Book instead, so it
                 is on screen whenever Book is; at 1280 it stays here, as built. */}

@@ -323,6 +323,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); };
   const todo = e?.type === 'todo';
   const i = e?.item || null;
+  const own = e && !todo ? draftOf(e, null, cal.coachZone) : null;
   const repeats = Boolean(i?.repeat_rule);
   const guests = i ? cal.calGuests.filter((g) => g.item_id === i.id && !d.gone.includes(g.id)) : [];
   const read = invited(d.paste);
@@ -403,7 +404,8 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
           <div className="cc-field cc-two">
             {/* T4, F1: the one time picker (Google Calendar's 15-minute list; a time typed between quarters, in 5-minute
                 steps, is kept as typed), the end following the start so the item keeps its length. */}
-            <TimePick label="Starts" inputRef={startsRef} value={d.from} onChange={(v) => set({ from: v, to: endFollowsStart(d.from, d.to, v) ?? d.to })} />
+            {/* B578: the call's own start marked "Current time" while its day is unchanged (Calendly's reschedule). */}
+            <TimePick label="Starts" inputRef={startsRef} value={d.from} current={own && own.day === d.day ? own.from : null} onChange={(v) => set({ from: v, to: endFollowsStart(d.from, d.to, v) ?? d.to })} />
             <TimePick label="Ends" value={d.to} onChange={(v) => set({ to: v })} />
           </div>
           {length && !length.problem && <p className="cc-note">{lengthLine(length.minutes)}</p>}

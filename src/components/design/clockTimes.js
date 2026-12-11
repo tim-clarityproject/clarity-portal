@@ -75,11 +75,27 @@ export function nearestIn(times, t) {
   return i < 0 ? times.length - 1 : i;
 }
 
-/** What a box offering only some times takes for a typed time: the time itself when it's listed, else the nearest listed one. */
-export function takeIn(times, t) {
+/**
+ * What a box offering only some times takes for a typed time: the time itself when it's listed, else the nearest listed
+ * one. B580 (NEXT.md 11 Dec 05:22 answer 14, Google Calendar's Find a time): given `inHours` (the listed times inside the
+ * coach's working hours), a typed time that isn't free is taken as the nearest free time inside the hours, before or
+ * after it (the later on a tie), and only a day with none inside the hours falls back to the nearest at or after it.
+ */
+export function takeIn(times, t, inHours = null) {
   const clean = cleanTime(t);
   if (!clean) return '';
   if (times.includes(clean)) return clean;
+  const inside = Array.isArray(inHours) ? times.filter((x) => inHours.includes(x)) : [];
+  if (inside.length) {
+    const m = minutesOf(clean);
+    let best = inside[0];
+    for (const x of inside) {
+      const d = Math.abs(minutesOf(x) - m);
+      const b = Math.abs(minutesOf(best) - m);
+      if (d < b || (d === b && minutesOf(x) > minutesOf(best))) best = x;
+    }
+    return best;
+  }
   const i = nearestIn(times, clean);
   return i < 0 ? '' : times[i];
 }
@@ -129,9 +145,9 @@ export function dayTimeWords(date, time) {
  * open: the typed time when it can be read, so the press sees it; null when there is nothing to hand over (nothing typed,
  * words that aren't a time, a pick-only box, or the time already chosen). Only the list's closing waits for the press (B338).
  */
-export function handOnPress(typed, chosen, { optional = false, only = null, pickOnly = false } = {}) {
+export function handOnPress(typed, chosen, { optional = false, only = null, pickOnly = false, inHours = null } = {}) {
   if (pickOnly || typed == null || unreadableTime(typed)) return null;
   const t = leaveWith(typed, chosen, { optional });
-  const next = only && t ? takeIn(only, t) : cleanTime(t);
+  const next = only && t ? takeIn(only, t, inHours) : cleanTime(t);
   return next === cleanTime(chosen) ? null : next;
 }

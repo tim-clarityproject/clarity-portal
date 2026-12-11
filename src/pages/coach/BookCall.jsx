@@ -11,7 +11,7 @@ import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, bookClientOf, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, bookClientOf, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, OUTSIDE_HOURS_LINE, inHoursFirst, startInHours, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, publicLink, SERIES_MAX,
   coachLimitLines, seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
@@ -34,6 +34,7 @@ import { possessive } from '../../lib/possessive';
 const LENGTHS = BOOKING_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 const TRAVEL = [{ value: '0', label: 'None' }, ...[15, 30, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} minutes` }))];
 const FIRST_TIMES = 3;
+const startsKeyOf = (list) => list.map((x) => x.getTime()).join(',');
 // How far ahead Book a call's month list reaches: two years, as far as anyone books a coaching call by hand.
 const MONTHS_AHEAD = 23;
 
@@ -110,8 +111,18 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const series = useMemo(() => (first ? seriesStarts({ first, clientZone: zone, every: Number(d.often), count: Number(d.often) ? d.count : 1 }).starts : []), [d.at, zone, d.often, d.count]); // eslint-disable-line react-hooks/exhaustive-deps
   const starts = series.map((s, i) => (d.moved[i] ? new Date(d.moved[i]) : s));
   const clashes = starts.length > 1 ? starts.map((s, i) => ({ i, clash: seriesClashes([s], minutes, { items: data.items, sessions: data.sessions, busy: data.busy, workshops: data.workshops, coachZone })[0] })).filter((c) => c.clash) : [];
-  const fixTimes = d.fixing != null && starts[d.fixing]
-    ? suggestTimes(bookSuggestions({ minutes, zone, coachZone, settings, data, now: new Date(Math.max(now.getTime(), starts[d.fixing].getTime() - 3 * 86400000)), days: 7 }), FIRST_TIMES) : [];
+  // B580: a clashing call's other times are inside the working hours (Google Calendar's Find a time); only with none
+  // inside that week, the nearest free ones outside, said "Outside your hours.".
+  const fix = useMemo(() => {
+    if (d.fixing == null || !starts[d.fixing]) return { times: [], outside: false };
+    const near = new Date(Math.max(now.getTime(), starts[d.fixing].getTime() - 3 * 86400000));
+    const inside = bookSuggestions({ minutes, zone, coachZone, settings, data, now: near, days: 7 });
+    if (inside.length) return { times: suggestTimes(inside, FIRST_TIMES), outside: false };
+    const day = wallClock(near, coachZone).date;
+    const any = inHoursFirst(coachFreeStarts({ minutes, zone, coachZone, settings, data, now, fromDay: day, toDay: addDays(day, 6) }), { settings, minutes, coachZone });
+    return { times: suggestTimes(any.times, FIRST_TIMES), outside: any.outside };
+  }, [d.fixing, startsKeyOf(starts), minutes, zone, coachZone, settings, data, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fixTimes = fix.times;
 
   // A public holiday where the client is, said before anything is booked. A three-way meeting or a group session is
   // anchored to the booker's zone, but the client is still where they are: their own country's holiday is said too
@@ -180,8 +191,10 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       if (line) {
         // The next free times that day and after, offered right there, so the coach picks one rather than tries again.
         const day = wallClock(s, coachZone).date;
-        const instead = starts.length > 1 ? [] : suggestTimes(coachFreeStarts({ minutes, zone, coachZone, settings, data, now: new Date(Math.max(cal.now.getTime(), s.getTime())), fromDay: day, toDay: addDays(day, 6) }), FIRST_TIMES);
-        setD((was) => ({ ...was, instead: instead.map((x) => x.toISOString()) }));
+        // B580: inside the working hours when any is free that week (Google Calendar's Find a time), else the nearest outside.
+        const near = starts.length > 1 ? { times: [], outside: false } : inHoursFirst(coachFreeStarts({ minutes, zone, coachZone, settings, data, now: new Date(Math.max(cal.now.getTime(), s.getTime())), fromDay: day, toDay: addDays(day, 6) }), { settings, minutes, coachZone });
+        const instead = suggestTimes(near.times, FIRST_TIMES);
+        setD((was) => ({ ...was, instead: instead.map((x) => x.toISOString()), insteadOutside: near.outside }));
         setProblem(starts.length > 1 ? `${dayKeyWords(day)}: ${line}` : line);
         return;
       }
@@ -285,6 +298,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           {known && ownDay && (dayTimes.length > 0
             ? <TimePick label="Starts" value={ownTime} times={dayTimes} inHours={startsInHours(dayTimes, { day: ownDay, settings, minutes, coachZone })} onChange={(v) => typeOwn(ownDay, v)} />
             : <p className="cc-quiet">There are no free times on this day. Choose another day.</p>)}
+          {/* B580: a time outside the working hours (typed onto a day with none free inside, or picked from Other times). */}
+          {known && ownDay && ownTime && dayTimes.length > 0 && first && !startInHours(first, { settings, minutes, coachZone }) && <p className="cc-quiet" data-line="outside-hours">{OUTSIDE_HOURS_LINE}</p>}
           {d.own && <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null, ownDay: null })}>Show suggested times</TextLink></div>}
         </div>
       )}
@@ -308,6 +323,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           {d.fixing === i && (fixTimes.length > 0
             ? <InlineChoice ariaLabel="Another time for that call" form="rows" tick options={fixTimes.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => set({ moved: { ...d.moved, [i]: v }, fixing: null })} />
             : <p className="cc-quiet">No free time is near that one. Book fewer calls, then add it on its own.</p>)}
+          {d.fixing === i && fixTimes.length > 0 && fix.outside && <p className="cc-quiet" data-line="outside-hours">{OUTSIDE_HOURS_LINE}</p>}
         </div>
       ))}
       {holidays.map((line) => <p key={line} className="cc-book-read" role="status">{line}</p>)}
@@ -315,6 +331,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       {problem && d.instead.length > 0 && (
         <div className="cc-field">
           <InlineChoice label="The next free times" form="rows" tick options={d.instead.map((v) => { const w = suggestionWords(new Date(v), { coachZone, clientZone: several ? null : zone, name, minutes }); return { value: v, label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => { const at = new Date(v); set({ at: v, ownDay: wallClock(at, coachZone).date, ownMonth: monthOf(wallClock(at, coachZone).date), moved: {}, fixing: null, instead: [] }); }} />
+          {d.insteadOutside && <p className="cc-quiet" data-line="outside-hours">{OUTSIDE_HOURS_LINE}</p>}
         </div>
       )}
     </SlidePanel>

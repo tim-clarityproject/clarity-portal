@@ -331,12 +331,12 @@ function useLinkTimes(token, on, aheadWeeks = 4, ask = null) {
   return [starts, load];
 }
 
-function Picker({ token, on, zone, setZone, minutes, chosen, setChosen, aheadWeeks, ask = null }) {
+function Picker({ token, on, zone, setZone, minutes, chosen, setChosen, aheadWeeks, ask = null, current = null }) {
   const [starts] = useLinkTimes(token, on, aheadWeeks, ask);
   return (
     <>
       {starts === null ? <div role="status" aria-label="Loading" /> : (
-        <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={setChosen} everyTime /* 19:24 §4 (h4): every free time, early and late too */ />
+        <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={setChosen} current={current} everyTime /* 19:24 §4 (h4): every free time, early and late too; B578: a Move's own time marked */ />
       )}
       <ZoneLine zone={zone} onZone={(z) => { setZone(z); setChosen(null); }} />
     </>
@@ -406,6 +406,8 @@ function SessionLink({ token, link, reload }) {
       const r = await moveByLink(token, chosen, lateOk);
       const st = r.ok ? r.data?.status : null;
       if (st === 'late') { setView('late_move'); return; }
+      // B575 (204): the server's own word that its own time is no change: back to the session, nothing said.
+      if (st === 'unchanged') { go('view'); setChosen(null); return; }
       if (st === 'too_late') { setCutoff(r.data.cutoff_hours ?? cutoff ?? 24); go('view'); return; }
       if (st === 'moved') {
         setMoved(r.data);
@@ -475,7 +477,7 @@ function SessionLink({ token, link, reload }) {
         {now && !problem && <p className="cc-book-read" role="status" data-line="paused">{pausedBookingLine({ to: now.to, coach: coachFirst, today })}</p>}
         {ahead && <p className="cc-book-read" role="status" data-line="pause-ahead">{pauseAheadLine(ahead, today)}</p>}
         {pause === undefined ? <div role="status" aria-label="Loading" /> : (
-          <Picker token={token} on zone={zone} setZone={setZone} minutes={s.minutes} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} />
+          <Picker token={token} on zone={zone} setZone={setZone} minutes={s.minutes} current={s.starts_at} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} />
         )}
         {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
         {problem && <MistakeLine>{problem}</MistakeLine>}

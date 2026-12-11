@@ -19,7 +19,11 @@ import './booking.css';
 // everyTime (NEXT.md 8 Dec 19:24 §4, h4, Sydney's times): a client booking their own sessions (My coaching, a one-click
 // booking link) sees every free time in their own zone, early and late ones shown like any other, as Calendly shows an
 // invitee every free slot; nothing is held behind "Show early and late times". People outside keep that choice.
-export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate = false, setEarlyLate = null, visitor = null, everyTime = false }) {
+// current (B578, NEXT.md 11 Dec 05:22 answer 10): on a Move, the session's own start. Its box keeps its time and says
+// "Current time" under it, as Calendly's reschedule marks the time being moved; picking it is no change (B544, B575).
+export const CURRENT_TIME = 'Current time';
+const minuteOf = (v) => { const t = v instanceof Date ? v.getTime() : new Date(v ?? NaN).getTime(); return Number.isFinite(t) ? Math.floor(t / 60000) : null; };
+export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate = false, setEarlyLate = null, visitor = null, everyTime = false, current = null }) {
   const [dayKey, setDayKey] = useState(null);
   const [month, setMonth] = useState(null);
   const [mine, setMine] = useState(false);
@@ -44,9 +48,17 @@ export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate 
   // No free time at all (or only early and late ones): the month still shows as a grid with no day open, and the line
   // under it says why (Tim's walk of Stage A: the grid used to disappear).
   const noneLine = kept.hidden > 0 ? 'The free times are early or late where you are.' : 'There are no free times at the moment. Try again in a few days.';
-  const time = (s) => (
-    <button key={s.getTime()} type="button" role="radio" aria-checked={chosen?.getTime() === s.getTime()} className="ds-answer ds-answer--box cc-book-time" onClick={() => onChoose(s)}>{clockWords(s, zone)}</button>
-  );
+  const currentMinute = current ? minuteOf(current) : null;
+  const time = (s) => {
+    const own = currentMinute !== null && minuteOf(s) === currentMinute;
+    const clock = clockWords(s, zone);
+    return (
+      <button key={s.getTime()} type="button" role="radio" aria-checked={chosen?.getTime() === s.getTime()} className={`ds-answer ds-answer--box cc-book-time${own ? ' cc-book-time--current' : ''}`}
+        aria-label={own ? `${clock}, ${CURRENT_TIME.toLowerCase()}` : undefined} data-current={own ? 'true' : undefined} onClick={() => onChoose(s)}>
+        {own ? <><span className="cc-book-time-clock">{clock}</span><span className="cc-book-current" aria-hidden="true">{CURRENT_TIME}</span></> : clock}
+      </button>
+    );
+  };
   const lay = mine && visitor && day ? visitorDay({ starts: day.starts, events, zone, minutes }) : null;
   const pct = (m) => `${((m - lay.fromMin) / (lay.toMin - lay.fromMin)) * 100}%`;
   // A month moved to (by its arrows or the month list) opens on its first free day, as Calendly does.

@@ -3292,6 +3292,29 @@ export function coachFreeStarts({ minutes, zone, coachZone, settings = null, dat
   });
 }
 
+/** B580: the grey line under a suggested or picked time outside the coach's working hours. */
+export const OUTSIDE_HOURS_LINE = 'Outside your hours.';
+
+/** Whether a start's whole call sits inside the coach's working hours that day (startsInHours, for one instant). */
+export function startInHours(start, { settings = null, minutes = 60, coachZone }) {
+  if (!start || !coachZone) return false;
+  const w = wallClock(start, coachZone);
+  return startsInHours([w.time], { day: w.date, settings, minutes, coachZone }).length === 1;
+}
+
+/**
+ * B580 (NEXT.md 11 Dec 05:22 answer 14, Google Calendar's Find a time): of the free starts the coach could take (earliest
+ * first), the ones inside the working hours when there are any; only with none inside, all of them, marked `outside` so
+ * the panel says "Outside your hours." under them. The coach can still pick any time from the month.
+ * @returns {{ times: Date[], outside: boolean }}
+ */
+export function inHoursFirst(starts, { settings = null, minutes = 60, coachZone }) {
+  const all = starts || [];
+  const inside = all.filter((s) => startInHours(s, { settings, minutes, coachZone }));
+  if (inside.length || !all.length) return { times: inside, outside: false };
+  return { times: all, outside: true };
+}
+
 /**
  * Of a day's free starts ('HH:MM' on the coach's clock), the ones whose whole call sits inside the coach's working hours
  * that day (NEXT.md 8 Dec 14:22 §2): the time picker lists them first and the rest under "Other times", greyed, as

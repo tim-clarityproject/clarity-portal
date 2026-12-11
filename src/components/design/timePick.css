@@ -47,6 +47,8 @@
   border-bottom: var(--line-w) solid var(--line-soft);
 }
 .ui-root .ds-tp-option--on { background: var(--raised); }
+/* B578: the call's own start on a Move, "Current time" after its time in small grey words. */
+.ui-root .ds-tp-current { margin-inline-start: var(--space-px12); font-size: var(--fs-meta); color: var(--text-2); }
 @media (forced-colors: active) {
   .ui-root .ds-tp-option--on { outline: var(--line-w) solid CanvasText; outline-offset: calc(-1 * var(--line-w)); }
 }
