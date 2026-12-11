@@ -188,8 +188,12 @@ try {
       await ctx.close();
     }
     // Chloe tries to book while the pause runs (moved to start today so it's running now, as a coach's "from today" would).
+    // B535 (cycle 39): "today" for a pause is the coach's day, not London's: an agreement's pause runs by the day on the
+    // coach's clock (195's _client_pause_at, both days included). For c04 Joaquín in Chicago, near midnight London is
+    // still yesterday there, so a pause moved to start on London's date hadn't started yet on the database's reading.
+    const coachToday = wallClock(new Date(), CAST.home).date;
     if (from && to) {
-      if (from > today) await exec(`update public.agreements set paused_from = ${qv(today)} where id = '${CHLOE.agreement_id}' and paused_to > ${qv(today)}`);
+      if (from > coachToday) await exec(`update public.agreements set paused_from = ${qv(coachToday)} where id = '${CHLOE.agreement_id}' and paused_to > ${qv(coachToday)}`);
       const { ctx, page } = await pageAs(CHLOE.email, { zone: 'Europe/London' });
       await go(page, '/coaching', 2000);
       await page.getByRole('button', { name: 'Book a session' }).first().click();
