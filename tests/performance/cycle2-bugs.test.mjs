@@ -107,7 +107,9 @@ test('B5: a draft\'s page shows its lines, its due words and Edit and Delete dra
 test('B5: Edit fills the New invoice form from the draft, and its lines read back the same', () => {
   const inv = { status: 'draft', kind: 'one_off', currency: 'GBP', terms_days: 14, lines: [{ description: 'Keynote', quantity: 1, unit_amount: 120050, amount: 120050, what_for: 'Keynote' }] };
   const form = draftForm(inv);
-  assert.deepEqual(form, { what: 'Keynote', currency: 'GBP', due: 'in_14', keepDays: 14, lockedBy: null, note: '', lines: [{ key: 'l1', from: 0, description: '', quantity: '1', price: '1200.50' }] });
+  // B552 (cycle 40): the form carries its own due choices (New invoice's three here; "In 60 days" for a 60-day draft).
+  assert.deepEqual(form, { what: 'Keynote', currency: 'GBP', due: 'in_14', dueOptions: [{ value: 'in_14', label: 'In 14 days' }, { value: 'in_30', label: 'In 30 days' }, { value: 'on_receipt', label: 'On receipt' }],
+    keepDays: 14, lockedBy: null, note: '', lines: [{ key: 'l1', from: 0, description: '', quantity: '1', price: '1200.50' }] });
   assert.deepEqual(typedInvoiceLines(form.lines, form.currency).lines, [{ description: '', quantity: 1, unitMinor: 120050 }]);
   assert.equal(draftForm({ ...inv, currency: 'JPY', terms_days: 0, lines: [{ description: 'Talk', quantity: 2, unit_amount: 50000 }] }).lines[0].price, '50000', 'yen has no point');
   assert.equal(draftForm({ ...inv, terms_days: 0 }).due, 'on_receipt');

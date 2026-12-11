@@ -727,7 +727,7 @@ export function InvoicePanels({ panel, onClose }) {
             {/* An agreement's or engagement's currency is set with its price (cycle 5, DE). */}
             {form.lockedBy ? <Row name="Currency" sub={lockedWords(form.lockedBy)} value={CURRENCY_OPTIONS.find((o) => o.value === form.currency)?.label || form.currency} />
               : <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>}
-            <div className="cc-field"><InlineChoice label="When is it due?" options={form.due === 'keep' || form.keepDays && ![0, 14, 30].includes(form.keepDays) ? [...DUE_OPTIONS, { value: 'keep', label: `In ${form.keepDays} days` }] : DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v }))} semantics="radio" /></div>
+            <div className="cc-field"><InlineChoice label="When is it due?" options={form.dueOptions || DUE_OPTIONS} value={form.due} onChange={(v) => setForm((f) => ({ ...f, due: v }))} semantics="radio" /></div>
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onRemove={removeLine} />
             <div className="cc-field" data-field="invoice-note"><TextField label="Note on the invoice" value={form.note || ''} maxLength={500} autoComplete="off" placeholder="Optional, shown at the foot of the invoice"
               onChange={(e) => { { const v = e.target.value; setForm((f) => ({ ...f, note: v })); }; setProblem(null); }} /></div>

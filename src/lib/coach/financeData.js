@@ -8,7 +8,7 @@ import {
 } from '../finance/index.js';
 import { leadValue } from './crm.js';
 import { invoiceWhatFor, shownInvoiceLine } from '../billing/invoiceLine.js';
-import { termsDaysOf } from '../billing/dueDate.js';
+import { editDueStart, termsDaysOf } from '../billing/dueDate.js';
 import { linesTotal, MAX_QUANTITY } from '../billing/invoiceLines.js';
 import { partPaidWords } from '../billing/bankMatch.js';
 import { countFigure, countWords } from './numbers.js';
@@ -250,6 +250,15 @@ export function draftDue(inv, today) {
 }
 
 /**
+ * B554 (cycle 40; NEXT.md 11 Dec 04:22, M54): the sector Add bank payment shows and saves, one answer for both: the one
+ * picked, else the payer's own, else the list's first (the drop-down never shows nothing). A saved value that differs
+ * from what's shown is a bug; the drop-down showed `sectors[0]` while the payment saved a null sector.
+ */
+export function bankSectorOf(form, sectors = []) {
+  return form?.sector || form?.who?.sector || (sectors || [])[0] || null;
+}
+
+/**
  * A one-off draft's New invoice form, filled from what it holds (cycle 2, B5: Edit on a draft, as Stripe Invoicing's):
  * what it's for, its currency, when it's due and each line typed back in its own currency's units.
  */
@@ -257,8 +266,9 @@ export function draftForm(inv) {
   const currency = isCurrency(inv?.currency) ? inv.currency : 'GBP';
   const ex = exponent(currency);
   const n = termsDaysOf(inv, 30);
-  // Cycle 5, DE: terms other than New invoice's three are kept as they are ('keep', "In 60 days"), never moved to 14 or 30.
-  const due = n === 0 ? 'on_receipt' : n === 14 ? 'in_14' : n === 30 ? 'in_30' : 'keep';
+  // Cycle 5, DE: terms other than the choices are kept as they are ('keep', "In 45 days"), never moved to 14 or 30.
+  // B552 (cycle 40): 60 days is its own choice now (B529's 'in_60'), so a 60-day draft opens on "In 60 days", never 'keep'.
+  const { due, options: dueOptions } = editDueStart(n);
   const lockedBy = draftLockedBy(inv);
   const stored = Array.isArray(inv?.lines) ? inv.lines : [];
   const what = invoiceWhatFor(inv);
@@ -270,7 +280,7 @@ export function draftForm(inv) {
     // Cycle 5, DE: every line on a draft set by an agreement or an engagement keeps its agreed quantity and price.
     return { key: `l${i + 1}`, from: i, description, quantity: String(q), price: (unit / 10 ** ex).toFixed(ex), ...(lockedBy ? { locked: true } : {}) };
   });
-  return { what, currency, due, keepDays: n, lockedBy, note: String(inv?.note || ''), lines: lines.length ? lines : [{ key: 'l1', description: '', quantity: '1', price: '' }] };
+  return { what, currency, due, dueOptions, keepDays: n, lockedBy, note: String(inv?.note || ''), lines: lines.length ? lines : [{ key: 'l1', description: '', quantity: '1', price: '' }] };
 }
 
 /**
