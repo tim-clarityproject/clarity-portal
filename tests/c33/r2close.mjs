@@ -140,7 +140,8 @@ try {
       const kb = await keep.boundingBox().catch(() => null);
       check(`B484 ${t}: "Keep and tell ${first}" (main) and "Keep without telling" are in one card, "Planned", no tick`, (await card.count()) === 1 && (await keep.count()) === 1 && (await quiet.count()) === 1
         && /ds-btn--primary/.test(await keep.getAttribute('class')) && (await card.getByRole('checkbox').count()) === 0);
-      check(`B439 ${t}: what ${first} hears sits right above the buttons`, Boolean(tb && kb) && kb.y > tb.y && kb.y - (tb.y + tb.height) < 90, JSON.stringify({ tb, kb }));
+      // B543 (NEXT.md 11 Dec 01:22 answer 4): the note moved under the buttons ("Dana gets: ‘…’"), as Calendly's.
+      check(`B543 ${t}: what ${first} gets sits right under the buttons`, Boolean(tb && kb) && tb.y > kb.y && tb.y - (kb.y + kb.height) < 140, JSON.stringify({ tb, kb }));
       await keep.scrollIntoViewIfNeeded().catch(() => {});
       await shot(page, width, 'planned-card');
       await keep.click();

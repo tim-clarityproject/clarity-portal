@@ -71,6 +71,11 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
   if (now.endingOn) rows.push({ key: 'ending', name: earlyEndLine({ endingOn: now.endingOn, endingBy: version.now?.ending_by, coachFirst: text(t.coachFirst) || text(coachName).split(/\s+/)[0], today, thisYear }).replace(/\.$/, ''), value: null });
   // While paused (or the pause is still to come): its dates, as the coach's page and the email say them.
   if (now.paused && (!today || now.paused.to >= today)) rows.push({ key: 'paused', name: pauseRowName(now.paused, today, words), value: null });
+  // B536 (cycle 39): an open-ended pause (paused_from with no paused_to; agreementNow keeps only a pause with both days)
+  // is said too, in the decided pause words (B527's form): "Coaching is paused from Mon 14 Dec", or still to come,
+  // "Coaching pauses from Mon 14 Dec".
+  const openFrom = version.signedAt && !now.paused ? openPauseFrom(version.now) : null;
+  if (openFrom) rows.push({ key: 'paused', name: pauseRowName({ from: openFrom, to: null }, today, words), value: null });
   const sessions = sessionsWords(t.blocks);
   if (sessions) rows.push({ key: 'sessions', name: sessions, value: text(t.rhythm) || null });
   if (text(t.level)) rows.push({ key: 'portal', name: `The Clarity Portal, ${planName(text(t.level))} level`, value: 'Included' });
@@ -88,6 +93,14 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
  * to …", as the coach's page says them. Without today the older words stay.
  */
 export function pauseRowName(paused, today, words) {
+  // B536: an open-ended pause has no last day.
+  if (!paused.to) return today && paused.from > today ? `Coaching pauses from ${words(paused.from)}` : `Coaching is paused from ${words(paused.from)}`;
   if (today && paused.from > today) return `Coaching pauses from ${words(paused.from)} until ${words(paused.to)}`;
   return `Paused from ${words(paused.from)} to ${words(paused.to)}`;
+}
+
+/** B536: the first day of an open-ended pause on the agreement's row (paused_from, no paused_to), or null. */
+export function openPauseFrom(row) {
+  const from = String(row?.paused_from || '').slice(0, 10);
+  return DAY.test(from) && !row?.paused_to ? from : null;
 }

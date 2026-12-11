@@ -1428,6 +1428,19 @@ export function basedOf(e) {
  * @param {{ day: string, startMin: number, minutes?: number, times?: { starts_at, ends_at } }} to
  * @param {{ coachZone, data, scope?, newId, invites?, coachFirstName?, busy? }} ctx
  */
+/**
+ * B544: what run() is handed for a move to the call's own time: no rows, no words, no Undo, nothing told, and it answers
+ * as done so the panel or the drag closes quietly (Google Calendar's "no change").
+ */
+export const UNCHANGED = Object.freeze({ save: [], remove: [], undo: { save: [], remove: [] }, problem: null, unchanged: true, words: null, tell: null });
+/** Whether `at` ({ starts_at, ends_at }) is the entry's own start and end, to the minute (B544). */
+export function sameTimes(e, at) {
+  const start = e?.startsAt instanceof Date ? e.startsAt.getTime() : ms(e?.session?.starts_at ?? e?.item?.starts_at);
+  const end = e?.endsAt instanceof Date ? e.endsAt.getTime() : (e?.session ? start + Number(e.session.minutes || 0) * MIN : ms(e?.item?.ends_at));
+  if (!Number.isFinite(start) || !Number.isFinite(end) || !at) return false;
+  return Math.floor(ms(at.starts_at) / MIN) === Math.floor(start / MIN) && Math.floor(ms(at.ends_at) / MIN) === Math.floor(end / MIN);
+}
+
 export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, invites = false, coachFirstName = '', now = null, notices = false, tellClient = true }) {
   // Follow-up 15: once the server tells clients (095), a move is told by it (Google's update and one email), never a
   // note drafted for the coach to send.
@@ -1439,6 +1452,9 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
     return plan(data, { save: [[T.todos, row]], words: movedWords({ e, ...at, coachZone, now }) });
   }
   const at = to.times || timesAt({ day: to.day, startMin: to.startMin, minutes, coachZone });
+  // B544 (NEXT.md 11 Dec 01:22 answer 6): a call or session moved to its own time (the same start and the same length)
+  // is no change, as Google Calendar: nothing saved, nothing told, no toast; the panel closes quietly.
+  if ((e.type === 'item' || e.type === 'session') && sameTimes(e, at)) return UNCHANGED;
   if (e.type === 'open') return placeOpen({ block: e.block, ...at }, { data, coachZone, newId, now });
   if (e.type === 'session') {
     if (e.session.recap_sent_at) return refused(SENT_LINE);

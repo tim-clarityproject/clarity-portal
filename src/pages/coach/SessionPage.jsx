@@ -238,6 +238,12 @@ function SessionBody({ session, who }) {
       if (choice === 'moved') {
         const startsAt = instantFrom(movedDay, movedTime);
         if (!startsAt) { setProblem(NEEDS_NEW_TIME); return; }
+        // B544 (NEXT.md 11 Dec 01:22 answer 6): moved to its own time is no change, as Google Calendar: no moved record,
+        // nothing told, no toast; the choice goes back to what the session was.
+        if (Math.floor(new Date(startsAt).getTime() / 60000) === Math.floor(new Date(before.starts_at).getTime() / 60000)) {
+          setChoice(before.outcome || (started ? 'held' : null)); setProblem(null);
+          return;
+        }
         let moved = null;
         await say(async () => { moved = await moveSessionTo(userId, before, startsAt); return recount('saved'); }, 'Saved', () => moved?.undo());
         return;

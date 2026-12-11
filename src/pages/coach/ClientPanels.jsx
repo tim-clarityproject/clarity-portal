@@ -5,6 +5,7 @@ import { Button, Chip, ChipRow, DatePicker, Dropdown, InlineChoice, SentenceInfo
 import { dayKeyWords, deviceZone, instantAt, zonePlace } from '../../lib/time';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { coachZoneOf } from '../../lib/coach/calendar';
+import { coachShownPlace } from '../../lib/time/travelZone';
 import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addClientFor, logActivity, mergeClients, unmergeClients } from '../../lib/coach/actions';
 import {
@@ -701,7 +702,9 @@ export function AddWorkshopPanel({ open, onClose, onAdded }) {
   const { userId, coach, organisations, settings, todayKey } = useCoachPortal();
   const done = useDone();
   const reader = useReaderZone();
-  const start = { title: '', org: null, orgName: '', day: '', from: '09:30', to: '12:30', zone: settings.time_zone || 'Europe/London', zonePlace: settings.time_zone_place || null, place: '', capacity: '20' };
+  // B538 (cycle 39): a new workshop starts on the zone the coach is shown (a trip's zone while travelling), with its place.
+  const shownPlace = coachShownPlace(settings);
+  const start = { title: '', org: null, orgName: '', day: '', from: '09:30', to: '12:30', zone: shownPlace.zone || reader || 'Europe/London', zonePlace: shownPlace.place, place: '', capacity: '20' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
   useRefusalInView(problem); // B371: a refusal is brought into view, its box focused

@@ -8,6 +8,7 @@ import { chatWays, openChat } from '../../lib/contactCoach';
 import { dayIn, deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { pauseAheadLine, pauseOf, pausedBookingLine, pausedEmailWords, pausedMailto } from '../../lib/coaching/pausedBooking';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffEmailWords, cutoffLine, cutoffMailto, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
+import { isOwnTime } from '../../lib/coaching/ownTime';
 import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCoachEmail, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
 import { bookingPriceLine } from '../../lib/coach/engagementInvoice';
@@ -165,6 +166,8 @@ export default function CoachingSessions({ coachName = null, ready = true, mainT
   });
   const move = (lateOk) => once(async () => {
     if (!chosen) { setProblem(BOOKING_WORDS.pick); return; }
+    // B544: its own time is no change: Move closes quietly, nothing sent, no toast (Google Calendar).
+    if (isOwnTime(chosen, mode.session.starts_at)) { setMode(null); setChosen(null); setProblem(null); return; }
     const answer = await moveMySession(mode.session.session_id, chosen, lateOk);
     const status = answer.there ? answer.data?.status : 'not_ready';
     if (status === 'moved') { askNoticesNow(); await done('Moved'); return; }

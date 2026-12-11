@@ -18,6 +18,7 @@ import { agreementSections, glanceRows } from '../../lib/coaching/agreements';
 import { AGREE_TICK, FULL_NAME, pendingClause, pendingLine } from '../../lib/coaching/clientMoney';
 import { storedPdf } from '../../lib/coaching/clientAsk';
 import { isOnline } from '../../lib/connection';
+import { isOwnTime } from '../../lib/coaching/ownTime';
 import {
   askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, pauseByLink, signByLinkHere, whoCallsByLink, withdrawnByLink,
 } from '../../lib/oneClick/asks';
@@ -396,6 +397,8 @@ function SessionLink({ token, link, reload }) {
   const doMove = async (lateOk = false) => {
     if (busy.current) return;
     if (!chosen) { setProblem(LINK.pick); return; }
+    // B544: its own time is no change: back to the session as it was, nothing sent, nothing said (Google Calendar).
+    if (isOwnTime(chosen, s.starts_at)) { go('view'); setChosen(null); return; }
     if (!isOnline()) { setProblem(LINK.offline); return; }
     busy.current = true;
     setProblem(null);
